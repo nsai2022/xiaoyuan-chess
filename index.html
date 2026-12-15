@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover"/>
+<title>小圆网格战棋 · 策略升级版</title>
+
+<!-- PWA：安装到桌面所需 -->
+<link rel="manifest" href="manifest.webmanifest"/>
+<meta name="theme-color" content="#f7f7f7"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-title" content="小圆战棋"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+<link rel="icon" type="image/png" href="icons/icon-192.png"/>
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png"/>
+
+<link rel="stylesheet" href="css/style.css"/>
+</head>
+<body>
+<div id="mainMenu">
+  <div class="mcard">
+    <h1 class="mtitle" style="font-size:20px">小圆网格战棋 · 策略升级版</h1>
+    <p class="msub">14×10 网格 · 脚底阵营光环 · Sans 挤压闪避免疫 · 史莱姆之王 ❤️400 · 👑 Boss之战 · 重工/城墙/招架</p>
+    <div class="mode-tabs">
+      <button id="tabStd" class="mtab active" type="button">⚔️ 常规对战</button>
+      <button id="tabBoss" class="mtab boss-t" type="button">👑 Boss 之战</button>
+    </div>
+    <div id="bossIntro" class="whint hidden" style="margin-bottom:10px;border-color:#a78bfa;background:#f5f3ff;color:#4c1d95">
+      <b>👑 Boss 之战规则：</b>双方开局随机抽取 1 个 Boss（Sans / 史莱姆之王），一方 Boss 死亡即判负！仓库/建造/商店禁用，仅放大镜可用。
+    </div>
+    <div class="col">
+      <button id="btnPvP" class="pbtn dark" type="button">⚔️ 真人 VS 真人 (PvP)</button>
+      <button id="btnPvE" class="pbtn" type="button">🤖 人机 VS 真人 (PvE)</button>
+      <button id="btnAiVsAi" class="pbtn red" type="button">🧠 人机互打观战 (AI vs AI)</button>
+    </div>
+    <div id="pveCfg" class="sub-cfg">
+      <span class="cfg-lbl">选择你的阵营</span>
+      <div class="seg two"><button class="sbtn active blu" data-pf="black" type="button">● 控制黑方 (蓝标)</button><button class="sbtn" data-pf="red" type="button">● 控制红方 (红标)</button></div>
+      <span class="cfg-lbl">电脑 AI 难度</span>
+      <div class="seg"><button class="sbtn" data-pd="easy" type="button">简单</button><button class="sbtn active" data-pd="normal" type="button">普通</button><button class="sbtn" data-pd="hard" type="button">困难</button></div>
+      <button id="btnGoPvE" class="pbtn dark" type="button">开始人机对战</button>
+    </div>
+    <div id="aiCfg" class="sub-cfg">
+      <span class="cfg-lbl">黑方 (蓝标) AI 难度</span>
+      <div class="seg"><button class="sbtn" data-bd="easy" type="button">简单</button><button class="sbtn active blu" data-bd="normal" type="button">普通</button><button class="sbtn" data-bd="hard" type="button">困难</button></div>
+      <span class="cfg-lbl">红方 (红标) AI 难度</span>
+      <div class="seg"><button class="sbtn" data-rd="easy" type="button">简单</button><button class="sbtn" data-rd="normal" type="button">普通</button><button class="sbtn active red" data-rd="hard" type="button">困难</button></div>
+      <button id="btnGoAi" class="pbtn red" type="button">开始双机观战</button>
+    </div>
+  </div>
+</div>
+
+<header class="hud">
+  <div class="hl">
+    <div id="turnPill" class="pill blu"><span id="turnDot" class="dot"></span><span id="turnTxt">黑方回合</span></div>
+    <div id="bossBadge" class="pill boss-p hidden">👑 Boss之战</div>
+    <div id="stdHud" class="pill">
+      <span class="std-only">💰<b id="hGold">2</b></span><span class="sep std-only"></span>
+      <span class="std-only">♟<b id="hPcs">5/10</b></span><span class="sep std-only"></span>
+      <span class="std-only">🌎<b id="hTech">1</b></span><span class="sep std-only"></span>
+      <span>🚩<small id="hRnd" style="color:var(--mut)">R1</small></span><span class="sep"></span>
+      <span>⚡<b id="hAp">5/15</b><span id="hCarry" class="tag carry-tag">+0</span></span><span class="sep std-only"></span>
+      <span class="std-only" title="野生史莱姆死亡满10只召唤敌对史莱姆之王">💧<b id="hSlime">0/10</b></span>
+      <span id="hBoss" class="hidden"><span class="sep" style="margin:0 4px"></span><span id="hBossTxt"></span></span>
+    </div>
+    <div id="aiHud" class="hidden" style="display:flex;gap:4px;flex-wrap:wrap">
+      <div class="pill blu"><span class="dot"></span><span id="abDiff">普通</span> <span class="std-only">🌎<b id="abT">1</b> 💰<b id="abG">2</b> ♟<b id="abP">5/10</b></span> ⚡<b id="abAp">5</b><span id="abB"></span></div>
+      <div class="pill red"><span class="dot red"></span><span id="arDiff">困难</span> <span class="std-only">🌎<b id="arT">1</b> 💰<b id="arG">2</b> ♟<b id="arP">5/10</b></span> ⚡<b id="arAp">5</b><span id="arB"></span></div>
+      <div class="pill">🚩<small id="aRnd">R1</small> <span class="std-only">💧<b id="aSlime">0/10</b></span></div>
+    </div>
+  </div>
+  <div class="hr">
+    <button id="btnPause" class="hbtn dark hidden" type="button">⏸ 暂停</button>
+    <button id="btnSpeed" class="hbtn hidden" type="button">⏩ 1x</button>
+    <button id="btnEnd" class="hbtn dark" type="button">结束回合</button>
+    <button id="btnHome" class="hbtn" type="button">主页</button>
+    <button id="btnRestart" class="hbtn" type="button">重开</button>
+    <button id="btnSound" class="hbtn" type="button"><span id="sndLbl">🔊 32-bit</span><span id="bgmTag" class="tag bgm-tag">🌿 Theme</span></button>
+  </div>
+</header>
+
+<div id="banner" class="banner"><span id="bannerTxt"></span><button id="btnBanCancel" class="b-cancel" type="button">取消</button></div>
+<div id="toasts" class="toasts"></div>
+<main class="stage" id="stage"><div class="cframe"><canvas id="gameCanvas"></canvas></div></main>
+
+<footer class="dock">
+  <div id="circleBar" class="skbar">
+    <button id="btnQuickEq" class="skbtn act" type="button">🎒 穿戴装备 / 双手</button>
+    <button id="btnGuard" class="skbtn gd hidden" type="button">🛡️ 招架(立盾·1🍗)</button>
+  </div>
+  <div id="sansBar" class="skbar">
+    <button class="skbtn act" data-sk="bone_wall" type="button">🦴 骨墙(1🔮)</button>
+    <button class="skbtn" data-sk="bone_spin" type="button">🌀 旋骨(1🔮)</button>
+    <button class="skbtn" data-sk="teleport" type="button">✨ 瞬移(5🔮)</button>
+    <button class="skbtn" data-sk="summon_gb" type="button">🐉 龙骨炮(10🔮)</button>
+  </div>
+  <div id="ksBar" class="skbar">
+    <button class="skbtn act" data-ksk="slam" type="button">👑 跳跃下砸(3格·10🗡)</button>
+    <button class="skbtn" data-ksk="ks_tp" type="button">✨ 皇冠瞬移(20🔮)</button>
+    <button class="skbtn" data-ksk="ks_sum" type="button">💧 召唤3只强化史莱姆(30🔮)</button>
+  </div>
+  <div id="gbBar" class="skbar">
+    <button class="skbtn gb" data-gb="laser" type="button">⚡ 360°激光(无限长)</button>
+    <button class="skbtn" data-gb="dash" type="button">💨 冲刺撞击(7格·50伤)</button>
+  </div>
+  <div class="tb-wrap">
+    <div id="hotbar" class="hotbar">
+      <div id="sBag" class="hslot" title="仓库">📦<span id="bagBadge" class="sbadge">0</span></div>
+      <div id="sBuild" class="hslot" title="建造建筑">🔨</div>
+      <div id="sInsp" class="hslot" title="查看属性">🔍</div>
+      <div id="sShop" class="hslot" title="商店">¥</div>
+    </div>
+    <button id="btnTB" class="tbbtn" type="button"><span style="font-size:18px;line-height:1">🧰</span><span class="tblbl">工具箱</span></button>
+  </div>
+</footer>
+
+<div id="mBuild" class="modal"><div class="mcard" style="max-width:360px"><button class="mclose" data-close="mBuild" type="button">✕</button><h3 class="mtitle">🔨 建造与部署建筑</h3><p class="msub">点击后选择棋盘绿色空格放置</p><div id="buildList" class="col"></div></div></div>
+<div id="mCraft" class="modal"><div class="mcard"><button class="mclose" data-close="mCraft" type="button">✕</button><h3 id="craftTitle" class="mtitle">🧱 普通工作台 (🌎1)</h3><p class="msub">耗时 1 回合，完成后自动入库（升级重型工作台将原地替换）</p><div class="tabs"><button class="tab active" data-ctab="weapon" type="button">⚔️武器</button><button class="tab" data-ctab="tool" type="button">⛏️工具</button><button class="tab" data-ctab="armor" type="button">🛡️防具</button><button class="tab" data-ctab="build" type="button">🧱建筑</button><button class="tab" data-ctab="upgrade" type="button">⬆️升级</button></div><div id="craftList" class="col"></div></div></div>
+<div id="mBag" class="modal"><div class="mcard"><button class="mclose" data-close="mBag" type="button">✕</button><h3 id="bagTitle" class="mtitle">📦 仓库 (0/20)</h3><div id="bagGrid" class="wgrid"></div><div id="bagDesc" class="whint">点击格子查看详情或部署墙体；<b>长按己方小圆</b>（或右键/底部按钮）穿戴装备。</div></div></div>
+<div id="mShop" class="modal"><div class="mcard"><button class="mclose" data-close="mShop" type="button">✕</button><h3 class="mtitle">¥ 阵营商店</h3><p id="shopSub" class="msub">当前经济：💰2</p><div class="col" style="margin-bottom:10px"><div id="cCircle" class="bcard"><div class="bico" style="font-size:22px">⚪</div><div class="binf"><div class="bname"><span>招募小圆</span><span id="cLim">5/10</span></div><div class="bmeta"><span id="cCost">💰15</span> · 队伍人数上限 10</div></div></div><div id="cKS" class="bcard"><div class="bico" style="font-size:22px">👑</div><div class="binf"><div class="bname"><span>史莱姆之王 (2×2 Boss)</span><span id="ksLim">0/1</span></div><div class="bmeta"><span id="ksCost">💰80</span> · ❤️400 🕋50 ⚡️3 🗡10 · 每阵营限1</div></div></div><div id="cSans" class="bcard"><div class="bico" style="font-size:24px">💀</div><div class="binf"><div class="bname"><span>Sans (Boss)</span><span id="sLim">0/1</span></div><div class="bmeta"><span id="sCost">💰100</span> · 闪避/骨墙/360°龙骨炮 · 每阵营限1</div></div></div></div><div id="sellList"></div></div></div>
+<div id="mEquip" class="modal"><div class="mcard"><button class="mclose" data-close="mEquip" type="button">✕</button><h3 class="mtitle">🎒 小圆装备与双手槽位</h3><p class="msub">小圆拥有 2 个手部槽位 + 头盔 + 靴子（Boss 无法穿戴）</p><div id="eqSlots"></div><div id="eqList" class="col" style="margin-top:8px"></div></div></div>
+<div id="mInsp" class="modal"><div class="mcard"><button class="mclose" data-close="mInsp" type="button">✕</button><h3 id="iName" class="mtitle">属性</h3><p id="iRole" class="msub"></p><div id="iGrid" class="igrid"></div></div></div>
+<div id="mVic" class="modal"><div class="mcard" style="max-width:340px"><h2 id="vTitle" class="mtitle">胜利!</h2><p id="vSub" class="msub"></p><div class="col"><button id="btnAgain" class="pbtn dark" type="button">再来一局</button><button id="btnBack" class="pbtn" type="button">返回主页</button></div></div></div>
+
+<!-- 脚本按依赖顺序加载（经典脚本，共享全局作用域），新增文件请按顺序插入，并同步加入 sw.js 的 ASSETS -->
+<script src="js/config.js"></script>
+<script src="js/state.js"></script>
+<script src="js/core.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/entities.js"></script>
+<script src="js/turn.js"></script>
+<script src="js/combat.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/draw.js"></script>
+<script src="js/render.js"></script>
+<script src="js/main.js"></script>
+<script src="js/pwa.js"></script>
+</body>
+</html>
