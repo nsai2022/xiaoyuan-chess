@@ -10,15 +10,13 @@
  *   2. 想强制清空所有旧缓存      → 把 CACHE_VERSION 加 1
  * （只是修改 js/css 内容，不需要动本文件）
  */
-const CACHE_VERSION = 'v2';
+const CACHE_VERSION = 'pwa-music64-v4';
 const CACHE_PREFIX = 'xiaoyuan-chess-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 const NET_TIMEOUT = 4000;
 
-const MUSIC = ['Windridge_01_Explore.mp3','Windridge_02_Build.mp3'];
 const ASSETS = [
-  ...MUSIC,
-  './',
+  './', 'index.html', 'audio/Build.mp3', 'audio/Explore.mp3', 'audio/Sans.mp3', 'audio/Crown.mp3',
   'manifest.webmanifest',
   'css/style.css',
   'js/config.js',
@@ -70,8 +68,11 @@ self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.method !== 'GET') return;
   if (new URL(req.url).origin !== self.location.origin) return; // 不拦截跨域请求
-  const music=MUSIC.some(file=>req.url===new URL(file,self.location.href).href);
-  event.respondWith(music?musicResponse(req):networkFirst(req));
+  if(req.headers.has('range')&&new URL(req.url).pathname.endsWith('.mp3')){
+    event.respondWith(serveMusic(req));
+    return;
+  }
+  event.respondWith(networkFirst(req));
 });
 
 function fetchWithTimeout(req, ms) {
@@ -100,23 +101,15 @@ async function networkFirst(req) {
     throw err;
   }
 }
-// 已缓存的完整音轨支持浏览器的 Range 请求，包括离线启动及拖动。
-async function musicResponse(req){
-  const cache=await caches.open(CACHE_NAME);
-  let full=await cache.match(req.url);
-  if(!full){
-    full=await fetch(req.url);
-    if(full.status!==200)return full;
-    try{await cache.put(req.url,full.clone());}catch(err){console.warn('[SW] 音乐未缓存',err);}
-  }
-  const range=/^bytes=(\d*)-(\d*)$/i.exec(req.headers.get('range')||'');
-  if(!range||(!range[1]&&!range[2]))return full;
-  const blob=await full.blob(),size=blob.size;
-  const start=range[1]?Number(range[1]):Math.max(0,size-Number(range[2]));
-  const end=range[1]&&range[2]?Math.min(Number(range[2]),size-1):size-1;
-  if(start>end)return new Response(null,{status:416,headers:{'Content-Range':'bytes */'+size}});
+
+async function serveMusic(req){
+  const range=/^bytes=(\d+)-(\d*)$/i.exec(req.headers.get('range'));
+  const hit=await (await caches.open(CACHE_NAME)).match(req.url);
+  if(!hit||!range)return fetch(req);
+  const blob=await hit.blob();
+  const start=Number(range[1]),end=Math.min(range[2]?Number(range[2]):blob.size-1,blob.size-1);
+  if(start>end)return new Response(null,{status:416,headers:{'Content-Range':'bytes */'+blob.size}});
   return new Response(blob.slice(start,end+1),{status:206,headers:{
-    'Content-Type':'audio/mpeg','Accept-Ranges':'bytes',
-    'Content-Length':String(end-start+1),'Content-Range':`bytes ${start}-${end}/${size}`
-  }});
+    'Content-Type':'audio/mpeg','Content-Length':String(end-start+1),
+    'Content-Range':'bytes '+start+'-'+end+'/'+blob.size,'Accept-Ranges':'bytes'}});
 }
