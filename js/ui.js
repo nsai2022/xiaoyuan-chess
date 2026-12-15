@@ -1,0 +1,178 @@
+/* js/ui.js — UI：建造/工作台/仓库/商店/装备/属性面板、点击棋盘 */
+'use strict';
+// ==================== 7. UI、建造、工作台、商店、双手装备 ====================
+function showUnitBar(p){
+  $('circleBar').classList.toggle('show',p.ut==='xiaoyuan');
+  $('sansBar').classList.toggle('show',p.ut==='sans');
+  $('ksBar').classList.toggle('show',p.ut==='king_slime');
+  if(p.ut==='xiaoyuan'){
+    const hasSh=!!handShield(p);
+    $('btnGuard').classList.toggle('hidden',!hasSh);
+    $('btnGuard').classList.toggle('dis',!hasSh||p.stam<1||!!p.guard);
+    $('btnGuard').textContent=p.guard?'🛡️ 已立盾招架':`🛡️ 招架(立盾·${p.stam}🍗)`;
+  }
+}
+function updHUD(){
+  const p=S.pl[S.turn],mp=S.pcs.filter(x=>x.f===S.turn),sn=getSans(S.turn),ks=getKS(S.turn),maxAp=isBossMode()?3:mp.length*3;
+  $('hGold').textContent=p.g;$('hPcs').textContent=`${mp.length}/${POP_CAP}`;$('hTech').textContent=getTech(S.turn);$('hRnd').textContent='R'+S.rnd;
+  $('hAp').textContent=`${p.ap}/${maxAp}`;$('hCarry').textContent=`+${p.carried}`;$('hCarry').classList.toggle('on',p.carried>0);
+  $('hSlime').textContent=S.wildKsDone?'👑已降临':`${Math.min(10,S.slimeKills)}/10`;$('aSlime').textContent=S.wildKsDone?'👑':`${Math.min(10,S.slimeKills)}/10`;
+  const bTxt=[sn?`💀🔮${Math.floor(sn.mana)}🍗${Math.floor(sn.stam)}`:'',ks?`👑❤️${ks.hp}🔮${Math.floor(ks.mana)}`:''].filter(Boolean).join(' ');
+  $('hBoss').classList.toggle('hidden',!bTxt);$('hBossTxt').textContent=bTxt;
+  $('btnEnd').classList.toggle('ready',!S.over&&!isAI()&&p.ap===0);
+  $('abDiff').textContent=DN[S.ad.black];$('abT').textContent=getTech('black');$('abG').textContent=S.pl.black.g;$('abP').textContent=`${S.pcs.filter(x=>x.f==='black').length}/${POP_CAP}`;$('abAp').textContent=S.pl.black.ap;$('abB').textContent=(getSans('black')?'💀':'')+(getKS('black')?'👑':'');
+  $('arDiff').textContent=DN[S.ad.red];$('arT').textContent=getTech('red');$('arG').textContent=S.pl.red.g;$('arP').textContent=`${S.pcs.filter(x=>x.f==='red').length}/${POP_CAP}`;$('arAp').textContent=S.pl.red.ap;$('arB').textContent=(getSans('red')?'💀':'')+(getKS('red')?'👑':'');
+  $('aRnd').textContent='R'+S.rnd;$('bagBadge').textContent=p.bag.filter(Boolean).length;
+  const red=S.turn==='red';
+  $('turnPill').classList.toggle('red',red);$('turnPill').classList.toggle('blu',!red);
+  $('turnDot').classList.toggle('red',red);
+  $('turnTxt').textContent=S.over?'对局结束':S.mode==='aivai'?(S.paused?'已暂停':red?'红方AI':'黑方(蓝)AI'):isAI()?'电脑思考...':red?'红方回合':'黑方回合';
+  updSkUI();
+}
+function updSkUI(){
+  const p=S.pcs.find(x=>x.id===S.selP);
+  if(p?.ut==='sans')document.querySelectorAll('[data-sk]').forEach(b=>{const k=b.dataset.sk,c=k==='teleport'?5:k==='summon_gb'?10:1;b.className='skbtn'+(p.mana<c?' dis':'')+(S.sk===k?(k==='teleport'?' tp':k==='summon_gb'?' gb':' act'):'');});
+  if(p?.ut==='king_slime')document.querySelectorAll('[data-ksk]').forEach(b=>{const k=b.dataset.ksk,c=k==='ks_tp'?20:k==='ks_sum'?30:0;b.className='skbtn'+(p.mana<c?' dis':'')+(S.ksk===k?(k==='ks_tp'?' tp':k==='ks_sum'?' ks':' act'):'');});
+  document.querySelectorAll('[data-gb]').forEach(b=>b.className='skbtn'+(S.gcmd===b.dataset.gb?' gb':''));
+}
+function setTool(t){S.tool=t;if(t)clrSel();updToolUI();}
+function updToolUI(){
+  $('sInsp').classList.toggle('act',S.tool==='inspect');
+  $('sBuild').classList.toggle('act',S.tool?.startsWith('build'));
+  $('sShop').classList.toggle('act',S.tool==='sans'||S.tool==='circle'||S.tool==='ks');
+  const txt=S.guardAim?'🛡️ 移动指针选择立盾朝向，点击确认招架':S.tool==='inspect'?'🔍 点击任意实体查看属性':S.tool==='build_wb'?'🔨 点击绿色空格放置普通工作台(🪵4)':S.tool?.startsWith('build_wall_')?`🧱 点击绿色空格放置【${ITEMS[S.tool.slice(11)].n}】`:S.tool==='sans'?'💀 点击绿色空格部署 Sans (💰100)':S.tool==='ks'?'👑 点击绿色 2×2 空位部署史莱姆之王 (💰80)':S.tool==='circle'?'⚪ 点击绿色空格部署新小圆 (💰15)':S.selG!==null?(S.gcmd==='laser'?'⚡ 点击任意方向发射 360° 无限长激光':'💨 点击7格内目标冲刺(50伤)'):'';
+  $('bannerTxt').textContent=txt;$('banner').classList.toggle('on',!!txt);
+}
+function clrSel(){S.selP=S.selG=null;S.moves=[];S.atks=[];S.guardAim=false;aimPt=null;$('circleBar').classList.remove('show');$('sansBar').classList.remove('show');$('ksBar').classList.remove('show');$('gbBar').classList.remove('show');updToolUI();}
+
+function openBuild(){
+  if(isBossMode())return toast('👑 Boss之战中建造已禁用');
+  const f=S.turn,w=cntIt(f,'wood');
+  const rows=[{t:'build_wb',i:'🧱',n:'普通工作台 (🌎1)',ok:w>=4,c:`🪵4 (当前${w})`,m:'❤️10 · 🕋5 · 制作🌎1道具与升级重型工作台'}];
+  for(const k of['wood_wall','stone_wall','iron_wall']){const d=ITEMS[k],cnt=cntIt(f,k);rows.push({t:'build_wall_'+k,i:d.i,n:d.n,ok:cnt>0,c:`库存 ${cnt}`,m:`❤️${d.hp} · 🕋${d.mass} · 阻挡移动、弹道与激光`});}
+  $('buildList').innerHTML=rows.map(r=>`<div class="bcard${r.ok?'':' dis'}" data-bt="${r.t}"><div class="bico">${r.i}</div><div class="binf"><div class="bname"><span>${r.n}</span><span class="${r.ok?'ok':'lack'}">${r.c}</span></div><div class="bmeta">${r.m}</div></div></div>`).join('');
+  $('buildList').querySelectorAll('[data-bt]').forEach(el=>el.onclick=()=>{const r=rows.find(x=>x.t===el.dataset.bt);if(!r.ok)return toast('材料或库存不足');$('mBuild').classList.remove('open');setTool(r.t);});
+  $('mBuild').classList.add('open');
+}
+function renderCraft(w){
+  $('craftTitle').textContent=w.tier===2?'⚒️ 重型工作台 (🌎2)':'🧱 普通工作台 (🌎1)';
+  const list=RECIPES.filter(r=>r.cat===craftTab&&r.tier<=w.tier&&(!r.onlyT1||w.tier===1));
+  $('craftList').innerHTML=list.length?list.map(r=>{
+    const d=ITEMS[r.k],name=r.n||d.n,ico=r.i||d.i,ok=hasM(w.f,r.m);
+    return `<div class="bcard${ok?'':' dis'}" data-cr="${r.k}"><div class="bico">${ico}</div><div class="binf"><div class="bname"><span>${name} <span class="tbadge${r.tier===2?' t2':''}">🌎${r.tier}</span></span><span class="${ok?'ok':'lack'}">${ok?'可制作':'材料不足'}</span></div><div class="bmeta">${r.t}</div></div></div>`;
+  }).join(''):'<div class="msub">当前工作台等级暂无此分类配方</div>';
+  $('craftList').querySelectorAll('[data-cr]').forEach(el=>el.onclick=()=>{
+    const r=RECIPES.find(x=>x.k===el.dataset.cr);if(!r||!useM(w.f,r.m))return toast('材料不足');
+    w.cr={k:r.k,tl:1};sfx(380,720,.12);$('mCraft').classList.remove('open');if(!isAI())toast(`🔨 开始制作【${r.n||ITEMS[r.k].n}】`);updHUD();
+  });
+}
+function openCraft(w){if(w.cr)return toast(`⏳ 制作中：${(RECIPES.find(x=>x.k===w.cr.k)?.n)||ITEMS[w.cr.k].n} (剩${w.cr.tl}回合)`);curWb=w;renderCraft(w);$('mCraft').classList.add('open');}
+function openBag(){
+  if(isBossMode())return toast('👑 Boss之战中仓库已禁用');
+  const bag=S.pl[S.turn].bag;
+  $('bagTitle').textContent=`📦 ${S.turn==='black'?'黑方(蓝标)':'红方'}仓库 (${bag.filter(Boolean).length}/${BAG_CAP})`;
+  $('bagGrid').innerHTML=bag.map((s,i)=>s?`<div class="icell" data-bi="${i}"><span style="font-size:19px">${ITEMS[s.k].i}</span><span style="font-size:9px;font-weight:800">${ITEMS[s.k].n}</span><span class="icnt">${s.n}</span></div>`:`<div class="icell emp">空</div>`).join('');
+  $('bagGrid').querySelectorAll('[data-bi]').forEach(el=>el.onclick=()=>{
+    const s=bag[+el.dataset.bi],d=ITEMS[s.k];
+    $('bagDesc').innerHTML=`<b>${d.i} ${d.n} × ${s.n}</b>（上限 ${d.s}/格）<br/>${d.d}`+(d.wall?`<br/><button class="mact dark" style="margin-top:5px" id="btnBagPlace">🧱 放置此墙体</button>`:'');
+    const bp=$('btnBagPlace');if(bp)bp.onclick=()=>{$('mBag').classList.remove('open');setTool('build_wall_'+s.k);};
+  });
+  $('mBag').classList.add('open');
+}
+function sellOre(f,k,q){if(q<=0||!remIt(f,k,q))return;const g=ITEMS[k].p*q;S.pl[f].g+=g;sfx(880,1174,.1);if(!isAI()){toast(`💰 卖出获得 💰${g}`);openShop();}updHUD();}
+function openShop(){
+  if(isBossMode())return toast('👑 Boss之战中商店已禁用');
+  const f=S.turn,p=S.pl[f],hs=!!getSans(f),hk=!!getKS(f),pop=S.pcs.filter(x=>x.f===f).length;
+  $('shopSub').textContent=`当前经济：💰${p.g} · 队伍人数：${pop}/${POP_CAP}`;
+  $('cLim').textContent=`${pop}/${POP_CAP}`;$('cLim').className=pop>=POP_CAP?'lack':'ok';$('cCost').className=(pop<POP_CAP&&p.g>=15)?'ok':'lack';$('cCircle').classList.toggle('dis',pop>=POP_CAP||p.g<15);
+  $('ksLim').textContent=hk?'1/1':'0/1';$('ksLim').className=hk?'lack':'ok';$('ksCost').className=(!hk&&pop<POP_CAP&&p.g>=80)?'ok':'lack';$('cKS').classList.toggle('dis',hk||pop>=POP_CAP||p.g<80);
+  $('sLim').textContent=hs?'1/1':'0/1';$('sLim').className=hs?'lack':'ok';$('sCost').className=(!hs&&pop<POP_CAP&&p.g>=100)?'ok':'lack';$('cSans').classList.toggle('dis',hs||pop>=POP_CAP||p.g<100);
+  $('sellList').innerHTML=['gold_ore','iron_ore','copper_ore'].map(k=>{const d=ITEMS[k],c=cntIt(f,k);return `<div class="srow"><div class="bico" style="width:36px;height:36px">${d.i}</div><div class="binf"><div class="bname"><span>${d.n}</span><span>库存 ${c}</span></div><div class="bmeta">卖出 <b class="ok">💰${d.p}/个</b></div></div><button class="mact" data-s1="${k}" ${c<1?'disabled':''}>卖1</button><button class="mact dark" data-sa="${k}" ${c<1?'disabled':''}>全卖</button></div>`;}).join('');
+  $('sellList').querySelectorAll('[data-s1]').forEach(b=>b.onclick=()=>sellOre(f,b.dataset.s1,1));
+  $('sellList').querySelectorAll('[data-sa]').forEach(b=>b.onclick=()=>sellOre(f,b.dataset.sa,cntIt(f,b.dataset.sa)));
+  $('mShop').classList.add('open');
+}
+function equipTo(p,k){
+  if(p?.ut!=='xiaoyuan'||!remIt(p.f,k,1))return false;const d=ITEMS[k];
+  if(d.slot==='head'){if(p.helm)addIt(p.f,'helmet',1);else{p.helm=true;p.mhp+=3;p.hp+=3;}}
+  else if(d.slot==='feet'){if(p.boots)addIt(p.f,'boots',1);else p.boots=true;}
+  else if(d.slot==='hand'){let idx=p.hands.findIndex(h=>!h);if(idx<0){idx=0;addIt(p.f,p.hands[0].k,1);}p.hands[idx]=k==='shield'?{k,hp:20,mhp:20}:{k};}
+  sfx(420,760,.1);addFlt((p.c+.5)*cs,(p.r+.25)*cs,`${d.i}${d.n}`,'#16a34a');
+  if(S.selP===p.id){showUnitBar(p);const a=calcActs(p);S.moves=a.m;S.atks=a.a;}
+  updHUD();return true;
+}
+function openEquip(p){
+  if(p.ut!=='xiaoyuan')return toast('Boss 无法穿戴装备');
+  const hTxt=h=>!h?'空':`${ITEMS[h.k].i}${ITEMS[h.k].n}${h.k==='shield'?`(❤️${h.hp}/20)`:''}`;
+  $('eqSlots').innerHTML=`<div class="erow"><span>左手：${hTxt(p.hands[0])}</span>${p.hands[0]?'<button class="mact" data-uq="h0">卸下</button>':''}</div><div class="erow"><span>右手：${hTxt(p.hands[1])}</span>${p.hands[1]?'<button class="mact" data-uq="h1">卸下</button>':''}</div><div class="erow"><span>头部：${p.helm?'🪖 钢盔(❤️+3)':'无'}</span>${p.helm?'<button class="mact" data-uq="head">卸下</button>':''}</div><div class="erow"><span>脚部：${p.boots?'🥾 靴子(走2格)':'无'}</span>${p.boots?'<button class="mact" data-uq="feet">卸下</button>':''}</div>`;
+  $('eqSlots').querySelectorAll('[data-uq]').forEach(b=>b.onclick=()=>{
+    const sl=b.dataset.uq;
+    if(sl==='h0'&&p.hands[0]&&addIt(p.f,p.hands[0].k,1)){if(p.hands[0].k==='shield')p.guard=null;p.hands[0]=null;}
+    if(sl==='h1'&&p.hands[1]&&addIt(p.f,p.hands[1].k,1)){if(p.hands[1].k==='shield')p.guard=null;p.hands[1]=null;}
+    if(sl==='head'&&p.helm&&addIt(p.f,'helmet',1)){p.helm=false;p.mhp-=3;p.hp=Math.min(p.hp,p.mhp);}
+    if(sl==='feet'&&p.boots&&addIt(p.f,'boots',1))p.boots=false;
+    if(S.selP===p.id){showUnitBar(p);const a=calcActs(p);S.moves=a.m;S.atks=a.a;}
+    updHUD();openEquip(p);
+  });
+  const av=['iron_spear','stone_spear','sword','shield','helmet','boots','drill','iron_pick','stone_pick'].filter(k=>cntIt(p.f,k)>0);
+  $('eqList').innerHTML=av.length?av.map(k=>`<button class="pbtn" data-ek="${k}" type="button">${ITEMS[k].i} 穿戴${ITEMS[k].n} (${cntIt(p.f,k)})</button>`).join(''):'<div class="msub">仓库暂无可穿戴物品</div>';
+  $('eqList').querySelectorAll('[data-ek]').forEach(b=>b.onclick=()=>{equipTo(p,b.dataset.ek);openEquip(p);});
+  $('mEquip').classList.add('open');
+}
+function openInsp(e){
+  let rows;
+  if(e.type==='piece'){
+    $('iName').textContent=`名字: ${e.n}`;
+    $('iRole').textContent=(e.f==='black'?'黑方 (蓝标)':e.f==='red'?'红方 (红标)':'绝对敌对(野生)')+(e.ut==='xiaoyuan'?' · 小兵':' · Boss');
+    const eq=[...e.hands.filter(Boolean).map(h=>ITEMS[h.k].n+(h.k==='shield'?`(${h.hp})`:'')),e.helm?'钢盔':'',e.boots?'靴子':''].filter(Boolean).join('、')||'无';
+    const d=Math.max(uDmg(e),handTool(e)?ITEMS[handTool(e).k].dmg:0);
+    rows=[['❤️ 血量',`${e.hp}/${e.mhp}`],['⚡️ 移动',`${uMoveRng(e)}格`],['🗡 伤害',e.ut==='sans'?'1(帧伤)':`${d}`],['🎯 射程',`${uRng(e)}格`],['🕋 质量',`${e.mass}kg`],['🍗 体力',`${Math.floor(e.stam)}/${e.mstam}`],['🔮 魔力',e.mmana?`${Math.floor(e.mana)}/${e.mmana}`:'无'],['🧠 智力',`${e.int}`],['🎲 骰子',`${e.dice||1}`],['💥 暴击','10%'],['👁‍🗨 阵营',e.f==='hostile'?'4(敌对)':e.f==='black'?'黑方(蓝标)':'红方(红标)'],['🃏 地位',e.ut==='xiaoyuan'?'小兵':'Boss'],['🪖 装备',eq],['🪦 杀敌',`${e.kills}`]];
+  }else if(e.type==='mob'){
+    $('iName').textContent=`名字: ${e.n}`;$('iRole').textContent=e.enh?`跟随${e.f==='black'?'黑方(蓝标)':e.f==='red'?'红方(红标)':'史莱姆之王'} · 自动攻击`:(e.mk==='slime'?'中立 · 小怪（受击反击）':'中立温顺 · 动物（受击逃跑）');
+    rows=[['❤️ 血量',`${e.hp}/${e.mhp}`],['🗡 伤害',`${e.dmg}`],['🕋 质量',`${e.mass}kg`],['🍗 体力',`${e.stam}/${e.mstam}`],['⚡️ 移动',`${e.spd}格`],['🎲 骰子',`${e.dice}`],['🧠 智力',`${e.int}`],['🔮 魔力',`${e.mana}`],['👁 视野','0%'],['👁‍🗨 阵营',e.enh?e.f:(e.mk==='slime'?'中立':'0')],['🃏 地位',e.mk==='slime'?'小怪':'动物']];
+  }else{
+    $('iName').textContent=e.n||(e.type==='wb'?(e.tier===2?'重型工作台(🌎2)':'普通工作台(🌎1)'):e.type==='bw'?'骨墙':'龙骨炮');
+    $('iRole').textContent=e.f?(e.f==='black'?'黑方 (蓝标)':'红方 (红标)'):'中立自然资源';
+    rows=[['❤️ 血量',`${e.hp}/${e.mhp||e.hp}`],['🕋 质量',`${e.mass}kg`]];
+  }
+  $('iGrid').innerHTML=rows.map(([k,v])=>`<div class="irow"><span style="color:var(--mut)">${k}</span><b>${v}</b></div>`).join('');
+  $('mInsp').classList.add('open');
+}
+
+function tapBoard(c,r,px,py){
+  if(S.inMenu||!inB(c,r))return;
+  if(S.tool==='inspect'){const e=entAt(c,r);if(e)openInsp(e);return;}
+  if(S.anim||S.over||isAI())return;
+  if(S.guardAim&&S.selP!==null){const p=S.pcs.find(x=>x.id===S.selP);if(p){const ang=Math.atan2(py-(p.r+.5)*cs,px-(p.c+.5)*cs);S.guardAim=false;return doGuard(p,ang);}}
+  if(S.tool==='build_wb'){if(empty(c,r)&&remIt(S.turn,'wood',4)){S.wbs.push({id:nid++,type:'wb',tier:1,f:S.turn,c,r,hp:10,mhp:10,mass:5,cr:null});sfx(380,700,.12);setTool(null);updHUD();}return;}
+  if(S.tool?.startsWith('build_wall_')){const k=S.tool.slice(11),d=ITEMS[k];if(empty(c,r)&&remIt(S.turn,k,1)){S.walls.push({id:nid++,type:'wall',wk:d.wall,n:d.n,f:S.turn,c,r,hp:d.hp,mhp:d.hp,mass:d.mass});sfx(300,520,.12);setTool(null);updHUD();}return;}
+  if(S.tool==='sans'){if(empty(c,r)&&!getSans(S.turn)&&S.pcs.filter(x=>x.f===S.turn).length<POP_CAP&&S.pl[S.turn].g>=100){S.pl[S.turn].g-=100;S.pcs.push(mkSans(S.turn,c,r));sfx(200,600,.2);syncBGM();setTool(null);updHUD();}return;}
+  if(S.tool==='ks'){if(empty2(c,r)&&!getKS(S.turn)&&S.pcs.filter(x=>x.f===S.turn).length<POP_CAP&&S.pl[S.turn].g>=80){S.pl[S.turn].g-=80;S.pcs.push(mkKS(S.turn,c,r));sfx(180,460,.25);syncBGM();setTool(null);updHUD();}else toast('请选择 2×2 绿色空格');return;}
+  if(S.tool==='circle'){if(empty(c,r)&&S.pcs.filter(x=>x.f===S.turn).length<POP_CAP&&S.pl[S.turn].g>=15){S.pl[S.turn].g-=15;S.pcs.push(mkCircle(S.turn,c,r));sfx(360,640,.14);setTool(null);updHUD();}return;}
+  if(S.selG!==null){
+    const g=S.gbs.find(x=>x.id===S.selG&&!x.ex);
+    if(g){
+      if(c===g.c&&r===g.r)return clrSel();
+      if(S.gcmd==='laser')return fireLaser(g,Math.atan2(py-(g.r+.5)*cs,px-(g.c+.5)*cs));
+      const e=entAt(c,r);if(e&&dist(g.c,g.r,c,r)<=7&&(e.type==='res'||e.type==='mob'||e.f!==g.f))return fireDash(g,e.type,e.id);
+      return toast('请点击7格内敌方、生物或资源');
+    }
+  }
+  if(S.selP!==null){
+    const p=S.pcs.find(x=>x.id===S.selP);
+    if(p){
+      const ak=S.atks.find(x=>x.c===c&&x.r===r);
+      if(ak)return doAtk(p,ak.t,ak.id);
+      const mv=S.moves.find(x=>x.c===c&&x.r===r);
+      if(mv){if(mv.tp)doTP(p,c,r);else if(mv.kstp)doKSTP(p,c,r);else if(mv.bw)doSummonBW(p,c,r);else if(mv.gb)doSummonGB(p,c,r,g=>{S.selG=g.id;S.gcmd='laser';$('gbBar').classList.add('show');updSkUI();updToolUI();});else doMove(p,c,r);return;}
+    }
+  }
+  const gb=gbAt(c,r);if(gb?.f===S.turn&&!gb.acted){clrSel();S.selG=gb.id;S.gcmd='laser';$('gbBar').classList.add('show');updSkUI();updToolUI();return;}
+  const wb=wAt(c,r);if(wb?.f===S.turn){clrSel();return openCraft(wb);}
+  const pc=pAt(c,r);
+  if(pc?.f===S.turn){
+    if(!canAct(pc))return toast(S.pl[S.turn].ap<=0?'⚡ 行动点已耗尽，请结束回合':'该棋子本回合已行动3次（长按穿装备）');
+    if(S.selP===pc.id)clrSel();
+    else{clrSel();S.selP=pc.id;if(pc.ut==='sans')S.sk='bone_wall';if(pc.ut==='king_slime')S.ksk='slam';showUnitBar(pc);const a=calcActs(pc);S.moves=a.m;S.atks=a.a;updSkUI();updToolUI();sfx(520,660,.05,'sine');}
+  }else clrSel();
+}
