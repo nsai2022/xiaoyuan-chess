@@ -20,39 +20,20 @@ function bestLaserAng(f,sc,sr){
   for(const a of tgts)evalA(Math.atan2(a.r-sr,a.c-sc));
   return{ang:bestAng,sc:bestSc};
 }
-function aiStep(f,step,allowPaused=false){
-  if(S.inMenu||S.over||S.turn!==f||!isAI()||(!allowPaused&&S.mode==='aivai'&&S.paused))return;
-  try{
-    cleanPieces();
-    step();
-  }catch(err){
-    console.error('[AI] 行动异常',S.rnd,f,err);
-    if(S.over||S.inMenu||S.turn!==f)return;
-    toast('AI 行动异常，本回合提前结束');
-    clrT();
-    try{endTurn();}
-    catch(failure){
-      console.error('[AI] 无法切换回合',failure);
-      goMenu();
-      toast('回合切换失败，已返回主菜单');
-    }
-  }
-}
-function schedAI(){
-  if(S.inMenu||S.over||!isAI()||(S.mode==='aivai'&&S.paused))return;
-  cleanPieces();updHUD();clrT();
-  const cs0=sid,f=S.turn;
-  S.aiT=setTimeout(()=>{if(cs0===sid)aiStep(f,()=>runAI(f));},Math.max(110,Math.round(250/sf())));
-}
+function schedAI(){clrT();if(S.anim||S.inMenu||S.over||!isAI()||(S.mode==='aivai'&&S.paused))return;updHUD();const cs0=sid;S.aiT=setTimeout(()=>{if(cs0!==sid||S.inMenu||S.over||!isAI()||(S.mode==='aivai'&&S.paused))return;try{runAI(S.turn);}catch(e){endTurn();}},Math.max(110,Math.round(250/sf())));}
 function runAI(f){
   if(!isBossMode()){
     const diff=S.ad[f],hard=diff==='hard',pl=S.pl[f],myPcs=S.pcs.filter(p=>p.f===f);
     ['copper_ore','gold_ore','iron_ore'].forEach(k=>{const c=cntIt(f,k),keep=(k==='iron_ore'&&getTech(f)<2)?3:(k==='iron_ore'?2:0);if(c>keep)sellOre(f,k,c-keep);});
     const cols=f==='black'?[0,1,2]:[COLS-1,COLS-2,COLS-3];
     const findSafe=()=>{let b=null,bd=1e9;for(const c of cols)for(let r=1;r<ROWS-1;r++)if(empty(c,r)){const d=hard?dangerAt(f,c,r)+Math.abs(r-4.5)*2:Math.random();if(d<bd){bd=d;b={c,r};}}return b;};
-    if(!getSans(f)&&pl.g>=100&&myPcs.length<POP_CAP){const b=findSafe();if(b){pl.g-=100;S.pcs.push(mkSans(f,b.c,b.r));syncBGM();}}
-    else if(!getKS(f)&&pl.g>=80&&myPcs.length<POP_CAP){for(const c of(f==='black'?[0,1]:[COLS-2,COLS-3]))for(let r=2;r<ROWS-3;r++)if(empty2(c,r)){pl.g-=80;S.pcs.push(mkKS(f,c,r));syncBGM();break;}}
-    else if(pl.g>=15&&myPcs.length<(hard?8:6)&&(!hard||pl.g<65||myPcs.length<5)){const b=findSafe();if(b){pl.g-=15;S.pcs.push(mkCircle(f,b.c,b.r));}}
+    if(!getSans(f)&&pl.g>=100&&myPcs.length<POP_CAP){const b=findSafe();if(b)recruit(f,'sans',b.c,b.r);}
+    else if(!getKS(f)&&pl.g>=80&&myPcs.length<POP_CAP){
+      place: for(const c of (f==='black'?[0,1]:[COLS-2,COLS-3])){
+        for(let r=2;r<ROWS-3;r++)if(recruit(f,'ks',c,r))break place;
+      }
+    }
+    else if(pl.g>=15&&myPcs.length<(hard?8:6)&&(!hard||pl.g<65||myPcs.length<5)){const b=findSafe();if(b)recruit(f,'circle',b.c,b.r);}
     const cir=S.pcs.filter(p=>p.f===f&&p.ut==='xiaoyuan');
     ['boots','helmet','iron_spear','sword','shield','stone_spear','drill','iron_pick','stone_pick'].forEach(k=>{
       while(cntIt(f,k)>0){const d=ITEMS[k],p=cir.find(x=>d.slot==='head'?!x.helm:d.slot==='feet'?!x.boots:x.hands.some(h=>!h)&&!x.hands.some(h=>h&&ITEMS[h.k].kind===d.kind));if(!p||!equipTo(p,k))break;}
@@ -69,17 +50,11 @@ function nextAI(f){
   if(S.inMenu||S.over||S.turn!==f||(S.mode==='aivai'&&S.paused)||chkVic())return;
   const diff=S.ad[f],hard=diff==='hard',ups=S.pcs.filter(p=>p.f===f&&canAct(p)),ugs=S.gbs.filter(g=>g.f===f&&!g.acted&&!g.ex),ens=S.pcs.filter(p=>p.f!==f);
   if((!ups.length&&!ugs.length)||!ens.length)return endTurn();
-  const cs0=sid,nxt=()=>{
-    if(cs0!==sid||S.inMenu||S.over||S.turn!==f)return;
-    aiStep(f,()=>{
-      if(chkVic()||(S.mode==='aivai'&&S.paused))return;
-      S.aiT=setTimeout(()=>{if(cs0===sid)aiStep(f,()=>nextAI(f));},Math.max(55,Math.round(145/sf())));
-    },true);
-  };
+  const cs0=sid,nxt=()=>{if(cs0!==sid||S.inMenu||S.over||S.turn!==f||chkVic())return;S.aiT=setTimeout(()=>{if(cs0===sid&&!S.anim)nextAI(f);},Math.max(55,Math.round(145/sf())));};
   if(ugs.length){const g=ugs[0],ls=bestLaserAng(f,g.c,g.r);return fireLaser(g,ls.ang,nxt);}
   const ks=ups.find(p=>p.ut==='king_slime');
   if(ks){
-    if(ks.mana>=30&&S.mobs.filter(m=>m.enh&&m.f===f).length<3&&doKSSummon(ks,nxt))return;
+    if(ks.mana>=30&&hasSummonSpace(ks)&&S.mobs.filter(m=>m.enh&&m.f===f).length<3)return doKSSummon(ks,nxt);
     const ne=ens.slice().sort((a,b)=>entDist(ks,a)-entDist(ks,b))[0];
     if(ne&&entDist(ks,ne)<=3)return doKSSlam(ks,'piece',ne.id,nxt);
     if(ne&&ks.mana>=20&&entDist(ks,ne)>4){for(let dc=-2;dc<=2;dc++)for(let dr=-2;dr<=2;dr++)if(empty2(ne.c+dc,ne.r+dr,ks.id))return doKSTP(ks,ne.c+dc,ne.r+dr,nxt);}

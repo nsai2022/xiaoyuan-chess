@@ -91,7 +91,7 @@ function runMobsAndWildKS(cb){
     if(!tgts.length)return cb();
     tgts.sort((a,b)=>entDist(wks,a)-entDist(wks,b));
     const t=tgts[0],dd=entDist(wks,t);
-    if(wks.mana>=30&&S.mobs.filter(m=>m.enh&&m.f==='hostile').length<3&&doKSSummon(wks,cb))return;
+    if(wks.mana>=30&&hasSummonSpace(wks)&&S.mobs.filter(m=>m.enh&&m.f==='hostile').length<3)return doKSSummon(wks,cb);
     if(dd<=3)return doKSSlam(wks,t.type,t.id,cb);
     if(wks.mana>=20&&dd>4){for(let dc=-2;dc<=2;dc++)for(let dr=-2;dr<=2;dr++)if(empty2(t.c+dc,t.r+dr,wks.id))return doKSTP(wks,t.c+dc,t.r+dr,cb);}
     const mv=calcKSMoves(wks);if(mv.length){mv.sort((a,b)=>dist(a.c,a.r,t.c,t.r)-dist(b.c,b.r,t.c,t.r));return doMove(wks,mv[0].c,mv[0].r,cb);}
@@ -124,28 +124,20 @@ function runMobsAndWildKS(cb){
   if(anyAnim){S.anim=true;onDone=runWildKS;}else runWildKS();
 }
 
-function cleanPieces(){
-  if(!S.pcs.some(p=>p==null))return;
-  S.pcs=S.pcs.filter(p=>p!=null);
-  console.warn('[棋局] 已清除空棋子记录',S.rnd,S.turn);
-  toast('已清除异常棋子记录，对局继续');
-}
 function chkVic(){
-  cleanPieces();
   syncBGM();
   const bc=isBossMode()?S.pcs.filter(p=>p.f==='black'&&(p.ut==='sans'||p.ut==='king_slime')).length:S.pcs.filter(p=>p.f==='black').length;
   const rc=isBossMode()?S.pcs.filter(p=>p.f==='red'&&(p.ut==='sans'||p.ut==='king_slime')).length:S.pcs.filter(p=>p.f==='red').length;
   if(bc&&rc)return false;
-  const win=bc?'black':rc?'red':null;S.over=true;clrT();stopBGM();clrSel();setTool(null);updHUD();sfx(523,1046,.35);
-  $('vTitle').textContent=!win?'平局！':win==='red'?'红方胜利!':'黑方 (蓝标) 胜利!';$('vTitle').style.color=win?fCol(win):'#475569';
+  const win=bc?'black':rc?'red':'draw';S.over=true;clrT();stopBGM();clrSel();setTool(null);updHUD();sfx(523,1046,.35);
+  $('vTitle').textContent=win==='draw'?'平局':win==='red'?'红方胜利!':'黑方 (蓝标) 胜利!';$('vTitle').style.color=fCol(win);
   $('vSub').textContent=(isBossMode()?'👑 Boss之战 · ':'')+`第 ${S.rnd} 回合结束`;$('mVic').classList.add('open');return true;
 }
 function endTurn(){
   if(S.inMenu||S.over)return;
-  cleanPieces();
   S.pl[S.turn].saved=S.pl[S.turn].ap;clrSel();setTool(null);closeM();
   if(chkVic())return;
   const finish=()=>{if(chkVic())return;turnStart(S.turn);if(chkVic())return;updHUD();schedAI();};
   if(S.turn==='black'){S.turn='red';finish();}
-  else{S.turn='black';S.rnd++;spawnResAndMobs(false);runMobsAndWildKS(finish);}
+  else{S.turn='black';S.rnd++;trySpawnWildKS();spawnResAndMobs(false);runMobsAndWildKS(finish);}
 }

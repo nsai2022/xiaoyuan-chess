@@ -80,11 +80,11 @@ function spawnResAndMobs(init){
 
 function trySpawnWildKS(){
   if(isBossMode()||S.wildKsDone||S.slimeKills<10)return;
-  S.wildKsDone=true;
   const spots=[];
   for(let c=2;c<COLS-3;c++)for(let r=1;r<ROWS-2;r++)if(empty2(c,r))spots.push({c,r});
   if(!spots.length)for(let c=0;c<COLS-1;c++)for(let r=0;r<ROWS-1;r++)if(empty2(c,r))spots.push({c,r});
   if(!spots.length)return;
+  S.wildKsDone=true;
   const sp=spots[ri(0,spots.length-1)];
   S.pcs.push(mkKS('hostile',sp.c,sp.r));
   sfx(140,420,.35,'sawtooth');

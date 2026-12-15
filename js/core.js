@@ -68,3 +68,20 @@ const hasM=(f,m)=>Object.entries(m).every(([k,v])=>cntIt(f,k)>=v);
 const useM=(f,m)=>hasM(f,m)&&(Object.entries(m).forEach(([k,v])=>remIt(f,k,v)),true);
 function toast(msg){const b=$('toasts');if(b.children.length>3)b.firstElementChild.remove();const d=document.createElement('div');d.className='toast';d.textContent=msg;b.appendChild(d);setTimeout(()=>d.remove(),2100);}
 function addFlt(x,y,txt,col,big){flts.push({x,y,txt,col,big:!!big,st:performance.now(),dur:big?960:760});}
+
+/** 所有招募在最终落子时检查余额、唯一性、人口和占格。 */
+function recruit(f,kind,c,r){
+  const player=S.pl[f];
+  if(!player||S.turn!==f||S.over||isBossMode()||!Number.isInteger(c)||!Number.isInteger(r))return false;
+  const offer={ks:[80,mkKS],sans:[100,mkSans],circle:[15,mkCircle]}[kind];
+  if(!Array.isArray(offer)||!Number.isFinite(player.g)||player.g<offer[0])return false;
+  if(S.pcs.filter(p=>p.f===f).length>=POP_CAP)return false;
+  if((kind==='ks'&&getKS(f))||(kind==='sans'&&getSans(f)))return false;
+  if(!(kind==='ks'?empty2(c,r):empty(c,r)))return false;
+  const unit=offer[1](f,c,r);
+  S.pcs.push(unit);
+  player.g-=offer[0];
+  updHUD();
+  if(kind!=='circle')syncBGM();
+  return true;
+}
