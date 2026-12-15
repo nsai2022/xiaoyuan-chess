@@ -4,6 +4,7 @@
 let spf='black',spd0='normal',sbd='normal',srd='hard';
 const bindSeg=(attr,cb)=>document.querySelectorAll(`[data-${attr}]`).forEach(b=>b.onclick=()=>{const v=b.dataset[attr];cb(v);document.querySelectorAll(`[data-${attr}]`).forEach(x=>x.classList.remove('active','red','blu'));b.classList.add('active');if((attr==='pf'&&v==='black')||attr==='bd')b.classList.add('blu');if((attr==='pf'&&v==='red')||attr==='rd')b.classList.add('red');});
 function boot(){
+  mountStorm();
   bindSeg('pf',v=>spf=v);bindSeg('pd',v=>spd0=v);bindSeg('bd',v=>sbd=v);bindSeg('rd',v=>srd=v);
   $('tabStd').onclick=()=>{S.gameType='standard';$('tabStd').classList.add('active');$('tabBoss').classList.remove('active');$('bossIntro').classList.add('hidden');$('btnPvP').className='pbtn dark';};
   $('tabBoss').onclick=()=>{S.gameType='boss';$('tabBoss').classList.add('active');$('tabStd').classList.remove('active');$('bossIntro').classList.remove('hidden');$('btnPvP').className='pbtn boss';};
@@ -31,7 +32,7 @@ function boot(){
   $('btnQuickEq').onclick=()=>{const p=S.pcs.find(x=>x.id===S.selP);if(p)openEquip(p);};
   $('btnGuard').onclick=()=>{const p=S.pcs.find(x=>x.id===S.selP);if(!p||!handShield(p)||p.stam<1||p.guard)return toast('无法立盾招架');S.guardAim=true;updToolUI();};
   document.querySelectorAll('[data-ctab]').forEach(b=>b.onclick=()=>{craftTab=b.dataset.ctab;document.querySelectorAll('[data-ctab]').forEach(x=>x.classList.toggle('active',x===b));if(curWb)renderCraft(curWb);});
-  document.querySelectorAll('[data-sk]').forEach(b=>b.onclick=()=>{const p=S.pcs.find(x=>x.id===S.selP);if(p?.ut!=='sans')return;const k=b.dataset.sk,c=k==='teleport'?5:k==='summon_gb'?10:1;if(p.mana<c)return toast('🔮 魔力不足');S.sk=k;const a=calcActs(p);S.moves=a.m;S.atks=a.a;updSkUI();updToolUI();});
+  document.querySelectorAll('[data-sk]').forEach(b=>b.onclick=()=>{const p=S.pcs.find(x=>x.id===S.selP);if(p?.ut!=='sans')return;const k=b.dataset.sk,c=k==='teleport'?5:k==='summon_gb'?10:1;if(p.mana<c)return toast('🔮 魔力不足');gravityFocus=null;S.sk=k;const a=calcActs(p);S.moves=a.m;S.atks=a.a;updSkUI();updToolUI();});
   document.querySelectorAll('[data-ksk]').forEach(b=>b.onclick=()=>{const p=S.pcs.find(x=>x.id===S.selP);if(p?.ut!=='king_slime')return;const k=b.dataset.ksk;if(k==='ks_sum'){if(p.mana<30)return toast('🔮 魔力不足(需30)');return doKSSummon(p);}if(k==='ks_tp'&&p.mana<20)return toast('🔮 魔力不足(需20)');S.ksk=k;const a=calcActs(p);S.moves=a.m;S.atks=a.a;updSkUI();updToolUI();});
   document.querySelectorAll('[data-gb]').forEach(b=>b.onclick=()=>{S.gcmd=b.dataset.gb;updSkUI();updToolUI();});
   document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$(b.dataset.close).classList.remove('open'));
@@ -43,14 +44,14 @@ function boot(){
     const rc=canvas.getBoundingClientRect(),px=e.clientX-rc.left,py=e.clientY-rc.top,c=Math.floor(px/cs),r=Math.floor(py/cs);
     if(!inB(c,r))return;
     const p=pAt(c,r);
-    if(p?.f===S.turn&&p.ut==='xiaoyuan'&&!S.tool&&!S.guardAim&&S.selG===null&&!S.anim&&!S.over&&!isAI()){
+    if(!specialAim()&&p?.f===S.turn&&p.ut==='xiaoyuan'&&!S.tool&&!S.guardAim&&S.selG===null&&!S.anim&&!S.over&&!isAI()){
       clrH();hold={id:p.id,c,r,px,py,x:e.clientX,y:e.clientY,tr:false,t:setTimeout(()=>{if(!hold)return;hold.tr=true;const q=S.pcs.find(z=>z.id===hold.id);hold=null;if(q)openEquip(q);},400)};
     }else tapBoard(c,r,px,py);
   });
   canvas.addEventListener('pointermove',e=>{const rc=canvas.getBoundingClientRect();aimPt={x:e.clientX-rc.left,y:e.clientY-rc.top};if(hold&&Math.hypot(e.clientX-hold.x,e.clientY-hold.y)>12)clrH();});
   canvas.addEventListener('pointerup',()=>{if(hold){const{c,r,px,py,tr}=hold;clrH();if(!tr)tapBoard(c,r,px,py);}});
   canvas.addEventListener('pointercancel',clrH);
-  canvas.addEventListener('contextmenu',e=>{e.preventDefault();if(S.inMenu||S.anim||S.over||isAI())return;const rc=canvas.getBoundingClientRect(),p=pAt(Math.floor((e.clientX-rc.left)/cs),Math.floor((e.clientY-rc.top)/cs));if(p?.f===S.turn&&p.ut==='xiaoyuan')openEquip(p);});
+  canvas.addEventListener('contextmenu',e=>{e.preventDefault();if(S.inMenu||S.anim||S.over||isAI())return;const rc=canvas.getBoundingClientRect(),p=pAt(Math.floor((e.clientX-rc.left)/cs),Math.floor((e.clientY-rc.top)/cs));if(!specialAim()&&p?.f===S.turn&&p.ut==='xiaoyuan')openEquip(p);});
   resize();window.addEventListener('resize',resize);
   if(typeof ResizeObserver!=='undefined')new ResizeObserver(resize).observe($('stage'));
   requestAnimationFrame(render);

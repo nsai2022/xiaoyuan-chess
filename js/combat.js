@@ -4,6 +4,12 @@
 function calcKSMoves(p){const m=[];for(let dc=-3;dc<=3;dc++)for(let dr=-3;dr<=3;dr++)if((dc||dr)&&empty2(p.c+dc,p.r+dr,p.id))m.push({c:p.c+dc,r:p.r+dr});return m;}
 function calcActs(p){
   const m=[],a=[];if(!canAct(p))return{m,a};
+  if(p.ut==='sans'&&specialAim()){
+    for(const t of [...S.pcs,...S.mobs])if(hostileUnit(p,t)&&(S.sk==='wheel'||t.mass<=100)){
+      for(let x=0;x<pSz(t);x++)for(let y=0;y<pSz(t);y++)a.push({c:t.c+x,r:t.r+y,t:t.type,id:t.id});
+    }
+    return {m,a};
+  }
   if(p.ut==='king_slime'){
     if(S.ksk==='ks_tp'){if(p.mana>=20)for(let c=0;c<COLS-1;c++)for(let r=0;r<ROWS-1;r++)if((c!==p.c||r!==p.r)&&empty2(c,r,p.id))m.push({c,r,kstp:1});return{m,a};}
     m.push(...calcKSMoves(p));
@@ -57,8 +63,8 @@ function rayBlocker(ox,oy,ang,maxL,f){
   return{d:best,hit,tp};
 }
 function tryDodge(t){
-  if(t?.type!=='piece'||t.ut!=='sans'||t.stam<5)return false;
-  t.stam=Math.max(0,t.stam-5);sfx(420,760,.1,'sine');
+  if(t?.type!=='piece'||t.ut!=='sans'||t.stam<2)return false;
+  t.stam-=2;checkLimit(t);sfx(420,760,.1,'sine');
   dodges.push({id:t.id,dir:t.f==='black'?-1:1,st:performance.now(),dur:Math.max(240,Math.round(420/sf()))});
   addFlt((t.c+.5)*cs,(t.r+.2)*cs,'MISS','#111',true);updHUD();return true;
 }
@@ -77,13 +83,13 @@ function dmgEnt(att,tp,t,raw,crit,srcC,srcR,flank){
     if(sh){
       if(srcC!==undefined&&isBackstab(t,srcC,srcR))addFlt((t.c+.5)*cs,(t.r+.08)*cs,'⚠️ 背击!','#dc2626',true);
       else{
-        const abs=Math.min(sh.hp,raw);sh.hp-=abs;sfx(320,180,.08,'square');addFlt((t.c+.5)*cs,(t.r+.22)*cs,`🛡️-${abs}`,'#0f766e');
+        const abs=Math.min(sh.hp,raw);sh.hp-=abs;hurtFX(t,false);sfx(320,180,.08,'square');addFlt((t.c+.5)*cs,(t.r+.22)*cs,`🛡️-${abs}`,'#0f766e');
         if(sh.hp<=0){const i=t.hands.indexOf(sh);if(i>=0)t.hands[i]=null;t.guard=null;addFlt((t.c+.5)*cs,(t.r+.05)*cs,'💥 盾牌破损!','#dc2626',true);}
         updHUD();return false;
       }
     }else t.guard=null;
   }
-  const lost=Math.min(t.hp,raw);t.hp-=lost;
+  const lost=Math.min(t.hp,raw);t.hp-=lost;hurtFX(t,crit);
   const cx=(t.c+(tp==='piece'?pSz(t)/2:.5))*cs,cy=(t.r+.28)*cs;
   addFlt(cx,cy,flank?`⚔️包夹-${lost}`:(crit?`💥-${lost}`:`-${lost}`),crit?'#d97706':C.red,crit||lost>=10);
   if(tp==='res')harvest(att,t,lost);
@@ -154,7 +160,7 @@ function doKSSlam(p,tp,tid,cb){
   sfx(220,90,.28,'sine');onDone=cb||(()=>afterAct(p.id));
   ksSlam={id:p.id,sc:p.c,sr:p.r,lc:landC,lr:landR,stay,tp,tid,dmg,crit,st:performance.now(),dur:Math.max(240,Math.round(440/sf())),hit:false};
 }
-function doSummonBW(p,c,r,cb){if(p.mana<1||!empty(c,r))return;p.mana-=1;spendAct(p);clrSel();S.bws.push({id:nid++,type:'bw',f:p.f,c,r,hp:50,mhp:50,mass:10,tl:1});sfx(180,480,.15);addFlt((c+.5)*cs,(r+.25)*cs,'🦴 骨墙','#334155');updHUD();(cb||(()=>afterAct(p.id)))();}
+function doSummonBW(p,c,r,cb){if(p.mana<1||!empty(c,r))return;p.mana-=1;spendAct(p);clrSel();S.bws.push({id:nid++,type:'bw',f:p.f,c,r,hp:50,mhp:50,mass:10,tl:1});skillSound('bone');addFlt((c+.5)*cs,(r+.25)*cs,'🦴 骨墙','#334155');updHUD();(cb||(()=>afterAct(p.id)))();}
 function doSummonGB(p,c,r,cb){
   if(p.mana<10||!empty(c,r))return;p.mana-=10;spendAct(p);clrSel();
   const sc=p.f==='black'?-2:COLS+1,sr=r+(r<5?-2:2);
@@ -170,7 +176,7 @@ function doAtk(att,tp,tid,cb){
     att.mana-=1;spendAct(att);S.anim=true;clrSel();updHUD();onDone=cb||(()=>afterAct(att.id));
     const mode=S.sk==='bone_spin'?'spin':'wall';let ft=tp,ftgt=t;
     if(mode==='spin'){const blk=findBlocker(att.c,att.r,t.c,t.r,att.f);if(blk){ft=blk.tp;ftgt=blk.e;addFlt((ftgt.c+.5)*cs,(ftgt.r+.15)*cs,'🛡️ 阻挡!','#0284c7',true);}}
-    bAnim={mode,aid:att.id,tp:ft,tid:ftgt.id,tc:ftgt.c,tr:ftgt.r,sc:att.c,sr:att.r,st:performance.now(),dur:Math.max(200,Math.round(440/sf())),tk:0,dg:false};
+    skillSound('bone');bAnim={mode,aid:att.id,tp:ft,tid:ftgt.id,tc:ftgt.c,tr:ftgt.r,sc:att.c,sr:att.r,st:performance.now(),dur:Math.max(200,Math.round(440/sf())),tk:0,dg:false};
     return;
   }
   spendAct(att);S.anim=true;clrSel();updHUD();
@@ -185,14 +191,130 @@ function doAtk(att,tp,tid,cb){
   aAnim={aid:att.id,wp:ft==='res'&&tk?null:wk,tk:ft==='res'?tk:null,tp:ft,tid:ftgt.id,ang:Math.atan2(tc.y-(att.r+.5),tc.x-(att.c+.5)),reach:Math.hypot(tc.x-(att.c+.5),tc.y-(att.r+.5)),crit,flank,dmg,st:performance.now(),dur:Math.max(115,Math.round((isSp?290:250)/sf())),hit:false};
 }
 function fireLaser(g,ang,cb){
-  g.acted=g.fire=g.ex=true;g.ang=ang;S.anim=true;clrSel();sfx(160,420,1.1,'sawtooth');
+  g.acted=g.fire=g.ex=true;g.ang=ang;S.anim=true;clrSel();skillSound('blaster');
   onDone=cb||(()=>{chkVic();updHUD();});
   lAnim={id:g.id,oid:g.oid,f:g.f,sc:g.c,sr:g.r,ox:(g.c+.5)*cs,oy:(g.r+.5)*cs,ang,st:performance.now(),dur:Math.max(480,Math.round(1450/sf())),lt:performance.now(),dm:{}};
 }
 function fireDash(g,tp,tid,cb){
   let t=getE(tp,tid);if(!t){g.ex=true;gbOut.push({id:g.id,st:performance.now(),dur:260});cb?.();return;}
   const blk=findBlocker(g.c,g.r,t.c,t.r,g.f);if(blk){tp=blk.tp;t=blk.e;tid=blk.e.id;addFlt((t.c+.5)*cs,(t.r+.15)*cs,'🛡️ 阻挡!','#0284c7',true);}
-  g.acted=g.fire=g.ex=true;S.anim=true;clrSel();g.ang=Math.atan2(t.r-g.r,t.c-g.c);sfx(240,60,.2,'sawtooth');
+  g.acted=g.fire=g.ex=true;S.anim=true;clrSel();g.ang=Math.atan2(t.r-g.r,t.c-g.c);skillSound('blaster');
   onDone=cb||(()=>{chkVic();updHUD();});
   dAnim={id:g.id,oid:g.oid,sc:g.c,sr:g.r,ec:t.c,er:t.r,tp,tid,st:performance.now(),dur:Math.max(140,Math.round(360/sf())),hit:false};
+}
+
+// 技能坐标使用格子，只有绘制时才换算为像素。
+const compass=[[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1]];
+let spell=null,gravityFocus=null,spinSign=1,bursts=[],winAfter=0;
+function clearStorm(){spell=gravityFocus=null;bursts=[];winAfter=0;spinSign=1;}
+function hostileUnit(p,t){return t&&t.f!==p.f&&['piece','mob'].includes(t.type)&&t.hp>0;}
+function gravityPath(t,dx,dy,steps){
+  let c=t.c,r=t.r,crash=false;
+  for(let i=0;i<steps;i++){
+    let blocked=false;
+    for(let x=c+dx;x<c+dx+pSz(t);x++)for(let y=r+dy;y<r+dy+pSz(t);y++){
+      if(!inB(x,y)||wallAt(x,y)||bwAt(x,y))crash=true;
+      const other=entAt(x,y,t.id);
+      if(other&&other!==t)blocked=true;
+    }
+    if(crash||blocked)break;
+    c+=dx;r+=dy;
+  }
+  return {c,r,crash};
+}
+function castGravity(p,t,dx,dy,cb){
+  if(S.anim||S.over||!canAct(p)||p.ut!=='sans'||p.mana<10||!hostileUnit(p,t)||!(t.mass<=100)||!compass.some(([x,y])=>dx===x&&dy===y))return false;
+  const dest=gravityPath(t,dx,dy,ri(3,5));
+  if(!dest.crash&&t.c===dest.c&&t.r===dest.r)return false;
+  p.mana-=10;spendAct(p);clrSel();S.anim=true;
+  spell={type:'gravity',p,t,dx,dy,dest,c:t.c,r:t.r,st:performance.now(),cb};
+  skillSound('gravity');updHUD();return true;
+}
+function endSpell(a){
+  spell=null;S.anim=false;S.sk='bone_wall';
+  if(a.cb)a.cb();else afterAct(a.p.id);
+}
+function stepGravity(a,ms){
+  const {t,dest,dx,dy}=a;
+  const q=Math.min(1,Math.max(0,(ms-90)/205));
+  t.rx=a.c+(dest.c-a.c)*q*q;t.ry=a.r+(dest.r-a.r)*q*q;
+  if(q===1&&!a.hit){
+    a.hit=true;t.c=t.rx=dest.c;t.r=t.ry=dest.r;
+    if(dest.crash){
+      const size=pSz(t)/2;
+      bursts.push({type:'crash',x:t.c+size+dx*size*.83,y:t.r+size+dy*size*.83,st:performance.now(),life:455});
+      sfx(172,31,.23,'triangle');sfx(550,53,.08,'square');
+      if(!tryDodge(t))dmgEnt(a.p,t.type,t,10,false,a.c-dx,a.r-dy,false);
+    }
+  }
+  if(ms>=410)endSpell(a);
+}
+function wheelCost(p){return p.stam<=p.mstam*.1?30:50;}
+function checkLimit(p){
+  if(p.ut!=='sans')return;
+  if(wheelCost(p)===30&&!p.limit){
+    p.limit=true;p.wheelCD=0;
+    addFlt((p.c+.5)*cs,p.r*cs,'大风车重置 · 30🔮','#007ada',true);
+  }else if(wheelCost(p)===50)p.limit=false;
+}
+function hurtFX(t,critical=false){
+  if(!['piece','mob'].includes(t.type))return;
+  const st=performance.now(),x=t.c+pSz(t)/2,y=t.r+pSz(t)/2;
+  if(t.hp<=0||!bursts.some(b=>b.type==='hit'&&b.id===t.id&&st-b.st<105)){
+    bursts.push({type:'hit',id:t.id,st,x,y,life:280,critical});
+  }
+  if(t.hp<=0&&['sans','king_slime'].includes(t.ut)){
+    bursts.push({type:t.ut,st,x,y,life:t.ut==='sans'?1320:1160});
+    if(t.ut==='sans')sfx(1320,133,.64,'sine');else sfx(240,43,.34,'triangle');
+  }
+}
+function castWheel(p,t,sign,cb){
+  if(S.over||S.anim||!canAct(p)||p.ut!=='sans'||!hostileUnit(p,t))return false;
+  checkLimit(p);
+  const cost=wheelCost(p);
+  if(p.mana<cost||p.wheelCD>0)return false;
+  const x=t.c+pSz(t)/2,y=t.r+pSz(t)/2;
+  const guns=Array.from({length:8},(_,i)=>{
+    const [dx,dy]=compass[(8+i*sign)%8];
+    return {x:x+dx*3,y:y+dy*3,angle:Math.atan2(-dy,-dx),delay:i*300,ticks:0,miss:new Set()};
+  });
+  p.mana-=cost;p.wheelCD=3;spendAct(p);clrSel();S.anim=true;
+  spell={type:'wheel',p,x,y,guns,st:performance.now(),cb};updHUD();return true;
+}
+function wheelRay(a,g){
+  return rayBlocker(g.x*cs,g.y*cs,g.angle,Math.hypot(COLS+6,ROWS+6)*cs,a.p.f);
+}
+function pulse(a,g){
+  const ray=wheelRay(a,g),co=Math.cos(g.angle),si=Math.sin(g.angle);
+  const hurt=(t,tp)=>dmgEnt(a.p,tp,t,1,false,g.x-.5,g.y-.5,false);
+  if(ray.hit)hurt(ray.hit,ray.tp);
+  for(const t of [...S.pcs,...S.mobs,...S.wbs,...S.res]){
+    if(t===ray.hit||t.f===a.p.f||g.miss.has(t.id))continue;
+    const size=pSz(t),x=t.c+size/2-g.x,y=t.r+size/2-g.y,d=x*co+y*si;
+    if(d<.1||d>ray.d/cs+.01||Math.abs(x*si-y*co)>.55*size)continue;
+    if(tryDodge(t)){g.miss.add(t.id);continue;}
+    hurt(t,t.type);
+  }
+}
+function stepSpell(now){
+  const a=spell;if(!a)return;
+  const ms=Math.max(0,now-a.st);
+  if(a.type==='gravity')return stepGravity(a,ms);
+  for(const g of a.guns){
+    const age=ms-g.delay;
+    if(age<0)continue;
+    if(!g.shown){g.shown=true;if(age<350)skillSound('blaster',.43);}
+    // 延迟 150ms 开火，沿用普通龙骨炮的 50ms 伤害间隔。
+    while(g.ticks<28&&age>=150+50*g.ticks){pulse(a,g);g.ticks++;}
+  }
+  if(ms>=3800)endSpell(a);
+}
+function stormAI(p,enemies,next){
+  if(!p||!canAct(p))return false;
+  const targets=enemies.filter(t=>hostileUnit(p,t)).sort((a,b)=>b.hp-a.hp);
+  if(targets.length&&(targets[0].hp>=10||targets.length>=2||isBossMode())&&castWheel(p,targets[0],ri(0,1)?1:-1,next))return true;
+  if(p.mana>=10)for(const t of targets)for(const [x,y] of compass){
+    if(t.mass<=100&&gravityPath(t,x,y,3).crash&&castGravity(p,t,x,y,next))return true;
+  }
+  return false;
 }

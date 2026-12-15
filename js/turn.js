@@ -3,10 +3,10 @@
 // ==================== 4. 回合流程与胜负判定 ====================
 const clrT=()=>{clearTimeout(S.aiT);S.aiT=null;};
 const closeM=()=>document.querySelectorAll('.modal').forEach(m=>m.classList.remove('open'));
-function goMenu(){sid++;clrT();stopBGM();S.inMenu=true;S.anim=false;mAnim=aAnim=bAnim=tpAnim=lAnim=dAnim=ksSlam=ksTp=null;gbIn=[];gbOut=[];mobAnims=[];crowns=[];shockwaves=[];onDone=null;closeM();clrSel();setTool(null);$('mainMenu').style.display='flex';}
+function goMenu(){sid++;clearStorm();clrT();stopBGM();S.inMenu=true;S.anim=false;mAnim=aAnim=bAnim=tpAnim=lAnim=dAnim=ksSlam=ksTp=null;gbIn=[];gbOut=[];mobAnims=[];crowns=[];shockwaves=[];onDone=null;closeM();clrSel();setTool(null);$('mainMenu').style.display='flex';}
 function startGame(){$('mainMenu').style.display='none';S.inMenu=false;resize();initGame();}
 function initGame(){
-  sid++;clrT();stopBGM();nid=1;S.turn='black';S.rnd=1;S.paused=false;S.slimeKills=0;S.wildKsDone=false;
+  sid++;clearStorm();clrT();stopBGM();nid=1;S.turn='black';S.rnd=1;S.paused=false;S.slimeKills=0;S.wildKsDone=false;
   S.surge={tree:false,ore:false,animal:false};
   const initAp=isBossMode()?2:5;
   S.pl={black:{g:2,ap:initAp,saved:0,carried:0,bag:mkBag()},red:{g:2,ap:initAp,saved:0,carried:0,bag:mkBag()}};
@@ -37,7 +37,7 @@ function initGame(){
   updToolUI();updHUD();syncBGM();schedAI();
 }
 
-// 史莱姆之王挤压判定：若被压住的是 Sans 且没有移动，只要体力不为 0 就不会受到伤害，只会闪避
+// 史莱姆之王挤压判定：若被压住的是 Sans 且没有移动，只要体力至少为 2 就不会受到伤害，只会闪避
 function applyCrushDamage(ks){
   const hitList=[];
   for(const p of S.pcs)if(p.id!==ks.id&&p.f!==ks.f&&p.mass<ks.mass&&pCovers(ks,p.c,p.r))hitList.push({tp:'piece',e:p});
@@ -45,12 +45,7 @@ function applyCrushDamage(ks){
   for(const wl of S.walls)if(wl.f!==ks.f&&wl.mass<ks.mass&&pCovers(ks,wl.c,wl.r))hitList.push({tp:'wall',e:wl});
   for(const m of S.mobs)if(m.mk!=='slime'&&m.mass<ks.mass&&pCovers(ks,m.c,m.r))hitList.push({tp:'mob',e:m});
   for(const {tp,e}of hitList){
-    if(tp==='piece'&&e.ut==='sans'){
-      if(e.stam>0){
-        tryDodge(e); // 消耗5体力并触发MISS闪避，不受挤压伤害
-        continue;
-      }
-    }
+    if(tryDodge(e))continue;
     addFlt((e.c+.5)*cs,(e.r+.15)*cs,'💢挤压','#1d4ed8',true);
     dmgEnt(ks,tp,e,10,false,ks.c,ks.r,false);
   }
@@ -63,6 +58,7 @@ function turnStart(f){
   if(pl.carried>0&&!isAI())toast(`⚡ 结转 +${pl.carried} 行动点，本回合共 ${pl.ap} 点`);
   for(const p of mp){
     p.acts=0;
+    if(p.ut==='sans'){p.wheelCD=Math.max(0,(p.wheelCD||0)-1);checkLimit(p);}
     if(p.ut==='sans'&&p.mana<p.mmana){const g=Math.min(3,p.mmana-p.mana);p.mana+=g;addFlt((p.c+.5)*cs,(p.r+.2)*cs,`+${g}🔮`,'#6366f1');}
     if(p.ut==='king_slime'){
       if(p.mana<p.mmana){const g=Math.min(10,p.mmana-p.mana);p.mana+=g;addFlt((p.c+1)*cs,(p.r+.2)*cs,`+${g}🔮`,'#2563eb');}
@@ -131,7 +127,9 @@ function chkVic(){
   if(bc&&rc)return false;
   const win=bc?'black':rc?'red':'draw';S.over=true;clrT();stopBGM();clrSel();setTool(null);updHUD();sfx(523,1046,.35);
   $('vTitle').textContent=win==='draw'?'平局':win==='red'?'红方胜利!':'黑方 (蓝标) 胜利!';$('vTitle').style.color=fCol(win);
-  $('vSub').textContent=(isBossMode()?'👑 Boss之战 · ':'')+`第 ${S.rnd} 回合结束`;$('mVic').classList.add('open');return true;
+  $('vSub').textContent=(isBossMode()?'👑 Boss之战 · ':'')+`第 ${S.rnd} 回合结束`;const last=Math.max(0,...bursts.filter(b=>b.type==='sans'||b.type==='king_slime').map(b=>b.st+b.life));
+  if(last>performance.now())winAfter=last;else $('mVic').classList.add('open');
+  return true;
 }
 function endTurn(){
   if(S.inMenu||S.over)return;

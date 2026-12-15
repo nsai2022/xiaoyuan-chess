@@ -63,3 +63,35 @@ if(!$('listen')){
 if($('listen'))$('listen').onclick=()=>bgmMode?stopBGM():startTrack($('tracks').value,true);
 if($('tracks'))$('tracks').onchange=()=>{if(S.inMenu&&bgmMode)startTrack($('tracks').value,true);};
 function sfx(f1,f2,d,tp='triangle'){if(!ensAC())return;const now=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=tp;o.frequency.setValueAtTime(f1,now);o.frequency.exponentialRampToValueAtTime(f2,now+d);g.gain.setValueAtTime(.08,now);g.gain.exponentialRampToValueAtTime(.001,now+d);o.connect(g);g.connect(ac.destination);o.start(now);o.stop(now+d+.02);}
+
+// 可将用户自己的同名 WAV 放入 audio/，并把对应开关改为 true。
+const useSamples={gravity:false,blaster:false,bone:false};
+function skillSound(name,volume=1){
+  if(!S.snd)return;
+  const game=sid;
+  function synth(){
+    if(!S.snd||sid!==game||!ensAC())return;
+    function line(type,curve,amp,delay=0){
+      const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+delay;
+      o.type=type;o.frequency.setValueAtTime(curve[0],t);
+      for(let j=1;j<curve.length;j+=2)o.frequency.exponentialRampToValueAtTime(curve[j+1],t+curve[j]);
+      const end=t+curve[curve.length-2];
+      g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(amp*volume,t+.006);
+      g.gain.exponentialRampToValueAtTime(.0001,end);
+      o.connect(g);g.connect(ac.destination);o.start(t);o.stop(end+.01);
+    }
+    if(name==='gravity'){
+      line('square',[970,.06,440,.12,780,.27,76],.065);
+      line('triangle',[153,.1,52,.32,334],.16);
+    }else if(name==='bone'){
+      for(let i=0;i<3;i++)line('triangle',[1060-i*115,.016,360,.077,124],.13,.042*i);
+    }else{
+      line('sawtooth',[95,.09,735,.14,840,.19,255,.68,45],.075);
+      line('triangle',[175,.04,89,.56,34],.2,.14);
+      line('square',[990,.09,460,.43,86],.04,.14);
+    }
+  }
+  if(!useSamples[name])return synth();
+  const sample=new Audio('audio/'+name+'.wav');sample.volume=volume;
+  sample.play().catch(synth);
+}

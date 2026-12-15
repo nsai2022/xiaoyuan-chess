@@ -30,6 +30,7 @@ function updHUD(){
   updSkUI();
 }
 function updSkUI(){
+  refreshStorm();
   const p=S.pcs.find(x=>x.id===S.selP);
   if(p?.ut==='sans')document.querySelectorAll('[data-sk]').forEach(b=>{const k=b.dataset.sk,c=k==='teleport'?5:k==='summon_gb'?10:1;b.className='skbtn'+(p.mana<c?' dis':'')+(S.sk===k?(k==='teleport'?' tp':k==='summon_gb'?' gb':' act'):'');});
   if(p?.ut==='king_slime')document.querySelectorAll('[data-ksk]').forEach(b=>{const k=b.dataset.ksk,c=k==='ks_tp'?20:k==='ks_sum'?30:0;b.className='skbtn'+(p.mana<c?' dis':'')+(S.ksk===k?(k==='ks_tp'?' tp':k==='ks_sum'?' ks':' act'):'');});
@@ -40,10 +41,10 @@ function updToolUI(){
   $('sInsp').classList.toggle('act',S.tool==='inspect');
   $('sBuild').classList.toggle('act',S.tool?.startsWith('build'));
   $('sShop').classList.toggle('act',S.tool==='sans'||S.tool==='circle'||S.tool==='ks');
-  const txt=S.guardAim?'🛡️ 移动指针选择立盾朝向，点击确认招架':S.tool==='inspect'?'🔍 点击任意实体查看属性':S.tool==='build_wb'?'🔨 点击绿色空格放置普通工作台(🪵4)':S.tool?.startsWith('build_wall_')?`🧱 点击绿色空格放置【${ITEMS[S.tool.slice(11)].n}】`:S.tool==='sans'?'💀 点击绿色空格部署 Sans (💰100)':S.tool==='ks'?'👑 点击绿色 2×2 空位部署史莱姆之王 (💰80)':S.tool==='circle'?'⚪ 点击绿色空格部署新小圆 (💰15)':S.selG!==null?(S.gcmd==='laser'?'⚡ 点击任意方向发射 360° 无限长激光':'💨 点击7格内目标冲刺(50伤)'):'';
+  const txt=specialAim()?(S.sk==='wheel'?'选择敌方目标 · 八炮自动向中心开火':gravityFocus?'点方向键或棋盘选方向 · 撞墙伤害 10':'选择质量 ≤ 100 的敌方单位 · 推动 3～5 格'):S.guardAim?'🛡️ 移动指针选择立盾朝向，点击确认招架':S.tool==='inspect'?'🔍 点击任意实体查看属性':S.tool==='build_wb'?'🔨 点击绿色空格放置普通工作台(🪵4)':S.tool?.startsWith('build_wall_')?`🧱 点击绿色空格放置【${ITEMS[S.tool.slice(11)].n}】`:S.tool==='sans'?'💀 点击绿色空格部署 Sans (💰100)':S.tool==='ks'?'👑 点击绿色 2×2 空位部署史莱姆之王 (💰80)':S.tool==='circle'?'⚪ 点击绿色空格部署新小圆 (💰15)':S.selG!==null?(S.gcmd==='laser'?'⚡ 点击任意方向发射 360° 无限长激光':'💨 点击7格内目标冲刺(50伤)'):'';
   $('bannerTxt').textContent=txt;$('banner').classList.toggle('on',!!txt);
 }
-function clrSel(){S.selP=S.selG=null;S.moves=[];S.atks=[];S.guardAim=false;aimPt=null;$('circleBar').classList.remove('show');$('sansBar').classList.remove('show');$('ksBar').classList.remove('show');$('gbBar').classList.remove('show');updToolUI();}
+function clrSel(){gravityFocus=null;S.selP=S.selG=null;S.moves=[];S.atks=[];S.guardAim=false;aimPt=null;$('circleBar').classList.remove('show');$('sansBar').classList.remove('show');$('ksBar').classList.remove('show');$('gbBar').classList.remove('show');updToolUI();}
 
 function openBuild(){
   if(isBossMode())return toast('👑 Boss之战中建造已禁用');
@@ -155,6 +156,7 @@ function openInsp(e){
     const eq=[...e.hands.filter(Boolean).map(h=>ITEMS[h.k].n+(h.k==='shield'?`(${h.hp})`:'')),e.helm?'钢盔':'',e.boots?'靴子':''].filter(Boolean).join('、')||'无';
     const d=Math.max(uDmg(e),handTool(e)?ITEMS[handTool(e).k].dmg:0);
     rows=[['❤️ 血量',`${e.hp}/${e.mhp}`],['⚡️ 移动',`${uMoveRng(e)}格`],['🗡 伤害',e.ut==='sans'?'1(帧伤)':`${d}`],['🎯 射程',`${uRng(e)}格`],['🕋 质量',`${e.mass}kg`],['🍗 体力',`${Math.floor(e.stam)}/${e.mstam}`],['🔮 魔力',e.mmana?`${Math.floor(e.mana)}/${e.mmana}`:'无'],['🧠 智力',`${e.int}`],['🎲 骰子',`${e.dice||1}`],['💥 暴击','10%'],['👁‍🗨 阵营',e.f==='hostile'?'4(敌对)':e.f==='black'?'黑方(蓝标)':'红方(红标)'],['🃏 地位',e.ut==='xiaoyuan'?'小兵':'Boss'],['🪖 装备',eq],['🪦 杀敌',`${e.kills}`]];
+    if(e.ut==='sans')rows.push(['闪避','每次 2 🍗'],['重力操控','10 🔮 · 质量 ≤ 100'],['大风车',wheelCost(e)+' 🔮 · '+(e.wheelCD?'冷却 '+e.wheelCD+' 回合':'就绪')]);
   }else if(e.type==='mob'){
     $('iName').textContent=`名字: ${e.n}`;$('iRole').textContent=e.enh?`跟随${e.f==='black'?'黑方(蓝标)':e.f==='red'?'红方(红标)':'史莱姆之王'} · 自动攻击`:(e.mk==='slime'?'中立 · 小怪（受击反击）':'中立温顺 · 动物（受击逃跑）');
     rows=[['❤️ 血量',`${e.hp}/${e.mhp}`],['🗡 伤害',`${e.dmg}`],['🕋 质量',`${e.mass}kg`],['🍗 体力',`${e.stam}/${e.mstam}`],['⚡️ 移动',`${e.spd}格`],['🎲 骰子',`${e.dice}`],['🧠 智力',`${e.int}`],['🔮 魔力',`${e.mana}`],['👁 视野','0%'],['👁‍🗨 阵营',e.enh?e.f:(e.mk==='slime'?'中立':'0')],['🃏 地位',e.mk==='slime'?'小怪':'动物']];
@@ -171,6 +173,7 @@ function tapBoard(c,r,px,py){
   if(S.inMenu||!inB(c,r))return;
   if(S.tool==='inspect'){const e=entAt(c,r);if(e)openInsp(e);return;}
   if(S.anim||S.over||isAI())return;
+  if(specialAim())return stormTap(c,r);
   if(S.guardAim&&S.selP!==null){const p=S.pcs.find(x=>x.id===S.selP);if(p){const ang=Math.atan2(py-(p.r+.5)*cs,px-(p.c+.5)*cs);S.guardAim=false;return doGuard(p,ang);}}
   if(S.tool==='build_wb'){if(empty(c,r)&&remIt(S.turn,'wood',4)){S.wbs.push({id:nid++,type:'wb',tier:1,f:S.turn,c,r,hp:10,mhp:10,mass:5,cr:null});sfx(380,700,.12);setTool(null);updHUD();}return;}
   if(S.tool?.startsWith('build_wall_')){const k=S.tool.slice(11),d=ITEMS[k];if(empty(c,r)&&remIt(S.turn,k,1)){S.walls.push({id:nid++,type:'wall',wk:d.wall,n:d.n,f:S.turn,c,r,hp:d.hp,mhp:d.hp,mass:d.mass});sfx(300,520,.12);setTool(null);updHUD();}return;}
@@ -205,4 +208,69 @@ function tapBoard(c,r,px,py){
     if(S.selP===pc.id)clrSel();
     else{clrSel();S.selP=pc.id;if(pc.ut==='sans')S.sk='bone_wall';if(pc.ut==='king_slime')S.ksk='slam';showUnitBar(pc);const a=calcActs(pc);S.moves=a.m;S.atks=a.a;updSkUI();updToolUI();sfx(520,660,.05,'sine');}
   }else clrSel();
+}
+
+function specialAim(){
+  return S.selP!=null&&(S.sk==='gravity'||S.sk==='wheel')&&S.pcs.some(p=>p.id===S.selP&&p.ut==='sans');
+}
+let gravityBtn,wheelBtn,spinBtn,dirPad;
+function mountStorm(){
+  const bar=$('sansBar');bar.style.flexWrap='wrap';bar.style.maxWidth='100%';bar.style.maxHeight='42vh';bar.style.overflowY='auto';
+  function button(parent,label,click){
+    const b=document.createElement('button');b.type='button';b.className='skbtn';b.textContent=label;
+    b.onclick=click;parent.appendChild(b);return b;
+  }
+  function select(kind){
+    const p=S.pcs.find(t=>t.id===S.selP);
+    if(!p||p.ut!=='sans'||S.anim||!canAct(p))return;
+    checkLimit(p);
+    if(kind==='wheel'&&p.wheelCD)return toast('大风车冷却中，剩 '+p.wheelCD+' 回合');
+    if(p.mana<(kind==='wheel'?wheelCost(p):10))return toast('魔力不足');
+    gravityFocus=null;S.sk=S.sk===kind?'bone_wall':kind;
+    const a=calcActs(p);S.moves=a.m;S.atks=a.a;updSkUI();
+  }
+  gravityBtn=button(bar,'重力操控',()=>select('gravity'));
+  wheelBtn=button(bar,'大风车',()=>select('wheel'));
+  spinBtn=button(bar,'顺时针',()=>{spinSign*=-1;refreshStorm();});
+  dirPad=document.createElement('div');bar.appendChild(dirPad);
+  dirPad.style.cssText='display:none;flex-basis:100%;justify-content:center;gap:3px;grid-template-columns:repeat(3,42px)';
+  [7,0,1,6,-1,2,5,4,3].forEach(i=>{
+    const b=button(dirPad,i===-1?'×':'↑↗→↘↓↙←↖'[i],()=>{
+      if(i===-1){gravityFocus=null;updSkUI();return;}
+      fling(...compass[i]);
+    });
+    b.style.cssText='padding:3px;min-height:32px;font-size:18px';
+  });
+}
+function refreshStorm(){
+  if(!gravityBtn)return;
+  const p=S.pcs.find(t=>t.id===S.selP);
+  const active=p?.ut==='sans';
+  dirPad.style.display=active&&gravityFocus?'grid':'none';
+  if(!active)return;
+  const cost=wheelCost(p);
+  gravityBtn.textContent='重力操控 · 10🔮';
+  wheelBtn.textContent='大风车 · '+cost+'🔮'+(p.wheelCD?' · 冷却 '+p.wheelCD:'');
+  spinBtn.textContent=spinSign===1?'↻ 顺时针':'↺ 逆时针';
+  gravityBtn.className='skbtn'+(S.sk==='gravity'?' act':p.mana<10?' dis':'');
+  wheelBtn.className='skbtn'+(S.sk==='wheel'?' act':p.wheelCD||p.mana<cost?' dis':'');
+  updToolUI();
+}
+function fling(dx,dy){
+  const p=S.pcs.find(t=>t.id===S.selP);
+  if(p&&gravityFocus&&!castGravity(p,gravityFocus,dx,dy))toast('该方向受阻，换个方向');
+}
+function stormTap(c,r){
+  const p=S.pcs.find(t=>t.id===S.selP);
+  if(gravityFocus){
+    if(pCovers(gravityFocus,c,r)){gravityFocus=null;updSkUI();return;}
+    const center=pCenter(gravityFocus);
+    const i=(Math.round(Math.atan2(r+.5-center.y,c+.5-center.x)*4/Math.PI)+10)%8;
+    return fling(...compass[i]);
+  }
+  const t=pAt(c,r)||mAt(c,r);
+  if(!hostileUnit(p,t))return toast('请选择敌方棋子或生物');
+  if(S.sk==='wheel')return castWheel(p,t,spinSign);
+  if(t.mass>100)return toast('目标质量超过 100');
+  gravityFocus=t;S.atks=[];updSkUI();
 }

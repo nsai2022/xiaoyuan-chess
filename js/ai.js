@@ -60,6 +60,7 @@ function nextAI(f){
     if(ne&&ks.mana>=20&&entDist(ks,ne)>4){for(let dc=-2;dc<=2;dc++)for(let dr=-2;dr<=2;dr++)if(empty2(ne.c+dc,ne.r+dr,ks.id))return doKSTP(ks,ne.c+dc,ne.r+dr,nxt);}
   }
   const sn=ups.find(p=>p.ut==='sans');
+  if(sn&&stormAI(sn,ens,nxt))return;
   if(sn&&hard&&sn.mana>=10){
     let best=null,bs=75;for(let dc=-3;dc<=3;dc++)for(let dr=-3;dr<=3;dr++){const c=sn.c+dc,r=sn.r+dr;if((dc||dr)&&empty(c,r)){const sc=bestLaserAng(f,c,r).sc;if(sc>bs){bs=sc;best={c,r};}}}
     if(best)return doSummonGB(sn,best.c,best.r,()=>nxt());
