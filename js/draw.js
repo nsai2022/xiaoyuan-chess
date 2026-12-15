@@ -75,7 +75,28 @@ function badge(k){
  return '<svg aria-hidden="true" class="tokenArt" viewBox="0 0 100 100" stroke-linejoin="round" stroke-linecap="round">'+atlas[k].map(([d,f,w,c])=>`<path d="${d}" fill="${f}" stroke="${w?c:'none'}" stroke-width="${w}"/>`).join('')+'</svg>';
 }
 const spriteCache=new Map();
+// 兼容旧版 render.js 与新版贴图同时被 PWA 加载。
+function drawOre(r){
+ sprite(r.k==='rock'?'stone':r.k+'_ore',(r.c+.5)*cs,(r.r+.52)*cs,cs*.82);
+}
+const failedTiles=new Set();
 function sprite(k,x,y,size){
+ if(!failedTiles.has(k)){
+   try{return paintTile(k,x,y,size);}
+   catch(err){
+     console.error('[贴图]',k,err);
+     failedTiles.add(k);
+   }
+ }
+ ctx.save();ctx.fillStyle='#fffdf5';ctx.strokeStyle='#242326';
+ ctx.lineWidth=Math.max(1,size*.06);ctx.beginPath();
+ ctx.arc(x,y,size*.36,0,Math.PI*2);ctx.fill();ctx.stroke();
+ ctx.fillStyle='#242326';ctx.textAlign='center';ctx.textBaseline='middle';
+ ctx.font='bold '+Math.max(8,size*.32)+'px sans-serif';
+ ctx.fillText((ITEMS[k]?.n||({king:'王',sans:'骨',wink:'骨',blue:'蓝',green:'绿',sheep:'羊',circle:'圆'})[k]||'◆')[0],x,y);
+ ctx.restore();
+}
+function paintTile(k,x,y,size){
  let tile=spriteCache.get(k);
  if(!tile){
    tile=document.createElement('canvas');tile.width=tile.height=256;
@@ -202,7 +223,7 @@ function installInkTheme(){
  title.nextElementSibling.textContent='14 × 10 格 · 蓝环为黑方，红环为红方';
  title.textContent='小圆网格战棋';
  title.insertAdjacentHTML('beforebegin','<div class="inkCast">'+badge('wink')+badge('circle')+badge('king')+'</div>');
- title.insertAdjacentHTML('afterend','<div class="inkEdition">皇冠与骨头 · 绘本版 1.1.1</div>');
+ title.insertAdjacentHTML('afterend','<div class="inkEdition">皇冠与骨头 · 绘本版 1.1.2</div>');
  for(const [id,k] of [['cCircle','circle'],['cKS','king'],['cSans','sans']]){
    document.querySelector('#'+id+' .bico').innerHTML=badge(k);
  }

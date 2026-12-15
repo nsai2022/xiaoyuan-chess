@@ -48,8 +48,8 @@ function clrSel(){S.selP=S.selG=null;S.moves=[];S.atks=[];S.guardAim=false;aimPt
 function openBuild(){
   if(isBossMode())return toast('👑 Boss之战中建造已禁用');
   const f=S.turn,w=cntIt(f,'wood');
-  const rows=[{t:'build_wb',i:'🧱',n:'普通工作台 (🌎1)',ok:w>=4,c:`🪵4 (当前${w})`,m:'❤️10 · 🕋5 · 制作🌎1道具与升级重型工作台'}];
-  for(const k of['wood_wall','stone_wall','iron_wall']){const d=ITEMS[k],cnt=cntIt(f,k);rows.push({t:'build_wall_'+k,i:d.i,n:d.n,ok:cnt>0,c:`库存 ${cnt}`,m:`❤️${d.hp} · 🕋${d.mass} · 阻挡移动、弹道与激光`});}
+  const rows=[{t:'build_wb',i:badge('bench'),n:'普通工作台 (🌎1)',ok:w>=4,c:`🪵4 (当前${w})`,m:'❤️10 · 🕋5 · 制作🌎1道具与升级重型工作台'}];
+  for(const k of['wood_wall','stone_wall','iron_wall']){const d=ITEMS[k],cnt=cntIt(f,k);rows.push({t:'build_wall_'+k,i:badge(k),n:d.n,ok:cnt>0,c:`库存 ${cnt}`,m:`❤️${d.hp} · 🕋${d.mass} · 阻挡移动、弹道与激光`});}
   $('buildList').innerHTML=rows.map(r=>`<div class="bcard${r.ok?'':' dis'}" data-bt="${r.t}"><div class="bico">${r.i}</div><div class="binf"><div class="bname"><span>${r.n}</span><span class="${r.ok?'ok':'lack'}">${r.c}</span></div><div class="bmeta">${r.m}</div></div></div>`).join('');
   $('buildList').querySelectorAll('[data-bt]').forEach(el=>el.onclick=()=>{const r=rows.find(x=>x.t===el.dataset.bt);if(!r.ok)return toast('材料或库存不足');$('mBuild').classList.remove('open');setTool(r.t);});
   $('mBuild').classList.add('open');
@@ -58,7 +58,7 @@ function renderCraft(w){
   $('craftTitle').textContent=w.tier===2?'⚒️ 重型工作台 (🌎2)':'🧱 普通工作台 (🌎1)';
   const list=RECIPES.filter(r=>r.cat===craftTab&&r.tier<=w.tier&&(!r.onlyT1||w.tier===1));
   $('craftList').innerHTML=list.length?list.map(r=>{
-    const d=ITEMS[r.k],name=r.n||d.n,ico=r.i||d.i,ok=hasM(w.f,r.m);
+    const d=ITEMS[r.k],name=r.n||d.n,ico=badge(r.k),ok=hasM(w.f,r.m);
     return `<div class="bcard${ok?'':' dis'}" data-cr="${r.k}"><div class="bico">${ico}</div><div class="binf"><div class="bname"><span>${name} <span class="tbadge${r.tier===2?' t2':''}">🌎${r.tier}</span></span><span class="${ok?'ok':'lack'}">${ok?'可制作':'材料不足'}</span></div><div class="bmeta">${r.t}</div></div></div>`;
   }).join(''):'<div class="msub">当前工作台等级暂无此分类配方</div>';
   $('craftList').querySelectorAll('[data-cr]').forEach(el=>el.onclick=()=>{
@@ -71,10 +71,10 @@ function openBag(){
   if(isBossMode())return toast('👑 Boss之战中仓库已禁用');
   const bag=S.pl[S.turn].bag;
   $('bagTitle').textContent=`📦 ${S.turn==='black'?'黑方(蓝标)':'红方'}仓库 (${bag.filter(Boolean).length}/${BAG_CAP})`;
-  $('bagGrid').innerHTML=bag.map((s,i)=>s?`<div class="icell" data-bi="${i}"><span style="font-size:19px">${ITEMS[s.k].i}</span><span style="font-size:9px;font-weight:800">${ITEMS[s.k].n}</span><span class="icnt">${s.n}</span></div>`:`<div class="icell emp">空</div>`).join('');
+  $('bagGrid').innerHTML=bag.map((s,i)=>s?`<div class="icell" data-bi="${i}"><span style="font-size:19px">${badge(s.k)}</span><span style="font-size:9px;font-weight:800">${ITEMS[s.k].n}</span><span class="icnt">${s.n}</span></div>`:`<div class="icell emp">空</div>`).join('');
   $('bagGrid').querySelectorAll('[data-bi]').forEach(el=>el.onclick=()=>{
     const s=bag[+el.dataset.bi],d=ITEMS[s.k];
-    $('bagDesc').innerHTML=`<b>${d.i} ${d.n} × ${s.n}</b>（上限 ${d.s}/格）<br/>${d.d}`+(s.damaged?.length?`<br/>受损装备剩余${s.k==='helmet'?'生命':'耐久'}：${s.damaged.join('、')}`:'')+(d.wall?`<br/><button class="mact dark" style="margin-top:5px" id="btnBagPlace">🧱 放置此墙体</button>`:'');
+    $('bagDesc').innerHTML=`<b>${badge(s.k)} ${d.n} × ${s.n}</b>（上限 ${d.s}/格）<br/>${d.d}`+(s.damaged?.length?`<br/>受损装备剩余${s.k==='helmet'?'生命':'耐久'}：${s.damaged.join('、')}`:'')+(d.wall?`<br/><button class="mact dark" style="margin-top:5px" id="btnBagPlace">🧱 放置此墙体</button>`:'');
     const bp=$('btnBagPlace');if(bp)bp.onclick=()=>{$('mBag').classList.remove('open');setTool('build_wall_'+s.k);};
   });
   $('mBag').classList.add('open');
@@ -87,7 +87,7 @@ function openShop(){
   $('cLim').textContent=`${pop}/${POP_CAP}`;$('cLim').className=pop>=POP_CAP?'lack':'ok';$('cCost').className=(pop<POP_CAP&&p.g>=15)?'ok':'lack';$('cCircle').classList.toggle('dis',pop>=POP_CAP||p.g<15);
   $('ksLim').textContent=hk?'1/1':'0/1';$('ksLim').className=hk?'lack':'ok';$('ksCost').className=(!hk&&pop<POP_CAP&&p.g>=80)?'ok':'lack';$('cKS').classList.toggle('dis',hk||pop>=POP_CAP||p.g<80);
   $('sLim').textContent=hs?'1/1':'0/1';$('sLim').className=hs?'lack':'ok';$('sCost').className=(!hs&&pop<POP_CAP&&p.g>=100)?'ok':'lack';$('cSans').classList.toggle('dis',hs||pop>=POP_CAP||p.g<100);
-  $('sellList').innerHTML=['gold_ore','iron_ore','copper_ore'].map(k=>{const d=ITEMS[k],c=cntIt(f,k);return `<div class="srow"><div class="bico" style="width:36px;height:36px">${d.i}</div><div class="binf"><div class="bname"><span>${d.n}</span><span>库存 ${c}</span></div><div class="bmeta">卖出 <b class="ok">💰${d.p}/个</b></div></div><button class="mact" data-s1="${k}" ${c<1?'disabled':''}>卖1</button><button class="mact dark" data-sa="${k}" ${c<1?'disabled':''}>全卖</button></div>`;}).join('');
+  $('sellList').innerHTML=['gold_ore','iron_ore','copper_ore'].map(k=>{const d=ITEMS[k],c=cntIt(f,k);return `<div class="srow"><div class="bico" style="width:36px;height:36px">${badge(k)}</div><div class="binf"><div class="bname"><span>${d.n}</span><span>库存 ${c}</span></div><div class="bmeta">卖出 <b class="ok">💰${d.p}/个</b></div></div><button class="mact" data-s1="${k}" ${c<1?'disabled':''}>卖1</button><button class="mact dark" data-sa="${k}" ${c<1?'disabled':''}>全卖</button></div>`;}).join('');
   $('sellList').querySelectorAll('[data-s1]').forEach(b=>b.onclick=()=>sellOre(f,b.dataset.s1,1));
   $('sellList').querySelectorAll('[data-sa]').forEach(b=>b.onclick=()=>sellOre(f,b.dataset.sa,cntIt(f,b.dataset.sa)));
   $('mShop').classList.add('open');
@@ -130,8 +130,8 @@ function equipTo(p,k){
 }
 function openEquip(p){
   if(p.ut!=='xiaoyuan')return toast('Boss 无法穿戴装备');
-  const hTxt=h=>!h?'空':`${ITEMS[h.k].i}${ITEMS[h.k].n}${h.k==='shield'?`(❤️${h.hp}/20)`:''}`;
-  $('eqSlots').innerHTML=`<div class="erow"><span>左手：${hTxt(p.hands[0])}</span>${p.hands[0]?'<button class="mact" data-uq="h0">卸下</button>':''}</div><div class="erow"><span>右手：${hTxt(p.hands[1])}</span>${p.hands[1]?'<button class="mact" data-uq="h1">卸下</button>':''}</div><div class="erow"><span>头部：${p.helm?`🪖 钢盔(❤️+${Math.max(0,p.hp-(p.mhp-3))}/3)`:'无'}</span>${p.helm?'<button class="mact" data-uq="head">卸下</button>':''}</div><div class="erow"><span>脚部：${p.boots?'🥾 靴子(走2格)':'无'}</span>${p.boots?'<button class="mact" data-uq="feet">卸下</button>':''}</div>`;
+  const hTxt=h=>!h?'空':`${badge(h.k)}${ITEMS[h.k].n}${h.k==='shield'?`(❤️${h.hp}/20)`:''}`;
+  $('eqSlots').innerHTML=`<div class="erow"><span>左手：${hTxt(p.hands[0])}</span>${p.hands[0]?'<button class="mact" data-uq="h0">卸下</button>':''}</div><div class="erow"><span>右手：${hTxt(p.hands[1])}</span>${p.hands[1]?'<button class="mact" data-uq="h1">卸下</button>':''}</div><div class="erow"><span>头部：${p.helm?`${badge('helmet')} 钢盔(❤️+${Math.max(0,p.hp-(p.mhp-3))}/3)`:'无'}</span>${p.helm?'<button class="mact" data-uq="head">卸下</button>':''}</div><div class="erow"><span>脚部：${p.boots?`${badge('boots')} 靴子(走2格)`:'无'}</span>${p.boots?'<button class="mact" data-uq="feet">卸下</button>':''}</div>`;
   $('eqSlots').querySelectorAll('[data-uq]').forEach(b=>b.onclick=()=>{
     const sl=b.dataset.uq;
     if(sl==='h0'&&p.hands[0]&&storeGear(p,p.hands[0].k,p.hands[0].hp)){if(p.hands[0].k==='shield')p.guard=null;p.hands[0]=null;}
@@ -142,7 +142,7 @@ function openEquip(p){
     updHUD();openEquip(p);
   });
   const av=['iron_spear','stone_spear','sword','shield','helmet','boots','drill','iron_pick','stone_pick'].filter(k=>cntIt(p.f,k)>0);
-  $('eqList').innerHTML=av.length?av.map(k=>`<button class="pbtn" data-ek="${k}" type="button">${ITEMS[k].i} 穿戴${ITEMS[k].n} (${cntIt(p.f,k)})</button>`).join(''):'<div class="msub">仓库暂无可穿戴物品</div>';
+  $('eqList').innerHTML=av.length?av.map(k=>`<button class="pbtn" data-ek="${k}" type="button">${badge(k)} 穿戴${ITEMS[k].n} (${cntIt(p.f,k)})</button>`).join(''):'<div class="msub">仓库暂无可穿戴物品</div>';
   $('eqList').querySelectorAll('[data-ek]').forEach(b=>b.onclick=()=>{equipTo(p,b.dataset.ek);openEquip(p);});
   $('mEquip').classList.add('open');
 }
