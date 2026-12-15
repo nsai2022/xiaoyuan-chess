@@ -74,7 +74,7 @@ function openBag(){
   $('bagGrid').innerHTML=bag.map((s,i)=>s?`<div class="icell" data-bi="${i}"><span style="font-size:19px">${ITEMS[s.k].i}</span><span style="font-size:9px;font-weight:800">${ITEMS[s.k].n}</span><span class="icnt">${s.n}</span></div>`:`<div class="icell emp">空</div>`).join('');
   $('bagGrid').querySelectorAll('[data-bi]').forEach(el=>el.onclick=()=>{
     const s=bag[+el.dataset.bi],d=ITEMS[s.k];
-    $('bagDesc').innerHTML=`<b>${d.i} ${d.n} × ${s.n}</b>（上限 ${d.s}/格）<br/>${d.d}`+(d.wall?`<br/><button class="mact dark" style="margin-top:5px" id="btnBagPlace">🧱 放置此墙体</button>`:'');
+    $('bagDesc').innerHTML=`<b>${d.i} ${d.n} × ${s.n}</b>（上限 ${d.s}/格）<br/>${d.d}`+(s.damaged?.length?`<br/>受损装备剩余${s.k==='helmet'?'生命':'耐久'}：${s.damaged.join('、')}`:'')+(d.wall?`<br/><button class="mact dark" style="margin-top:5px" id="btnBagPlace">🧱 放置此墙体</button>`:'');
     const bp=$('btnBagPlace');if(bp)bp.onclick=()=>{$('mBag').classList.remove('open');setTool('build_wall_'+s.k);};
   });
   $('mBag').classList.add('open');
@@ -92,11 +92,38 @@ function openShop(){
   $('sellList').querySelectorAll('[data-sa]').forEach(b=>b.onclick=()=>sellOre(f,b.dataset.sa,cntIt(f,b.dataset.sa)));
   $('mShop').classList.add('open');
 }
+function storeGear(p,k,hp){
+  const max=k==='helmet'?3:ITEMS[k].hp;
+  if(addIt(p.f,k,1,hp<max?hp:undefined))return true;
+  toast('仓库已满，无法卸下装备');
+  return false;
+}
 function equipTo(p,k){
-  if(p?.ut!=='xiaoyuan'||!remIt(p.f,k,1))return false;const d=ITEMS[k];
-  if(d.slot==='head'){if(p.helm)addIt(p.f,'helmet',1);else{p.helm=true;p.mhp+=3;p.hp+=3;}}
-  else if(d.slot==='feet'){if(p.boots)addIt(p.f,'boots',1);else p.boots=true;}
-  else if(d.slot==='hand'){let idx=p.hands.findIndex(h=>!h);if(idx<0){idx=0;addIt(p.f,p.hands[0].k,1);}p.hands[idx]=k==='shield'?{k,hp:20,mhp:20}:{k};}
+  const d=ITEMS[k];
+  if(p?.ut!=='xiaoyuan'||!d?.slot)return false;
+  if((d.slot==='head'&&p.helm)||(d.slot==='feet'&&p.boots))return false;
+  const stack=lastStack(p.f,k);
+  if(!stack)return false;
+  const hp=stack.damaged?.[stack.damaged.length-1];
+  if(d.slot==='hand'){
+    const idx=Math.max(0,p.hands.findIndex(h=>!h)),old=p.hands[idx];
+    // 取出最后一件会腾出格子，否则旧装备必须能叠放或另有空格。
+    if(old&&stack.n>1&&old.k!==k&&!S.pl[p.f].bag.some(s=>!s||(s.k===old.k&&s.n<ITEMS[old.k].s))){
+      toast('仓库已满，无法换装');
+      return false;
+    }
+    if(!remIt(p.f,k,1))return false;
+    if(old&&!storeGear(p,old.k,old.hp)){
+      addIt(p.f,k,1,hp);
+      return false;
+    }
+    if(old?.k==='shield')p.guard=null;
+    p.hands[idx]=k==='shield'?{k,hp:hp??d.hp,mhp:d.hp}:{k};
+  }else{
+    if(!remIt(p.f,k,1))return false;
+    if(d.slot==='head'){p.helm=true;p.mhp+=3;p.hp+=hp??3;}
+    else p.boots=true;
+  }
   sfx(420,760,.1);addFlt((p.c+.5)*cs,(p.r+.25)*cs,`${d.i}${d.n}`,'#16a34a');
   if(S.selP===p.id){showUnitBar(p);const a=calcActs(p);S.moves=a.m;S.atks=a.a;}
   updHUD();return true;
@@ -104,13 +131,13 @@ function equipTo(p,k){
 function openEquip(p){
   if(p.ut!=='xiaoyuan')return toast('Boss 无法穿戴装备');
   const hTxt=h=>!h?'空':`${ITEMS[h.k].i}${ITEMS[h.k].n}${h.k==='shield'?`(❤️${h.hp}/20)`:''}`;
-  $('eqSlots').innerHTML=`<div class="erow"><span>左手：${hTxt(p.hands[0])}</span>${p.hands[0]?'<button class="mact" data-uq="h0">卸下</button>':''}</div><div class="erow"><span>右手：${hTxt(p.hands[1])}</span>${p.hands[1]?'<button class="mact" data-uq="h1">卸下</button>':''}</div><div class="erow"><span>头部：${p.helm?'🪖 钢盔(❤️+3)':'无'}</span>${p.helm?'<button class="mact" data-uq="head">卸下</button>':''}</div><div class="erow"><span>脚部：${p.boots?'🥾 靴子(走2格)':'无'}</span>${p.boots?'<button class="mact" data-uq="feet">卸下</button>':''}</div>`;
+  $('eqSlots').innerHTML=`<div class="erow"><span>左手：${hTxt(p.hands[0])}</span>${p.hands[0]?'<button class="mact" data-uq="h0">卸下</button>':''}</div><div class="erow"><span>右手：${hTxt(p.hands[1])}</span>${p.hands[1]?'<button class="mact" data-uq="h1">卸下</button>':''}</div><div class="erow"><span>头部：${p.helm?`🪖 钢盔(❤️+${Math.max(0,p.hp-(p.mhp-3))}/3)`:'无'}</span>${p.helm?'<button class="mact" data-uq="head">卸下</button>':''}</div><div class="erow"><span>脚部：${p.boots?'🥾 靴子(走2格)':'无'}</span>${p.boots?'<button class="mact" data-uq="feet">卸下</button>':''}</div>`;
   $('eqSlots').querySelectorAll('[data-uq]').forEach(b=>b.onclick=()=>{
     const sl=b.dataset.uq;
-    if(sl==='h0'&&p.hands[0]&&addIt(p.f,p.hands[0].k,1)){if(p.hands[0].k==='shield')p.guard=null;p.hands[0]=null;}
-    if(sl==='h1'&&p.hands[1]&&addIt(p.f,p.hands[1].k,1)){if(p.hands[1].k==='shield')p.guard=null;p.hands[1]=null;}
-    if(sl==='head'&&p.helm&&addIt(p.f,'helmet',1)){p.helm=false;p.mhp-=3;p.hp=Math.min(p.hp,p.mhp);}
-    if(sl==='feet'&&p.boots&&addIt(p.f,'boots',1))p.boots=false;
+    if(sl==='h0'&&p.hands[0]&&storeGear(p,p.hands[0].k,p.hands[0].hp)){if(p.hands[0].k==='shield')p.guard=null;p.hands[0]=null;}
+    if(sl==='h1'&&p.hands[1]&&storeGear(p,p.hands[1].k,p.hands[1].hp)){if(p.hands[1].k==='shield')p.guard=null;p.hands[1]=null;}
+    if(sl==='head'&&p.helm&&storeGear(p,'helmet',Math.max(0,p.hp-(p.mhp-3)))){p.helm=false;p.mhp-=3;p.hp=Math.min(p.hp,p.mhp);}
+    if(sl==='feet'&&p.boots&&storeGear(p,'boots'))p.boots=false;
     if(S.selP===p.id){showUnitBar(p);const a=calcActs(p);S.moves=a.m;S.atks=a.a;}
     updHUD();openEquip(p);
   });

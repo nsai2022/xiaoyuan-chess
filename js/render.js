@@ -1,6 +1,24 @@
 /* js/render.js — 渲染主循环 render()（动画推进 + 画面绘制） */
 'use strict';
+let frameFailed=false;
 function render(now){
+  try{
+    cleanPieces();
+    renderFrame(now);
+    frameFailed=false;
+  }catch(err){
+    if(!frameFailed){
+      console.error('[渲染] 本帧出错',err);
+      toast('画面异常，正在重绘');
+    }
+    frameFailed=true;
+    // 清掉异常中断时尚未 restore 的画布状态。
+    canvas.width=canvas.width;
+  }finally{
+    requestAnimationFrame(render);
+  }
+}
+function renderFrame(now){
   const W=cs*COLS,H=cs*ROWS;
   if(mobAnims.length){
     let doneAll=true;
@@ -120,5 +138,5 @@ function render(now){
   if(bAnim){const pr=(now-bAnim.st)/bAnim.dur;if(bAnim.mode==='wall')for(let i=0;i<4;i++){ctx.save();ctx.translate(bAnim.tc*cs+cs*(.18+i*.21),(bAnim.tr+.55)*cs);ctx.rotate(Math.PI/2);drawBone(cs*.65,cs*.1);ctx.restore();}else{ctx.save();ctx.translate((bAnim.sc+(bAnim.tc-bAnim.sc)*pr+.5)*cs,(bAnim.sr+(bAnim.tr-bAnim.sr)*pr+.5)*cs);ctx.rotate(now*.03);drawBone(cs*.8,cs*.15);ctx.restore();}}
   for(const f of flts){const pr=Math.min(1,(now-f.st)/f.dur);ctx.save();ctx.globalAlpha=1-pr*pr;ctx.font=`900 ${f.big?Math.max(13,Math.round(cs*.27)):Math.max(10,Math.round(cs*.19))}px sans-serif`;ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#fff';ctx.strokeText(f.txt,f.x,f.y-pr*24);ctx.fillStyle=f.col;ctx.fillText(f.txt,f.x,f.y-pr*24);ctx.restore();}
   ctx.restore();
-  requestAnimationFrame(render);
+
 }

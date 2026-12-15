@@ -133,13 +133,14 @@ function doKSTP(p,c,r,cb){
 }
 // 史莱姆之王召唤数量改为 3 只
 function doKSSummon(p,cb){
-  if(p.mana<30)return;
+  if(p.mana<30)return false;
   const sp=[];for(let dc=-3;dc<=4;dc++)for(let dr=-3;dr<=4;dr++){const nc=p.c+dc,nr=p.r+dr;if(empty(nc,nr)&&entDist(p,{c:nc,r:nr,type:'res'})<=3)sp.push({c:nc,r:nr});}
-  if(!sp.length)return toast('周围没有空位可召唤强化史莱姆');
+  if(!sp.length){if(!cb)toast('周围没有空位可召唤强化史莱姆');return false;}
   p.mana-=30;spendAct(p);clrSel();
   for(let i=sp.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[sp[i],sp[j]]=[sp[j],sp[i]];}
   const n=Math.min(3,sp.length);for(let i=0;i<n;i++)S.mobs.push(mkSlime(sp[i].c,sp[i].r,p.f,true));
   sfx(300,720,.22);addFlt((p.c+1)*cs,(p.r+.15)*cs,`💧 召唤${n}只强化史莱姆!`,'#2563eb',true);updHUD();(cb||(()=>afterAct(p.id)))();
+  return true;
 }
 function doKSSlam(p,tp,tid,cb){
   const t=getE(tp,tid);if(!t){cb?.();return;}

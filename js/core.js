@@ -44,15 +44,24 @@ const canAct=p=>p&&p.f===S.turn&&S.pl[p.f].ap>0&&p.acts<3;
 const remActs=p=>Math.max(0,Math.min(3-p.acts,S.pl[p.f].ap));
 
 const cntIt=(f,k)=>S.pl[f].bag.reduce((n,s)=>n+(s&&s.k===k?s.n:0),0);
-function addIt(f,k,q){
+// 同格只记录受损装备的剩余值，其余按新品处理。卸下时每次归还一件。
+function addIt(f,k,q,remaining){
+  const record=s=>{
+    if(remaining!=null)(s.damaged||(s.damaged=[])).push(remaining);
+  };
   const def=ITEMS[k];if(!def||q<=0)return 0;const bag=S.pl[f].bag;let rem=q;
-  for(const s of bag)if(s&&s.k===k&&s.n<def.s&&rem>0){const a=Math.min(rem,def.s-s.n);s.n+=a;rem-=a;}
-  for(let i=0;i<bag.length&&rem>0;i++)if(!bag[i]){const a=Math.min(rem,def.s);bag[i]={k,n:a};rem-=a;}
+  for(const s of bag)if(s&&s.k===k&&s.n<def.s&&rem>0){const a=Math.min(rem,def.s-s.n);s.n+=a;record(s);rem-=a;}
+  for(let i=0;i<bag.length&&rem>0;i++)if(!bag[i]){const a=Math.min(rem,def.s);bag[i]={k,n:a};record(bag[i]);rem-=a;}
   return q-rem;
+}
+function lastStack(f,k){
+  const bag=S.pl[f].bag;
+  for(let i=bag.length-1;i>=0;i--)if(bag[i]?.k===k)return bag[i];
 }
 function remIt(f,k,q){
   if(cntIt(f,k)<q)return false;const bag=S.pl[f].bag;let rem=q;
-  for(let i=bag.length-1;i>=0&&rem>0;i--)if(bag[i]?.k===k){const t=Math.min(rem,bag[i].n);bag[i].n-=t;rem-=t;if(!bag[i].n)bag[i]=null;}
+  for(let i=bag.length-1;i>=0&&rem>0;i--)if(bag[i]?.k===k){const t=Math.min(rem,bag[i].n);if(bag[i].damaged)bag[i].damaged.splice(-t);
+    bag[i].n-=t;rem-=t;if(!bag[i].n)bag[i]=null;}
   return true;
 }
 const hasM=(f,m)=>Object.entries(m).every(([k,v])=>cntIt(f,k)>=v);
