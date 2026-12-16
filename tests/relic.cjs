@@ -1,7 +1,7 @@
 process.chdir(require('path').resolve(__dirname,'..'));
 const assert=require('assert'),fs=require('fs'),vm=require('vm');
 const nodes={},buttons={},noop=()=>{},ctxMock=new Proxy({roundRect:undefined,createRadialGradient:()=>({addColorStop:noop})},{get:(o,k)=>k in o?o[k]:noop});
-function node(){return {after:noop,before:noop,setAttribute:noop,querySelector:()=>node(),insertAdjacentHTML:noop,nextElementSibling:{},classList:{add:noop,remove:noop,toggle:noop},style:{},children:[],appendChild:noop,remove:noop,addEventListener:noop,getContext:()=>ctxMock,getBoundingClientRect:()=>({width:800,height:550}),click(){this.onclick()},set innerHTML(v){this.btn=Array.from(v.matchAll(/<button/g),()=>node());for(const [,a,k] of v.matchAll(/data-(uq|ek)="([^"]+)"/g)){const b=node();b.dataset={[a]:k};this.btn.push(b);buttons['[data-'+a+'='+k+']']=b}},querySelectorAll(s){if(s==="button")return this.btn;return (this.btn||[]).filter(b=>s.includes(Object.keys(b.dataset||{})[0]))}}}
+function node(){return {after:noop,before:noop,setAttribute:noop,querySelector:()=>node(),insertAdjacentHTML:noop,nextElementSibling:{},classList:{add:noop,remove:noop,toggle:noop},style:{},children:[],appendChild:noop,remove:noop,addEventListener:noop,getContext:()=>ctxMock,getBoundingClientRect:()=>({width:800,height:550}),click(){this.onclick()},set innerHTML(v){this.html=v;this.btn=Array.from(v.matchAll(/<button/g),()=>node());for(const [,a,k] of v.matchAll(/data-(uq|ek)="([^"]+)"/g)){const b=node();b.dataset={[a]:k};this.btn.push(b);buttons['[data-'+a+'='+k+']']=b}},querySelectorAll(s){if(s==="button")return this.btn;return (this.btn||[]).filter(b=>s.includes(Object.keys(b.dataset||{})[0]))}}}
 let now=0,q=[],seq=0;
 const box={Path2D:class{},innerWidth:900,devicePixelRatio:2,Path2D:class{},clearInterval:noop,console:{log:console.log,error:(...a)=>{throw Error(a)}},document:{body:node(),addEventListener:noop,head:node(),getElementById:id=>nodes[id]??=node(),querySelectorAll:()=>[],querySelector:s=>buttons[s]||node(),createElement:node},performance:{now:()=>now},addEventListener:noop,setTimeout(fn,t){q.push({fn,t:t+now,id:++seq});return seq},clearTimeout(id){q=q.filter(x=>x.id!==id)},requestAnimationFrame(fn){box.setTimeout(()=>fn(now),16)}};
 box.Audio=class{play(){this.paused=false;return Promise.resolve()}pause(){this.paused=true}};box.window=box;vm.createContext(box);
@@ -10,6 +10,20 @@ for(const [,path] of fs.readFileSync('index.html','utf8').matchAll(/script src="
 function js(s){return run('(()=>{'+s+'})()')}
 function check(s){assert(js(s),s)}
 function wait(s){const t=now;while(!run(s)){if(now-t>90000)throw Error(s);q.sort((a,b)=>a.t-b.t);const a=q.shift();now=a.t;a.fn()}}
+js("S.snd=false;$('btnPvP').click()")
+check("return !/shine|spark|undefined/.test(panel.html)&&panel.html.split('#344967').length===4")
+js("panel.btn[0].click();panel.btn[1].click()")
+for(const mode of ['standard','sans','king_slime']){
+  for(let i=0;i<36;i++){
+    js("S.gameType='"+(mode==='standard'?'standard':'boss')+"';initGame([0,1]);")
+    if(mode!=='standard')js("S.pcs[0]="+(mode==='sans'?'mkSans':'mkKS')+"('black',1,4);S.pcs[0].mana=30;S.pcs[0].stam=40")
+    js("gain('black',12);deal('black')")
+    check("return panel.btn.length===3&&!/undefined|NaN/.test(panel.html)&&panel.html.match(/<strong>[^<]+<.strong>[^<]*[0-9]/g)?.length===3")
+    check("const state=()=>JSON.stringify([S.pl.black.g,S.pl.black.ap,S.pl.black.boost,S.pcs]);const before=state();panel.btn["+i%3+"].click();return !choosing&&state()!==before")
+  }
+}
+js("S.gameType='standard';goMenu()")
+console.log('108 card selections passed')
 js("S.snd=false;$('btnPvP').click();panel.btn[1].click();panel.btn[2].click()")
 check("return !S.inMenu&&S.pl.black.relic===1&&S.pl.red.relic===2")
 js("S.res=[];S.mobs=[];S.pcs=[mkCircle('black',2,2),mkCircle('red',5,2)];doMove(S.pcs[0],3,2)")

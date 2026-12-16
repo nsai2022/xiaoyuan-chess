@@ -32,8 +32,8 @@ styleRelic.textContent=`
 document.head.appendChild(styleRelic);
 function choose(title,items,done){
   choosing=true;panel.style.display='flex';
-  panel.innerHTML='<section><h3>'+title+'</h3>'+items.map(([name,desc,tier=1])=>
-    '<button class="'+(tier>=2?'shine ':'')+(tier===3?'spark':'')+'" style="background:'+['#207348','#225eb4','#7940af','#b66b00'][tier]+'"><strong>'+name+'</strong>'+desc+'</button>').join('')+'</section>';
+  panel.innerHTML='<section><h3>'+title+'</h3>'+items.map(([name,desc,tier=null])=>
+    '<button class="'+(tier>=2?'shine ':'')+(tier===3?'spark':'')+'" style="background:'+(['#207348','#225eb4','#7940af','#a76300'][tier]||'#344967')+'"><strong>'+name+'</strong>'+desc+'</button>').join('')+'</section>';
   panel.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{
     if(!choosing)return;
     panel.style.display='none';panel.innerHTML='';choosing=false;done(i);
@@ -46,9 +46,9 @@ function prepareGame(){
     const side=picks.length?'red':'black';
     if(!human(side)){picks.push(ri(0,2));return pick();}
     choose((picks.length?'红方':'黑方')+' · 选择一件饰品',[
-      ['✦ 卡牌大师','每次升级三选一，强化全队。',2],
-      ['↶ 后悔药','初始可悔棋 2 次，每级 +1。三级起花 2 次撤销对手末手，下一回合禁止重复。',1],
-      ['◆ 炼金术士',isBossMode()?'此模式无商店。三级起造成伤害有 10% 概率禁锢目标一回合。':'升级提高矿价和产量。三级起攻击赚金币，10% 概率金化。',3]
+      ['✦ 卡牌大师','每次升级三选一，强化全队。'],
+      ['↶ 后悔药','初始可悔棋 2 次，每级 +1。三级起花 2 次撤销对手末手，下一回合禁止重复。'],
+      ['◆ 炼金术士',isBossMode()?'此模式无商店。三级起造成伤害有 10% 概率禁锢目标一回合。':'升级提高矿价和产量。三级起攻击赚金币，10% 概率金化。']
     ],i=>{picks.push(i);pick();});
   }
   pick();
@@ -81,29 +81,42 @@ function gain(f,n){
 function deal(f){
   const p=S.pl[f];if(!S.pcs.some(t=>t.f===f)||!p?.pending||choosing||S.anim||S.over||S.inMenu)return;
   const boss=isBossMode(),sn=getSans(f),ks=getKS(f);
-  const pool=boss?['regen','heart','mana',sn?'focus':'crit']:['crit','fortune','energy','regen','coins','heart'];
-  for(const [k,cap] of Object.entries({regen:10,crit:20,fortune:50}))
-    if(pool.length>3&&p.boost[k]>=cap&&pool.includes(k))pool.splice(pool.indexOf(k),1);
-  const cards=Array.from({length:3},()=>{
-    const k=pool.splice(ri(0,pool.length-1),1)[0],r=Math.random(),tier=r<.55?0:r<.84?1:r<.97?2:3,v=tier+1;
-    const desc={crit:['锐眼','普通攻击暴击率 +'+2*v+'%（加成上限20%）'],fortune:['勘探','矿石掉率 +'+5*v+'%（加成上限 50%）'],energy:['先机','立即获得 '+v+' 点行动力，仍受单棋行动上限约束'],regen:['潮汐','每回合 Boss 魔力恢复 +'+v+'（上限 10）'],coins:['商路','获得 '+v*5+' 金币'],heart:['坚韧','当前血量比例最低的非 Sans 棋子生命和上限 +'+v]};
-    if(boss){
-      desc.mana=['泉涌','立即恢复 '+v*6+' 点魔力，最多恢复至上限'];
-      desc.focus=['专注','体力上限和当前体力 +'+v*2];
-      desc.heart=sn?['喘息','恢复 '+v*4+' 点体力']:['坚韧','生命和上限 +'+v*8];
+  const target=S.pcs.filter(x=>x.f===f&&x.ut!=='sans').sort((a,b)=>a.hp/a.mhp-b.hp/b.mhp)[0];
+  const pool=[];
+  // 数值、文字和结算共用同一张卡的定义。
+  function offer(name,amount,describe,apply,room=Infinity){
+    if(room>0)pool.push({name,amount,describe,apply,room});
+  }
+  function boost(key,name,step,label,cap){
+    offer(name,step,n=>label+' +'+n+(key==='regen'?'':'%')+'（加成上限 '+cap+(key==='regen'?'':'%')+'）',n=>p.boost[key]+=n,cap-p.boost[key]);
+  }
+  if(!boss||ks)boost('crit','锐眼',2,'普通攻击暴击率',20);
+  if(!boss){
+    boost('fortune','勘探',5,'矿石掉率',50);
+    offer('先机',1,n=>'立即获得 '+n+' 点行动力，单棋仍限三次',n=>p.ap+=n);
+    offer('商路',5,n=>'立即获得 '+n+' 金币',n=>p.g+=n);
+  }
+  if(sn||ks)boost('regen','潮汐',1,'每回合 Boss 回魔',10);
+  if(target)offer('坚韧',boss?8:1,n=>target.n+'（第 '+(target.r+1)+' 行第 '+(target.c+1)+' 列）生命和上限 +'+n,n=>{target.hp+=n;target.mhp+=n;});
+  if(!boss&&!target&&sn)offer('专注',2,n=>'体力和上限 +'+n,n=>{sn.mstam+=n;sn.stam+=n;});
+  if(boss){
+    const unit=sn||ks;
+    offer('泉涌',6,n=>'立即恢复 '+n+' 点魔力',n=>unit.mana+=n,unit.mmana-unit.mana);
+    if(sn){
+      offer('专注',2,n=>'体力和上限 +'+n,n=>{sn.mstam+=n;sn.stam+=n;});
+      offer('喘息',4,n=>'立即恢复 '+n+' 点体力',n=>sn.stam+=n,sn.mstam-sn.stam);
     }
-    return {k,tier,v,desc};
+    if(pool.length<3)offer('蓄能',3,n=>'魔力和上限 +'+n,n=>{unit.mmana+=n;unit.mana+=n;});
+    if(pool.length<3)offer('先机',1,n=>'获得 '+n+' 点行动力，可结转，单棋仍限三次',n=>p.ap+=n);
+  }
+  const cards=Array.from({length:3},()=>{
+    const card=pool.splice(ri(0,pool.length-1),1)[0],r=Math.random(),tier=r<.55?0:r<.84?1:r<.97?2:3,v=tier+1;
+    const n=Math.min(card.room,card.amount*v);
+    return {tier,v,desc:[card.name,card.describe(n)],apply:()=>card.apply(n)};
   });
   function take(i){
-    const {k,v}=cards[i];p.pending--;
-    if(k==='coins')p.g+=5*v;
-    else if(k==='energy')p.ap+=v;
-    else if(k==='mana'){const b=sn||ks;b.mana=Math.min(b.mmana,b.mana+6*v);}
-    else if(k==='focus'){sn.mstam+=2*v;sn.stam+=2*v;}
-    else if(k==='heart'){
-      const t=S.pcs.filter(x=>x.f===f&&x.ut!=='sans').sort((a,b)=>a.hp/a.mhp-b.hp/b.mhp)[0];
-      if(t){const plus=boss?8*v:v;t.hp+=plus;t.mhp+=plus;}else if(sn)sn.stam=Math.min(sn.mstam,sn.stam+4*v);
-    }else p.boost[k]=Math.min(k==='crit'?20:k==='regen'?10:50,p.boost[k]+v*(k==='crit'?2:k==='fortune'?5:1));
+    const card=cards[i];p.pending--;card.apply();
+    if(human(f))toast('已生效 · '+card.desc.join(' · '));
     updHUD();deal(f);
   }
   if(!human(f))return take(cards.reduce((best,c,i)=>c.v>cards[best].v?i:best,0));
@@ -123,7 +136,7 @@ function showLoot(){
 }
 function cancelWork(w){
   const recipe=RECIPES.find(r=>r.k===w.cr.k);
-  choose('制作中 · '+(recipe.n||ITEMS[recipe.k].n),[['继续制作','下个己方回合完成'],['取消制作','退还全部材料',0]],i=>{
+  choose('制作中 · '+(recipe.n||ITEMS[recipe.k].n),[['继续制作','下个己方回合完成'],['取消制作','退还全部材料']],i=>{
     if(!i||!w.cr||S.turn!==w.f)return;
     const p=S.pl[w.f],bag=copyModel(p.bag);
     for(const [k,n] of Object.entries(recipe.m))if(addIt(w.f,k,n)!==n){p.bag=bag;return toast('仓库已满，请先腾出空间');}
@@ -175,7 +188,7 @@ function rewind(auto){
   }
   if(auto&&(!enemy||h.state.pcs.filter(t=>t.f===f).length<=S.pcs.filter(t=>t.f===f).length))return false;
   if(enemy&&!auto){
-    choose('撤销敌方上回合最后一步？',[['确认撤销','消耗 2 次，对手下一回合不能重复该操作'],['保留次数','继续当前回合',0]],i=>{if(!i)restore();});
+    choose('撤销敌方上回合最后一步？',[['确认撤销','消耗 2 次，对手下一回合不能重复该操作'],['保留次数','继续当前回合']],i=>{if(!i)restore();});
   }else restore();
   return true;
   function restore(){
@@ -271,17 +284,13 @@ function paintEvents(now){
     ctx.globalAlpha=1-t*t;
     if(tree&&dead){
       ctx.save();ctx.rotate((e.c<COLS/2?1:-1)*1.56*Math.min(1,t*t*3));
-      ctx.fillStyle='#785032';ctx.fillRect(-.11,-1,.22,1);
-      ctx.fillStyle=e.lc;ctx.strokeStyle='#272831';ctx.lineWidth=.055;ctx.beginPath();
-      if(e.ts==='pine'){ctx.moveTo(0,-2.8);ctx.lineTo(.5,-.8);ctx.lineTo(-.5,-.8);ctx.closePath();}
-      else ctx.ellipse(0,-1.76,.43,1,0,0,Math.PI*2);
-      ctx.fill();ctx.stroke();ctx.restore();
+      drawStoryTree(e,true,true);ctx.restore();
     }
     for(let i=0;i<(dead?20:7);i++){
       const a=i*2.4+e.id,leaf=tree&&e.leaves&&i%2===0;
       ctx.save();
       ctx.translate(Math.cos(a)*(leaf?.6+t:t*(dead?1.7:.8)),leaf?-1.8+1.9*t+.3*Math.sin(a+t*7):-.45+1.6*t*t-(.9+Math.sin(a))*t);
-      ctx.rotate(a+t*7);ctx.fillStyle=leaf?e.ll:tree?'#b47a42':i%3?e.col:'#fff';
+      ctx.rotate(a+t*7);ctx.fillStyle=leaf?(e.ts==='pine'?'#64c980':e.id%2?'#8aca52':'#62bf73'):tree?'#b47a42':i%3?e.col:'#fff';
       if(leaf){ctx.beginPath();ctx.ellipse(0,0,.13,.064,0,0,Math.PI*2);ctx.fill();}
       else ctx.fillRect(-.065,-.04,.13,.08);
       ctx.restore();

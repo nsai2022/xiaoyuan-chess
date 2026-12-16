@@ -226,7 +226,7 @@ function installInkTheme(){
  title.nextElementSibling.textContent='14 × 10 格 · 蓝环为黑方，红环为红方';
  title.textContent='小圆网格战棋';
  title.insertAdjacentHTML('beforebegin','<div class="inkCast">'+badge('wink')+badge('circle')+badge('king')+'</div>');
- title.insertAdjacentHTML('afterend','<div class="inkEdition">饰品与命运 · 绘本版 1.3.0</div>');
+ title.insertAdjacentHTML('afterend','<div class="inkEdition">饰品与命运 · 绘本版 1.3.1</div>');
  for(const [id,k] of [['cCircle','circle'],['cKS','king'],['cSans','sans']]){
    document.querySelector('#'+id+' .bico').innerHTML=badge(k);
  }
@@ -237,3 +237,37 @@ function installInkTheme(){
  }
 }
 installInkTheme();
+
+// 以树根为原点，100 个绘图单位对应一格。站立和倾倒共用轮廓。
+const treePaths=new Map();
+function drawStoryTree(t,trunk,crown){
+  ctx.save();ctx.scale(.01,.01);ctx.lineJoin='round';ctx.lineCap='round';
+  function ink(d,color,width=0){
+    if(!treePaths.has(d))treePaths.set(d,new Path2D(d));
+    const path=treePaths.get(d);
+    if(color){ctx.fillStyle=color;ctx.fill(path);}
+    if(width){ctx.lineWidth=width;ctx.strokeStyle='#262735';ctx.stroke(path);}
+  }
+  if(trunk){
+    ink('M-24 -4 Q-10 -16 -12 -48 L-28 -70 Q-31 -83 -20 -78 L-9 -65 L-10 -105 L12 -105 L9 -57 L22 -70 Q34 -72 27 -59 L12 -38 Q10 -14 23 -4 Q10 3 0 -4 Q-11 3 -24 -4Z','#b56942',5);
+    ink('M-8 -69 Q0 -58 -4 -24 L-13 -10 Q-6 -31 -8 -69','#ffd18a');
+    ink('M4 -36 Q1 -24 6 -19',null,3);
+  }
+  if(crown&&t.ts==='pine'){
+    for(let i=0;i<3;i++){
+      ctx.save();ctx.translate(0,-74-i*42);ctx.scale(1-i*.15,1-i*.09);
+      ink('M-46 -10 Q-23 -38 -7 -83 Q0 -99 8 -82 Q24 -36 46 -10 Q51 0 27 -4 Q16 8 2 0 Q-13 10 -27 -4 Q-51 2 -46 -10Z',['#288673','#36ab82','#64c980'][i],5.5);
+      ink('M-39 -10 Q-14 -17 -9 -28 Q5 -17 17 -35 L39 -10 Q18 -12 15 -5 Q2 -12 -11 -5 L-27 -11Z','#1b685b66');
+      ink('M-29 -22 Q-9 -56 0 -78 Q-1 -54 -15 -30Z','#d9f89e');
+      ctx.restore();
+    }
+  }else if(crown){
+    const sunny=t.id%2;
+    ink('M-32 -108 C-58 -130 -44 -151 -37 -157 C-52 -182 -36 -202 -23 -203 C-19 -240 24 -237 27 -206 Q51 -197 39 -167 C55 -148 51 -119 36 -112 Q43 -88 15 -89 Q-4 -69 -23 -86 Q-46 -85 -32 -108Z',sunny?'#8aca52':'#62bf73',5);
+    ink('M-31 -114 Q-16 -102 0 -115 Q25 -111 35 -141 Q40 -157 33 -168 Q52 -145 33 -114 Q38 -90 14 -94 Q-7 -76 -21 -91 Q-37 -87 -31 -114Z',sunny?'#549846':'#298c64');
+    ink('M-33 -171 Q-38 -196 -17 -197 Q-15 -222 7 -222 Q-9 -212 -7 -189 Q-24 -189 -33 -171Z','#e2f892');
+    ink('M-27 -141 Q-19 -129 -10 -142 M10 -185 Q17 -174 25 -187 M5 -153 Q11 -144 19 -152',null,3.4);
+    ink('M-28 -166 Q-22 -181 -10 -175 Q-12 -163 -28 -166Z M12 -118 Q8 -133 24 -134 Q26 -123 12 -118Z','#ffed99');
+  }
+  ctx.restore();
+}
