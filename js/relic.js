@@ -239,7 +239,7 @@ bossTitleStyle.textContent=`
 #bossArrivalTitles{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(12px,3vmin,26px);z-index:60;pointer-events:none;text-align:center}
 #bossArrivalTitles .boss-title{
   position:relative;isolation:isolate;width:min(96vw,680px);font-weight:900;line-height:1.22;
-  letter-spacing:.04em;animation:bossTitle ${BOSS_TITLE_MS}ms linear both,bossNudge ${BOSS_TITLE_MS}ms steps(1,end) both;
+  letter-spacing:.04em;animation:bossTitle ${BOSS_TITLE_MS}ms linear both,bossFloat ${BOSS_TITLE_MS}ms ease-in-out both;
 }
 #bossArrivalTitles .boss-title::before{content:"";position:absolute;inset:-20% -4%;z-index:-1;background:radial-gradient(ellipse closest-side,#fff 15%,#ffffffd9 68%,transparent)}
 #bossArrivalTitles .boss-title small{display:block;font-size:clamp(12px,min(3.7vw,5vh),23px);letter-spacing:.09em}
@@ -249,7 +249,11 @@ bossTitleStyle.textContent=`
   text-shadow:0 1px 0 var(--edge),1px 0 #fff,-1px 0 #fff,0 -1px #fff,0 2px #fff;
 }
 @keyframes bossTitle{0%,100%{opacity:0}10%,68%{opacity:1}}
-@keyframes bossNudge{0%,68%,100%{top:0;left:0}25%{top:1px;left:-1px}42%{top:-1px;left:1px}59%{top:0;left:-1px}}
+/* 一次完整的慢速起伏。转向时速度降到零，避免逐帧跳动或旋转字形。 */
+@keyframes bossFloat{
+  0%,100%{transform:translateY(2.5px)}
+  50%{transform:translateY(-2.5px)}
+}
 @media(prefers-reduced-motion:reduce){#bossArrivalTitles .boss-title{animation-name:bossTitle}}
 `;
 document.head.appendChild(bossTitleStyle);
