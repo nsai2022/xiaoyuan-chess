@@ -22,6 +22,7 @@ function bestLaserAng(f,sc,sr){
 }
 function schedAI(){clrT();if(S.anim||S.inMenu||S.over||!isAI()||(S.mode==='aivai'&&S.paused))return;updHUD();const cs0=sid;S.aiT=setTimeout(()=>{if(cs0!==sid||S.inMenu||S.over||!isAI()||(S.mode==='aivai'&&S.paused))return;try{runAI(S.turn);}catch(e){console.error("AI",e);endTurn();}},Math.max(110,Math.round(250/sf()),S.rnd===1&&isBossMode()&&S.turn==="black"?720:0));}
 function runAI(f){
+  if(bossIntroBusy())return schedAI();
   if(rewind(true))return;
   deal(f);
   if(!isBossMode()){
@@ -50,6 +51,7 @@ function runAI(f){
 }
 function nextAI(f){
   if(S.inMenu||S.over||S.turn!==f||(S.mode==='aivai'&&S.paused)||chkVic())return;
+  if(bossIntroBusy()){const token=sid;S.aiT=setTimeout(()=>{if(token===sid)nextAI(f);},120);return;}
   deal(f);
   const diff=S.ad[f],hard=diff==="hard",ups=S.pcs.filter(p=>p.f===f&&canAct(p)),ugs=S.gbs.filter(g=>g.f===f&&!g.acted&&!g.ex),ens=S.pcs.filter(p=>p.f!==f);
   if((!ups.length&&!ugs.length)||!ens.length)return endTurn();

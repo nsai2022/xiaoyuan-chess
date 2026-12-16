@@ -181,7 +181,7 @@ function openInsp(e){
 function tapBoard(c,r,px,py){
   if(S.inMenu||!inB(c,r))return;
   if(S.tool==='inspect'){const e=entAt(c,r);if(e)openInsp(e);return;}
-  if(S.anim||S.over||isAI())return;
+  if(S.anim||S.over||isAI()||bossIntroBusy())return;
   if(specialAim())return stormTap(c,r);
   if(S.guardAim&&S.selP!==null){const p=S.pcs.find(x=>x.id===S.selP);if(p){const ang=Math.atan2(py-(p.r+.5)*cs,px-(p.c+.5)*cs);S.guardAim=false;return doGuard(p,ang);}}
   if(S.tool==='build_wb'){if(empty(c,r)&&remIt(S.turn,'wood',4)){invalidateHistory();S.wbs.push({id:nid++,type:'wb',tier:1,f:S.turn,c,r,hp:10,mhp:10,mass:5,cr:null});sfx(380,700,.12);setTool(null);updHUD();}return;}

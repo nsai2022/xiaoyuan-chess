@@ -96,7 +96,5 @@ function trySpawnWildKS(){
   const sp=spots[ri(0,spots.length-1)];
   S.pcs.push(mkKS('hostile',sp.c,sp.r));
   sfx(140,420,.35,'sawtooth');
-  toast('👑 10只史莱姆死亡！敌对【史莱姆之王】降临战场！');
-  addFlt((sp.c+1)*cs,(sp.r+.2)*cs,'👑 史莱姆之王降临!','#2563eb',true);
   syncBGM();updHUD();
 }

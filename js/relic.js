@@ -54,7 +54,7 @@ function prepareGame(){
   pick();
 }
 function initGrowth(picks=[0,0]){
-  announcements=[];banner.innerHTML='';scenes=[];loot=[];notice.innerHTML='';lastPlay=previousPlay=null;seenHits.clear();
+  resetBossPresentation();scenes=[];loot=[];notice.innerHTML='';lastPlay=previousPlay=null;seenHits.clear();
   ['black','red'].forEach((f,i)=>Object.assign(S.pl[f],{relic:picks[i],level:1,xp:0,pending:0,charges:2,boost:{crit:0,fortune:0,energy:0,regen:0},yieldCarry:{}}));
 }
 function growthHUD(){
@@ -180,7 +180,7 @@ for(const name of ['doMove','doAtk','doGuard','doTP','doKSTP','doKSSlam','doKSSu
   };
 }
 function rewind(auto){
-  if(S.anim||S.inMenu||S.over||choosing)return false;
+  if(S.anim||S.inMenu||S.over||choosing||bossIntroBusy())return false;
   const f=S.turn,p=S.pl[f],enemy=!lastPlay,h=lastPlay||previousPlay,cost=enemy?2:1;
   if(p.relic!==1||!h||p.charges<cost||enemy&&p.level<3){
     if(!auto)toast('可撤销连续棋盘行动。三级起回合开始可花 2 次撤销敌方末手');
@@ -196,7 +196,7 @@ function rewind(auto){
     Object.assign(S,h.state,{snd:S.snd,spd:S.spd,paused:S.paused});
     nid=h.nid;lastPlay=h.prev;previousPlay=null;
     S.pl[f].charges=Math.max(0,Math.min(p.charges,h.state.pl[f].charges)-cost);
-    scenes=[];loot=[];announcements=[];banner.innerHTML='';showLoot();gbIn=[];gbOut=[];flts=[];crowns=[];dodges=[];shockwaves=[];
+    scenes=[];loot=[];resetBossPresentation();monoAmount=S.pcs.some(p=>p.ut==='sans'&&p.arrival!=null)?1:0;showLoot();gbIn=[];gbOut=[];flts=[];crowns=[];dodges=[];shockwaves=[];
     clrSel();setTool(null);closeM();
     if(enemy){const other=S.turn;endTurn();S.pl[other].ban=h.key;}
     updHUD();syncBGM();toast(enemy?'已撤销敌方末手 · 下回合禁用该操作':'已悔棋');
@@ -225,38 +225,108 @@ function rewardHit(att,t,lost){
 }
 
 const banner=document.createElement('div');
-banner.style.cssText='position:fixed;top:17%;left:50%;transform:translateX(-50%);width:max-content;max-width:95%;z-index:60;pointer-events:none;text-align:center';
+banner.id='bossArrivalTitles';
+banner.style.cssText='position:fixed;top:22%;left:50%;transform:translateX(-50%);width:min(94vw,650px);z-index:60;pointer-events:none;text-align:center';
 document.body.appendChild(banner);
-let announcements=[];
+const bossTitleStyle=document.createElement('style');
+bossTitleStyle.textContent=`
+#bossArrivalTitles .boss-title{font-weight:950;line-height:1.2;letter-spacing:.045em;margin:.4em 0 1em;transform-origin:center;animation:bossTitle 2.55s linear both;filter:drop-shadow(0 2px 0 #fff) drop-shadow(0 0 6px #fff9)}
+#bossArrivalTitles .boss-title small{display:block;font-size:clamp(12px,3.2vw,22px)}
+#bossArrivalTitles .boss-title strong{display:block;font-size:clamp(20px,5.1vw,40px)}
+#bossArrivalTitles .boss-title span{display:inline-block;color:var(--shade);text-shadow:0 0 8px var(--shade),0 1px 1px #161b28}
+@keyframes bossTitle{0%{opacity:0;transform:scale(.93)}10%{opacity:1;transform:scale(1)}25%{transform:translate(-1px,1px) rotate(-.25deg)}42%{transform:translate(1px,-1px) rotate(.25deg)}59%{transform:translate(-1px,0) rotate(-.2deg)}68%{opacity:1;transform:translate(0,0)}100%{opacity:0;transform:scale(1.025)}}
+@media(prefers-reduced-motion:reduce){@keyframes bossTitle{0%{opacity:0}10%,68%{opacity:1}100%{opacity:0}}}
+`;
+document.head.appendChild(bossTitleStyle);
+const SANS_INTRO=2450,SANS_DIALOG_START=260,SANS_CHAR_TIME=105,SANS_DIALOG_END=1620,SANS_LINE='* 我们进入主题吧';
+let announcements=[],monoAmount=0,monoAt=null,dialogChars=new Map();
+function resetBossPresentation(){
+  announcements=[];banner.innerHTML='';monoAmount=0;monoAt=null;dialogChars.clear();
+}
+function bossIntroBusy(now=performance.now()){
+  return !S.inMenu&&S.pcs.some(p=>p.ut==='sans'&&(p.arrival==null||now-p.arrival<SANS_INTRO));
+}
+function bossText(line,f){
+  const shades=f==='black'?['#164caa','#2478dc','#9ddcff']:f==='red'?['#951f36','#d34355','#ffb6b6']:['#24262d','#545862','#bfc4cc'];
+  const chars=Array.from(line);
+  return chars.map((ch,i)=>{
+    const d=Math.abs(i-(chars.length-1)/2)/Math.max(1,(chars.length-1)/2);
+    const shade=shades[d>.65?0:d>.27?1:2];
+    return '<span style="--shade:'+shade+'">'+(ch===' '?'&nbsp;':ch)+'</span>';
+  }).join('');
+}
 function arrivals(now){
   if(S.inMenu)return;
   if(loot.some(l=>now>l.until))showLoot();
-  const n=announcements.length;
+  const expired=announcements.filter(a=>a.end<=now);
+  for(const a of expired)a.el.remove();
   announcements=announcements.filter(a=>a.end>now);
-  let changed=n!==announcements.length;
   for(const p of S.pcs){
     if(p.ut==='xiaoyuan'||p.arrival!=null)continue;
-    p.arrival=now;changed=true;
-    const sans=p.ut==='sans';
-    const who=p.f==='black'?'蓝方':p.f==='red'?'红方':'野生';
-    announcements.push({end:now+2350,html:'<div style="margin:5px;padding:9px 19px;background:#11182bef;color:white;font:bold 15px system-ui;border-radius:12px;border:2px solid '+(sans?'#6afaff':'#ffcf52')+'"><small style="color:'+(sans?'#6afaff':'#ffcf52')+'">'+who+' · '+p.n+'</small><br>'+(sans?'1攻1防，最简单的敌人':'史莱姆王已苏醒…')+'</div>'});
+    p.arrival=now;
+    const sans=p.ut==='sans',who=p.f==='black'?'蓝方':p.f==='red'?'红方':'野生';
+    const sub=who+' · '+p.n,headline=sans?'1攻1防，最简单的敌人':'史莱姆王已苏醒…';
+    const extra=p.f==='hostile'?'10只史莱姆死亡！敌对【史莱姆之王】降临战场！':'';
+    const el=document.createElement('div');
+    el.className='boss-title';
+    el.innerHTML='<small>'+bossText(sub,p.f)+'</small><strong>'+bossText(headline,p.f)+'</strong>'+(extra?'<small>'+bossText(extra,p.f)+'</small>':'');
+    banner.appendChild(el);
+    announcements.push({end:now+2550,el});
   }
-  if(changed)banner.innerHTML=announcements.map(a=>a.html).join('');
+  const alive=new Set(S.pcs.filter(p=>p.ut==='sans').map(p=>p.id));
+  for(const id of dialogChars.keys())if(!alive.has(id))dialogChars.delete(id);
+  for(const p of S.pcs){
+    if(p.ut!=='sans')continue;
+    const age=now-p.arrival;
+    if(age<SANS_DIALOG_START||age>=SANS_DIALOG_END)continue;
+    const n=Math.min(SANS_LINE.length,1+Math.floor((age-SANS_DIALOG_START)/SANS_CHAR_TIME));
+    if(n>(dialogChars.get(p.id)||0)){
+      dialogChars.set(p.id,n);
+      if(SANS_LINE[n-1]!==' ')sansDialogueBlip(n);
+    }
+  }
+}
+// 棋盘仅修改颜色；最后一名 Sans 死亡时逐渐恢复原配色。
+function boardMono(now){
+  if(S.inMenu)return {amount:0,flash:0};
+  const target=S.pcs.some(p=>p.ut==='sans'&&p.arrival!=null&&now-p.arrival>=SANS_DIALOG_END)?1:0;
+  if(monoAt===null)monoAt=now;
+  const dt=Math.max(0,now-monoAt);monoAt=now;
+  const step=dt/(target?420:1050);
+  monoAmount=target?Math.min(1,monoAmount+step):Math.max(0,monoAmount-step);
+  let flash=0;
+  if(target&&monoAmount<1){
+    // 两次低强度亮度脉冲，避免高频闪烁。
+    flash=.19*Math.sin(2*Math.PI*monoAmount)**2;
+  }
+  return {amount:monoAmount,flash};
+}
+function boardColor(rgb,goal,a){
+  return 'rgb('+rgb.map((v,i)=>Math.round(v+(goal[i]-v)*a)).join(',')+')';
+}
+function paintSansDialogues(now){
+  const active=S.pcs.filter(p=>p.ut==='sans'&&p.arrival!=null&&now-p.arrival>=SANS_DIALOG_START&&now-p.arrival<SANS_DIALOG_END).sort((a,b)=>a.rx-b.rx);
+  const W=COLS*cs,H=ROWS*cs,split=active.length>1&&W>=340;
+  for(const [i,p] of active.entries()){
+    const age=now-p.arrival;
+    const lane=split?W/active.length:W,w=Math.min(lane-8,Math.max(cs*4.8,190)),h=Math.max(46,cs*1.2);
+    const left=split?lane*i:0;
+    const x=Math.max(left+4,Math.min(left+lane-w-4,(p.rx+.5)*cs-w/2));
+    const above=p.ry*cs-h-4;
+    let y=above>=3?above:Math.min(H-h-3,(p.ry+1)*cs+4);
+    if(active.length>1&&!split)y=Math.min(H-h-3,Math.max(3,y+(i? h+4:0)));
+    const n=Math.min(SANS_LINE.length,1+Math.floor((age-SANS_DIALOG_START)/SANS_CHAR_TIME));
+    ctx.save();ctx.fillStyle='#08090c';ctx.strokeStyle='#fff';ctx.lineWidth=Math.max(2,cs*.05);
+    ctx.fillRect(x,y,w,h);ctx.strokeRect(x,y,w,h);
+    const art=Math.min(h*.8,cs*1.05);
+    sprite('sans',x+art*.65,y+h*.49,art);
+    ctx.font='bold '+Math.max(12,Math.min(h*.33,(w-art-13)/9))+'px "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", monospace';
+    ctx.textBaseline='middle';ctx.textAlign='left';ctx.fillStyle='#fff';ctx.fillText(SANS_LINE.slice(0,n),x+art+8,y+h*.52,w-art-12);
+    ctx.restore();
+  }
 }
 function tint(p){
   if(p.gold)ctx.filter='grayscale(1) contrast(.7) brightness(1.25) sepia(1) saturate(7)';
-}
-function portal(p,x,y,now){
-  const t=(now-p.arrival)/650;if(!(t>=0&&t<1))return;
-  ctx.save();ctx.translate(x,y);ctx.scale(cs,cs);
-  ctx.shadowColor='#1fcfff';ctx.shadowBlur=9;
-  for(let i=0;i<14;i++){
-    const a=i*2.4+t*4,r=1.45*(1-t)+.26;
-    ctx.fillStyle=i%2?'#15213b':'#40edff';
-    ctx.fillRect(r*Math.cos(a)-.18,r*Math.sin(a),.36,.065);
-  }
-  ctx.restore();ctx.globalAlpha*=Math.min(1,t*2);
-  ctx.translate(x,y);ctx.scale(Math.min(1,t*1.6),1+.6*(1-t));ctx.translate(-x,-y);
 }
 function drop(p,now){
   const t=(now-p.arrival)/540;

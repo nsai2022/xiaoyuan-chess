@@ -270,7 +270,7 @@ function hurtFX(t,critical=false){
     bursts.push({type:'hit',id:t.id,st,x,y,life:280,critical});
   }
   if(t.hp<=0&&['sans','king_slime'].includes(t.ut)){
-    bursts.push({type:t.ut,st,x,y,life:t.ut==='sans'?1320:1160});
+    bursts.push({type:t.ut,st,x,y,life:t.ut==='sans'?1650:1160});
     if(t.ut==='sans')sfx(1320,133,.64,'sine');else sfx(240,43,.34,'triangle');
   }
 }

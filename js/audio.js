@@ -95,3 +95,15 @@ function skillSound(name,volume=1){
   const sample=new Audio('audio/'+name+'.wav');sample.volume=volume;
   sample.play().catch(synth);
 }
+
+
+// 原创合成短音，逐字触发；不需要下载或分发其他游戏的音频资产。
+function sansDialogueBlip(i){
+  const audio=ensAC();if(!audio)return;
+  const t=audio.currentTime,o=audio.createOscillator(),g=audio.createGain();
+  o.type='triangle';o.frequency.setValueAtTime(118+(i%3)*9,t);
+  o.frequency.exponentialRampToValueAtTime(96+(i%3)*7,t+.06);
+  g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(.075,t+.008);
+  g.gain.exponentialRampToValueAtTime(.001,t+.075);
+  o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+.085);
+}

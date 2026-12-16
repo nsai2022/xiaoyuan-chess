@@ -3,7 +3,7 @@
 // ==================== 4. 回合流程与胜负判定 ====================
 const clrT=()=>{clearTimeout(S.aiT);S.aiT=null;};
 const closeM=()=>document.querySelectorAll('.modal').forEach(m=>m.classList.remove('open'));
-function goMenu(){strip.innerHTML=notice.innerHTML=banner.innerHTML="";sid++;clearStorm();clrT();stopBGM();S.inMenu=true;S.anim=false;mAnim=aAnim=bAnim=tpAnim=lAnim=dAnim=ksSlam=ksTp=null;gbIn=[];gbOut=[];mobAnims=[];crowns=[];shockwaves=[];onDone=null;closeM();clrSel();setTool(null);$('mainMenu').style.display='flex';}
+function goMenu(){strip.innerHTML=notice.innerHTML="";resetBossPresentation();sid++;clearStorm();clrT();stopBGM();S.inMenu=true;S.anim=false;mAnim=aAnim=bAnim=tpAnim=lAnim=dAnim=ksSlam=ksTp=null;gbIn=[];gbOut=[];mobAnims=[];crowns=[];shockwaves=[];onDone=null;closeM();clrSel();setTool(null);$('mainMenu').style.display='flex';}
 function startGame(picks){$('mainMenu').style.display='none';S.inMenu=false;resize();initGame(picks);}
 function initGame(picks){
   sid++;clearStorm();clrT();stopBGM();nid=1;S.turn='black';S.rnd=1;S.paused=false;S.slimeKills=0;S.wildKsDone=false;
@@ -24,7 +24,6 @@ function initGame(picks){
       sn.stam=sn.f==='black'?70:54;
     }
     S.pcs.push(p1,p2);
-    toast(`👑 Boss之战！黑方(蓝)【${p1.n}】VS 红方【${p2.n}】`);
   }else{
     [1,3,5,7,8].forEach(r=>{S.pcs.push(mkCircle('black',0,r),mkCircle('red',COLS-1,r));});
     spawnResAndMobs(true);

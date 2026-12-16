@@ -14,7 +14,7 @@ function boot(){
   $('btnGoPvE').onclick=()=>{S.mode='pve';S.pf=spf;S.ad[opp(spf)]=spd0;prepareGame();};
   $('btnGoAi').onclick=()=>{S.mode='aivai';S.ad.black=sbd;S.ad.red=srd;prepareGame();};
   $('btnHome').onclick=goMenu;$('btnRestart').onclick=prepareGame;
-  $('btnEnd').onclick=()=>{if(!S.anim&&!S.over&&!isAI())endTurn();};
+  $('btnEnd').onclick=()=>{if(!S.anim&&!S.over&&!isAI()&&!bossIntroBusy())endTurn();};
   $('btnPause').onclick=()=>{S.paused=!S.paused;if(S.paused)clrT();$('btnPause').textContent=S.paused?'▶ 继续':'⏸ 暂停';updHUD();if(!S.paused&&!S.anim)schedAI();};
   $('btnSpeed').onclick=()=>{S.spd=S.spd%3+1;$('btnSpeed').textContent='⏩ '+S.spd+'x';};
   $('btnSound').onclick=()=>{S.snd=!S.snd;$('sndLbl').textContent=S.snd?'🔊 音乐':'🔇 静音';syncBGM();};
@@ -22,10 +22,10 @@ function boot(){
   $('btnAgain').onclick=()=>{$('mVic').classList.remove('open');prepareGame();};
   $('btnBack').onclick=()=>{$('mVic').classList.remove('open');goMenu();};
   $('btnTB').onclick=()=>{S.tbOpen=!S.tbOpen;$('hotbar').classList.toggle('open',S.tbOpen);$('btnTB').classList.toggle('open',S.tbOpen);if(!S.tbOpen)setTool(null);};
-  $('sBag').onclick=()=>{if(!S.anim&&!S.over&&!isAI())openBag();};
-  $('sBuild').onclick=()=>{if(!S.anim&&!S.over&&!isAI())openBuild();};
+  $('sBag').onclick=()=>{if(!S.anim&&!S.over&&!isAI()&&!bossIntroBusy())openBag();};
+  $('sBuild').onclick=()=>{if(!S.anim&&!S.over&&!isAI()&&!bossIntroBusy())openBuild();};
   $('sInsp').onclick=()=>setTool(S.tool==='inspect'?null:'inspect');
-  $('sShop').onclick=()=>{if(!S.anim&&!S.over&&!isAI())openShop();};
+  $('sShop').onclick=()=>{if(!S.anim&&!S.over&&!isAI()&&!bossIntroBusy())openShop();};
   $('cCircle').onclick=()=>{if(S.pcs.filter(x=>x.f===S.turn).length>=POP_CAP)return toast('队伍人数已达上限 10');if(S.pl[S.turn].g<15)return toast('💰 金币不足(需15)');$('mShop').classList.remove('open');setTool('circle');};
   $('cKS').onclick=()=>{if(getKS(S.turn))return toast('每阵营仅限1个史莱姆之王');if(S.pcs.filter(x=>x.f===S.turn).length>=POP_CAP)return toast('队伍人数已达上限 10');if(S.pl[S.turn].g<80)return toast('💰 金币不足(需80)');$('mShop').classList.remove('open');setTool('ks');};
   $('cSans').onclick=()=>{if(getSans(S.turn))return toast('每阵营仅限1个Sans');if(S.pcs.filter(x=>x.f===S.turn).length>=POP_CAP)return toast('队伍人数已达上限 10');if(S.pl[S.turn].g<100)return toast('💰 金币不足(需100)');$('mShop').classList.remove('open');setTool('sans');};
@@ -33,7 +33,7 @@ function boot(){
   $('btnGuard').onclick=()=>{const p=S.pcs.find(x=>x.id===S.selP);if(!p||!handShield(p)||p.stam<1||p.guard)return toast('无法立盾招架');S.guardAim=true;updToolUI();};
   document.querySelectorAll('[data-ctab]').forEach(b=>b.onclick=()=>{craftTab=b.dataset.ctab;document.querySelectorAll('[data-ctab]').forEach(x=>x.classList.toggle('active',x===b));if(curWb)renderCraft(curWb);});
   document.querySelectorAll('[data-sk]').forEach(b=>b.onclick=()=>{const p=S.pcs.find(x=>x.id===S.selP);if(p?.ut!=='sans')return;const k=b.dataset.sk,c=k==='teleport'?5:k==='summon_gb'?10:1;if(p.mana<c)return toast('🔮 魔力不足');gravityFocus=null;S.sk=k;const a=calcActs(p);S.moves=a.m;S.atks=a.a;updSkUI();updToolUI();});
-  document.querySelectorAll('[data-ksk]').forEach(b=>b.onclick=()=>{const p=S.pcs.find(x=>x.id===S.selP);if(p?.ut!=='king_slime')return;const k=b.dataset.ksk;if(k==='ks_sum'){if(p.mana<30)return toast('🔮 魔力不足(需30)');return doKSSummon(p);}if(k==='ks_tp'&&p.mana<20)return toast('🔮 魔力不足(需20)');S.ksk=k;const a=calcActs(p);S.moves=a.m;S.atks=a.a;updSkUI();updToolUI();});
+  document.querySelectorAll('[data-ksk]').forEach(b=>b.onclick=()=>{const p=S.pcs.find(x=>x.id===S.selP);if(p?.ut!=='king_slime'||bossIntroBusy())return;const k=b.dataset.ksk;if(k==='ks_sum'){if(p.mana<30)return toast('🔮 魔力不足(需30)');return doKSSummon(p);}if(k==='ks_tp'&&p.mana<20)return toast('🔮 魔力不足(需20)');S.ksk=k;const a=calcActs(p);S.moves=a.m;S.atks=a.a;updSkUI();updToolUI();});
   document.querySelectorAll('[data-gb]').forEach(b=>b.onclick=()=>{S.gcmd=b.dataset.gb;updSkUI();updToolUI();});
   document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$(b.dataset.close).classList.remove('open'));
   document.querySelectorAll('.modal').forEach(m=>m.onclick=e=>{if(e.target===m)m.classList.remove('open');});
@@ -44,7 +44,7 @@ function boot(){
     const rc=canvas.getBoundingClientRect(),px=e.clientX-rc.left,py=e.clientY-rc.top,c=Math.floor(px/cs),r=Math.floor(py/cs);
     if(!inB(c,r))return;
     const p=pAt(c,r);
-    if(!specialAim()&&p?.f===S.turn&&p.ut==='xiaoyuan'&&!S.tool&&!S.guardAim&&S.selG===null&&!S.anim&&!S.over&&!isAI()){
+    if(!specialAim()&&p?.f===S.turn&&p.ut==='xiaoyuan'&&!S.tool&&!S.guardAim&&S.selG===null&&!S.anim&&!S.over&&!isAI()&&!bossIntroBusy()){
       clrH();hold={id:p.id,c,r,px,py,x:e.clientX,y:e.clientY,tr:false,t:setTimeout(()=>{if(!hold)return;hold.tr=true;const q=S.pcs.find(z=>z.id===hold.id);hold=null;if(q)openEquip(q);},400)};
     }else tapBoard(c,r,px,py);
   });

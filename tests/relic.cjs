@@ -91,3 +91,17 @@ try{
  log.indexOf(upper.id)<log.indexOf(lower.id);
 }finally{drawTreeCell=draw;sprite=art;}`)
 console.log('Foreground tree layering passed')
+
+check(`goMenu();S.mode='pvp';S.gameType='standard';startGame([0,1]);
+S.pcs=[mkSans('black',3,5),mkSans('red',10,5),mkKS('hostile',6,5)];
+const [blue,red,wild]=S.pcs,t=performance.now();arrivals(t);
+if(announcements.length!==3||!bossIntroBusy(t)||boardMono(t).amount!==0)return false;
+if(!announcements[0].el.html.includes('1')||!announcements[0].el.html.includes('#164caa')||!announcements[1].el.html.includes('#951f36')||!announcements[2].el.html.includes('#24262d'))return false;
+arrivals(t+500);if(!(dialogChars.get(blue.id)>1&&dialogChars.get(blue.id)<SANS_LINE.length))return false;
+arrivals(t+1300);if(dialogChars.get(blue.id)!==SANS_LINE.length)return false;
+boardMono(t+SANS_DIALOG_END);if(boardMono(t+SANS_INTRO).amount!==1||bossIntroBusy(t+SANS_INTRO))return false;
+S.pcs=[red,wild];if(boardMono(t+2700).amount!==1)return false;
+S.pcs=[wild];const mid=boardMono(t+3000).amount;if(!(mid>0&&mid<1)||boardMono(t+4100).amount!==0)return false;
+arrivals(t+4100);if(announcements.length)return false;
+goMenu();return announcements.length===0&&monoAmount===0&&dialogChars.size===0`)
+console.log('Boss titles, dialogue timing, monochrome and reset passed')
