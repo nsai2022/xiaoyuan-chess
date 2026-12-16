@@ -171,7 +171,7 @@ function doSummonGB(p,c,r,cb){
   if(p.mana<10||!empty(c,r))return;p.mana-=10;spendAct(p);clrSel();
   const {sc,sr}=entryOrigin(p.f,r);
   const g={id:nid++,type:'gb',f:p.f,oid:p.id,c,r,rx:sc,ry:sr,ang:p.f==='black'?0:Math.PI,spin:0,sc:.35,al:1,hp:50,mass:10,tl:1,acted:false,fire:false,ex:false};
-  S.gbs.push(g);S.anim=true;sfx(160,520,.18);updHUD();
+  S.gbs.push(g);S.anim=true;skillSound('charge');updHUD();
   gbIn.push({id:g.id,sc,sr,ec:c,er:r,st:performance.now(),dur:entryDuration(),cb:()=>{S.anim=false;cb?cb(g):afterAct(p.id);}});
 }
 function doAtk(att,tp,tid,cb){
@@ -204,7 +204,7 @@ function fireLaser(g,ang,cb){
 function fireDash(g,tp,tid,cb){
   let t=getE(tp,tid);if(!t){g.ex=true;gbOut.push({id:g.id,st:performance.now(),dur:260});cb?.();return;}
   const blk=findBlocker(g.c,g.r,t.c,t.r,g.f);if(blk){tp=blk.tp;t=blk.e;tid=blk.e.id;addFlt((t.c+.5)*cs,(t.r+.15)*cs,'🛡️ 阻挡!','#0284c7',true);}
-  g.acted=g.fire=g.ex=true;S.anim=true;clrSel();g.ang=Math.atan2(t.r-g.r,t.c-g.c);skillSound('blaster');
+  g.acted=g.fire=g.ex=true;S.anim=true;clrSel();g.ang=Math.atan2(t.r-g.r,t.c-g.c);skillSound('dash');
   onDone=cb||(()=>{chkVic();updHUD();});
   dAnim={id:g.id,oid:g.oid,sc:g.c,sr:g.r,ec:t.c,er:t.r,tp,tid,st:performance.now(),dur:Math.max(140,Math.round(360/sf())),hit:false};
 }
@@ -303,7 +303,7 @@ function stepSpell(now){
   for(const g of a.guns){
     const age=ms-g.delay;
     if(age<0||g.done)continue;
-    if(!g.shown){g.shown=true;if(age<a.fly)sfx(160,520,.18);}
+    if(!g.shown){g.shown=true;if(age<a.fly)skillSound('charge',.38);}
     if(age<a.fly){
       enterGB(g,g.entry,1-(1-age/a.fly)**3);
       continue;

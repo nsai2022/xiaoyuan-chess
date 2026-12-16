@@ -241,6 +241,7 @@ document.head.appendChild(bossTitleStyle);
 const SANS_INTRO=2450,SANS_DIALOG_START=260,SANS_CHAR_TIME=105,SANS_DIALOG_END=1620,SANS_LINE='* 我们进入主题吧';
 let announcements=[],monoAmount=0,monoAt=null,dialogChars=new Map();
 function resetBossPresentation(){
+  stopCues();
   announcements=[];banner.innerHTML='';monoAmount=0;monoAt=null;dialogChars.clear();
 }
 function bossIntroBusy(now=performance.now()){
@@ -273,6 +274,7 @@ function arrivals(now){
     banner.appendChild(el);
     announcements.push({end:now+2550,el});
   }
+  const spoken=new Set();
   const alive=new Set(S.pcs.filter(p=>p.ut==='sans').map(p=>p.id));
   for(const id of dialogChars.keys())if(!alive.has(id))dialogChars.delete(id);
   for(const p of S.pcs){
@@ -282,7 +284,7 @@ function arrivals(now){
     const n=Math.min(SANS_LINE.length,1+Math.floor((age-SANS_DIALOG_START)/SANS_CHAR_TIME));
     if(n>(dialogChars.get(p.id)||0)){
       dialogChars.set(p.id,n);
-      if(SANS_LINE[n-1]!==' ')sansDialogueBlip(n);
+      if(n>2&&SANS_LINE[n-1]!==' '&&!spoken.has(n)){spoken.add(n);sansDialogueBlip(n);}
     }
   }
 }
@@ -296,8 +298,8 @@ function boardMono(now){
   monoAmount=target?Math.min(1,monoAmount+step):Math.max(0,monoAmount-step);
   let flash=0;
   if(target&&monoAmount<1){
-    // 两次低强度亮度脉冲，避免高频闪烁。
-    flash=.19*Math.sin(2*Math.PI*monoAmount)**2;
+    // 一次柔和的亮度过渡。
+    flash=.045*Math.sin(Math.PI*monoAmount)**2;
   }
   return {amount:monoAmount,flash};
 }

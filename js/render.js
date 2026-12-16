@@ -68,8 +68,8 @@ function renderFrame(now){
   dodges=dodges.filter(d=>now-d.st<d.dur);flts=flts.filter(f=>now-f.st<f.dur);crowns=crowns.filter(c=>now-c.st<c.dur);shockwaves=shockwaves.filter(s=>now-s.st<s.dur);
 
   ctx.save();ctx.scale(dpr,dpr);const mono=boardMono(now);
-  ctx.fillStyle=boardColor([255,252,241],[255,255,255],mono.amount);ctx.fillRect(0,0,W,H);
-  ctx.fillStyle=boardColor([242,243,230],[0,0,0],mono.amount);
+  ctx.fillStyle=boardColor([255,252,241],[187,192,199],mono.amount);ctx.fillRect(0,0,W,H);
+  ctx.fillStyle=boardColor([242,243,230],[102,109,119],mono.amount);
   for(let r=0;r<ROWS;r++)for(let c=r%2;c<COLS;c+=2)ctx.fillRect(c*cs,r*cs,cs,cs);
   if(mono.flash){ctx.fillStyle='rgba(255,255,255,'+mono.flash+')';ctx.fillRect(0,0,W,H);}
   if(S.tool==='ks'){for(let c=0;c<COLS-1;c++)for(let r=0;r<ROWS-1;r++)if(empty2(c,r)){ctx.fillStyle='rgba(37,99,235,.12)';ctx.fillRect(c*cs,r*cs,cs*2,cs*2);}}
@@ -78,7 +78,7 @@ function renderFrame(now){
   if(sp){const sz=pSz(sp);ctx.save();ctx.strokeStyle='#38bdf8';ctx.lineWidth=2;ctx.setLineDash([4,3]);ctx.strokeRect(sp.c*cs+2,sp.r*cs+2,cs*sz-4,cs*sz-4);ctx.restore();}
   S.moves.forEach(m=>{ctx.fillStyle=(m.tp||m.kstp)?'rgba(139,92,246,.16)':m.gb?'rgba(14,165,233,.16)':m.bw?'rgba(100,116,139,.15)':'rgba(56,189,248,.13)';ctx.fillRect(m.c*cs,m.r*cs,cs,cs);});
   S.atks.forEach(a=>{ctx.fillStyle='rgba(217,56,58,.14)';ctx.fillRect(a.c*cs,a.r*cs,cs,cs);ctx.strokeStyle='rgba(217,56,58,.8)';ctx.lineWidth=2;ctx.strokeRect(a.c*cs+1,a.r*cs+1,cs-2,cs-2);});
-  ctx.strokeStyle=boardColor([197,203,187],[91,91,91],mono.amount);ctx.lineWidth=1;ctx.beginPath();
+  ctx.strokeStyle=boardColor([197,203,187],[131,138,148],mono.amount);ctx.lineWidth=1;ctx.beginPath();
   for(let c=1;c<COLS;c++){ctx.moveTo(c*cs+.5,0);ctx.lineTo(c*cs+.5,H);}
   for(let r=1;r<ROWS;r++){ctx.moveTo(0,r*cs+.5);ctx.lineTo(W,r*cs+.5);}ctx.stroke();
 

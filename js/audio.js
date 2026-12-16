@@ -12,6 +12,7 @@ function ensAC(){
   return ac;
 }
 function stopBGM(){
+  if(!S.snd||S.inMenu||S.over)stopCues();
   version++;
   music.pause();
   music.onended=music.onloadedmetadata=null;
@@ -65,12 +66,61 @@ if($('tracks'))$('tracks').onchange=()=>{if(S.inMenu&&bgmMode)startTrack($('trac
 function sfx(f1,f2,d,tp='triangle'){if(!ensAC())return;const now=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=tp;o.frequency.setValueAtTime(f1,now);o.frequency.exponentialRampToValueAtTime(f2,now+d);g.gain.setValueAtTime(.08,now);g.gain.exponentialRampToValueAtTime(.001,now+d);o.connect(g);g.connect(ac.destination);o.start(now);o.stop(now+d+.02);}
 
 // 可将用户自己的同名 WAV 放入 audio/，并把对应开关改为 true。
-const useSamples={gravity:false,blaster:false,bone:false};
-function skillSound(name,volume=1){
+const useSamples={gravity:false,blaster:false,bone:false,dialogue:false,charge:false,dash:false};
+const voiceBuffers=new Map(),activeVoices=new Set();
+// 生成短音并复用 PCM，避免逐字创建媒体元素。噪声使用独立种子。
+function makeCue(name,variant,rate){
+  const duration={dialogue:.088,charge:.31,blaster:.92,dash:.25}[name];
+  const data=new Float32Array(Math.ceil(rate*duration));
+  let phase=0,seed=32457,low=0;
+  for(let i=0;i<data.length;i++){
+    const t=i/rate,u=t/duration;
+    const wave=n=>Math.sin(phase*n);
+    const noise=((seed=Math.imul(1664525,seed)+1013904223>>>0)/2147483648)-1;
+    low+=.16*(noise-low);
+    const edge=Math.min(1,t/.005,(duration-t)/.024);
+    let sample;
+    if(name==='dialogue'){
+      phase+=2*Math.PI*(188+variant*9+54*Math.exp(-44*t)-29*u)/rate;
+      sample=(.068*wave(1)+.095*wave(2)+.054*wave(4)+.022*wave(6))*Math.exp(-1.4*u);
+    }else if(name==='charge'){
+      phase+=2*Math.PI*(170+710*u*u)/rate;
+      sample=(.07*wave(1)+.045*wave(1.51)+.06*low)*Math.sin(Math.PI*u);
+    }else if(name==='dash'){
+      phase+=2*Math.PI*(120+970*(1-u)**3)/rate;
+      sample=(.09*wave(1)+.23*low)*Math.sin(Math.PI*Math.sqrt(u));
+    }else{
+      phase+=2*Math.PI*(89+480*Math.exp(-20*t)+14*Math.sin(39*t))/rate;
+      const body=.135*wave(1)+.085*wave(2.01)+.052*wave(4.1)+.032*wave(7);
+      sample=(body*(.86+.14*Math.sin(71*t))+.23*low+.095*noise*Math.exp(-32*t))*(1-u)**1.35;
+    }
+    data[i]=sample*edge;
+  }
+  return data;
+}
+function playCue(name,volume,variant){
+  const key=name+variant;
+  if(!voiceBuffers.has(key)){
+    const data=makeCue(name,variant,ac.sampleRate);
+    const buffer=ac.createBuffer(1,data.length,ac.sampleRate);
+    buffer.getChannelData(0).set(data);voiceBuffers.set(key,buffer);
+  }
+  const src=ac.createBufferSource(),gain=ac.createGain();
+  src.buffer=voiceBuffers.get(key);gain.gain.value=volume;
+  src.connect(gain);gain.connect(ac.destination);
+  activeVoices.add(src);src.onended=()=>{activeVoices.delete(src);src.disconnect();gain.disconnect();};
+  src.start();
+}
+function stopCues(){
+  for(const src of activeVoices)src.stop();
+  activeVoices.clear();
+}
+function skillSound(name,volume=1,variant=0){
   if(!S.snd)return;
   const game=sid;
   function synth(){
     if(!S.snd||sid!==game||!ensAC())return;
+    if(['dialogue','charge','dash','blaster'].includes(name))return playCue(name,volume,variant);
     function line(type,curve,amp,delay=0){
       const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+delay;
       o.type=type;o.frequency.setValueAtTime(curve[0],t);
@@ -85,10 +135,6 @@ function skillSound(name,volume=1){
       line('triangle',[153,.1,52,.32,334],.16);
     }else if(name==='bone'){
       for(let i=0;i<3;i++)line('triangle',[1060-i*115,.016,360,.077,124],.13,.042*i);
-    }else{
-      line('sawtooth',[95,.09,735,.14,840,.19,255,.68,45],.075);
-      line('triangle',[175,.04,89,.56,34],.2,.14);
-      line('square',[990,.09,460,.43,86],.04,.14);
     }
   }
   if(!useSamples[name])return synth();
@@ -97,13 +143,6 @@ function skillSound(name,volume=1){
 }
 
 
-// 原创合成短音，逐字触发；不需要下载或分发其他游戏的音频资产。
 function sansDialogueBlip(i){
-  const audio=ensAC();if(!audio)return;
-  const t=audio.currentTime,o=audio.createOscillator(),g=audio.createGain();
-  o.type='triangle';o.frequency.setValueAtTime(118+(i%3)*9,t);
-  o.frequency.exponentialRampToValueAtTime(96+(i%3)*7,t+.06);
-  g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(.075,t+.008);
-  g.gain.exponentialRampToValueAtTime(.001,t+.075);
-  o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+.085);
+  skillSound('dialogue',1,i%3);
 }

@@ -105,3 +105,19 @@ S.pcs=[wild];const mid=boardMono(t+3000).amount;if(!(mid>0&&mid<1)||boardMono(t+
 arrivals(t+4100);if(announcements.length)return false;
 goMenu();return announcements.length===0&&monoAmount===0&&dialogChars.size===0`)
 console.log('Boss titles, dialogue timing, monochrome and reset passed')
+
+check(`for(const rate of [44100,48000]){
+  for(const name of ['dialogue','charge','blaster','dash']){
+    const samples=makeCue(name,1,rate);
+    if(!samples.every(x=>Number.isFinite(x)&&Math.abs(x)<1)||!samples.some(x=>Math.abs(x)>.04))return false;
+  }
+}
+return true`)
+check(`S.inMenu=false;S.pcs=[mkSans('black',2,4),mkSans('red',11,4)];
+const saved=sansDialogueBlip,played=[];
+try{
+  sansDialogueBlip=i=>played.push(i);
+  for(let t=0;t<1700;t+=16)arrivals(t);
+  return played.join(',')==='3,4,5,6,7,8,9';
+}finally{sansDialogueBlip=saved;goMenu();}`)
+console.log('Audio waveforms and dialogue timing passed')
