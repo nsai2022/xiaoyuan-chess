@@ -282,13 +282,15 @@ function paintEvents(now){
     const t=Math.max(0,(now-e.st)/950),tree=e.k==='tree',dead=!e.hp;
     ctx.save();ctx.translate((e.c+.5)*cs,(e.r+.92)*cs);ctx.scale(cs,cs);
     ctx.globalAlpha=1-t*t;
+    if(tree){ctx.beginPath();ctx.rect(-.48,-.90,.96,.96);ctx.clip();ctx.translate(-.08,-.01);}
     if(tree&&dead){
-      ctx.save();ctx.rotate((e.c<COLS/2?1:-1)*1.56*Math.min(1,t*t*3));
-      drawStoryTree(e,true,true);ctx.restore();
+      const fall=Math.min(1,t*t*3);ctx.save();ctx.translate(-.18*fall,-.18*fall);ctx.rotate(1.56*fall);ctx.scale(1-.28*fall,1-.28*fall);
+      drawStoryTree(e);ctx.restore();
     }
     for(let i=0;i<(dead?20:7);i++){
       const a=i*2.4+e.id,leaf=tree&&e.leaves&&i%2===0;
       ctx.save();
+      if(tree)ctx.scale(.42,.42);
       ctx.translate(Math.cos(a)*(leaf?.6+t:t*(dead?1.7:.8)),leaf?-1.8+1.9*t+.3*Math.sin(a+t*7):-.45+1.6*t*t-(.9+Math.sin(a))*t);
       ctx.rotate(a+t*7);ctx.fillStyle=leaf?(e.ts==='pine'?'#64c980':e.id%2?'#8aca52':'#62bf73'):tree?'#b47a42':i%3?e.col:'#fff';
       if(leaf){ctx.beginPath();ctx.ellipse(0,0,.13,.064,0,0,Math.PI*2);ctx.fill();}

@@ -82,7 +82,7 @@ function renderFrame(now){
 
   for(const r of S.res){
     const cx=(r.c+.5)*cs,cy=(r.r+.52)*cs,s=cs*.38;
-    if(r.k==='tree'){ctx.fillStyle='rgba(31,35,40,.22)';ctx.beginPath();ctx.ellipse(cx,(r.r+.92)*cs,cs*.32,cs*.1,0,0,Math.PI*2);ctx.fill();ctx.save();ctx.translate(cx,(r.r+.92)*cs);ctx.scale(cs,cs);drawStoryTree(r,true,false);ctx.restore();}
+    if(r.k==='tree'){drawTreeCell(r);continue;}
     else tile(r.k==='rock'?'stone':r.k+'_ore',cx,cy,cs*.82);
     ctx.font=`800 ${Math.max(8,Math.round(cs*.18))}px sans-serif`;ctx.fillStyle='#555';ctx.textAlign='right';ctx.fillText('♥'+r.hp,(r.c+.94)*cs,(r.r+.22)*cs);
   }
@@ -126,13 +126,6 @@ function renderFrame(now){
   for(const cr of crowns){const pr=(now-cr.st)/cr.dur;ctx.save();ctx.globalAlpha=1-pr;drawCrown(cr.x,cr.y+Math.min(1,pr*3)*cs*.55,cs*.68);ctx.restore();}
   for(const sw of shockwaves){const pr=(now-sw.st)/sw.dur;ctx.save();ctx.globalAlpha=1-pr;ctx.strokeStyle='#2563eb';ctx.lineWidth=4*(1-pr);ctx.beginPath();ctx.arc(sw.x,sw.y,cs*(.6+pr*1.4),0,Math.PI*2);ctx.stroke();ctx.restore();}
   if(S.guardAim&&sp&&aimPt){const ox=(sp.c+.5)*cs,oy=(sp.r+.5)*cs,ang=Math.atan2(aimPt.y-oy,aimPt.x-ox);ctx.save();ctx.translate(ox,oy);ctx.rotate(ang);ctx.strokeStyle='rgba(15,118,110,.7)';ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,0,cs*.42,-.95,.95);ctx.stroke();ctx.restore();}
-  const trees=S.res.filter(r=>r.k==='tree').sort((a,b)=>a.r-b.r);
-  for(const t of trees){
-    ctx.save();ctx.translate((t.c+.5)*cs,(t.r+.92)*cs);ctx.scale(cs,cs);
-    if(entAt(t.c,t.r-1)||entAt(t.c,t.r-2))ctx.globalAlpha=.32;
-    drawStoryTree(t,false,true);
-    ctx.restore();
-  }
   if(S.selG!==null&&S.gcmd==='laser'&&aimPt&&!S.anim){const g=S.gbs.find(x=>x.id===S.selG&&!x.ex);if(g){const ox=(g.c+.5)*cs,oy=(g.r+.5)*cs;if(Math.hypot(aimPt.x-ox,aimPt.y-oy)>cs*.35){g.ang=Math.atan2(aimPt.y-oy,aimPt.x-ox);const ray=rayBlocker(ox,oy,g.ang,Math.hypot(W,H)*1.5,g.f);ctx.save();ctx.strokeStyle='rgba(2,132,199,.55)';ctx.lineWidth=2.5;ctx.setLineDash([7,5]);ctx.beginPath();ctx.moveTo(ox,oy);ctx.lineTo(ox+Math.cos(g.ang)*ray.d,oy+Math.sin(g.ang)*ray.d);ctx.stroke();ctx.restore();}}}
   if(tpAnim){const pr=(now-tpAnim.st)/tpAnim.dur,out=pr<.5,cx=((out?tpAnim.fc:tpAnim.tc)+.5)*cs,cy=((out?tpAnim.fr:tpAnim.tr)+.5)*cs;for(let i=0;i<7;i++){ctx.fillStyle=i%2?'#38bdf8':'#111';ctx.fillRect(cx-cs*.5+(i%2?1:-1)*cs*pr,cy-cs*.45+i*(cs/7),cs,cs/10);}}
   if(lAnim)paintLaser(lAnim,now);
