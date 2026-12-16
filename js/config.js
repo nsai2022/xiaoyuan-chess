@@ -6,6 +6,7 @@ const COLS=14,ROWS=10,RES_CAP=22,BAG_CAP=20,POP_CAP=10,SLIME_CAP=10,SHEEP_CAP=6;
 const C={bg:'#f7f7f7',grid:'#d0d0d0',blk:'#1f2328',blu:'#2563eb',red:'#d9383a',pur:'#9333ea',rock:'#2c2e30',hi:'#7c8085',cu:'#d47a3e',fe:'#a8bac9',au:'#f2b929'};
 const fCol=f=>f==='red'?C.red:f==='black'?C.blu:C.pur;
 const DN={easy:'简单',normal:'普通',hard:'困难'};
+const START_ROW=Math.floor(ROWS/2),BENCH_WOOD=4;
 const BOSS_POOL=['sans','king_slime'];
 
 const ITEMS={

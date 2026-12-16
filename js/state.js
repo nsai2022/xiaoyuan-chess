@@ -10,7 +10,7 @@ const S={
   paused:false,spd:1,aiT:null,snd:true,turn:'black',rnd:1,
   slimeKills:0,wildKsDone:false,
   surge:{tree:false,ore:false,animal:false},
-  pl:{black:{g:2,ap:5,saved:0,carried:0,bag:mkBag()},red:{g:2,ap:5,saved:0,carried:0,bag:mkBag()}},
+  pl:{black:{g:2,ap:0,saved:0,carried:0,bag:mkBag()},red:{g:2,ap:0,saved:0,carried:0,bag:mkBag()}},
   pcs:[],res:[],wbs:[],walls:[],bws:[],gbs:[],mobs:[],
   selP:null,selG:null,moves:[],atks:[],sk:'bone_wall',ksk:'slam',gcmd:'laser',guardAim:false,
   tbOpen:false,tool:null,anim:false,over:false

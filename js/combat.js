@@ -109,7 +109,10 @@ function dmgEnt(att,tp,t,raw,crit,srcC,srcR,flank){
         if(att.ut==='sans'){requestSansTalk(att,'kill');att.mana=Math.min(att.mmana,att.mana+10);addFlt((att.c+.5)*cs,(att.r+.15)*cs,'+10🔮','#7c3aed',true);}
         if(att.ut==='king_slime'){att.mana=Math.min(att.mmana,att.mana+20);addFlt((att.c+1)*cs,(att.r+.15)*cs,'+20🔮','#2563eb',true);}
       }
-      S.pcs=S.pcs.filter(x=>x.id!==t.id);syncBGM();
+      S.pcs=S.pcs.filter(x=>x.id!==t.id);
+      const side=S.pl[t.f];
+      if(side)side.ap=Math.min(side.ap,actionPool(t.f).max);
+      syncBGM();
     }else if(tp==='mob'){
       if(t.mk==='slime'){
         if(!t.enh){S.slimeKills++;if(att&&S.pl[att.f]){const g=ri(5,10);S.pl[att.f].g+=g;addFlt(cx,cy+cs*.2,`+💰${g}`,'#ca8a04',true);}trySpawnWildKS();}

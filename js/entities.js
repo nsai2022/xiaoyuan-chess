@@ -23,8 +23,21 @@ function checkResourceDepletion(){
   if(animals===0&&!S.surge.animal){S.surge.animal=true;toast('🐑 野生动物已归零！本回合动物刷新几率大幅提升');}
 }
 
+// 左右镜像，出生点往前一步即可接触第一棵树或铁矿。其余资源仍随机生成。
+function seedHomeResources(){
+  const side=ri(0,1)?1:-1;
+  const patch=[
+    ['tree',2,side*ri(1,2)],['iron',2,-side*ri(1,2)],
+    ['tree',3,-side*ri(2,3)],['rock',3,side*ri(2,3)],['iron',3,-side]
+  ];
+  for(const [k,x,offset] of patch){
+    for(const c of [x,COLS-1-x])S.res.push(mkRes(k,c,START_ROW+offset));
+  }
+}
+
 function spawnResAndMobs(init){
   if(isBossMode())return;
+  if(init)seedHomeResources();
   const cells=[];
   for(let c=init?2:1;c<=(init?COLS-3:COLS-2);c++)for(let r=0;r<ROWS;r++)if(empty(c,r))cells.push({c,r});
   for(let i=cells.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[cells[i],cells[j]]=[cells[j],cells[i]];}
@@ -58,11 +71,11 @@ function spawnResAndMobs(init){
   }
 
   if(S.res.length<RES_CAP){
-    const want=Math.min(init?ri(15,19):ri(1,2),RES_CAP-S.res.length);let au=0;
+    const want=Math.min(init?ri(15,19)-S.res.length:ri(1,2),RES_CAP-S.res.length);let au=0;
     for(let i=0;i<want&&idx<cells.length;i++,idx++){
-      // 开局保底 3 石 2 树。树冠需要上方一格，优先换位以保留抽中的树。
+      // 两边已有各一块岩石，开局再补一块。树冠需要上方一格，优先换位以保留抽中的树。
       const x=Math.random();
-      let k=init&&i<5?(i<3?'rock':'tree'):
+      let k=init&&i===0?'rock':
         x<.30?'rock':x<.66?'tree':x<.82?'copper':x<.96?'iron':'gold';
       if(k==='tree'&&cells[idx].r===0){
         const j=cells.findIndex((cell,n)=>n>idx&&cell.r>0);

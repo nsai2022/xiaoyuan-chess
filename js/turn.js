@@ -8,8 +8,7 @@ function startGame(picks){$('mainMenu').style.display='none';S.inMenu=false;resi
 function initGame(picks){
   sid++;clearStorm();clrT();stopBGM();nid=1;S.turn='black';S.rnd=1;S.paused=false;S.slimeKills=0;S.wildKsDone=false;
   S.surge={tree:false,ore:false,animal:false};
-  const initAp=isBossMode()?2:5;
-  S.pl={black:{g:2,ap:initAp,saved:0,carried:0,bag:mkBag()},red:{g:2,ap:initAp,saved:0,carried:0,bag:mkBag()}};
+  S.pl={black:{g:2,ap:0,saved:0,carried:0,bag:mkBag()},red:{g:2,ap:0,saved:0,carried:0,bag:mkBag()}};
   initGrowth(picks);S.pcs=[];S.res=[];S.wbs=[];S.walls=[];S.bws=[];S.gbs=[];S.mobs=[];
   S.selP=S.selG=null;S.moves=[];S.atks=[];S.tool=null;S.guardAim=false;S.anim=false;S.over=false;
   mAnim=aAnim=bAnim=tpAnim=lAnim=dAnim=ksSlam=ksTp=null;gbIn=[];gbOut=[];dodges=[];flts=[];mobAnims=[];crowns=[];shockwaves=[];onDone=null;
@@ -25,9 +24,10 @@ function initGame(picks){
     }
     S.pcs.push(p1,p2);
   }else{
-    [1,3,5,7,8].forEach(r=>{S.pcs.push(mkCircle('black',0,r),mkCircle('red',COLS-1,r));});
+    S.pcs.push(mkCircle('black',0,START_ROW),mkCircle('red',COLS-1,START_ROW));
     spawnResAndMobs(true);
   }
+  for(const f of ['black','red'])S.pl[f].ap=actionPool(f).base;
   closeM();
   const aa=S.mode==='aivai';
   $('stdHud').classList.toggle('hidden',aa);$('aiHud').classList.toggle('hidden',!aa);
@@ -56,8 +56,8 @@ function applyCrushDamage(ks){
 }
 
 function turnStart(f){
-  const pl=S.pl[f],mp=S.pcs.filter(p=>p.f===f),lv=mp.length;
-  const baseAp=isBossMode()?2:lv,maxAp=lv*ACT_LIMIT;
+  const pl=S.pl[f],mp=S.pcs.filter(p=>p.f===f);
+  const {base:baseAp,max:maxAp}=actionPool(f);
   pl.carried=Math.min(pl.saved,Math.max(0,maxAp-baseAp));pl.ap=Math.min(maxAp,pl.carried+baseAp);pl.saved=0;
   if(pl.carried>0&&!isAI())toast(`⚡ 结转 +${pl.carried} 行动点，本回合共 ${pl.ap} 点`);
   for(const p of mp){

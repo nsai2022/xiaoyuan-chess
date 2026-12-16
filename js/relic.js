@@ -93,7 +93,7 @@ function deal(f){
   if(!boss||ks)boost('crit','锐眼',2,'普通攻击暴击率',20);
   if(!boss){
     boost('fortune','勘探',5,'矿石掉率',50);
-    offer('先机',1,n=>'立即获得 '+n+' 点行动力，单棋仍限两次',n=>p.ap+=n,ACT_LIMIT*S.pcs.filter(x=>x.f===f).length-p.ap);
+    offer('先机',1,n=>'立即获得 '+n+' 点行动力，单棋上限不变',n=>p.ap+=n,actionPool(f).max-p.ap);
     offer('商路',5,n=>'立即获得 '+n+' 金币',n=>p.g+=n);
   }
   if(sn||ks)boost('regen','潮汐',1,'每回合 Boss 回魔',10);

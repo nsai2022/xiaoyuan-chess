@@ -115,7 +115,7 @@ function renderFrame(now){
     ctx.restore();
     if(p.f===S.turn&&!S.over){
       if(!remA){ctx.font=`900 ${Math.max(9,Math.round(cs*.2))}px sans-serif`;ctx.fillStyle='#6b7280';ctx.textAlign='left';ctx.fillText('✓',(p.rx+.08)*cs,(p.ry+.24)*cs);}
-      else for(let i=0;i<ACT_LIMIT;i++){ctx.fillStyle=i<remA?'#16a34a':'#d1d5db';ctx.beginPath();ctx.arc((p.rx+.1+i*.1)*cs,(p.ry+.13)*cs,Math.max(2,cs*.042),0,Math.PI*2);ctx.fill();}
+      else for(let i=0,limit=actLimit(p);i<limit;i++){ctx.fillStyle=i<remA?'#16a34a':'#d1d5db';ctx.beginPath();ctx.arc((p.rx+.1+i*.1)*cs,(p.ry+.13)*cs,Math.max(2,cs*.042),0,Math.PI*2);ctx.fill();}
     }
   }
   for(const ks of S.pcs.filter(x=>x.ut==='king_slime')){
@@ -123,7 +123,7 @@ function renderFrame(now){
     if(ksSlam?.id===ks.id){const pr=Math.min(1,(now-ksSlam.st)/ksSlam.dur);if(pr<.75)jy=Math.sin((pr/.75)*Math.PI)*cs*1.65;}
     else if(mAnim?.id===ks.id){const pr=Math.min(1,(now-mAnim.st)/mAnim.dur);jy=Math.sin(pr*Math.PI)*cs*.75;}
     ctx.save();tint(ks);drawKingSlime(ks,now,jy+drop(ks,now));ctx.restore();
-    if(ks.f===S.turn&&!S.over){const remA=remActs(ks);for(let i=0;i<ACT_LIMIT;i++){ctx.fillStyle=i<remA?'#16a34a':'#d1d5db';ctx.beginPath();ctx.arc((ks.rx+.14+i*.12)*cs,(ks.ry+.14)*cs,Math.max(2.4,cs*.05),0,Math.PI*2);ctx.fill();}}
+    if(ks.f===S.turn&&!S.over){const remA=remActs(ks);for(let i=0,limit=actLimit(ks);i<limit;i++){ctx.fillStyle=i<remA?'#16a34a':'#d1d5db';ctx.beginPath();ctx.arc((ks.rx+.14+i*.12)*cs,(ks.ry+.14)*cs,Math.max(2.4,cs*.05),0,Math.PI*2);ctx.fill();}}
   }
   for(const cr of crowns){const pr=(now-cr.st)/cr.dur;ctx.save();ctx.globalAlpha=1-pr;drawCrown(cr.x,cr.y+Math.min(1,pr*3)*cs*.55,cs*.68);ctx.restore();}
   for(const sw of shockwaves){const pr=(now-sw.st)/sw.dur;ctx.save();ctx.globalAlpha=1-pr;ctx.strokeStyle='#2563eb';ctx.lineWidth=4*(1-pr);ctx.beginPath();ctx.arc(sw.x,sw.y,cs*(.6+pr*1.4),0,Math.PI*2);ctx.stroke();ctx.restore();}

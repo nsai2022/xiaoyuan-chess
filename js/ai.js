@@ -21,30 +21,57 @@ function bestLaserAng(f,sc,sr){
   return{ang:bestAng,sc:bestSc};
 }
 function schedAI(){clrT();if(pendingTurnEnd||S.anim||S.inMenu||S.over||!isAI()||(S.mode==='aivai'&&S.paused))return;updHUD();const cs0=sid;S.aiT=setTimeout(()=>{if(cs0!==sid||S.inMenu||S.over||!isAI()||(S.mode==='aivai'&&S.paused))return;try{runAI(S.turn);}catch(e){console.error("AI",e);endTurn();}},Math.max(110,Math.round(250/sf()),S.rnd===1&&isBossMode()&&S.turn==="black"?720:0));}
+const upgradeCost=RECIPES.find(r=>r.k==='upgrade_hwb').m;
+const spearCost=RECIPES.find(r=>r.k==='iron_spear').m;
+function aiHomeCell(f){
+  const cols=f==='black'?[0,1,2]:[COLS-1,COLS-2,COLS-3];
+  let best=null,score=Infinity;
+  for(const c of cols)for(let r=1;r<ROWS-1;r++)if(empty(c,r)){
+    const cost=S.ad[f]==='hard'?dangerAt(f,c,r)+Math.abs(r-(ROWS-1)/2)*2:Math.random();
+    if(cost<score){score=cost;best={c,r};}
+  }
+  return best;
+}
+// 采集后立即检查，最后一点行动采到的材料也能在本回合开工。
+function aiWorkshop(f){
+  let bench=S.wbs.find(w=>w.f===f);
+  if(!bench&&cntIt(f,'wood')>=BENCH_WOOD){
+    const pos=aiHomeCell(f);
+    if(pos)bench=buildBench(f,pos.c,pos.r);
+  }
+  if(!bench||bench.cr)return;
+  const pref=bench.tier===1?['upgrade_hwb','boots','stone_spear','stone_pick']:['iron_spear','shield','sword','helmet','boots','iron_pick','drill'];
+  for(const k of pref){
+    const r=RECIPES.find(x=>x.k===k&&x.tier<=bench.tier&&(!x.onlyT1||bench.tier===1));
+    if(!r)continue;
+    // 一级道具只花升级预算之外的材料，避免反复制作石矛而攒不够木头。
+    if(bench.tier===1&&k!=='upgrade_hwb'&&r.m.wood&&cntIt(f,'wood')<upgradeCost.wood+r.m.wood)continue;
+    if(useM(f,r.m)){
+      bench.cr={k,tl:1};invalidateHistory();break;
+    }
+  }
+}
 function runAI(f){
   if(bossIntroBusy())return schedAI();
   if(rewind(true))return;
   deal(f);
   if(!isBossMode()){
     const diff=S.ad[f],hard=diff==='hard',pl=S.pl[f],myPcs=S.pcs.filter(p=>p.f===f);
-    ['copper_ore','gold_ore','iron_ore'].forEach(k=>{const c=cntIt(f,k),keep=(k==='iron_ore'&&getTech(f)<2)?3:(k==='iron_ore'?2:0);if(c>keep)sellOre(f,k,c-keep);});
-    const cols=f==='black'?[0,1,2]:[COLS-1,COLS-2,COLS-3];
-    const findSafe=()=>{let b=null,bd=1e9;for(const c of cols)for(let r=1;r<ROWS-1;r++)if(empty(c,r)){const d=hard?dangerAt(f,c,r)+Math.abs(r-4.5)*2:Math.random();if(d<bd){bd=d;b={c,r};}}return b;};
-    if(!getSans(f)&&pl.g>=100&&myPcs.length<POP_CAP){const b=findSafe();if(b)recruit(f,'sans',b.c,b.r);}
+    const ironReserve=getTech(f)<2?upgradeCost.iron_ore:2;
+    for(const k of ['copper_ore','gold_ore','iron_ore']){
+      const surplus=cntIt(f,k)-(k==='iron_ore'?ironReserve:0);
+      if(surplus>0)sellOre(f,k,surplus);
+    }
+    if(!getSans(f)&&pl.g>=100&&myPcs.length<POP_CAP){const b=aiHomeCell(f);if(b)recruit(f,'sans',b.c,b.r);}
     else if(!getKS(f)&&pl.g>=80&&myPcs.length<POP_CAP){
       place: for(const c of (f==='black'?[0,1]:[COLS-2,COLS-3])){
         for(let r=2;r<ROWS-3;r++)if(recruit(f,'ks',c,r))break place;
       }
     }
-    else if(pl.g>=15&&myPcs.length<(hard?8:6)&&(!hard||pl.g<65||myPcs.length<5)){const b=findSafe();if(b)recruit(f,'circle',b.c,b.r);}
+    else if(pl.g>=15&&myPcs.length<(hard?8:6)&&(!hard||pl.g<65||myPcs.length<5)){const b=aiHomeCell(f);if(b)recruit(f,'circle',b.c,b.r);}
     const cir=S.pcs.filter(p=>p.f===f&&p.ut==='xiaoyuan');
     ['boots','helmet','iron_spear','sword','shield','stone_spear','drill','iron_pick','stone_pick'].forEach(k=>{
       while(cntIt(f,k)>0){const d=ITEMS[k],p=cir.find(x=>d.slot==='head'?!x.helm:d.slot==='feet'?!x.boots:x.hands.some(h=>!h)&&!x.hands.some(h=>h&&ITEMS[h.k].kind===d.kind));if(!p||!equipTo(p,k))break;}
-    });
-    if(cntIt(f,'wood')>=4&&!S.wbs.some(w=>w.f===f)&&(diff!=='easy'||Math.random()<.4)){const b=findSafe();if(b&&remIt(f,'wood',4))S.wbs.push({id:nid++,type:'wb',tier:1,f,c:b.c,r:b.r,hp:10,mhp:10,mass:5,cr:null});}
-    S.wbs.filter(w=>w.f===f&&!w.cr).forEach(w=>{
-      const pref=w.tier===1?['upgrade_hwb','boots','stone_spear','stone_pick']:['iron_spear','shield','sword','helmet','boots','iron_pick','drill'];
-      for(const pk of pref){const r=RECIPES.find(x=>x.k===pk&&x.tier<=w.tier&&(!x.onlyT1||w.tier===1));if(r&&useM(f,r.m)){w.cr={k:r.k,tl:1};break;}}
     });
   }
   nextAI(f);
@@ -53,12 +80,21 @@ function nextAI(f){
   if(pendingTurnEnd||S.inMenu||S.over||S.turn!==f||(S.mode==='aivai'&&S.paused)||chkVic())return;
   if(bossIntroBusy()){const token=sid;S.aiT=setTimeout(()=>{if(token===sid)nextAI(f);},120);return;}
   deal(f);
+  if(!isBossMode())aiWorkshop(f);
   const diff=S.ad[f],hard=diff==="hard",ups=S.pcs.filter(p=>p.f===f&&canAct(p)),ugs=S.gbs.filter(g=>g.f===f&&!g.acted&&!g.ex),ens=S.pcs.filter(p=>p.f!==f);
   if((!ups.length&&!ugs.length)||!ens.length)return endTurn();
   const cs0=sid,nxt=()=>{if(cs0!==sid||S.inMenu||S.over||S.turn!==f||chkVic())return;S.aiT=setTimeout(()=>{if(cs0===sid&&!S.anim)nextAI(f);},Math.max(55,Math.round(145/sf())));};
   S.sk='bone_wall';S.ksk='slam';
   const enemies=ens.filter(t=>t.f===opp(f)),pl=S.pl[f];
-  const needWood=!isBossMode()&&!S.wbs.some(w=>w.f===f)&&cntIt(f,'wood')<4;
+  const bench=S.wbs.find(w=>w.f===f);
+  const developing=!isBossMode()&&bench?.tier!==2&&bench?.cr?.k!=='upgrade_hwb';
+  // 升级完成或已经开工后，优先准备第一把铁矛，随后回到常规战斗决策。
+  const firstSpear=bench&&!developing&&bench.cr?.k!=='iron_spear'&&!cntIt(f,'iron_spear')&&
+    S.pcs.some(p=>p.f===f&&p.ut==='xiaoyuan'&&!handWeapon(p));
+  const materials=developing?upgradeCost:firstSpear?spearCost:null;
+  const needWood=materials&&cntIt(f,'wood')<materials.wood+(bench?0:BENCH_WOOD);
+  const needIron=materials&&cntIt(f,'iron_ore')<materials.iron_ore;
+  const needed=k=>(k==='tree'&&needWood)||(k==='iron'&&needIron);
   const moves=[];
   function option(score,name,p,...args){
     if(actionKey(name,p,args)===pl.ban)return;
@@ -92,7 +128,7 @@ function nextAI(f){
           if(b)value=b.e.f===f?-100:30;
         }
       }else if(x.t==='res'){
-        value=({tree:needWood?86:19,rock:cntIt(f,'stone')<3?46:15,gold:77,iron:64,copper:53})[t.k];
+        value=needed(t.k)?99:({tree:19,rock:cntIt(f,'stone')<3?46:15,gold:77,iron:64,copper:53})[t.k];
         if(pl.relic===2&&ITEMS[RTYPES[t.k].drop]?.p)value+=9;
         if(nearest<=3)value*=.46;
       }else if(x.t==='mob')value=t.mk==='sheep'?43:t.enh?59:69;
@@ -134,7 +170,8 @@ function nextAI(f){
       }
       if(!king&&!sans&&nearest>3)for(const r of S.res){
         const d=entDist(pos,r);
-        if(d===1&&follow)value=Math.max(value,r.k==='tree'&&needWood?68:r.k==='gold'?66:41);
+        if(needed(r.k)&&d<entDist(p,r))value=Math.max(value,85-d*7);
+        else if(d===1&&follow)value=Math.max(value,r.k==='gold'?66:41);
       }
       const risk=dangerAt(f,x.c,x.r);
       value+=Math.min(24,danger*.65)-Math.min(42,risk*(hard?.85:.35));

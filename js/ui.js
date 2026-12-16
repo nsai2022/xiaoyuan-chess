@@ -14,7 +14,7 @@ function showUnitBar(p){
 }
 function updHUD(){
   growthHUD();
-  const p=S.pl[S.turn],mp=S.pcs.filter(x=>x.f===S.turn),sn=getSans(S.turn),ks=getKS(S.turn),maxAp=mp.length*ACT_LIMIT;
+  const p=S.pl[S.turn],mp=S.pcs.filter(x=>x.f===S.turn),sn=getSans(S.turn),ks=getKS(S.turn),maxAp=actionPool(S.turn).max;
   $('hGold').textContent=p.g;$('hPcs').textContent=`${mp.length}/${POP_CAP}`;$('hTech').textContent=getTech(S.turn);$('hRnd').textContent='R'+S.rnd;
   $('hAp').textContent=`${p.ap}/${maxAp}`;$('hCarry').textContent=`+${p.carried}`;$('hCarry').classList.toggle('on',p.carried>0);
   $('hSlime').textContent=S.wildKsDone?'👑已降临':`${Math.min(10,S.slimeKills)}/10`;$('aSlime').textContent=S.wildKsDone?'👑':`${Math.min(10,S.slimeKills)}/10`;
@@ -43,7 +43,7 @@ function updToolUI(){
   $('sInsp').classList.toggle('act',S.tool==='inspect');
   $('sBuild').classList.toggle('act',S.tool?.startsWith('build'));
   $('sShop').classList.toggle('act',S.tool==='sans'||S.tool==='circle'||S.tool==='ks');
-  const txt=specialAim()?(S.sk==='wheel'?'选择敌方目标 · 八炮自动向中心开火':gravityFocus?'点方向键或棋盘选方向 · 撞墙伤害 10':'选择质量 ≤ 100 的敌方单位 · 推动 3～5 格'):S.guardAim?'🛡️ 移动指针选择立盾朝向，点击确认招架':S.tool==='inspect'?'🔍 点击任意实体查看属性':S.tool==='build_wb'?'🔨 点击绿色空格放置普通工作台(🪵4)':S.tool?.startsWith('build_wall_')?`🧱 点击绿色空格放置【${ITEMS[S.tool.slice(11)].n}】`:S.tool==='sans'?'💀 点击绿色空格部署 Sans (💰100)':S.tool==='ks'?'👑 点击绿色 2×2 空位部署史莱姆之王 (💰80)':S.tool==='circle'?'⚪ 点击绿色空格部署新小圆 (💰15)':S.selG!==null?(S.gcmd==='laser'?'⚡ 点击任意方向发射 360° 无限长激光':'💨 点击7格内目标冲刺(50伤)'):'';
+  const txt=specialAim()?(S.sk==='wheel'?'选择敌方目标 · 八炮自动向中心开火':gravityFocus?'点方向键或棋盘选方向 · 撞墙伤害 10':'选择质量 ≤ 100 的敌方单位 · 推动 3～5 格'):S.guardAim?'🛡️ 移动指针选择立盾朝向，点击确认招架':S.tool==='inspect'?'🔍 点击任意实体查看属性':S.tool==='build_wb'?'🔨 点击绿色空格放置普通工作台(🪵'+BENCH_WOOD+')':S.tool?.startsWith('build_wall_')?`🧱 点击绿色空格放置【${ITEMS[S.tool.slice(11)].n}】`:S.tool==='sans'?'💀 点击绿色空格部署 Sans (💰100)':S.tool==='ks'?'👑 点击绿色 2×2 空位部署史莱姆之王 (💰80)':S.tool==='circle'?'⚪ 点击绿色空格部署新小圆 (💰15)':S.selG!==null?(S.gcmd==='laser'?'⚡ 点击任意方向发射 360° 无限长激光':'💨 点击7格内目标冲刺(50伤)'):'';
   $('bannerTxt').textContent=txt;$('banner').classList.toggle('on',!!txt);
 }
 function clrSel(){gravityFocus=null;S.selP=S.selG=null;S.moves=[];S.atks=[];S.guardAim=false;aimPt=null;$('circleBar').classList.remove('show');$('sansBar').classList.remove('show');$('ksBar').classList.remove('show');$('gbBar').classList.remove('show');updToolUI();}
@@ -51,7 +51,7 @@ function clrSel(){gravityFocus=null;S.selP=S.selG=null;S.moves=[];S.atks=[];S.gu
 function openBuild(){
   if(isBossMode())return toast('👑 Boss之战中建造已禁用');
   const f=S.turn,w=cntIt(f,'wood');
-  const rows=[{t:'build_wb',i:badge('bench'),n:'普通工作台 (🌎1)',ok:w>=4,c:`🪵4 (当前${w})`,m:'❤️10 · 🕋5 · 制作🌎1道具与升级重型工作台'}];
+  const rows=[{t:'build_wb',i:badge('bench'),n:'普通工作台 (🌎1)',ok:w>=BENCH_WOOD,c:`🪵${BENCH_WOOD} (当前${w})`,m:'❤️10 · 🕋5 · 制作🌎1道具与升级重型工作台'}];
   for(const k of['wood_wall','stone_wall','iron_wall']){const d=ITEMS[k],cnt=cntIt(f,k);rows.push({t:'build_wall_'+k,i:badge(k),n:d.n,ok:cnt>0,c:`库存 ${cnt}`,m:`❤️${d.hp} · 🕋${d.mass} · 阻挡移动、弹道与激光`});}
   $('buildList').innerHTML=rows.map(r=>`<div class="bcard${r.ok?'':' dis'}" data-bt="${r.t}"><div class="bico">${r.i}</div><div class="binf"><div class="bname"><span>${r.n}</span><span class="${r.ok?'ok':'lack'}">${r.c}</span></div><div class="bmeta">${r.m}</div></div></div>`).join('');
   $('buildList').querySelectorAll('[data-bt]').forEach(el=>el.onclick=()=>{const r=rows.find(x=>x.t===el.dataset.bt);if(!r.ok)return toast('材料或库存不足');$('mBuild').classList.remove('open');setTool(r.t);});
@@ -170,6 +170,7 @@ function openInsp(e){
   if(e.gold)rows.push(['金雕像','禁锢至本次行动回合结束']);
   if(e.type==='piece'&&S.pl[e.f]){
     const q=S.pl[e.f];
+    rows.push(['⚡ 每回合行动上限',actLimit(e)+' 次']);
     rows.push(['饰品',relicNames[q.relic]+' Lv.'+q.level],['经验',q.xp+' / '+needXP(q)]);
     if(q.relic===0)rows.push(['队伍强化','暴击 +'+q.boost.crit+'% · 掉率 +'+q.boost.fortune+'% · 回魔 +'+q.boost.regen]);
     if(q.relic===1)rows.push(['悔棋剩余',q.charges+' 次']);
@@ -185,7 +186,7 @@ function tapBoard(c,r,px,py){
   if(S.anim||S.over||isAI()||bossIntroBusy())return;
   if(specialAim())return stormTap(c,r);
   if(S.guardAim&&S.selP!==null){const p=S.pcs.find(x=>x.id===S.selP);if(p){const ang=Math.atan2(py-(p.r+.5)*cs,px-(p.c+.5)*cs);S.guardAim=false;return doGuard(p,ang);}}
-  if(S.tool==='build_wb'){if(empty(c,r)&&remIt(S.turn,'wood',4)){invalidateHistory();S.wbs.push({id:nid++,type:'wb',tier:1,f:S.turn,c,r,hp:10,mhp:10,mass:5,cr:null});sfx(380,700,.12);setTool(null);updHUD();}return;}
+  if(S.tool==='build_wb'){if(buildBench(S.turn,c,r)){sfx(380,700,.12);setTool(null);updHUD();}return;}
   if(S.tool?.startsWith('build_wall_')){const k=S.tool.slice(11),d=ITEMS[k];if(empty(c,r)&&remIt(S.turn,k,1)){invalidateHistory();S.walls.push({id:nid++,type:'wall',wk:d.wall,n:d.n,f:S.turn,c,r,hp:d.hp,mhp:d.hp,mass:d.mass});sfx(300,520,.12);setTool(null);updHUD();}return;}
   if(['ks','sans','circle'].includes(S.tool)){
     if(recruit(S.turn,S.tool,c,r))setTool(null);
@@ -214,7 +215,7 @@ function tapBoard(c,r,px,py){
   const wb=wAt(c,r);if(wb?.f===S.turn){clrSel();return openCraft(wb);}
   const pc=pAt(c,r);
   if(pc?.f===S.turn){
-    if(pc.gold)return toast("金雕像 · 本回合禁锢");if(!canAct(pc))return toast(S.pl[S.turn].ap<=0?'⚡ 行动点已耗尽，请结束回合':'该棋子本回合已行动2次（长按穿装备）');
+    if(pc.gold)return toast("金雕像 · 本回合禁锢");if(!canAct(pc))return toast(S.pl[S.turn].ap<=0?'⚡ 行动点已耗尽，请结束回合':'该棋子本回合已行动'+actLimit(pc)+'次'+(pc.ut==='xiaoyuan'?'（长按穿装备）':''));
     if(S.selP===pc.id)clrSel();
     else{clrSel();S.selP=pc.id;if(pc.ut==='sans')S.sk='bone_wall';if(pc.ut==='king_slime')S.ksk='slam';showUnitBar(pc);const a=calcActs(pc);S.moves=a.m;S.atks=a.a;updSkUI();updToolUI();sfx(520,660,.05,'sine');}
   }else clrSel();

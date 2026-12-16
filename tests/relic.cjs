@@ -28,7 +28,7 @@ js("S.snd=false;$('btnPvP').click();panel.btn[1].click();panel.btn[2].click()")
 check("return !S.inMenu&&S.pl.black.relic===1&&S.pl.red.relic===2")
 js("S.res=[];S.mobs=[];S.pcs=[mkCircle('black',2,2),mkCircle('red',5,2)];doMove(S.pcs[0],3,2)")
 wait('!S.anim')
-check("return rewind(false)&&S.pcs[0].c===2&&S.pl.black.charges===1&&S.pl.black.ap===5")
+check("return rewind(false)&&S.pcs[0].c===2&&S.pl.black.charges===1&&S.pl.black.ap===2")
 js("gain('black',30);endTurn();doMove(S.pcs[1],4,2)")
 wait('!S.anim')
 js("endTurn()")
@@ -61,18 +61,67 @@ for(let i=0;i<18;i++){
 }
 
 js("goMenu();S.mode='pvp';S.gameType='standard';startGame([0,1])")
-check("return $('hAp').textContent==='5/10'")
-check("return S.res.filter(r=>r.k==='rock').length>=3&&S.res.filter(r=>r.k==='tree').length>=2&&S.res.every(r=>r.k!=='tree'||r.r>0)")
-check("S.res=[mkRes('tree',4,4)];S.mobs=[];return empty(4,3)&&!empty(4,4)")
-for(const make of ['mkCircle','mkSans','mkKS']){
-  check(`const p=${make}('black',2,2);S.pl.black.ap=5;
-    if(remActs(p)!==2)return false;
-    spendAct(p);if(!canAct(p)||remActs(p)!==1)return false;
-    spendAct(p);return !canAct(p)&&remActs(p)===0&&S.pl.black.ap===3`)
+check(`for(let i=0;i<120;i++){
+  initGame([0,1]);
+  if(S.pcs.length!==2||S.res.length<15||S.res.length>19||S.res.filter(r=>r.k==='rock').length<3)return false;
+  if(S.res.some(r=>r.k==='tree'&&!r.r)||S.res.filter(r=>r.k==='gold').length>2)return false;
+  const cells=[...S.res,...S.pcs,...S.mobs];
+  if(new Set(cells.map(x=>x.c+','+x.r)).size!==cells.length||!cells.every(x=>inB(x.c,x.r)))return false;
+  for(const [f,c] of [['black',0],['red',COLS-1]]){
+    const p=pAt(c,Math.floor(ROWS/2));
+    if(p?.f!==f||p.ut!=='xiaoyuan'||S.pl[f].ap!==2||actLimit(p)!==3)return false;
+    const home=S.res.filter(r=>entDist(p,r)<=3&&rAt(COLS-1-r.c,r.r)?.k===r.k);
+    for(const [k,n] of [['tree',2],['iron',2],['rock',1]])
+      if(home.filter(r=>r.k===k).length<n)return false;
+    for(const k of ['tree','iron'])if(!home.some(r=>r.k===k&&entDist(p,r)===2))return false;
+  }
 }
-check("S.pl.black.saved=9;turnStart('black');return S.pl.black.ap===10&&S.pl.black.carried===5")
-check("S.gameType='boss';initGame([0,1]);S.pl.black.saved=2;turnStart('black');updHUD();return S.pl.black.carried===0&&$('hAp').textContent==='2/2'")
-console.log('Tree, resource and action limits passed')
+return $('hAp').textContent==='2/3'&&$('hPcs').textContent==='1/10'`)
+console.log('120 mirrored opening layouts and solo starts passed')
+check("S.res=[mkRes('tree',4,4)];S.mobs=[];return empty(4,3)&&!empty(4,4)")
+check(`const p=S.pcs[0],pl=S.pl.black;
+if(remActs(p)!==2)return false;
+pl.saved=9;turnStart('black');updHUD();
+if(pl.carried!==1||remActs(p)!==3||$('hAp').textContent!=='3/3')return false;
+for(let n=3;n>0;n--){if(!canAct(p)||remActs(p)!==n)return false;spendAct(p);}
+if(canAct(p)||calcActs(p).m.length||pl.ap)return false;
+pl.saved=1;turnStart('black');spendAct(p);spendAct(p);
+pl.g=30;
+if(!recruit('black','circle',0,0)||canAct(p)||pl.ap!==1||$('hAp').textContent!=='1/4')return false;
+const second=pAt(0,0);
+if(remActs(second)!==1||actLimit(p)!==2||actLimit(second)!==2||actLimit(S.pcs[1])!==3)return false;
+turnStart('black');if(pl.ap!==2)return false;
+if(!recruit('black','circle',0,1)||actLimit(p)!==2||actionPool('black').max!==6)return false;
+pl.saved=9;turnStart('black');if(pl.ap!==6||pl.carried!==3)return false;
+dmgEnt(S.pcs[1],'piece',pAt(0,1),1);if(actLimit(p)!==2||pl.ap!==4)return false;
+dmgEnt(S.pcs[1],'piece',second,1);
+if(actLimit(p)!==3||pl.ap!==3||$('hAp').textContent!=='3/3')return false;
+turnStart('black');return remActs(p)===2&&pl.ap===2`)
+check(`const solo=S.pcs[0],team=S.pl.black;
+S.pcs.push(mkSans('black',3,3),mkKS('black',6,5));
+turnStart('black');
+if(team.ap!==4||actionPool('black').max!==7||remActs(solo)!==3)return false;
+for(const boss of [getSans('black'),getKS('black')]){
+  if(remActs(boss)!==2)return false;
+  spendAct(boss);if(!canAct(boss)||remActs(boss)!==1)return false;
+  spendAct(boss);if(canAct(boss)||remActs(boss)!==0)return false;
+}
+return team.ap===0`)
+check("S.gameType='boss';initGame([0,1]);S.pl.black.saved=2;turnStart('black');updHUD();return !S.res.length&&!S.mobs.length&&S.pl.black.carried===0&&$('hAp').textContent==='2/2'")
+console.log('Solo action bonus, recruitment, deaths, carry and boss limits passed')
+
+check(`S.gameType='standard';initGame([0,1]);const f='black';
+addIt(f,'wood',8);addIt(f,'stone',4);addIt(f,'iron_ore',2);
+S.pl[f].ap=0;aiWorkshop(f);
+const w=S.wbs[0];
+if(w.tier!==1||w.cr||cntIt(f,'wood')!==4||cntIt(f,'stone')!==4)return false;
+addIt(f,'iron_ore',1);aiWorkshop(f);
+if(w.cr?.k!=='upgrade_hwb'||cntIt(f,'wood')||cntIt(f,'iron_ore'))return false;
+turnStart(f);if(getTech(f)!==2)return false;
+addIt(f,'iron_ore',1);addIt(f,'wood',3);aiWorkshop(f);
+if(w.cr?.k!=='iron_spear')return false;
+turnStart(f);return cntIt(f,'iron_spear')===1`)
+console.log('AI reserves materials, upgrades and crafts with a real workbench passed')
 
 check(`S.gameType='standard';initGame([0,1]);S.pcs=[];S.res=[];S.mobs=[];
 const lower=mkRes('tree',4,5),upper=mkRes('tree',4,4),rock=mkRes('rock',5,4);
@@ -242,3 +291,23 @@ for(const [key,chance] of Object.entries({wheel:.5,mercy:.1,tired:.7,teleport:.6
 }
 goMenu();return true`)
 console.log('Dialogue chance boundaries, retries, missed mercy and turn unlock passed')
+
+check(`goMenu();S.gameType='standard';S.mode='pve';S.pf='black';startGame([0,2]);
+const random=Math.random;
+try{
+  let first=true;
+  Math.random=()=>{if(first){first=false;return .5;}return .99;};
+  gain('black',12);deal('black');
+  if(!panel.html.includes('先机'))return false;
+  panel.btn[0].click();
+  return remActs(S.pcs[0])===3&&$('hAp').textContent==='3/3';
+}finally{Math.random=random;}`)
+for(const c of [1,0,1]){
+  js("if(S.selP===null)tapBoard(S.pcs[0].c,START_ROW);tapBoard("+c+",START_ROW)")
+  wait('!S.anim')
+}
+check("return S.pcs[0].acts===3&&!canAct(S.pcs[0])&&$('hAp').textContent==='0/3'")
+js("$('btnEnd').click()")
+wait("S.turn==='black'&&S.rnd===2&&!S.anim")
+check("const ok=S.pl.black.ap===2&&remActs(S.pcs[0])===2&&S.pcs[1].acts===2;goMenu();return ok")
+console.log('PvE action card, three board moves and next turn passed')

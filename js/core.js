@@ -40,8 +40,19 @@ const handTool=p=>{if(p.ut!=='xiaoyuan')return null;let b=null;for(const h of p.
 const uDmg=p=>p.ut==='sans'?1:p.ut==='king_slime'?10:(handWeapon(p)?ITEMS[handWeapon(p).k].dmg:1);
 const uRng=p=>p.ut==='sans'?3:p.ut==='king_slime'?3:(handWeapon(p)?ITEMS[handWeapon(p).k].rng:1);
 const uMoveRng=p=>p.ut==='king_slime'?3:(p.ut==='xiaoyuan'&&p.boots?2:1);
-const canAct=p=>p&&!p.gold&&p.f===S.turn&&S.pl[p.f].ap>0&&p.acts<ACT_LIMIT;
-const remActs=p=>p.gold?0:Math.max(0,Math.min(ACT_LIMIT-p.acts,S.pl[p.f].ap));
+// 仅统计己方小圆。唯一的小圆既多提供一点基础行动，也多一格个人容量。
+function actionPool(f){
+  let count=0,circles=0;
+  for(const p of S.pcs)if(p.f===f){
+    count++;
+    if(p.ut==='xiaoyuan')circles++;
+  }
+  const bonus=!isBossMode()&&circles===1?1:0;
+  return {base:isBossMode()?ACT_LIMIT:count+bonus,max:count*ACT_LIMIT+bonus,bonus};
+}
+const actLimit=p=>ACT_LIMIT+(p.ut==='xiaoyuan'?actionPool(p.f).bonus:0);
+const remActs=p=>p.gold?0:Math.max(0,Math.min(actLimit(p)-p.acts,S.pl[p.f].ap));
+const canAct=p=>p&&p.f===S.turn&&remActs(p)>0;
 
 const cntIt=(f,k)=>S.pl[f].bag.reduce((n,s)=>n+(s&&s.k===k?s.n:0),0);
 // 同格只记录受损装备的剩余值，其余按新品处理。卸下时每次归还一件。
@@ -68,6 +79,14 @@ const hasM=(f,m)=>Object.entries(m).every(([k,v])=>cntIt(f,k)>=v);
 const useM=(f,m)=>hasM(f,m)&&(Object.entries(m).forEach(([k,v])=>remIt(f,k,v)),true);
 function toast(msg){const b=$('toasts');if(b.children.length>3)b.firstElementChild.remove();const d=document.createElement('div');d.className='toast';d.textContent=msg;b.appendChild(d);setTimeout(()=>d.remove(),2100);}
 function addFlt(x,y,txt,col,big){flts.push({x,y,txt,col,big:!!big,st:performance.now(),dur:big?960:760});}
+
+// 人和电脑共用工作台的占格、扣费及悔棋边界。
+function buildBench(f,c,r){
+  if(isBossMode()||f!==S.turn||S.over||!empty(c,r)||!remIt(f,'wood',BENCH_WOOD))return null;
+  const w={id:nid++,type:'wb',tier:1,f,c,r,hp:10,mhp:10,mass:5,cr:null};
+  S.wbs.push(w);invalidateHistory();
+  return w;
+}
 
 /** 所有招募在最终落子时检查余额、唯一性、人口和占格。 */
 function recruit(f,kind,c,r){
