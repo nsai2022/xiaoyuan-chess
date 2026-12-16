@@ -163,10 +163,10 @@ function doKSSlam(p,tp,tid,cb){
 function doSummonBW(p,c,r,cb){if(p.mana<1||!empty(c,r))return;p.mana-=1;spendAct(p);clrSel();S.bws.push({id:nid++,type:'bw',f:p.f,c,r,hp:50,mhp:50,mass:10,tl:1});skillSound('bone');addFlt((c+.5)*cs,(r+.25)*cs,'🦴 骨墙','#334155');updHUD();(cb||(()=>afterAct(p.id)))();}
 function doSummonGB(p,c,r,cb){
   if(p.mana<10||!empty(c,r))return;p.mana-=10;spendAct(p);clrSel();
-  const sc=p.f==='black'?-2:COLS+1,sr=r+(r<5?-2:2);
+  const {sc,sr}=entryOrigin(p.f,r);
   const g={id:nid++,type:'gb',f:p.f,oid:p.id,c,r,rx:sc,ry:sr,ang:p.f==='black'?0:Math.PI,spin:0,sc:.35,al:1,hp:50,mass:10,tl:1,acted:false,fire:false,ex:false};
   S.gbs.push(g);S.anim=true;sfx(160,520,.18);updHUD();
-  gbIn.push({id:g.id,sc,sr,ec:c,er:r,st:performance.now(),dur:Math.max(150,Math.round(380/sf())),cb:()=>{S.anim=false;cb?cb(g):afterAct(p.id);}});
+  gbIn.push({id:g.id,sc,sr,ec:c,er:r,st:performance.now(),dur:entryDuration(),cb:()=>{S.anim=false;cb?cb(g):afterAct(p.id);}});
 }
 function doAtk(att,tp,tid,cb){
   if(att.ut==='king_slime')return doKSSlam(att,tp,tid,cb);
@@ -193,7 +193,7 @@ function doAtk(att,tp,tid,cb){
 function fireLaser(g,ang,cb){
   g.acted=g.fire=g.ex=true;g.ang=ang;S.anim=true;clrSel();skillSound('blaster');
   onDone=cb||(()=>{chkVic();updHUD();});
-  lAnim={id:g.id,oid:g.oid,f:g.f,sc:g.c,sr:g.r,ox:(g.c+.5)*cs,oy:(g.r+.5)*cs,ang,st:performance.now(),dur:Math.max(480,Math.round(1450/sf())),lt:performance.now(),dm:{}};
+  lAnim=makeLaser(g,performance.now());
 }
 function fireDash(g,tp,tid,cb){
   let t=getE(tp,tid);if(!t){g.ex=true;gbOut.push({id:g.id,st:performance.now(),dur:260});cb?.();return;}
@@ -276,38 +276,40 @@ function castWheel(p,t,sign,cb){
   const x=t.c+pSz(t)/2,y=t.r+pSz(t)/2;
   const guns=Array.from({length:8},(_,i)=>{
     const [dx,dy]=compass[(8+i*sign)%8];
-    return {x:x+dx*3,y:y+dy*3,angle:Math.atan2(-dy,-dx),delay:i*300,ticks:0,miss:new Set()};
+    const c=x+dx*3-.5,r=y+dy*3-.5;
+    const {sc,sr}=entryOrigin(p.f,r);
+    return {id:nid++,oid:p.id,f:p.f,c,r,rx:sc,ry:sr,sc:.35,al:1,spin:0,
+      ang:Math.atan2(-dy,-dx),entry:{sc,sr,ec:c,er:r},delay:i*300};
   });
   p.mana-=cost;p.wheelCD=3;spendAct(p);clrSel();S.anim=true;
-  spell={type:'wheel',p,x,y,guns,st:performance.now(),cb};updHUD();return true;
+  spell={type:'wheel',p,x,y,guns,fly:entryDuration(),st:performance.now(),cb};updHUD();return true;
 }
-function wheelRay(a,g){
-  return rayBlocker(g.x*cs,g.y*cs,g.angle,Math.hypot(COLS+6,ROWS+6)*cs,a.p.f);
+function entryOrigin(f,r){return {sc:f==='black'?-2:COLS+1,sr:r+(r<5?-2:2)};}
+function entryDuration(){return Math.max(150,Math.round(380/sf()));}
+function makeLaser(g,st){
+  return {id:g.id,oid:g.oid,f:g.f,sc:g.c,sr:g.r,ox:(g.c+.5)*cs,oy:(g.r+.5)*cs,ang:g.ang,st,dur:Math.max(480,Math.round(1450/sf())),lt:st,dm:{}};
 }
-function pulse(a,g){
-  const ray=wheelRay(a,g),co=Math.cos(g.angle),si=Math.sin(g.angle);
-  const hurt=(t,tp)=>dmgEnt(a.p,tp,t,1,false,g.x-.5,g.y-.5,false);
-  if(ray.hit)hurt(ray.hit,ray.tp);
-  for(const t of [...S.pcs,...S.mobs,...S.wbs,...S.res]){
-    if(t===ray.hit||t.f===a.p.f||g.miss.has(t.id))continue;
-    const size=pSz(t),x=t.c+size/2-g.x,y=t.r+size/2-g.y,d=x*co+y*si;
-    if(d<.1||d>ray.d/cs+.01||Math.abs(x*si-y*co)>.55*size)continue;
-    if(tryDodge(t)){g.miss.add(t.id);continue;}
-    hurt(t,t.type);
-  }
-}
+// 每门炮独立记录后坐力和闪避，不占用普通炮的全局行动回调。
 function stepSpell(now){
   const a=spell;if(!a)return;
   const ms=Math.max(0,now-a.st);
   if(a.type==='gravity')return stepGravity(a,ms);
   for(const g of a.guns){
     const age=ms-g.delay;
-    if(age<0)continue;
-    if(!g.shown){g.shown=true;if(age<350)skillSound('blaster',.43);}
-    // 延迟 150ms 开火，沿用普通龙骨炮的 50ms 伤害间隔。
-    while(g.ticks<28&&age>=150+50*g.ticks){pulse(a,g);g.ticks++;}
+    if(age<0||g.done)continue;
+    if(!g.shown){g.shown=true;if(age<a.fly)sfx(160,520,.18);}
+    if(age<a.fly){
+      enterGB(g,g.entry,1-(1-age/a.fly)**3);
+      continue;
+    }
+    if(!g.beam){
+      enterGB(g,g.entry,1);g.fire=true;
+      g.beam=makeLaser(g,a.st+g.delay+a.fly);
+      if(age-a.fly<300)skillSound('blaster',.43);
+    }
+    g.done=advanceLaser(g.beam,g,now)>=1;
   }
-  if(ms>=3800)endSpell(a);
+  if(a.guns.every(g=>g.done))endSpell(a);
 }
 function stormAI(p,enemies,next){
   if(!p||!canAct(p))return false;

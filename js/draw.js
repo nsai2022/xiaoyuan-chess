@@ -175,8 +175,8 @@ function drawMob(m,now){
  sprite(slime?m.col:'sheep',0,slime?-cs*.045:-cs*.09,cs*(slime?.45+m.scale*.37:.81));
   ctx.restore();ctx.font=`800 ${Math.max(8,Math.round(cs*.17))}px sans-serif`;ctx.fillStyle='#475569';ctx.textAlign='right';ctx.fillText('♥'+m.hp,(rx+.94)*cs,(ry+.22)*cs);
 }
-function drawGB(g,now){
-  const cx=(g.rx+.5)*cs,cy=(g.ry+.5)*cs,s=cs*.42,jaw=lAnim?.id===g.id?.15+.55*Math.sin(Math.min(1,(now-lAnim.st)/lAnim.dur)*Math.PI):.08;
+function drawGB(g,now,beam=lAnim){
+  const cx=(g.rx+.5)*cs,cy=(g.ry+.5)*cs,s=cs*.42,jaw=beam?.id===g.id?.15+.55*Math.sin(Math.min(1,(now-beam.st)/beam.dur)*Math.PI):.08;
   drawFootRing((g.rx+.5)*cs,(g.ry+.84)*cs,cs*.4*g.sc,cs*.15*g.sc,g.f);
   ctx.save();ctx.globalAlpha=g.al;ctx.translate(cx,cy);ctx.rotate(g.ang+(g.spin||0));ctx.scale(g.sc,g.sc);
   ctx.save();ctx.translate(-s*.4,s*.26);ctx.rotate(jaw);
@@ -226,7 +226,7 @@ function installInkTheme(){
  title.nextElementSibling.textContent='14 × 10 格 · 蓝环为黑方，红环为红方';
  title.textContent='小圆网格战棋';
  title.insertAdjacentHTML('beforebegin','<div class="inkCast">'+badge('wink')+badge('circle')+badge('king')+'</div>');
- title.insertAdjacentHTML('afterend','<div class="inkEdition">皇冠与骨头 · 绘本版 1.2.0</div>');
+ title.insertAdjacentHTML('afterend','<div class="inkEdition">皇冠与骨头 · 绘本版 1.2.1</div>');
  for(const [id,k] of [['cCircle','circle'],['cKS','king'],['cSans','sans']]){
    document.querySelector('#'+id+' .bico').innerHTML=badge(k);
  }
