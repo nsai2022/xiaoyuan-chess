@@ -40,8 +40,8 @@ const handTool=p=>{if(p.ut!=='xiaoyuan')return null;let b=null;for(const h of p.
 const uDmg=p=>p.ut==='sans'?1:p.ut==='king_slime'?10:(handWeapon(p)?ITEMS[handWeapon(p).k].dmg:1);
 const uRng=p=>p.ut==='sans'?3:p.ut==='king_slime'?3:(handWeapon(p)?ITEMS[handWeapon(p).k].rng:1);
 const uMoveRng=p=>p.ut==='king_slime'?3:(p.ut==='xiaoyuan'&&p.boots?2:1);
-const canAct=p=>p&&p.f===S.turn&&S.pl[p.f].ap>0&&p.acts<3;
-const remActs=p=>Math.max(0,Math.min(3-p.acts,S.pl[p.f].ap));
+const canAct=p=>p&&!p.gold&&p.f===S.turn&&S.pl[p.f].ap>0&&p.acts<3;
+const remActs=p=>p.gold?0:Math.max(0,Math.min(3-p.acts,S.pl[p.f].ap));
 
 const cntIt=(f,k)=>S.pl[f].bag.reduce((n,s)=>n+(s&&s.k===k?s.n:0),0);
 // 同格只记录受损装备的剩余值，其余按新品处理。卸下时每次归还一件。
@@ -79,7 +79,7 @@ function recruit(f,kind,c,r){
   if((kind==='ks'&&getKS(f))||(kind==='sans'&&getSans(f)))return false;
   if(!(kind==='ks'?empty2(c,r):empty(c,r)))return false;
   const unit=offer[1](f,c,r);
-  S.pcs.push(unit);
+  invalidateHistory();S.pcs.push(unit);
   player.g-=offer[0];
   updHUD();
   if(kind!=='circle')syncBGM();

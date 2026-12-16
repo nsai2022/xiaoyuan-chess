@@ -3,7 +3,7 @@
 // ==================== 6. 强化 AI ====================
 function dangerAt(f,c,r){
   let d=0;
-  for(const e of S.pcs){if(e.f===f)continue;const dd=entDist(e,{c,r,type:'res'}),rng=uRng(e),dmg=e.ut==='sans'?18:uDmg(e)*8;if(dd<=rng)d+=dmg*1.3;else if(dd<=rng+1)d+=dmg*.6;}
+  for(const e of S.pcs){if(e.f===f||e.gold)continue;const dd=entDist(e,{c,r,type:'res'}),rng=uRng(e),dmg=e.ut==='sans'?18:uDmg(e)*8;if(dd<=rng)d+=dmg*1.3;else if(dd<=rng+1)d+=dmg*.6;}
   for(const g of S.gbs)if(g.f!==f&&!g.ex&&!g.acted&&dist(c,r,g.c,g.r)<=7)d+=28;
   return d;
 }
@@ -20,8 +20,10 @@ function bestLaserAng(f,sc,sr){
   for(const a of tgts)evalA(Math.atan2(a.r-sr,a.c-sc));
   return{ang:bestAng,sc:bestSc};
 }
-function schedAI(){clrT();if(S.anim||S.inMenu||S.over||!isAI()||(S.mode==='aivai'&&S.paused))return;updHUD();const cs0=sid;S.aiT=setTimeout(()=>{if(cs0!==sid||S.inMenu||S.over||!isAI()||(S.mode==='aivai'&&S.paused))return;try{runAI(S.turn);}catch(e){endTurn();}},Math.max(110,Math.round(250/sf())));}
+function schedAI(){clrT();if(S.anim||S.inMenu||S.over||!isAI()||(S.mode==='aivai'&&S.paused))return;updHUD();const cs0=sid;S.aiT=setTimeout(()=>{if(cs0!==sid||S.inMenu||S.over||!isAI()||(S.mode==='aivai'&&S.paused))return;try{runAI(S.turn);}catch(e){console.error("AI",e);endTurn();}},Math.max(110,Math.round(250/sf()),S.rnd===1&&isBossMode()&&S.turn==="black"?720:0));}
 function runAI(f){
+  if(rewind(true))return;
+  deal(f);
   if(!isBossMode()){
     const diff=S.ad[f],hard=diff==='hard',pl=S.pl[f],myPcs=S.pcs.filter(p=>p.f===f);
     ['copper_ore','gold_ore','iron_ore'].forEach(k=>{const c=cntIt(f,k),keep=(k==='iron_ore'&&getTech(f)<2)?3:(k==='iron_ore'?2:0);if(c>keep)sellOre(f,k,c-keep);});
@@ -40,7 +42,7 @@ function runAI(f){
     });
     if(cntIt(f,'wood')>=4&&!S.wbs.some(w=>w.f===f)&&(diff!=='easy'||Math.random()<.4)){const b=findSafe();if(b&&remIt(f,'wood',4))S.wbs.push({id:nid++,type:'wb',tier:1,f,c:b.c,r:b.r,hp:10,mhp:10,mass:5,cr:null});}
     S.wbs.filter(w=>w.f===f&&!w.cr).forEach(w=>{
-      const pref=w.tier===1?['upgrade_hwb','boots','stone_spear','stone_wall','stone_pick','wood_wall']:['iron_spear','shield','sword','helmet','boots','iron_wall','iron_pick','drill'];
+      const pref=w.tier===1?['upgrade_hwb','boots','stone_spear','stone_pick']:['iron_spear','shield','sword','helmet','boots','iron_pick','drill'];
       for(const pk of pref){const r=RECIPES.find(x=>x.k===pk&&x.tier<=w.tier&&(!x.onlyT1||w.tier===1));if(r&&useM(f,r.m)){w.cr={k:r.k,tl:1};break;}}
     });
   }
@@ -48,44 +50,106 @@ function runAI(f){
 }
 function nextAI(f){
   if(S.inMenu||S.over||S.turn!==f||(S.mode==='aivai'&&S.paused)||chkVic())return;
-  const diff=S.ad[f],hard=diff==='hard',ups=S.pcs.filter(p=>p.f===f&&canAct(p)),ugs=S.gbs.filter(g=>g.f===f&&!g.acted&&!g.ex),ens=S.pcs.filter(p=>p.f!==f);
+  deal(f);
+  const diff=S.ad[f],hard=diff==="hard",ups=S.pcs.filter(p=>p.f===f&&canAct(p)),ugs=S.gbs.filter(g=>g.f===f&&!g.acted&&!g.ex),ens=S.pcs.filter(p=>p.f!==f);
   if((!ups.length&&!ugs.length)||!ens.length)return endTurn();
   const cs0=sid,nxt=()=>{if(cs0!==sid||S.inMenu||S.over||S.turn!==f||chkVic())return;S.aiT=setTimeout(()=>{if(cs0===sid&&!S.anim)nextAI(f);},Math.max(55,Math.round(145/sf())));};
-  if(ugs.length){const g=ugs[0],ls=bestLaserAng(f,g.c,g.r);return fireLaser(g,ls.ang,nxt);}
-  const ks=ups.find(p=>p.ut==='king_slime');
-  if(ks){
-    if(ks.mana>=30&&hasSummonSpace(ks)&&S.mobs.filter(m=>m.enh&&m.f===f).length<3)return doKSSummon(ks,nxt);
-    const ne=ens.slice().sort((a,b)=>entDist(ks,a)-entDist(ks,b))[0];
-    if(ne&&entDist(ks,ne)<=3)return doKSSlam(ks,'piece',ne.id,nxt);
-    if(ne&&ks.mana>=20&&entDist(ks,ne)>4){for(let dc=-2;dc<=2;dc++)for(let dr=-2;dr<=2;dr++)if(empty2(ne.c+dc,ne.r+dr,ks.id))return doKSTP(ks,ne.c+dc,ne.r+dr,nxt);}
+  S.sk='bone_wall';S.ksk='slam';
+  const enemies=ens.filter(t=>t.f===opp(f)),pl=S.pl[f];
+  const needWood=!isBossMode()&&!S.wbs.some(w=>w.f===f)&&cntIt(f,'wood')<4;
+  const moves=[];
+  function option(score,name,p,...args){
+    if(actionKey(name,p,args)===pl.ban)return;
+    moves.push({score:score+Math.random()*(hard?1:diff==='easy'?38:9),name,p,args});
   }
-  const sn=ups.find(p=>p.ut==='sans');
-  if(sn&&stormAI(sn,ens,nxt))return;
-  if(sn&&hard&&sn.mana>=10){
-    let best=null,bs=75;for(let dc=-3;dc<=3;dc++)for(let dr=-3;dr<=3;dr++){const c=sn.c+dc,r=sn.r+dr;if((dc||dr)&&empty(c,r)){const sc=bestLaserAng(f,c,r).sc;if(sc>bs){bs=sc;best={c,r};}}}
-    if(best)return doSummonGB(sn,best.c,best.r,()=>nxt());
+  function attackValue(p,t){
+    const protectedSide=t.guard&&!isBackstab(t,p.c,p.r);
+    const dmg=p.ut==='sans'?20:Math.max(uDmg(p),ITEMS[handTool(p)?.k]?.dmg||0);
+    const dodges=t.ut==='sans'&&t.stam>=2;
+    const kill=!protectedSide&&!dodges&&t.hp<=dmg;
+    if(kill&&t.f===opp(f))return enemies.length===1?10000:400+uDmg(t)*4;
+    if(t.f==='hostile')return 27;
+    return protectedSide?54:dodges?115:140+Math.min(dmg,t.hp)+30*(1-t.hp/t.mhp);
   }
-  if(hard&&!isBossMode()){const gp=ups.find(p=>handShield(p)&&!p.guard&&p.stam>=1&&dangerAt(f,p.c,p.r)>=18);if(gp){const ne=ens.slice().sort((a,b)=>entDist(gp,a)-entDist(gp,b))[0];if(ne)return doGuard(gp,Math.atan2(ne.r-gp.r,ne.c-gp.c),nxt);}}
-  const needW=!isBossMode()&&!S.wbs.some(w=>w.f===f)&&cntIt(f,'wood')<4;S.sk='bone_wall';S.ksk='slam';
-  let best=null,bs=-1e9;
+  for(const g of ugs){
+    const aim=bestLaserAng(f,g.c,g.r);
+    if(aim.sc>0)option(210+aim.sc,'fireLaser',g,aim.ang);
+    else for(const e of enemies)if(dist(g.c,g.r,e.c,e.r)<=7)option(135,'fireDash',g,'piece',e.id);
+  }
   for(const p of ups){
-    const {m,a}=calcActs(p),rng=uRng(p);
+    const {m,a}=calcActs(p),rng=uRng(p),king=p.ut==='king_slime',sans=p.ut==='sans';
+    const danger=dangerAt(f,p.c,p.r);
+    const nearest=Math.min(...enemies.map(t=>entDist(p,t)));
     for(const x of a){
-      const t=getE(x.t,x.id);if(!t)continue;
-      let sc=x.t==='piece'?(115+rng*10+(t.ut==='sans'?35:0)):x.t==='mob'?72:x.t==='wb'?80:x.t==='res'?(needW&&t.k==='tree'?92:56):28;
-      sc+=hard?-dangerAt(f,p.c,p.r)*.25:Math.random()*(diff==='easy'?30:5);
-      if(sc>bs){bs=sc;best={k:'a',p,x};}
+      const t=getE(x.t,x.id);if(!t||x.t==='bw')continue;
+      let value=0;
+      if(x.t==='piece'){
+        value=attackValue(p,t);
+        if(!king&&!sans&&entDist(p,t)>1){
+          const b=findBlocker(p.c,p.r,t.c,t.r,f);
+          if(b)value=b.e.f===f?-100:30;
+        }
+      }else if(x.t==='res'){
+        value=({tree:needWood?86:19,rock:cntIt(f,'stone')<3?46:15,gold:77,iron:64,copper:53})[t.k];
+        if(pl.relic===2&&ITEMS[RTYPES[t.k].drop]?.p)value+=9;
+        if(nearest<=3)value*=.46;
+      }else if(x.t==='mob')value=t.mk==='sheep'?43:t.enh?59:69;
+      else value=x.t==='wb'?38:15;
+      option(value,king?'doKSSlam':'doAtk',p,x.t,x.id);
     }
+    if(sans){
+      const target=enemies.slice().sort((a,b)=>b.hp-a.hp)[0];
+      if(target&&p.mana>=wheelCost(p)&&!p.wheelCD&&(target.hp>=35||enemies.length>=3||target.stam>=2&&target.ut==='sans'))
+        option(270,'castWheel',p,target,ri(0,1)?1:-1);
+      if(p.mana>=10){
+        for(const t of enemies)for(const [dx,dy] of compass)
+          if(t.mass<=100&&gravityPath(t,dx,dy,3).crash)option(t.hp<=10&&t.ut!=='sans'?(enemies.length===1?9500:320):87,'castGravity',p,t,dx,dy);
+        if(diff!=='easy')for(let dc=-3;dc<=3;dc++)for(let dr=-3;dr<=3;dr++){
+          const c=p.c+dc,r=p.r+dr;if(!empty(c,r))continue;
+          const aim=bestLaserAng(f,c,r);
+          if(aim.sc>=70)option(50+aim.sc*.65,'doSummonGB',p,c,r);
+        }
+      }
+    }
+    const exhaust=king&&enemies.some(e=>e.ut==='sans'&&e.stam>=2);
+    if(king&&p.mana>=30&&hasSummonSpace(p)&&S.mobs.filter(t=>t.enh&&t.f===f).length<(exhaust?6:3))
+      option(exhaust&&nearest<=4?160:73,'doKSSummon',p);
+    if(handShield(p)&&p.stam&&!p.guard&&danger>=9){
+      const t=enemies.slice().sort((a,b)=>entDist(p,a)-entDist(p,b))[0];
+      if(t)option(72,'doGuard',p,Math.atan2(t.r-p.r,t.c-p.c));
+    }
+    const follow=remActs(p)>1;
     for(const x of m){
-      if(x.bw)continue;let md=99;
-      for(const e of ens)md=Math.min(md,dist(x.c,x.r,e.c,e.r));
-      for(const mb of S.mobs)if(mb.f!==f)md=Math.min(md,dist(x.c,x.r,mb.c,mb.r));
-      for(const r of S.res)if(!needW||r.k==='tree')md=Math.min(md,dist(x.c,x.r,r.c,r.r));
-      let sc=28-md*6+(hard?-dangerAt(f,x.c,x.r)*(p.ut==='sans'?2:1):Math.random()*(diff==='easy'?20:4));
-      if(sc>bs){bs=sc;best={k:'m',p,x};}
+      if(x.bw)continue;
+      const pos={...p,c:x.c,r:x.r};
+      let value=-Infinity;
+      for(const t of enemies){
+        const d=entDist(pos,t),progress=entDist(p,t)-d;
+        let v=35-d*2+progress*13;
+        if(d<=rng&&follow&&entDist(p,t)>rng)v=Math.max(v,attackValue(pos,t)*.77);
+        else if(d<=uRng(t)&&!t.gold&&!king&&!sans)v-=25;
+        value=Math.max(value,v);
+      }
+      if(!king&&!sans&&nearest>3)for(const r of S.res){
+        const d=entDist(pos,r);
+        if(d===1&&follow)value=Math.max(value,r.k==='tree'&&needWood?68:r.k==='gold'?66:41);
+      }
+      const risk=dangerAt(f,x.c,x.r);
+      value+=Math.min(24,danger*.65)-Math.min(42,risk*(hard?.85:.35));
+      if(progressBack(p,x))value-=42;
+      option(value,'doMove',p,x.c,x.r);
+    }
+    if(king&&nearest>6&&p.mana>=20&&follow)for(const t of enemies){
+      for(let dc=-2;dc<=2;dc++)for(let dr=-2;dr<=2;dr++){
+        if(empty2(t.c+dc,t.r+dr,p.id))option(100,'doKSTP',p,t.c+dc,t.r+dr);
+      }
     }
   }
-  if(best?.k==='a')doAtk(best.p,best.x.t,best.x.id,nxt);
-  else if(best?.k==='m')doMove(best.p,best.x.c,best.x.r,nxt);
-  else endTurn();
+  function progressBack(p,x){return p.from?.rnd===S.rnd&&p.from.c===x.c&&p.from.r===x.r;}
+  const best=moves.sort((a,b)=>b.score-a.score)[0];
+  if(!best||best.score<=0)return endTurn();
+  const {name,p,args}=best;
+  if(name==='doMove')p.from={rnd:S.rnd,c:p.c,r:p.r};
+  const result=window[name](p,...args,nxt);
+  if(result===false&&!S.anim)endTurn();
 }

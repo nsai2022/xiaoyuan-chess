@@ -13,6 +13,7 @@ function showUnitBar(p){
   }
 }
 function updHUD(){
+  growthHUD();
   const p=S.pl[S.turn],mp=S.pcs.filter(x=>x.f===S.turn),sn=getSans(S.turn),ks=getKS(S.turn),maxAp=isBossMode()?3:mp.length*3;
   $('hGold').textContent=p.g;$('hPcs').textContent=`${mp.length}/${POP_CAP}`;$('hTech').textContent=getTech(S.turn);$('hRnd').textContent='R'+S.rnd;
   $('hAp').textContent=`${p.ap}/${maxAp}`;$('hCarry').textContent=`+${p.carried}`;$('hCarry').classList.toggle('on',p.carried>0);
@@ -64,10 +65,10 @@ function renderCraft(w){
   }).join(''):'<div class="msub">当前工作台等级暂无此分类配方</div>';
   $('craftList').querySelectorAll('[data-cr]').forEach(el=>el.onclick=()=>{
     const r=RECIPES.find(x=>x.k===el.dataset.cr);if(!r||!useM(w.f,r.m))return toast('材料不足');
-    w.cr={k:r.k,tl:1};sfx(380,720,.12);$('mCraft').classList.remove('open');if(!isAI())toast(`🔨 开始制作【${r.n||ITEMS[r.k].n}】`);updHUD();
+    invalidateHistory();w.cr={k:r.k,tl:1};sfx(380,720,.12);$('mCraft').classList.remove('open');if(!isAI())toast(`🔨 开始制作【${r.n||ITEMS[r.k].n}】`);updHUD();
   });
 }
-function openCraft(w){if(w.cr)return toast(`⏳ 制作中：${(RECIPES.find(x=>x.k===w.cr.k)?.n)||ITEMS[w.cr.k].n} (剩${w.cr.tl}回合)`);curWb=w;renderCraft(w);$('mCraft').classList.add('open');}
+function openCraft(w){if(w.cr)return cancelWork(w);curWb=w;renderCraft(w);$('mCraft').classList.add('open');}
 function openBag(){
   if(isBossMode())return toast('👑 Boss之战中仓库已禁用');
   const bag=S.pl[S.turn].bag;
@@ -80,7 +81,7 @@ function openBag(){
   });
   $('mBag').classList.add('open');
 }
-function sellOre(f,k,q){if(q<=0||!remIt(f,k,q))return;const g=ITEMS[k].p*q;S.pl[f].g+=g;sfx(880,1174,.1);if(!isAI()){toast(`💰 卖出获得 💰${g}`);openShop();}updHUD();}
+function sellOre(f,k,q){if(q<=0||!remIt(f,k,q))return;invalidateHistory();const g=price(f,k)*q;S.pl[f].g+=g;sfx(880,1174,.1);if(!isAI()){toast(`💰 卖出获得 💰${g}`);openShop();}updHUD();}
 function openShop(){
   if(isBossMode())return toast('👑 Boss之战中商店已禁用');
   const f=S.turn,p=S.pl[f],hs=!!getSans(f),hk=!!getKS(f),pop=S.pcs.filter(x=>x.f===f).length;
@@ -88,7 +89,7 @@ function openShop(){
   $('cLim').textContent=`${pop}/${POP_CAP}`;$('cLim').className=pop>=POP_CAP?'lack':'ok';$('cCost').className=(pop<POP_CAP&&p.g>=15)?'ok':'lack';$('cCircle').classList.toggle('dis',pop>=POP_CAP||p.g<15);
   $('ksLim').textContent=hk?'1/1':'0/1';$('ksLim').className=hk?'lack':'ok';$('ksCost').className=(!hk&&pop<POP_CAP&&p.g>=80)?'ok':'lack';$('cKS').classList.toggle('dis',hk||pop>=POP_CAP||p.g<80);
   $('sLim').textContent=hs?'1/1':'0/1';$('sLim').className=hs?'lack':'ok';$('sCost').className=(!hs&&pop<POP_CAP&&p.g>=100)?'ok':'lack';$('cSans').classList.toggle('dis',hs||pop>=POP_CAP||p.g<100);
-  $('sellList').innerHTML=['gold_ore','iron_ore','copper_ore'].map(k=>{const d=ITEMS[k],c=cntIt(f,k);return `<div class="srow"><div class="bico" style="width:36px;height:36px">${badge(k)}</div><div class="binf"><div class="bname"><span>${d.n}</span><span>库存 ${c}</span></div><div class="bmeta">卖出 <b class="ok">💰${d.p}/个</b></div></div><button class="mact" data-s1="${k}" ${c<1?'disabled':''}>卖1</button><button class="mact dark" data-sa="${k}" ${c<1?'disabled':''}>全卖</button></div>`;}).join('');
+  $('sellList').innerHTML=['gold_ore','iron_ore','copper_ore'].map(k=>{const d=ITEMS[k],c=cntIt(f,k);return `<div class="srow"><div class="bico" style="width:36px;height:36px">${badge(k)}</div><div class="binf"><div class="bname"><span>${d.n}</span><span>库存 ${c}</span></div><div class="bmeta">卖出 <b class="ok">💰${price(f,k)}/个</b></div></div><button class="mact" data-s1="${k}" ${c<1?'disabled':''}>卖1</button><button class="mact dark" data-sa="${k}" ${c<1?'disabled':''}>全卖</button></div>`;}).join('');
   $('sellList').querySelectorAll('[data-s1]').forEach(b=>b.onclick=()=>sellOre(f,b.dataset.s1,1));
   $('sellList').querySelectorAll('[data-sa]').forEach(b=>b.onclick=()=>sellOre(f,b.dataset.sa,cntIt(f,b.dataset.sa)));
   $('mShop').classList.add('open');
@@ -126,7 +127,7 @@ function equipTo(p,k){
     if(d.slot==='head'){p.helm=true;p.mhp+=3;p.hp+=hp??3;}
     else p.boots=true;
   }
-  sfx(420,760,.1);addFlt((p.c+.5)*cs,(p.r+.25)*cs,`${d.i}${d.n}`,'#16a34a');
+  invalidateHistory();sfx(420,760,.1);addFlt((p.c+.5)*cs,(p.r+.25)*cs,`${d.i}${d.n}`,'#16a34a');
   if(S.selP===p.id){showUnitBar(p);const a=calcActs(p);S.moves=a.m;S.atks=a.a;}
   updHUD();return true;
 }
@@ -141,7 +142,7 @@ function openEquip(p){
     if(sl==='head'&&p.helm&&storeGear(p,'helmet',Math.max(0,p.hp-(p.mhp-3)))){p.helm=false;p.mhp-=3;p.hp=Math.min(p.hp,p.mhp);}
     if(sl==='feet'&&p.boots&&storeGear(p,'boots'))p.boots=false;
     if(S.selP===p.id){showUnitBar(p);const a=calcActs(p);S.moves=a.m;S.atks=a.a;}
-    updHUD();openEquip(p);
+    invalidateHistory();updHUD();openEquip(p);
   });
   const av=['iron_spear','stone_spear','sword','shield','helmet','boots','drill','iron_pick','stone_pick'].filter(k=>cntIt(p.f,k)>0);
   $('eqList').innerHTML=av.length?av.map(k=>`<button class="pbtn" data-ek="${k}" type="button">${badge(k)} 穿戴${ITEMS[k].n} (${cntIt(p.f,k)})</button>`).join(''):'<div class="msub">仓库暂无可穿戴物品</div>';
@@ -165,6 +166,14 @@ function openInsp(e){
     $('iRole').textContent=e.f?(e.f==='black'?'黑方 (蓝标)':'红方 (红标)'):'中立自然资源';
     rows=[['❤️ 血量',`${e.hp}/${e.mhp||e.hp}`],['🕋 质量',`${e.mass}kg`]];
   }
+  if(e.gold)rows.push(['金雕像','禁锢至本次行动回合结束']);
+  if(e.type==='piece'&&S.pl[e.f]){
+    const q=S.pl[e.f];
+    rows.push(['饰品',relicNames[q.relic]+' Lv.'+q.level],['经验',q.xp+' / '+needXP(q)]);
+    if(q.relic===0)rows.push(['队伍强化','暴击 +'+q.boost.crit+'% · 掉率 +'+q.boost.fortune+'% · 回魔 +'+q.boost.regen]);
+    if(q.relic===1)rows.push(['悔棋剩余',q.charges+' 次']);
+    if(q.relic===2)rows.push(['矿价','每枚 +'+(q.level-1)+' 金币'],['额外矿物','每点矿物生命累计 '+(q.level-1)+'/8 枚']);
+  }
   $('iGrid').innerHTML=rows.map(([k,v])=>`<div class="irow"><span style="color:var(--mut)">${k}</span><b>${v}</b></div>`).join('');
   $('mInsp').classList.add('open');
 }
@@ -175,8 +184,8 @@ function tapBoard(c,r,px,py){
   if(S.anim||S.over||isAI())return;
   if(specialAim())return stormTap(c,r);
   if(S.guardAim&&S.selP!==null){const p=S.pcs.find(x=>x.id===S.selP);if(p){const ang=Math.atan2(py-(p.r+.5)*cs,px-(p.c+.5)*cs);S.guardAim=false;return doGuard(p,ang);}}
-  if(S.tool==='build_wb'){if(empty(c,r)&&remIt(S.turn,'wood',4)){S.wbs.push({id:nid++,type:'wb',tier:1,f:S.turn,c,r,hp:10,mhp:10,mass:5,cr:null});sfx(380,700,.12);setTool(null);updHUD();}return;}
-  if(S.tool?.startsWith('build_wall_')){const k=S.tool.slice(11),d=ITEMS[k];if(empty(c,r)&&remIt(S.turn,k,1)){S.walls.push({id:nid++,type:'wall',wk:d.wall,n:d.n,f:S.turn,c,r,hp:d.hp,mhp:d.hp,mass:d.mass});sfx(300,520,.12);setTool(null);updHUD();}return;}
+  if(S.tool==='build_wb'){if(empty(c,r)&&remIt(S.turn,'wood',4)){invalidateHistory();S.wbs.push({id:nid++,type:'wb',tier:1,f:S.turn,c,r,hp:10,mhp:10,mass:5,cr:null});sfx(380,700,.12);setTool(null);updHUD();}return;}
+  if(S.tool?.startsWith('build_wall_')){const k=S.tool.slice(11),d=ITEMS[k];if(empty(c,r)&&remIt(S.turn,k,1)){invalidateHistory();S.walls.push({id:nid++,type:'wall',wk:d.wall,n:d.n,f:S.turn,c,r,hp:d.hp,mhp:d.hp,mass:d.mass});sfx(300,520,.12);setTool(null);updHUD();}return;}
   if(['ks','sans','circle'].includes(S.tool)){
     if(recruit(S.turn,S.tool,c,r))setTool(null);
     else toast(S.tool==='ks'?'需要 2×2 空位、80 金币及空余名额':'请检查空位、金币及招募名额');
@@ -204,7 +213,7 @@ function tapBoard(c,r,px,py){
   const wb=wAt(c,r);if(wb?.f===S.turn){clrSel();return openCraft(wb);}
   const pc=pAt(c,r);
   if(pc?.f===S.turn){
-    if(!canAct(pc))return toast(S.pl[S.turn].ap<=0?'⚡ 行动点已耗尽，请结束回合':'该棋子本回合已行动3次（长按穿装备）');
+    if(pc.gold)return toast("金雕像 · 本回合禁锢");if(!canAct(pc))return toast(S.pl[S.turn].ap<=0?'⚡ 行动点已耗尽，请结束回合':'该棋子本回合已行动3次（长按穿装备）');
     if(S.selP===pc.id)clrSel();
     else{clrSel();S.selP=pc.id;if(pc.ut==='sans')S.sk='bone_wall';if(pc.ut==='king_slime')S.ksk='slam';showUnitBar(pc);const a=calcActs(pc);S.moves=a.m;S.atks=a.a;updSkUI();updToolUI();sfx(520,660,.05,'sine');}
   }else clrSel();

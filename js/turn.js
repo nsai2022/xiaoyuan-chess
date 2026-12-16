@@ -3,14 +3,14 @@
 // ==================== 4. 回合流程与胜负判定 ====================
 const clrT=()=>{clearTimeout(S.aiT);S.aiT=null;};
 const closeM=()=>document.querySelectorAll('.modal').forEach(m=>m.classList.remove('open'));
-function goMenu(){sid++;clearStorm();clrT();stopBGM();S.inMenu=true;S.anim=false;mAnim=aAnim=bAnim=tpAnim=lAnim=dAnim=ksSlam=ksTp=null;gbIn=[];gbOut=[];mobAnims=[];crowns=[];shockwaves=[];onDone=null;closeM();clrSel();setTool(null);$('mainMenu').style.display='flex';}
-function startGame(){$('mainMenu').style.display='none';S.inMenu=false;resize();initGame();}
-function initGame(){
+function goMenu(){strip.innerHTML=notice.innerHTML=banner.innerHTML="";sid++;clearStorm();clrT();stopBGM();S.inMenu=true;S.anim=false;mAnim=aAnim=bAnim=tpAnim=lAnim=dAnim=ksSlam=ksTp=null;gbIn=[];gbOut=[];mobAnims=[];crowns=[];shockwaves=[];onDone=null;closeM();clrSel();setTool(null);$('mainMenu').style.display='flex';}
+function startGame(picks){$('mainMenu').style.display='none';S.inMenu=false;resize();initGame(picks);}
+function initGame(picks){
   sid++;clearStorm();clrT();stopBGM();nid=1;S.turn='black';S.rnd=1;S.paused=false;S.slimeKills=0;S.wildKsDone=false;
   S.surge={tree:false,ore:false,animal:false};
   const initAp=isBossMode()?2:5;
   S.pl={black:{g:2,ap:initAp,saved:0,carried:0,bag:mkBag()},red:{g:2,ap:initAp,saved:0,carried:0,bag:mkBag()}};
-  S.pcs=[];S.res=[];S.wbs=[];S.walls=[];S.bws=[];S.gbs=[];S.mobs=[];
+  initGrowth(picks);S.pcs=[];S.res=[];S.wbs=[];S.walls=[];S.bws=[];S.gbs=[];S.mobs=[];
   S.selP=S.selG=null;S.moves=[];S.atks=[];S.tool=null;S.guardAim=false;S.anim=false;S.over=false;
   mAnim=aAnim=bAnim=tpAnim=lAnim=dAnim=ksSlam=ksTp=null;gbIn=[];gbOut=[];dodges=[];flts=[];mobAnims=[];crowns=[];shockwaves=[];onDone=null;
 
@@ -18,6 +18,11 @@ function initGame(){
     const b1=BOSS_POOL[ri(0,BOSS_POOL.length-1)],b2=BOSS_POOL[ri(0,BOSS_POOL.length-1)];
     const p1=b1==='sans'?mkSans('black',2,4):mkKS('black',1,4);
     const p2=b2==='sans'?mkSans('red',COLS-3,4):mkKS('red',COLS-3,4);
+    // 异种单挑中，红方行动后立即进入召唤物阶段。按先后手补偿闪避机会。
+    if(b1!==b2){
+      const sn=b1==='sans'?p1:p2;
+      sn.stam=sn.f==='black'?70:54;
+    }
     S.pcs.push(p1,p2);
     toast(`👑 Boss之战！黑方(蓝)【${p1.n}】VS 红方【${p2.n}】`);
   }else{
@@ -59,10 +64,10 @@ function turnStart(f){
   for(const p of mp){
     p.acts=0;
     if(p.ut==='sans'){p.wheelCD=Math.max(0,(p.wheelCD||0)-1);checkLimit(p);}
-    if(p.ut==='sans'&&p.mana<p.mmana){const g=Math.min(3,p.mmana-p.mana);p.mana+=g;addFlt((p.c+.5)*cs,(p.r+.2)*cs,`+${g}🔮`,'#6366f1');}
+    if(p.ut==='sans'&&p.mana<p.mmana){const g=Math.min(3+pl.boost.regen,p.mmana-p.mana);p.mana+=g;addFlt((p.c+.5)*cs,(p.r+.2)*cs,`+${g}🔮`,'#6366f1');}
     if(p.ut==='king_slime'){
-      if(p.mana<p.mmana){const g=Math.min(10,p.mmana-p.mana);p.mana+=g;addFlt((p.c+1)*cs,(p.r+.2)*cs,`+${g}🔮`,'#2563eb');}
-      applyCrushDamage(p);
+      if(p.mana<p.mmana){const g=Math.min(10+pl.boost.regen,p.mmana-p.mana);p.mana+=g;addFlt((p.c+1)*cs,(p.r+.2)*cs,`+${g}🔮`,'#2563eb');}
+      if(!p.gold)applyCrushDamage(p);
     }
     if(p.ut==='xiaoyuan'){
       if(p.guard){p.stam=Math.max(0,p.stam-1);if(p.stam<=0){p.guard=null;addFlt((p.c+.5)*cs,(p.r+.2)*cs,'🛡️ 解除立盾','#64748b');}}
@@ -72,15 +77,15 @@ function turnStart(f){
   S.bws=S.bws.filter(b=>b.f!==f||--b.tl>0);
   for(const g of S.gbs)if(g.f===f&&!g.ex&&--g.tl<=0){g.ex=true;gbOut.push({id:g.id,st:performance.now(),dur:Math.max(180,Math.round(460/sf()))});}
   for(const w of S.wbs)if(w.f===f&&w.cr&&--w.cr.tl<=0){
-    if(w.cr.k==='upgrade_hwb'){w.tier=2;w.hp=10;w.mhp=10;w.mass=10;w.cr=null;addFlt((w.c+.5)*cs,(w.r+.2)*cs,'⚒️ 重型工作台!','#b45309',true);if(!isAI())toast('⚒️ 已原地升级为【重型工作台 🌎2】!');}
-    else if(addIt(f,w.cr.k,1)>0){if(!isAI())toast(`✅ 【${ITEMS[w.cr.k].n}】入库!`);w.cr=null;}else w.cr.tl=1;
+    if(w.cr.k==='upgrade_hwb'){gain(f,6);w.tier=2;w.hp=10;w.mhp=10;w.mass=10;w.cr=null;addFlt((w.c+.5)*cs,(w.r+.2)*cs,'⚒️ 重型工作台!','#b45309',true);if(!isAI())toast('⚒️ 已原地升级为【重型工作台 🌎2】!');}
+    else if(addIt(f,w.cr.k,1)>0){gain(f,6);receipt(f,w.cr.k,1);w.cr=null;}else w.cr.tl=1;
   }
 }
 
 function runMobsAndWildKS(cb){
   const runWildKS=()=>{
     const wks=S.pcs.find(p=>p.ut==='king_slime'&&p.f==='hostile');
-    if(!wks||S.over)return cb();
+    if(wks?.gold){wks.gold=false;return cb();}if(!wks||S.over)return cb();
     if(wks.mana<wks.mmana)wks.mana=Math.min(wks.mmana,wks.mana+10);
     applyCrushDamage(wks);if(chkVic())return;
     const tgts=[...S.pcs.filter(p=>p.f!=='hostile'),...S.wbs,...S.mobs.filter(m=>m.mk==='sheep')];
@@ -96,7 +101,7 @@ function runMobsAndWildKS(cb){
   if(!S.mobs.length)return runWildKS();
   const now=performance.now(),dur=Math.max(170,Math.round(300/sf()));let anyAnim=false;
   for(const m of S.mobs){
-    if(m.mk==='slime'){
+    if(m.gold){m.gold=false;continue;}if(m.mk==='slime'){
       let tgt=null;
       if(m.enh){const ens=S.pcs.filter(p=>p.f!==m.f);if(ens.length){ens.sort((a,b)=>entDist(m,a)-entDist(m,b));tgt=ens[0];}}
       else if(m.aggroId)tgt=S.pcs.find(p=>p.id===m.aggroId)||null;
@@ -133,9 +138,11 @@ function chkVic(){
 }
 function endTurn(){
   if(S.inMenu||S.over)return;
+  if(choosing)return;
+  closeHistory();loot=[];showLoot();
   S.pl[S.turn].saved=S.pl[S.turn].ap;clrSel();setTool(null);closeM();
   if(chkVic())return;
-  const finish=()=>{if(chkVic())return;turnStart(S.turn);if(chkVic())return;updHUD();schedAI();};
+  const finish=()=>{if(chkVic())return;seenHits.clear();turnStart(S.turn);if(chkVic())return;updHUD();schedAI();};
   if(S.turn==='black'){S.turn='red';finish();}
   else{S.turn='black';S.rnd++;trySpawnWildKS();spawnResAndMobs(false);runMobsAndWildKS(finish);}
 }

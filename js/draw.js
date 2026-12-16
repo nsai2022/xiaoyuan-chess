@@ -169,7 +169,7 @@ function drawMob(m,now){
   else{const w=Math.sin(now*.004+m.ph);sx=1+w*.05;sy=1-w*.05;}
   const cx=(rx+.5)*cs,cy=(ry+.62)*cs-jump;
   // 强化史莱姆仅脚底显示所属阵营光环
-  if(m.enh)drawFootRing((rx+.5)*cs,(ry+.82)*cs,cs*.36,cs*.14,m.f);
+  if(m.enh&&S.pl[m.f])drawFootRing((rx+.5)*cs,(ry+.82)*cs,cs*.36,cs*.14,m.f);
   ctx.save();ctx.translate(cx,cy);ctx.scale(sx,sy);
   const slime=m.mk==='slime';
  sprite(slime?m.col:'sheep',0,slime?-cs*.045:-cs*.09,cs*(slime?.45+m.scale*.37:.81));
@@ -226,7 +226,7 @@ function installInkTheme(){
  title.nextElementSibling.textContent='14 × 10 格 · 蓝环为黑方，红环为红方';
  title.textContent='小圆网格战棋';
  title.insertAdjacentHTML('beforebegin','<div class="inkCast">'+badge('wink')+badge('circle')+badge('king')+'</div>');
- title.insertAdjacentHTML('afterend','<div class="inkEdition">皇冠与骨头 · 绘本版 1.2.1</div>');
+ title.insertAdjacentHTML('afterend','<div class="inkEdition">饰品与命运 · 绘本版 1.3.0</div>');
  for(const [id,k] of [['cCircle','circle'],['cKS','king'],['cSans','sans']]){
    document.querySelector('#'+id+' .bico').innerHTML=badge(k);
  }

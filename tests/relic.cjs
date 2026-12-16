@@ -1,0 +1,47 @@
+process.chdir(require('path').resolve(__dirname,'..'));
+const assert=require('assert'),fs=require('fs'),vm=require('vm');
+const nodes={},buttons={},noop=()=>{},ctxMock=new Proxy({roundRect:undefined,createRadialGradient:()=>({addColorStop:noop})},{get:(o,k)=>k in o?o[k]:noop});
+function node(){return {after:noop,before:noop,setAttribute:noop,querySelector:()=>node(),insertAdjacentHTML:noop,nextElementSibling:{},classList:{add:noop,remove:noop,toggle:noop},style:{},children:[],appendChild:noop,remove:noop,addEventListener:noop,getContext:()=>ctxMock,getBoundingClientRect:()=>({width:800,height:550}),click(){this.onclick()},set innerHTML(v){this.btn=Array.from(v.matchAll(/<button/g),()=>node());for(const [,a,k] of v.matchAll(/data-(uq|ek)="([^"]+)"/g)){const b=node();b.dataset={[a]:k};this.btn.push(b);buttons['[data-'+a+'='+k+']']=b}},querySelectorAll(s){if(s==="button")return this.btn;return (this.btn||[]).filter(b=>s.includes(Object.keys(b.dataset||{})[0]))}}}
+let now=0,q=[],seq=0;
+const box={Path2D:class{},innerWidth:900,devicePixelRatio:2,Path2D:class{},clearInterval:noop,console:{log:console.log,error:(...a)=>{throw Error(a)}},document:{body:node(),addEventListener:noop,head:node(),getElementById:id=>nodes[id]??=node(),querySelectorAll:()=>[],querySelector:s=>buttons[s]||node(),createElement:node},performance:{now:()=>now},addEventListener:noop,setTimeout(fn,t){q.push({fn,t:t+now,id:++seq});return seq},clearTimeout(id){q=q.filter(x=>x.id!==id)},requestAnimationFrame(fn){box.setTimeout(()=>fn(now),16)}};
+box.Audio=class{play(){this.paused=false;return Promise.resolve()}pause(){this.paused=true}};box.window=box;vm.createContext(box);
+const run=s=>vm.runInContext(s,box);
+for(const [,path] of fs.readFileSync('index.html','utf8').matchAll(/script src="([^"]+)"/g))if(!path.includes('pwa'))run(fs.readFileSync(''+path,'utf8'));
+function js(s){return run('(()=>{'+s+'})()')}
+function check(s){assert(js(s),s)}
+function wait(s){const t=now;while(!run(s)){if(now-t>90000)throw Error(s);q.sort((a,b)=>a.t-b.t);const a=q.shift();now=a.t;a.fn()}}
+js("S.snd=false;$('btnPvP').click();panel.btn[1].click();panel.btn[2].click()")
+check("return !S.inMenu&&S.pl.black.relic===1&&S.pl.red.relic===2")
+js("S.res=[];S.mobs=[];S.pcs=[mkCircle('black',2,2),mkCircle('red',5,2)];doMove(S.pcs[0],3,2)")
+wait('!S.anim')
+check("return rewind(false)&&S.pcs[0].c===2&&S.pl.black.charges===1&&S.pl.black.ap===5")
+js("gain('black',30);endTurn();doMove(S.pcs[1],4,2)")
+wait('!S.anim')
+js("endTurn()")
+wait('!S.anim')
+check("if(!rewind(false))return false;panel.btn[0].click();return S.pcs[1].c===5&&S.turn==='black'&&S.pl.black.charges===1")
+wait('!S.anim')
+check("endTurn();return doMove(S.pcs[1],4,2)===false&&!S.anim&&S.pcs[1].c===5")
+check("const w={f:'red',cr:{k:'upgrade_hwb',tl:1}}; openCraft(w);panel.btn[1].click();return !w.cr&&cntIt('red','wood')===4&&cntIt('red','iron_ore')===3")
+check("gain('red',30);sellOre('red','iron_ore',1);return S.pl.red.g===14")
+check("const r=mkRes('gold',6,2);S.res=[r]; const random=Math.random;Math.random=()=>.99;harvest(S.pcs[1],r,4);Math.random=random;return cntIt('red','gold_ore')===1")
+check("const t=mkKS('black',2,3);S.pcs.push(t);const random=Math.random; Math.random=()=>0;for(let i=0;i<20;i++)dmgEnt(S.pcs[1],'piece',t,1);Math.random=random;return t.gold&&S.pl.red.g===15")
+js("endTurn()"); wait("!S.anim")
+check("const t=getKS('black');if(canAct(t))return false;endTurn();return !t.gold")
+check("initGame([0,2]);gain('black',31);deal('black');for(let i=0;i<2;i++){if(panel.btn.length!==3)return false;panel.btn[0].click()}return S.pl.black.level===3&&S.pl.black.xp===1&&!choosing")
+check("const p=S.pcs[0];for(const k of ['tree','rock','copper','iron','gold']){const r=mkRes(k,3,3);S.res.push(r);dmgEnt(p,'res',r,1);dmgEnt(p,'res',r,5)}paintEvents(performance.now()+420);return scenes.length===9")
+js("initGame([1,2]);S.res=[];S.mobs=[];S.pcs=[mkCircle('black',2,2),mkCircle('red',3,2),mkKS('hostile',2,3)];S.ad.black='hard';nextAI('black')")
+wait("S.over")
+check("return S.pcs.every(p=>p.f!=='red')")
+console.log('features passed')
+js("S.snd=false;window.seed=177; Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);")
+for(let i=0;i<18;i++){
+ const mode=i<9?'standard':'boss';
+ js("goMenu();S.mode='aivai';S.ad.black=S.ad.red='hard';S.spd=3;S.gameType='"+mode+"';startGame(["+i%3+","+Math.floor(i/3)%3+"])")
+ const match=run("S.pcs.slice(0,2).map(p=>p.ut).join('/')")
+ for(let j=0;j<65&&!run("S.over");j++){
+ wait("S.over||S.rnd>"+run("S.rnd"));
+ check("return !frameFailed&&['black','red'].every(f=>S.pl[f].g>=0&&S.pl[f].ap>=0&&S.pcs.filter(x=>x.f===f&&x.ut==='king_slime').length<=1)")
+ }
+ check("return S.over");console.log(i,match,run('S.rnd'),run('S.over'),run("S.pcs.map(t=>[t.f,t.hp,t.stam]).slice(0,2)"),run('[S.pl.black.level,S.pl.red.level]'))
+}

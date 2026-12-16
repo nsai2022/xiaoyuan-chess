@@ -70,10 +70,16 @@ function tryDodge(t){
 }
 function harvest(att,res,lost){
   if(!att||lost<=0||!S.pl[att.f])return;const f=att.f,x=(res.c+.5)*cs,y=(res.r+.65)*cs;
-  if(res.k==='tree'){let n=0;for(let i=0;i<lost;i++)n+=ri(1,2);const a=addIt(f,'wood',n);sfx(140,60,.1,'sine');addFlt(x,y,a?`+${a}🪵`:'仓库满','#15803d');return;}
-  const tpl=RTYPES[res.k],tl=handTool(att),ch=res.k==='rock'?1:Math.min(1,.5+(tl?ITEMS[tl.k].bon:0));
+  if(res.k==='tree'){let n=0;for(let i=0;i<lost;i++)n+=ri(1,2);const a=addIt(f,'wood',n);receipt(f,'wood',a);sfx(140,60,.1,'sine');addFlt(x,y,a?`+${a}🪵`:'仓库满','#15803d');return;}
+  const tpl=RTYPES[res.k],tl=handTool(att),ch=res.k==='rock'?1:Math.min(1,.5+S.pl[f].boost.fortune/100+(tl?ITEMS[tl.k].bon:0));
   let n=0;for(let i=0;i<lost;i++)if(Math.random()<ch)n+=ri(tpl.a,tpl.b);
-  if(n){const d=ITEMS[tpl.drop],a=addIt(f,tpl.drop,n);sfx(880,1174,.1);addFlt(x,y,a?`+${a}${d.i}`:'仓库满','#ca8a04');}
+  const pl=S.pl[f];
+  if(pl.relic===2&&res.k!=='rock'){
+    const carry=pl.yieldCarry;
+    carry[res.k]=(carry[res.k]||0)+lost*(pl.level-1);
+    n+=Math.floor(carry[res.k]/8);carry[res.k]%=8;
+  }
+  if(n){const d=ITEMS[tpl.drop],a=addIt(f,tpl.drop,n);receipt(f,tpl.drop,a);sfx(880,1174,.1);addFlt(x,y,a?`+${a}${d.i}`:'仓库满','#ca8a04');}
   else addFlt(x,y,'未产出','#64748b');
 }
 function dmgEnt(att,tp,t,raw,crit,srcC,srcR,flank){
@@ -89,7 +95,7 @@ function dmgEnt(att,tp,t,raw,crit,srcC,srcR,flank){
       }
     }else t.guard=null;
   }
-  const lost=Math.min(t.hp,raw);t.hp-=lost;hurtFX(t,crit);
+  const lost=Math.min(t.hp,raw);t.hp-=lost;rewardHit(att,t,lost);hurtFX(t,crit);
   const cx=(t.c+(tp==='piece'?pSz(t)/2:.5))*cs,cy=(t.r+.28)*cs;
   addFlt(cx,cy,flank?`⚔️包夹-${lost}`:(crit?`💥-${lost}`:`-${lost}`),crit?'#d97706':C.red,crit||lost>=10);
   if(tp==='res')harvest(att,t,lost);
@@ -106,7 +112,7 @@ function dmgEnt(att,tp,t,raw,crit,srcC,srcR,flank){
       if(t.mk==='slime'){
         if(!t.enh){S.slimeKills++;if(att&&S.pl[att.f]){const g=ri(5,10);S.pl[att.f].g+=g;addFlt(cx,cy+cs*.2,`+💰${g}`,'#ca8a04',true);}trySpawnWildKS();}
         if(att?.ut==='king_slime')att.mana=Math.min(att.mmana,att.mana+20);
-      }else if(t.mk==='sheep'&&att&&S.pl[att.f]){addIt(att.f,'leather',4);addIt(att.f,'wool',3);addIt(att.f,'meat',3);addFlt(cx,cy+cs*.2,'+4🟤3🧶3🥩','#15803d',true);}
+      }else if(t.mk==='sheep'&&att&&S.pl[att.f]){for(const [k,q] of Object.entries({leather:4,wool:3,meat:3}))receipt(att.f,k,addIt(att.f,k,q));addFlt(cx,cy+cs*.2,'+4🟤3🧶3🥩','#15803d',true);}
       S.mobs=S.mobs.filter(x=>x.id!==t.id);checkResourceDepletion();
     }
     else if(tp==='res'){S.res=S.res.filter(x=>x.id!==t.id);checkResourceDepletion();}
@@ -118,7 +124,7 @@ function dmgEnt(att,tp,t,raw,crit,srcC,srcR,flank){
   updHUD();return false;
 }
 
-function spendAct(p){if(S.pl[p.f]){p.acts++;S.pl[p.f].ap=Math.max(0,S.pl[p.f].ap-1);}}
+function spendAct(p){if(S.pl[p.f]){p.acts++;if(isBossMode())gain(p.f,2);S.pl[p.f].ap=Math.max(0,S.pl[p.f].ap-1);}}
 function afterAct(pid){
   if(chkVic())return;
   if(!isAI()){
@@ -156,7 +162,7 @@ function doKSSlam(p,tp,tid,cb){
   const t=getE(tp,tid);if(!t){cb?.();return;}
   spendAct(p);S.anim=true;clrSel();updHUD();
   const landC=Math.min(COLS-2,Math.max(0,t.c-(t.c===COLS-1?1:0))),landR=Math.min(ROWS-2,Math.max(0,t.r-(t.r===ROWS-1?1:0)));
-  const stay=p.mass>(t.mass||1),crit=Math.random()<.1,dmg=crit?10+critBon(10):10;
+  const stay=p.mass>(t.mass||1),crit=Math.random()<.1+(S.pl[p.f]?.boost.crit||0)/100,dmg=crit?10+critBon(10):10;
   sfx(220,90,.28,'sine');onDone=cb||(()=>afterAct(p.id));
   ksSlam={id:p.id,sc:p.c,sr:p.r,lc:landC,lr:landR,stay,tp,tid,dmg,crit,st:performance.now(),dur:Math.max(240,Math.round(440/sf())),hit:false};
 }
@@ -185,7 +191,7 @@ function doAtk(att,tp,tid,cb){
   if(isSp&&entDist(att,t)>=2){const blk=findBlocker(att.c,att.r,t.c,t.r,att.f);if(blk){ft=blk.tp;ftgt=blk.e;addFlt((ftgt.c+.5)*cs,(ftgt.r+.15)*cs,'🛡️ 阻挡!','#0284c7',true);}}
   const flank=ft==='piece'&&S.pcs.filter(p=>p.f===att.f&&entDist(p,ftgt)<=1).length>=2;
   const td=tk?ITEMS[tk].dmg:0,wd=uDmg(att),base=ft==='res'?(td||wd):Math.max(wd,td);
-  const crit=flank||Math.random()<.1,dmg=crit?base+critBon(base):base;
+  const crit=flank||Math.random()<.1+S.pl[att.f].boost.crit/100,dmg=crit?base+critBon(base):base;
   onDone=cb||(()=>afterAct(att.id));
   const tc=pCenter(ftgt.type==='piece'?ftgt:{c:ftgt.c,r:ftgt.r,ut:''});
   aAnim={aid:att.id,wp:ft==='res'&&tk?null:wk,tk:ft==='res'?tk:null,tp:ft,tid:ftgt.id,ang:Math.atan2(tc.y-(att.r+.5),tc.x-(att.c+.5)),reach:Math.hypot(tc.x-(att.c+.5),tc.y-(att.r+.5)),crit,flank,dmg,st:performance.now(),dur:Math.max(115,Math.round((isSp?290:250)/sf())),hit:false};
