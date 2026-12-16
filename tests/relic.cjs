@@ -3,7 +3,7 @@ const assert=require('assert'),fs=require('fs'),vm=require('vm');
 const nodes={},buttons={},noop=()=>{},ctxMock=new Proxy({roundRect:undefined,createLinearGradient:()=>({addColorStop:noop}),createRadialGradient:()=>({addColorStop:noop})},{get:(o,k)=>k in o?o[k]:noop});
 function node(){return {after:noop,before:noop,setAttribute:noop,querySelector:()=>node(),insertAdjacentHTML:noop,nextElementSibling:{},classList:{add:noop,remove:noop,toggle:noop},style:{},children:[],appendChild:noop,remove:noop,addEventListener:noop,getContext:()=>ctxMock,getBoundingClientRect:()=>({width:800,height:550}),click(){this.onclick()},set innerHTML(v){this.html=v;this.btn=Array.from(v.matchAll(/<button/g),()=>node());for(const [,a,k] of v.matchAll(/data-(uq|ek)="([^"]+)"/g)){const b=node();b.dataset={[a]:k};this.btn.push(b);buttons['[data-'+a+'='+k+']']=b}},querySelectorAll(s){if(s==="button")return this.btn;return (this.btn||[]).filter(b=>s.includes(Object.keys(b.dataset||{})[0]))}}}
 let now=0,q=[],seq=0;
-const box={Path2D:class{},innerWidth:900,devicePixelRatio:2,Path2D:class{},clearInterval:noop,console:{log:console.log,error:(...a)=>{throw Error(a)}},document:{body:node(),addEventListener:noop,head:node(),getElementById:id=>nodes[id]??=node(),querySelectorAll:()=>[],querySelector:s=>buttons[s]||node(),createElement:node},performance:{now:()=>now},addEventListener:noop,setTimeout(fn,t){q.push({fn,t:t+now,id:++seq});return seq},clearTimeout(id){q=q.filter(x=>x.id!==id)},requestAnimationFrame(fn){box.setTimeout(()=>fn(now),16)}};
+const box={crypto:require('node:crypto').webcrypto,Path2D:class{},innerWidth:900,devicePixelRatio:2,Path2D:class{},clearInterval:noop,console:{log:console.log,error:(...a)=>{throw Error(a)}},document:{body:node(),addEventListener:noop,head:node(),getElementById:id=>nodes[id]??=node(),querySelectorAll:()=>[],querySelector:s=>buttons[s]||node(),createElement:node},performance:{now:()=>now},addEventListener:noop,setTimeout(fn,t){q.push({fn,t:t+now,id:++seq});return seq},clearTimeout(id){q=q.filter(x=>x.id!==id)},requestAnimationFrame(fn){box.setTimeout(()=>fn(now),16)}};
 box.Audio=class{play(){this.paused=false;return Promise.resolve()}pause(){this.paused=true}};box.window=box;vm.createContext(box);
 const run=s=>vm.runInContext(s,box);
 for(const [,path] of fs.readFileSync('index.html','utf8').matchAll(/script src="([^"]+)"/g))if(!path.includes('pwa'))run(fs.readFileSync(''+path,'utf8'));
@@ -146,7 +146,7 @@ return log.length===4&&log[0][0]==='snd_txtsans'&&log[1][0]==='snd_txtsans'&&
 console.log('14 active cached samples, dialogue, layered beam and mute passed')
 
 check(`goMenu();S.mode='pvp';S.gameType='standard';startGame([0,1]);S.pcs=[mkSans('black',3,5),mkSans('red',10,5)];
-const [p,q]=S.pcs;p.arrival=q.arrival=0;
+const [p,q]=S.pcs;p.arrival=q.arrival=0;sansRoll=()=>0;
 if(Object.keys(sansLines).length!==9||sansFace(p)!=='sans'||sansFace(p,'sansLook')!=='sansLook')return false;
 p.stam=20;if(sansPowered(p))return false;
 p.stam=19;if(!sansPowered(p)||sansFace(p,'sansClosed')!=='sansPower')return false;
@@ -217,3 +217,22 @@ if(pendingTurnEnd||S.turn!=='black'||S.rnd!==5)return false;
 serviceTurnEnd(t);if(S.rnd!==5||S.turn!=='black')return false;
 goMenu();return !pendingTurnEnd`)
 console.log('AI deferred round transition, pause/resume and single transition passed')
+
+check(`goMenu();S.snd=false;S.mode='pvp';S.gameType='standard';startGame([0,1]);
+const p=mkSans('black',3,5);p.arrival=0;S.pcs=[p,mkCircle('red',12,4)];
+let calls=0;sansRoll=()=>{calls++;return .99};
+p.stam=18;p.mana=0;
+for(let i=0;i<400;i++)updateSansTalk(3000+i,new Set());
+if(calls!==3||sansDialogueBusy(3400))return false;
+tryDodge(p);if(battleTalk.get(p.id).queue.join()!=='dodge')return false;
+S.rnd++;updateSansTalk(3500,new Set());
+if(calls!==5||p.spokenSans.includes('mercy'))return false;
+sansRoll=()=>0;S.rnd++;updateSansTalk(3600,new Set());
+if(battleTalk.get(p.id).queue.join()!=='tired,mana')return false;
+for(const [key,chance] of Object.entries({wheel:.5,mercy:.1,tired:.7,teleport:.6,late:.5,mana:.6})){
+ const q=mkSans('red',11,5);sansRoll=()=>chance;
+ if(requestSansTalk(q,key))return false;
+ sansRoll=()=>chance-.0001;if(!requestSansTalk(q,key)||requestSansTalk(q,key))return false;
+}
+goMenu();return true`)
+console.log('Dialogue chance boundaries, retries, missed mercy and turn unlock passed')

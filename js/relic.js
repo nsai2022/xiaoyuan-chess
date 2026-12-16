@@ -193,9 +193,13 @@ function rewind(auto){
   return true;
   function restore(){
     clrT();sid++;clearStorm();
-    const spokenBefore=new Map(S.pcs.filter(t=>t.ut==='sans').map(t=>[t.id,t.spokenSans||[]]));
+    const spokenBefore=new Map(S.pcs.filter(t=>t.ut==='sans').map(t=>[t.id,t]));
     Object.assign(S,h.state,{snd:S.snd,spd:S.spd,paused:S.paused});
-    for(const t of S.pcs)if(t.ut==='sans'&&spokenBefore.has(t.id))t.spokenSans=[...new Set([...(t.spokenSans||[]),...spokenBefore.get(t.id)])];
+    for(const t of S.pcs)if(t.ut==='sans'&&spokenBefore.has(t.id)){
+      const before=spokenBefore.get(t.id);
+      t.spokenSans=[...new Set([...(t.spokenSans||[]),...(before.spokenSans||[])])];
+      t.talkTrials={...t.talkTrials,...before.talkTrials};
+    }
     nid=h.nid;lastPlay=h.prev;previousPlay=null;
     S.pl[f].charges=Math.max(0,Math.min(p.charges,h.state.pl[f].charges)-cost);
     scenes=[];loot=[];resetBossPresentation();monoAmount=S.pcs.some(p=>p.ut==='sans'&&p.arrival!=null)?1:0;showLoot();gbIn=[];gbOut=[];flts=[];crowns=[];dodges=[];shockwaves=[];
@@ -266,25 +270,29 @@ function talkPage(key,page,now){
   const [text,face]=sansLines[key][page],line='* '+text;
   return {key,page,line,face,start:now,end:now+line.length*SANS_CHAR_TIME+950,n:0};
 }
-let announcements=[],monoAmount=0,monoAt=null,dialogChars=new Map(),battleTalk=new Map(),talkSerial=0;
-function requestSansTalk(p,key,chance=1){
+let announcements=[],monoAmount=0,monoAt=null,dialogChars=new Map(),battleTalk=new Map();
+const sansChance={wheel:.50,mercy:.10,tired:.70,teleport:.60,late:.50,mana:.60};
+// 单独抽取对白概率，不消耗战斗和 AI 的随机序列。
+function sansRoll(){return crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;}
+function requestSansTalk(p,key){
   if(!p||p.ut!=='sans'||p.hp<=0||S.inMenu||S.over||!sansLines[key])return false;
   p.spokenSans??=[];
   let state=battleTalk.get(p.id);
   if(!state){state={queue:[],current:null};battleTalk.set(p.id,state);}
   if(p.spokenSans.includes(key)||state.queue.includes(key)||state.current?.key===key)return false;
-  // 不消耗对战随机数，避免对白改变伤害和 AI 结果。
-  const roll=((Math.imul(++talkSerial,2654435761)>>>0)/4294967296);
-  if(chance<1&&roll>=chance)return false;
+  const chance=sansChance[key]??1;
+  if(chance<1&&sansRoll()>=chance)return false;
   // 追击台词紧跟劝和，不能打断尚未展示完的分页。
   if(key==='refusal')state.queue.unshift(key);
   else state.queue.push(key);
   return true;
 }
 // 包含还没被下一帧检测到的体力/魔力阈值，避免刚结束动作便提前切换回合。
+// ② 每个 Sans 只抽一次，④⑩ 持续满足时每个大回合各抽一次。
+function trialStamp(key){return key==='mercy'?'life':S.rnd;}
 function sansThresholdTalk(p){
   return [['mercy',p.stam<p.mstam*.5],['tired',p.stam<p.mstam*.2],['mana',p.mana<p.mmana*.2]]
-    .filter(([key,yes])=>yes&&!p.spokenSans?.includes(key)).map(([key])=>key);
+    .filter(([key,yes])=>yes&&!p.spokenSans?.includes(key)&&p.talkTrials?.[key]!==trialStamp(key)).map(([key])=>key);
 }
 function sansDialogueBusy(now=performance.now()){
   if(S.inMenu||S.over)return false;
@@ -300,7 +308,10 @@ function updateSansTalk(now,spoken){
   if(S.over){battleTalk.clear();return;}
   for(const p of S.pcs){
     if(p.ut!=='sans'||p.hp<=0||p.arrival==null||now-p.arrival<SANS_INTRO)continue;
-    for(const key of sansThresholdTalk(p))requestSansTalk(p,key);
+    for(const key of sansThresholdTalk(p)){
+      (p.talkTrials??={})[key]=trialStamp(key);
+      requestSansTalk(p,key);
+    }
     const state=battleTalk.get(p.id);if(!state)continue;
     if(state.current&&now>=state.current.end){
       const {key,page}=state.current;
@@ -321,7 +332,7 @@ function updateSansTalk(now,spoken){
 }
 function resetBossPresentation(){
   stopCues();
-  announcements=[];banner.innerHTML='';monoAmount=0;monoAt=null;dialogChars.clear();battleTalk.clear();talkSerial=0;
+  announcements=[];banner.innerHTML='';monoAmount=0;monoAt=null;dialogChars.clear();battleTalk.clear();
   pendingTurnEnd=null;
 }
 function bossIntroBusy(now=performance.now()){

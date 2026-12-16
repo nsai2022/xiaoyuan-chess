@@ -239,7 +239,7 @@ function castGravity(p,t,dx,dy,cb){
   skillSound('gravity');updHUD();return true;
 }
 function endSpell(a){
-  if(a.type==='wheel')requestSansTalk(a.p,'wheel',.7);
+  if(a.type==='wheel')requestSansTalk(a.p,'wheel');
   spell=null;S.anim=false;S.sk='bone_wall';
   if(a.cb)a.cb();else afterAct(a.p.id);
 }
