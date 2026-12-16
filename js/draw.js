@@ -226,7 +226,7 @@ function installInkTheme(){
  title.nextElementSibling.textContent='14 × 10 格 · 蓝环为黑方，红环为红方';
  title.textContent='小圆网格战棋';
  title.insertAdjacentHTML('beforebegin','<div class="inkCast">'+badge('wink')+badge('circle')+badge('king')+'</div>');
- title.insertAdjacentHTML('afterend','<div class="inkEdition">饰品与命运 · 绘本版 1.3.3</div>');
+ title.insertAdjacentHTML('afterend','<div class="inkEdition">饰品与命运 · 绘本版 1.3.4</div>');
  for(const [id,k] of [['cCircle','circle'],['cKS','king'],['cSans','sans']]){
    document.querySelector('#'+id+' .bico').innerHTML=badge(k);
  }
@@ -274,7 +274,7 @@ function treeSprite(t,fog){
   g.scale(unit,unit);g.save();g.translate(.5,1.94);
   drawStoryTree(t,g);g.restore();
   if(fog){
-    // 只柔化树冠，保留外围叶色。径向挖空让上格中心透出来。
+    // 柔化前景树冠轮廓，中心保留半透明叶色，让位于后方的物体透过雾化树冠可见。
     const mist=document.createElement('canvas');
     mist.width=unit;mist.height=unit*2;
     const m=mist.getContext('2d');
@@ -283,11 +283,11 @@ function treeSprite(t,fog){
     m.drawImage(layer,0,0,1,2);
     m.filter='none';
     m.globalCompositeOperation='source-atop';
-    m.fillStyle='rgba(235,255,235,.26)';m.fillRect(0,0,1,2);
+    m.fillStyle='rgba(235,255,235,.18)';m.fillRect(0,0,1,2);
     m.globalCompositeOperation='destination-out';
     const mask=m.createRadialGradient(.5,.56,.08,.5,.56,.55);
-    mask.addColorStop(0,'rgba(0,0,0,.94)');
-    mask.addColorStop(.55,'rgba(0,0,0,.55)');
+    mask.addColorStop(0,'rgba(0,0,0,.50)');
+    mask.addColorStop(.55,'rgba(0,0,0,.32)');
     mask.addColorStop(1,'rgba(0,0,0,.12)');
     m.fillStyle=mask;m.fillRect(0,0,1,1);
     // 在上格底部交叉淡化，避免格线处出现硬切边。
@@ -299,11 +299,25 @@ function treeSprite(t,fog){
   }
   treeSprites.set(key,layer);return layer;
 }
-function drawTreeCell(t){
+function treeCanopyOccupied(t,now){
+  const c=t.c,r=t.r-1;
+  if(entAt(c,r))return true;
+  // 移动中的实体可能先进入树冠、后更新逻辑格。按画面位置提前雾化。
+  const overlaps=(x,y,size)=>x<c+.85&&x+size>c+.15&&y<r+.85&&y+size>r+.15;
+  if(S.pcs.some(p=>overlaps(p.rx,p.ry,pSz(p)))||
+     S.gbs.some(g=>!g.ex&&overlaps(g.rx,g.ry,1)))return true;
+  return S.mobs.some(m=>{
+    const a=mobAnims.find(a=>a.id===m.id);
+    if(!a)return overlaps(m.rx,m.ry,1);
+    const pr=Math.max(0,Math.min(1,(now-a.st)/a.dur)),u=a.atk?Math.sin(pr*Math.PI)*.65:pr;
+    return overlaps(a.sc+(a.ec-a.sc)*u,a.sr+(a.er-a.sr)*u,1);
+  });
+}
+function drawTreeCell(t,now=performance.now()){
   ctx.save();
   ctx.translate(t.c*cs,t.r*cs);ctx.scale(cs,cs);
   ctx.fillStyle='#43352b38';ctx.beginPath();ctx.ellipse(.5,.92,.28,.065,0,0,Math.PI*2);ctx.fill();
-  ctx.drawImage(treeSprite(t,!!entAt(t.c,t.r-1)),0,-1,1,2);
+  ctx.drawImage(treeSprite(t,treeCanopyOccupied(t,now)),0,-1,1,2);
   ctx.restore();
   ctx.save();
   ctx.font='800 '+Math.max(6,Math.round(cs*.25))+'px sans-serif';

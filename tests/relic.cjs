@@ -73,3 +73,21 @@ for(const make of ['mkCircle','mkSans','mkKS']){
 check("S.pl.black.saved=9;turnStart('black');return S.pl.black.ap===10&&S.pl.black.carried===5")
 check("S.gameType='boss';initGame([0,1]);S.pl.black.saved=2;turnStart('black');updHUD();return S.pl.black.carried===0&&$('hAp').textContent==='2/2'")
 console.log('Tree, resource and action limits passed')
+
+check(`S.gameType='standard';initGame([0,1]);S.pcs=[];S.res=[];S.mobs=[];
+const lower=mkRes('tree',4,5),upper=mkRes('tree',4,4),rock=mkRes('rock',5,4);
+const other=mkRes('tree',5,5),clear=mkRes('tree',6,5);
+S.res=[lower,other,rock,upper,clear];
+if(!treeCanopyOccupied(lower,0)||!treeCanopyOccupied(other,0)||treeCanopyOccupied(clear,0))return false;
+const p=mkCircle('black',7,4);p.rx=6.25;S.pcs.push(p);
+if(!treeCanopyOccupied(clear,0)||!empty(6,4))return false;
+const log=[],draw=drawTreeCell,art=sprite;
+try{
+ drawTreeCell=(t,now)=>{log.push(t.id);draw(t,now)};
+ sprite=(k,...args)=>{if(k==='stone'||k==='circle')log.push(k);art(k,...args)};
+ renderFrame(performance.now());
+ return log.indexOf('stone')>=0&&log.indexOf('circle')>=0&&
+ log.indexOf('stone')<log.indexOf(other.id)&&log.indexOf('circle')<log.indexOf(clear.id)&&
+ log.indexOf(upper.id)<log.indexOf(lower.id);
+}finally{drawTreeCell=draw;sprite=art;}`)
+console.log('Foreground tree layering passed')
