@@ -1,11 +1,11 @@
 /* js/entities.js — 实体创建、资源刷新、史莱姆之王降临 */
 'use strict';
 // ==================== 3. 实体创建与资源枯竭补偿生成 ====================
-const mkCircle=(f,c,r)=>({id:nid++,type:'piece',ut:'xiaoyuan',f,c,r,rx:c,ry:r,n:'小圆',hp:1,mhp:1,mass:1,stam:1,mstam:1,mana:0,mmana:0,int:1,dice:1,helm:false,boots:false,hands:[null,null],guard:null,acts:0,kills:0});
+const mkCircle=(f,c,r)=>({id:nid++,type:'piece',ut:'xiaoyuan',f,c,r,rx:c,ry:r,n:'小圆',hp:1,mhp:1,mass:1,stam:1,mstam:1,mana:0,mmana:0,int:1,dice:1,helm:false,armor:false,boots:false,hands:[null,null],guard:null,acts:0,kills:0});
 const mkSans=(f,c,r)=>({id:nid++,type:'piece',ut:'sans',f,c,r,rx:c,ry:r,n:'Sans',hp:1,mhp:1,mass:1,stam:100,mstam:100,mana:100,mmana:100,int:120,dice:1,helm:false,boots:false,hands:[null,null],guard:null,acts:0,kills:0});
 // 史莱姆之王血量调整为 400
 const mkKS=(f,c,r)=>({id:nid++,type:'piece',ut:'king_slime',f,c,r,rx:c,ry:r,n:'史莱姆之王',hp:400,mhp:400,mass:50,stam:100,mstam:100,mana:100,mmana:100,int:1,dice:1,helm:false,boots:false,hands:[null,null],guard:null,acts:0,kills:0,sc:1,al:1});
-const mkSlime=(c,r,f='neutral',enh=false)=>({id:nid++,type:'mob',mk:'slime',enh,f,n:enh?'强化史莱姆':'史莱姆',c,r,rx:c,ry:r,hp:enh?3:1,mhp:enh?3:1,dmg:1,mass:1,stam:1,mstam:1,spd:1,dice:1,int:0,mana:0,col:enh?'blue':(Math.random()<.5?'blue':'green'),scale:enh?.88:(.5+Math.random()*.5),aggroId:null,ph:Math.random()*6.28});
+const mkSlime=(c,r,f='neutral',enh=false)=>({id:nid++,type:'mob',mk:'slime',enh,f,n:enh?'强化史莱姆':'史莱姆',c,r,rx:c,ry:r,hp:enh?3:2,mhp:enh?3:2,dmg:1,mass:1,stam:1,mstam:1,spd:1,dice:1,int:0,mana:0,col:enh?'blue':(Math.random()<.5?'blue':'green'),scale:enh?.88:(.5+Math.random()*.5),aggroId:null,ph:Math.random()*6.28});
 const mkSheep=(c,r)=>({id:nid++,type:'mob',mk:'sheep',f:'neutral',n:'羊',c,r,rx:c,ry:r,hp:3,mhp:3,dmg:0,mass:1,stam:1,mstam:1,spd:1,dice:1,int:0,mana:0,fleeId:null,ph:Math.random()*6.28});
 function mkRes(k,c,r){
   const t=RTYPES[k],o={id:nid++,type:'res',k,n:t.n,c,r,hp:t.hp,mhp:t.hp,mass:t.mass,col:t.col||'#6b7280'};

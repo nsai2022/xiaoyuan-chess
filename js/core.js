@@ -48,7 +48,7 @@ function actionPool(f){
     if(p.ut==='xiaoyuan')circles++;
   }
   const bonus=!isBossMode()&&circles===1?1:0;
-  return {base:isBossMode()?ACT_LIMIT:count+bonus,max:count*ACT_LIMIT+bonus,bonus};
+  return {base:isBossMode()?count*ACT_LIMIT:count+bonus,max:count*ACT_LIMIT+bonus,bonus};
 }
 const actLimit=p=>ACT_LIMIT+(p.ut==='xiaoyuan'?actionPool(p.f).bonus:0);
 const remActs=p=>p.gold?0:Math.max(0,Math.min(actLimit(p)-p.acts,S.pl[p.f].ap));
@@ -69,9 +69,12 @@ function lastStack(f,k){
   const bag=S.pl[f].bag;
   for(let i=bag.length-1;i>=0;i--)if(bag[i]?.k===k)return bag[i];
 }
-function remIt(f,k,q){
+function remIt(f,k,q,preferNew=false){
   if(cntIt(f,k)<q)return false;const bag=S.pl[f].bag;let rem=q;
-  for(let i=bag.length-1;i>=0&&rem>0;i--)if(bag[i]?.k===k){const t=Math.min(rem,bag[i].n);if(bag[i].damaged)bag[i].damaged.splice(-t);
+  for(let i=bag.length-1;i>=0&&rem>0;i--)if(bag[i]?.k===k){const t=Math.min(rem,bag[i].n);if(bag[i].damaged){
+      const damaged=bag[i].damaged,used=preferNew?Math.max(0,t-(bag[i].n-damaged.length)):t;
+      if(used)damaged.splice(-used);
+    }
     bag[i].n-=t;rem-=t;if(!bag[i].n)bag[i]=null;}
   return true;
 }

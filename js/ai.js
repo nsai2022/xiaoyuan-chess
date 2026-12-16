@@ -23,6 +23,13 @@ function bestLaserAng(f,sc,sr){
 function schedAI(){clrT();if(pendingTurnEnd||S.anim||S.inMenu||S.over||!isAI()||(S.mode==='aivai'&&S.paused))return;updHUD();const cs0=sid;S.aiT=setTimeout(()=>{if(cs0!==sid||S.inMenu||S.over||!isAI()||(S.mode==='aivai'&&S.paused))return;try{runAI(S.turn);}catch(e){console.error("AI",e);endTurn();}},Math.max(110,Math.round(250/sf()),S.rnd===1&&isBossMode()&&S.turn==="black"?720:0));}
 const upgradeCost=RECIPES.find(r=>r.k==='upgrade_hwb').m;
 const spearCost=RECIPES.find(r=>r.k==='iron_spear').m;
+const armorCost=RECIPES.find(r=>r.k==='iron_armor').m;
+const helmetCost=RECIPES.find(r=>r.k==='helmet').m;
+function canWear(p,k){
+  const item=ITEMS[k],slot=WORN_SLOTS[item.slot];
+  if(slot)return !p[slot.field];
+  return p.hands.some(h=>!h)&&!p.hands.some(h=>h&&ITEMS[h.k].kind===item.kind);
+}
 function aiHomeCell(f){
   const cols=f==='black'?[0,1,2]:[COLS-1,COLS-2,COLS-3];
   let best=null,score=Infinity;
@@ -40,10 +47,12 @@ function aiWorkshop(f){
     if(pos)bench=buildBench(f,pos.c,pos.r);
   }
   if(!bench||bench.cr)return;
-  const pref=bench.tier===1?['upgrade_hwb','boots','stone_spear','stone_pick']:['iron_spear','shield','sword','helmet','boots','iron_pick','drill'];
+  const circles=S.pcs.filter(p=>p.f===f&&p.ut==='xiaoyuan');
+  const pref=bench.tier===1?['upgrade_hwb','boots','stone_spear','stone_pick']:['iron_spear','iron_armor','helmet','shield','sword','boots','iron_pick','drill'];
   for(const k of pref){
     const r=RECIPES.find(x=>x.k===k&&x.tier<=bench.tier&&(!x.onlyT1||bench.tier===1));
     if(!r)continue;
+    if(ITEMS[k]?.slot&&circles.filter(p=>canWear(p,k)).length<=cntIt(f,k))continue;
     // 一级道具只花升级预算之外的材料，避免反复制作石矛而攒不够木头。
     if(bench.tier===1&&k!=='upgrade_hwb'&&r.m.wood&&cntIt(f,'wood')<upgradeCost.wood+r.m.wood)continue;
     if(useM(f,r.m)){
@@ -57,7 +66,10 @@ function runAI(f){
   deal(f);
   if(!isBossMode()){
     const diff=S.ad[f],hard=diff==='hard',pl=S.pl[f],myPcs=S.pcs.filter(p=>p.f===f);
-    const ironReserve=getTech(f)<2?upgradeCost.iron_ore:2;
+    const needs=k=>myPcs.filter(p=>p.ut==='xiaoyuan'&&canWear(p,k)).length>cntIt(f,k);
+    const ironReserve=getTech(f)<2?upgradeCost.iron_ore:
+      needs('iron_armor')&&cntIt(f,'leather')>=armorCost.leather?armorCost.iron_ore:
+      needs('helmet')?helmetCost.iron_ore:2;
     for(const k of ['copper_ore','gold_ore','iron_ore']){
       const surplus=cntIt(f,k)-(k==='iron_ore'?ironReserve:0);
       if(surplus>0)sellOre(f,k,surplus);
@@ -70,8 +82,11 @@ function runAI(f){
     }
     else if(pl.g>=15&&myPcs.length<(hard?8:6)&&(!hard||pl.g<65||myPcs.length<5)){const b=aiHomeCell(f);if(b)recruit(f,'circle',b.c,b.r);}
     const cir=S.pcs.filter(p=>p.f===f&&p.ut==='xiaoyuan');
-    ['boots','helmet','iron_spear','sword','shield','stone_spear','drill','iron_pick','stone_pick'].forEach(k=>{
-      while(cntIt(f,k)>0){const d=ITEMS[k],p=cir.find(x=>d.slot==='head'?!x.helm:d.slot==='feet'?!x.boots:x.hands.some(h=>!h)&&!x.hands.some(h=>h&&ITEMS[h.k].kind===d.kind));if(!p||!equipTo(p,k))break;}
+    ['boots','helmet','iron_armor','iron_spear','sword','shield','stone_spear','drill','iron_pick','stone_pick'].forEach(k=>{
+      while(cntIt(f,k)>0){
+        const p=cir.find(x=>canWear(x,k));
+        if(!p||!equipTo(p,k))break;
+      }
     });
   }
   nextAI(f);
@@ -131,7 +146,12 @@ function nextAI(f){
         value=needed(t.k)?99:({tree:19,rock:cntIt(f,'stone')<3?46:15,gold:77,iron:64,copper:53})[t.k];
         if(pl.relic===2&&ITEMS[RTYPES[t.k].drop]?.p)value+=9;
         if(nearest<=3)value*=.46;
-      }else if(x.t==='mob')value=t.mk==='sheep'?43:t.enh?59:69;
+      }else if(x.t==='mob'){
+        // 普通史莱姆有 2 点生命。仅剩一次行动的脆弱小圆避免招惹会反击的目标。
+        if(t.mk==='slime'&&!t.enh&&p.ut==='xiaoyuan'&&p.hp<=t.dmg&&remActs(p)===1&&
+          entDist(p,t)===1&&t.hp>Math.max(uDmg(p),ITEMS[handTool(p)?.k]?.dmg||0))continue;
+        value=t.mk==='sheep'?43:t.enh?59:69;
+      }
       else value=x.t==='wb'?38:15;
       option(value,king?'doKSSlam':'doAtk',p,x.t,x.id);
     }

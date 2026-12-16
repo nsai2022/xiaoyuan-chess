@@ -1,7 +1,7 @@
 process.chdir(require('path').resolve(__dirname,'..'));
 const assert=require('assert'),fs=require('fs'),vm=require('vm');
 const nodes={},buttons={},noop=()=>{},ctxMock=new Proxy({roundRect:undefined,createLinearGradient:()=>({addColorStop:noop}),createRadialGradient:()=>({addColorStop:noop})},{get:(o,k)=>k in o?o[k]:noop});
-function node(){return {after:noop,before:noop,setAttribute:noop,querySelector:()=>node(),insertAdjacentHTML:noop,nextElementSibling:{},classList:{add:noop,remove:noop,toggle:noop},style:{},children:[],appendChild:noop,remove:noop,addEventListener:noop,getContext:()=>ctxMock,getBoundingClientRect:()=>({width:800,height:550}),click(){this.onclick()},set innerHTML(v){this.html=v;this.btn=Array.from(v.matchAll(/<button/g),()=>node());for(const [,a,k] of v.matchAll(/data-(uq|ek)="([^"]+)"/g)){const b=node();b.dataset={[a]:k};this.btn.push(b);buttons['[data-'+a+'='+k+']']=b}},querySelectorAll(s){if(s==="button")return this.btn;return (this.btn||[]).filter(b=>s.includes(Object.keys(b.dataset||{})[0]))}}}
+function node(){return {after:noop,before:noop,setAttribute:noop,querySelector:()=>node(),insertAdjacentHTML:noop,nextElementSibling:{},classList:{add:noop,remove:noop,toggle:noop},style:{},children:[],appendChild:noop,remove:noop,addEventListener:noop,getContext:()=>ctxMock,getBoundingClientRect:()=>({width:800,height:550}),click(){this.onclick()},set innerHTML(v){this.html=v;this.btn=Array.from(v.matchAll(/<button/g),()=>node());for(const [,a,k] of v.matchAll(/data-(uq|ek|cr)="([^"]+)"/g)){const b=node();b.dataset={[a]:k};this.btn.push(b);buttons['[data-'+a+'='+k+']']=b}},querySelectorAll(s){if(s==="button")return this.btn;return (this.btn||[]).filter(b=>s.includes(Object.keys(b.dataset||{})[0]))}}}
 let now=0,q=[],seq=0;
 const box={crypto:require('node:crypto').webcrypto,Path2D:class{},innerWidth:900,devicePixelRatio:2,Path2D:class{},clearInterval:noop,console:{log:console.log,error:(...a)=>{throw Error(a)}},document:{body:node(),addEventListener:noop,head:node(),getElementById:id=>nodes[id]??=node(),querySelectorAll:()=>[],querySelector:s=>buttons[s]||node(),createElement:node},performance:{now:()=>now},addEventListener:noop,setTimeout(fn,t){q.push({fn,t:t+now,id:++seq});return seq},clearTimeout(id){q=q.filter(x=>x.id!==id)},requestAnimationFrame(fn){box.setTimeout(()=>fn(now),16)}};
 box.Audio=class{play(){this.paused=false;return Promise.resolve()}pause(){this.paused=true}};box.window=box;vm.createContext(box);
@@ -311,3 +311,109 @@ js("$('btnEnd').click()")
 wait("S.turn==='black'&&S.rnd===2&&!S.anim")
 check("const ok=S.pl.black.ap===2&&remActs(S.pcs[0])===2&&S.pcs[1].acts===2;goMenu();return ok")
 console.log('PvE action card, three board moves and next turn passed')
+
+check(`S.mode='pvp';S.gameType='standard';startGame([1,1]);
+const f='black',w={f,tier:1,cr:null};S.wbs=[w];
+craftTab='armor';openCraft(w);
+if(!$('craftList').html.includes('靴子')||$('craftList').html.includes('铁甲'))return false;
+const costs={boots:{leather:4},helmet:{iron_ore:3},iron_armor:{leather:1,iron_ore:4},iron_spear:{wood:2,iron_ore:1}};
+for(const [k,m] of Object.entries(costs)){
+  w.tier=k==='boots'?1:2;craftTab=k==='iron_spear'?'weapon':'armor';openCraft(w);
+  const button=document.querySelector('[data-cr='+k+']');
+  for(const [key,n] of Object.entries(m))addIt(f,key,n);
+  const missing=Object.keys(m)[0];remIt(f,missing,1);button.click();
+  if(w.cr||Object.entries(m).some(([key,n])=>cntIt(f,key)!==n-(key===missing?1:0)))return false;
+  addIt(f,missing,1);button.click();
+  if(w.cr?.k!==k||Object.keys(m).some(key=>cntIt(f,key)))return false;
+  if(k==='iron_armor'){
+    openCraft(w);panel.btn[1].click();
+    if(w.cr||!hasM(f,m))return false;
+    openCraft(w);document.querySelector('[data-cr=iron_armor]').click();
+  }
+  turnStart(f);if(w.cr||cntIt(f,k)!==1)return false;
+}
+return badge('iron_armor').includes('<path')&&!badge('iron_armor').includes('undefined')`)
+check(`const [p,e]=S.pcs;
+openEquip(p);document.querySelector('[data-ek=iron_armor]').click();
+if(p.hp!==9||p.mhp!==9||!p.armor||p.helm||!$('eqSlots').html.includes('铁甲'))return false;
+for(const k of ['boots','helmet','iron_spear'])if(!equipTo(p,k))return false;
+if(p.hp!==14||p.mhp!==14||uMoveRng(p)!==2||uDmg(p)!==3||!p.helm)return false;
+renderFrame(performance.now());openInsp(p);
+if(!$('iGrid').html.includes('铁甲')||failedTiles.has('iron_armor'))return false;
+addIt(p.f,'iron_armor',1);
+if(equipTo(p,'iron_armor')||equipTo(mkSans(p.f,1,1),'iron_armor')||cntIt(p.f,'iron_armor')!==1)return false;
+dmgEnt(e,'piece',p,9);
+if(p.hp!==5||p.armor.hp!==0||p.helm.hp!==4)return false;
+openEquip(p);document.querySelector('[data-uq=head]').click();
+if(p.hp!==1||p.mhp!==9||!p.armor||p.helm)return false;
+document.querySelector('[data-uq=body]').click();
+if(p.hp!==1||p.mhp!==1||p.armor||!equipTo(p,'helmet')||p.hp!==5)return false;
+if(!equipTo(p,'iron_armor')||p.hp!==13||p.mhp!==14)return false;
+const other=mkCircle('black',1,1);
+return equipTo(other,'iron_armor')&&other.hp===1&&other.armor.hp===0&&cntIt(p.f,'iron_armor')===0`)
+check(`initGame([1,1]);const [p,e]=S.pcs;
+addIt(p.f,'iron_armor',1);equipTo(p,'iron_armor');dmgEnt(e,'piece',p,3);
+addIt(p.f,'wood',BAG_CAP*ITEMS.wood.s);
+openEquip(p);document.querySelector('[data-uq=body]').click();
+if(p.armor.hp!==5||p.hp!==6||p.mhp!==9)return false;
+remIt(p.f,'wood',ITEMS.wood.s);document.querySelector('[data-uq=body]').click();
+return p.hp===1&&p.mhp===1&&equipTo(p,'iron_armor')&&p.hp===6&&p.mhp===9`)
+check(`initGame([1,1]);const p=S.pcs[0],m=mkSlime(1,1),summoned=mkSlime(4,4,'red',true);S.mobs=[m,summoned];
+if(m.hp!==2||m.mhp!==2||summoned.hp!==3||summoned.mhp!==3)return false;
+if(dmgEnt(p,'mob',m,1)||m.hp!==1||S.slimeKills!==0||m.aggroId!==p.id)return false;
+return dmgEnt(p,'mob',m,1)&&S.slimeKills===1&&!S.mobs.includes(m)`)
+check(`initGame([1,1]);const f='black',w={f,tier:2};S.wbs=[w];
+addIt(f,'leather',1);addIt(f,'iron_ore',4);aiWorkshop(f);
+if(w.cr?.k!=='iron_armor')return false;
+turnStart(f);
+const next=nextAI;
+try{nextAI=()=>{};runAI(f);return S.pcs[0].armor.hp===8&&S.pcs[0].hp===9;}
+finally{nextAI=next;goMenu();}`)
+console.log('Craft costs and refund, armor layering, damage, full bag, slimes and AI equipment passed')
+
+check(`$('tabBoss').click();
+const menu=$('bossChoices');
+if(!isBossMode()||bossTeams.black[0]!=='random'||bossTeams.red[0]!=='random'||!menu.html.includes('史莱姆之王'))return false;
+const pick=dataset=>menu.onclick({target:{closest:()=>({dataset})}});
+pick({team:'black',slot:'0',pick:'sans'});pick({team:'black',count:'3'});
+pick({team:'black',slot:'1',pick:'king_slime'});pick({team:'red',count:'2'});
+pick({team:'red',slot:'0',pick:'king_slime'});pick({team:'red',slot:'1',pick:'king_slime'});
+pick({team:'red',count:'6'});
+$('btnPvP').click();panel.btn[1].click();panel.btn[2].click();
+if(S.pcs.map(p=>p.ut).join()!=='sans,king_slime,sans,king_slime,king_slime')return false;
+const now=performance.now();arrivals(now);paintSansDialogues(now+SANS_DIALOG_START+500);
+if(announcements.length!==3||S.pcs.some(p=>p.arrival!==now))return false;
+if($('hAp').textContent!=='6/6'||$('hBossTxt').textContent!=='💀×2👑')return false;
+S.selP=S.pcs[2].id;S.pcs[2].stam=76;updToolUI();
+if(!$('hBossTxt').textContent.includes('76'))return false;
+$('btnRestart').click();panel.btn[1].click();panel.btn[2].click();
+const [s,k,t,a,b]=S.pcs;
+if(s.stam!==100||t.stam!==100||k.hp!==400||S.pl.red.ap!==4)return false;
+spendAct(s);spendAct(s);
+if(canAct(s)||remActs(t)!==2||S.pl.black.ap!==4)return false;
+dmgEnt(k,'piece',a,400);if(chkVic()||S.over||S.pl.red.ap!==2)return false;
+turnStart('red');if(S.pl.red.ap!==2)return false;
+dmgEnt(k,'piece',b,400);return chkVic()&&S.over&&$('vTitle').textContent.includes('蓝标')`)
+check(`goMenu();S.mode='pvp';
+for(let l=1;l<=BOSS_LIMIT;l++)for(let r=1;r<=BOSS_LIMIT;r++){
+  for(const kind of ['king_slime','sans','random']){
+    bossTeams.black=Array(l).fill(kind);bossTeams.red=Array(r).fill(kind);
+    startGame([1,2]);const cells=new Set();
+    if(S.pcs.length!==l+r||S.pl.black.ap!==2*l||S.pl.red.ap!==2*r)return false;
+    for(const p of S.pcs){
+      if(kind!=='random'&&p.ut!==kind||!BOSS_POOL.includes(p.ut)||p.stam!==100||p.mstam!==100||actLimit(p)!==2)return false;
+      for(let x=p.c;x<p.c+pSz(p);x++)for(let y=p.r;y<p.r+pSz(p);y++){
+        const key=x+','+y;
+        if(!inB(x,y)||cells.has(key))return false;
+        cells.add(key);
+      }
+    }
+  }
+}
+goMenu();$('tabStd').click();startGame([1,2]);
+return S.pcs.length===2&&S.pcs.every(p=>p.ut==='xiaoyuan')&&S.pl.black.ap===2`)
+console.log('Boss buttons, restart, stamina, selected stats, victory and 75 formation checks passed')
+js("goMenu();S.mode='aivai';S.ad.black=S.ad.red='hard';S.gameType='boss';S.spd=3;bossTeams.black=['sans','king_slime'];bossTeams.red=['king_slime','sans'];startGame([1,2])")
+for(let j=0;j<65&&!run('S.over');j++)wait("S.over||S.rnd>"+run("S.rnd"))
+check("const ok=S.over&&!frameFailed&&new Set(S.pcs.map(p=>p.f)).size<=1;goMenu();return ok")
+console.log('Mixed 2v2 AI match passed')

@@ -5,6 +5,8 @@ const canvas=$('gameCanvas'),ctx=canvas.getContext('2d');
 const mkBag=()=>Array(BAG_CAP).fill(null);
 let sid=0,nid=1,cs=36,dpr=1,craftTab='weapon',curWb=null,aimPt=null;
 
+// 重开沿用选择，随机位置在每次开局时重新抽取。
+const bossTeams={black:['random'],red:['random']};
 const S={
   inMenu:true,gameType:'standard',mode:'pvp',pf:'black',ad:{black:'normal',red:'hard'},
   paused:false,spd:1,aiT:null,snd:true,turn:'black',rnd:1,

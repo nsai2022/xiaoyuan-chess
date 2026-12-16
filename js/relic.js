@@ -80,8 +80,9 @@ function gain(f,n){
 }
 function deal(f){
   const p=S.pl[f];if(!S.pcs.some(t=>t.f===f)||!p?.pending||choosing||S.anim||S.over||S.inMenu)return;
-  const boss=isBossMode(),sn=getSans(f),ks=getKS(f);
-  const target=S.pcs.filter(x=>x.f===f&&x.ut!=='sans').sort((a,b)=>a.hp/a.mhp-b.hp/b.mhp)[0];
+  const boss=isBossMode(),team=S.pcs.filter(x=>x.f===f),ks=getKS(f);
+  const sn=team.filter(t=>t.ut==='sans').sort((a,b)=>a.stam-b.stam)[0];
+  const target=team.filter(x=>x.ut!=='sans').sort((a,b)=>a.hp/a.mhp-b.hp/b.mhp)[0];
   const pool=[];
   // 数值、文字和结算共用同一张卡的定义。
   function offer(name,amount,describe,apply,room=Infinity){
@@ -100,14 +101,15 @@ function deal(f){
   if(target)offer('坚韧',boss?8:1,n=>target.n+'（第 '+(target.r+1)+' 行第 '+(target.c+1)+' 列）生命和上限 +'+n,n=>{target.hp+=n;target.mhp+=n;});
   if(!boss&&!target&&sn)offer('专注',2,n=>'体力和上限 +'+n,n=>{sn.mstam+=n;sn.stam+=n;});
   if(boss){
-    const unit=sn||ks;
-    offer('泉涌',6,n=>'立即恢复 '+n+' 点魔力',n=>unit.mana+=n,unit.mmana-unit.mana);
+    const unit=team.sort((a,b)=>(b.mmana-b.mana)-(a.mmana-a.mana))[0];
+    const location=t=>team.length>1?t.n+'（第 '+(t.r+1)+' 行第 '+(t.c+1)+' 列）':'';
+    offer('泉涌',6,n=>location(unit)+'立即恢复 '+n+' 点魔力',n=>unit.mana+=n,unit.mmana-unit.mana);
     if(sn){
-      offer('专注',2,n=>'体力和上限 +'+n,n=>{sn.mstam+=n;sn.stam+=n;});
-      offer('喘息',4,n=>'立即恢复 '+n+' 点体力',n=>sn.stam+=n,sn.mstam-sn.stam);
+      offer('专注',2,n=>location(sn)+'体力和上限 +'+n,n=>{sn.mstam+=n;sn.stam+=n;});
+      offer('喘息',4,n=>location(sn)+'立即恢复 '+n+' 点体力',n=>sn.stam+=n,sn.mstam-sn.stam);
     }
-    if(pool.length<3)offer('蓄能',3,n=>'魔力和上限 +'+n,n=>{unit.mmana+=n;unit.mana+=n;});
-    if(pool.length<3)offer('坚韧强化',8,n=>'生命和上限 +'+n,n=>{unit.hp+=n;unit.mhp+=n;});
+    if(pool.length<3)offer('蓄能',3,n=>location(unit)+'魔力和上限 +'+n,n=>{unit.mmana+=n;unit.mana+=n;});
+    if(pool.length<3)offer('坚韧强化',8,n=>location(unit)+'生命和上限 +'+n,n=>{unit.hp+=n;unit.mhp+=n;});
   }
   const cards=Array.from({length:3},()=>{
     const card=pool.splice(ri(0,pool.length-1),1)[0],r=Math.random(),tier=r<.55?0:r<.84?1:r<.97?2:3,v=tier+1;
@@ -368,9 +370,14 @@ function arrivals(now){
   const expired=announcements.filter(a=>a.end<=now);
   for(const a of expired)a.el.remove();
   announcements=announcements.filter(a=>a.end>now);
+  const announced=new Set();
   for(const p of S.pcs){
     if(p.ut==='xiaoyuan'||p.arrival!=null)continue;
     p.arrival=now;
+    // 同阵营同种 Boss 同时入场时共用标题，各自的入场时钟仍独立。
+    const key=p.f+':'+p.ut;
+    if(announced.has(key))continue;
+    announced.add(key);
     const sans=p.ut==='sans';
     const headline=sans?'1攻1防，最简单的敌人':'史莱姆王已苏醒…';
     const extra=p.f==='hostile'?'10只史莱姆死亡！敌对【史莱姆之王】降临战场！':'';
@@ -415,8 +422,18 @@ function boardColor(rgb,goal,a){
   return 'rgb('+rgb.map((v,i)=>Math.round(v+(goal[i]-v)*a)).join(',')+')';
 }
 function paintSansDialogues(now){
-  const active=S.pcs.filter(p=>p.ut==='sans'&&p.hp>0&&p.arrival!=null&&
-    ((now-p.arrival>=SANS_DIALOG_START&&now-p.arrival<SANS_DIALOG_END)||battleTalk.get(p.id)?.current)).sort((a,b)=>a.rx-b.rx);
+  // 同步的开场白每方显示一次，后续战斗对白仍按角色逐条播放。
+  const active=[],opening=new Map();
+  for(const p of S.pcs){
+    if(p.ut!=='sans'||p.hp<=0||p.arrival==null)continue;
+    if(battleTalk.get(p.id)?.current)active.push(p);
+    else if(now-p.arrival>=SANS_DIALOG_START&&now-p.arrival<SANS_DIALOG_END){
+      const cur=opening.get(p.f);
+      if(!cur||Math.abs(p.ry-ROWS/2)<Math.abs(cur.ry-ROWS/2))opening.set(p.f,p);
+    }
+  }
+  active.push(...opening.values());
+  active.sort((a,b)=>a.rx-b.rx);
   const W=COLS*cs,H=ROWS*cs,split=active.length>1&&W>=340;
   for(const [i,p] of active.entries()){
     const age=now-p.arrival,a=battleTalk.get(p.id)?.current,line=a?.line||SANS_LINE;

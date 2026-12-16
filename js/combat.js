@@ -97,7 +97,16 @@ function dmgEnt(att,tp,t,raw,crit,srcC,srcR,flank){
       }
     }else t.guard=null;
   }
-  const lost=Math.min(t.hp,raw);t.hp-=lost;rewardHit(att,t,lost);hurtFX(t,crit);
+  const lost=Math.min(t.hp,raw);t.hp-=lost;
+  // 防具生命已包含在总生命内。单独记录损耗，换装时只返还该件剩余的生命。
+  if(t.ut==='xiaoyuan'){
+    let damage=lost;
+    for(const gear of [t.armor,t.helm])if(gear&&damage){
+      const used=Math.min(gear.hp,damage);
+      gear.hp-=used;damage-=used;
+    }
+  }
+  rewardHit(att,t,lost);hurtFX(t,crit);
   const cx=(t.c+(tp==='piece'?pSz(t)/2:.5))*cs,cy=(t.r+.28)*cs;
   addFlt(cx,cy,flank?`⚔️包夹-${lost}`:(crit?`💥-${lost}`:`-${lost}`),crit?'#d97706':C.red,crit||lost>=10);
   if(tp==='res')harvest(att,t,lost);

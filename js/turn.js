@@ -14,15 +14,15 @@ function initGame(picks){
   mAnim=aAnim=bAnim=tpAnim=lAnim=dAnim=ksSlam=ksTp=null;gbIn=[];gbOut=[];dodges=[];flts=[];mobAnims=[];crowns=[];shockwaves=[];onDone=null;
 
   if(isBossMode()){
-    const b1=BOSS_POOL[ri(0,BOSS_POOL.length-1)],b2=BOSS_POOL[ri(0,BOSS_POOL.length-1)];
-    const p1=b1==='sans'?mkSans('black',2,4):mkKS('black',1,4);
-    const p2=b2==='sans'?mkSans('red',COLS-3,4):mkKS('red',COLS-3,4);
-    // 异种单挑中，红方行动后立即进入召唤物阶段。按先后手补偿闪避机会。
-    if(b1!==b2){
-      const sn=b1==='sans'?p1:p2;
-      sn.stam=sn.f==='black'?70:54;
+    for(const [f,slots] of Object.entries(bossTeams)){
+      // 为所有位置保留 2×2 空间，余下的空行均匀分配给队列两端与间隙。
+      const spare=ROWS-2*slots.length;
+      slots.forEach((pick,i)=>{
+        const ut=pick==='random'?BOSS_POOL[ri(0,BOSS_POOL.length-1)]:pick;
+        const r=2*i+Math.round(spare*(i+1)/(slots.length+1));
+        S.pcs.push(ut==='sans'?mkSans(f,f==='black'?2:COLS-3,r):mkKS(f,f==='black'?1:COLS-3,r));
+      });
     }
-    S.pcs.push(p1,p2);
   }else{
     S.pcs.push(mkCircle('black',0,START_ROW),mkCircle('red',COLS-1,START_ROW));
     spawnResAndMobs(true);

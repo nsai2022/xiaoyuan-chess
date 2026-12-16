@@ -26,8 +26,9 @@
       <button id="tabStd" class="mtab active" type="button">⚔️ 常规对战</button>
       <button id="tabBoss" class="mtab boss-t" type="button">👑 Boss 之战</button>
     </div>
-    <div id="bossIntro" class="whint hidden" style="margin-bottom:10px;border-color:#a78bfa;background:#f5f3ff;color:#4c1d95">
-      <b>👑 Boss 之战规则：</b>双方开局随机抽取 1 个 Boss（Sans / 史莱姆之王），一方 Boss 死亡即判负！仓库、建造和商店禁用。不同 Boss 单挑时，Sans 先手初始体力 70，后手 54，每次闪避消耗 2。
+    <div id="bossIntro" class="hidden">
+      <div id="bossChoices"></div>
+      <p class="msub">双方分别选择数量和阵容，可重复选择。Sans 满体力登场，每位 Boss 每回合可行动 2 次。击败对方全部 Boss 获胜。仓库、建造和商店停用。</p>
     </div>
     <div class="col">
       <button id="btnPvP" class="pbtn dark" type="button">⚔️ 真人 VS 真人 (PvP)</button>
@@ -119,7 +120,7 @@
 <div id="mCraft" class="modal"><div class="mcard"><button class="mclose" data-close="mCraft" type="button">✕</button><h3 id="craftTitle" class="mtitle">🧱 普通工作台 (🌎1)</h3><p class="msub">耗时 1 回合，完成后自动入库（升级重型工作台将原地替换）</p><div class="tabs"><button class="tab active" data-ctab="weapon" type="button">⚔️武器</button><button class="tab" data-ctab="tool" type="button">⛏️工具</button><button class="tab" data-ctab="armor" type="button">🛡️防具</button><button class="tab" data-ctab="build" type="button">🧱建筑</button><button class="tab" data-ctab="upgrade" type="button">⬆️升级</button></div><div id="craftList" class="col"></div></div></div>
 <div id="mBag" class="modal"><div class="mcard"><button class="mclose" data-close="mBag" type="button">✕</button><h3 id="bagTitle" class="mtitle">📦 仓库 (0/20)</h3><div id="bagGrid" class="wgrid"></div><div id="bagDesc" class="whint">点击格子查看详情或部署墙体；<b>长按己方小圆</b>（或右键/底部按钮）穿戴装备。</div></div></div>
 <div id="mShop" class="modal"><div class="mcard"><button class="mclose" data-close="mShop" type="button">✕</button><h3 class="mtitle">¥ 阵营商店</h3><p id="shopSub" class="msub">当前经济：💰2</p><div class="col" style="margin-bottom:10px"><div id="cCircle" class="bcard"><div class="bico" style="font-size:22px">⚪</div><div class="binf"><div class="bname"><span>招募小圆</span><span id="cLim">1/10</span></div><div class="bmeta"><span id="cCost">💰15</span> · 队伍人数上限 10</div></div></div><div id="cKS" class="bcard"><div class="bico" style="font-size:22px">👑</div><div class="binf"><div class="bname"><span>史莱姆之王 (2×2 Boss)</span><span id="ksLim">0/1</span></div><div class="bmeta"><span id="ksCost">💰80</span> · ❤️400 🕋50 ⚡️3 🗡10 · 每阵营限1</div></div></div><div id="cSans" class="bcard"><div class="bico" style="font-size:24px">💀</div><div class="binf"><div class="bname"><span>Sans (Boss)</span><span id="sLim">0/1</span></div><div class="bmeta"><span id="sCost">💰100</span> · 闪避/骨墙/360°龙骨炮 · 每阵营限1</div></div></div></div><div id="sellList"></div></div></div>
-<div id="mEquip" class="modal"><div class="mcard"><button class="mclose" data-close="mEquip" type="button">✕</button><h3 class="mtitle">🎒 小圆装备与双手槽位</h3><p class="msub">小圆拥有 2 个手部槽位 + 头盔 + 靴子（Boss 无法穿戴）</p><div id="eqSlots"></div><div id="eqList" class="col" style="margin-top:8px"></div></div></div>
+<div id="mEquip" class="modal"><div class="mcard"><button class="mclose" data-close="mEquip" type="button">✕</button><h3 class="mtitle">🎒 小圆装备与双手槽位</h3><p class="msub">小圆可装备双手、头部、身体和脚部，Boss 无法穿戴</p><div id="eqSlots"></div><div id="eqList" class="col" style="margin-top:8px"></div></div></div>
 <div id="mInsp" class="modal"><div class="mcard"><button class="mclose" data-close="mInsp" type="button">✕</button><h3 id="iName" class="mtitle">属性</h3><p id="iRole" class="msub"></p><div id="iGrid" class="igrid"></div></div></div>
 <div id="mVic" class="modal"><div class="mcard" style="max-width:340px"><h2 id="vTitle" class="mtitle">胜利!</h2><p id="vSub" class="msub"></p><div class="col"><button id="btnAgain" class="pbtn dark" type="button">再来一局</button><button id="btnBack" class="pbtn" type="button">返回主页</button></div></div></div>
 

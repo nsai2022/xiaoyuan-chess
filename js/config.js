@@ -8,14 +8,20 @@ const fCol=f=>f==='red'?C.red:f==='black'?C.blu:C.pur;
 const DN={easy:'简单',normal:'普通',hard:'困难'};
 const START_ROW=Math.floor(ROWS/2),BENCH_WOOD=4;
 const BOSS_POOL=['sans','king_slime'];
+const BOSS_LIMIT=Math.floor(ROWS/2); // 每个出生位预留两行，能放下 2×2 的史莱姆之王。
+const WORN_SLOTS={
+  head:{field:'helm',key:'helmet',label:'头部'},
+  body:{field:'armor',key:'iron_armor',label:'身体'},
+  feet:{field:'boots',key:'boots',label:'脚部'}
+};
 
 const ITEMS={
   wood:{n:'木头',i:'🪵',s:100,d:'砍树获得，用于造工作台(🪵4)、木墙、长矛、铁剑、盾牌与镐子'},
-  stone:{n:'石头',i:'🪨',s:100,d:'挖岩石100%获得，用于造石墙、石矛、石镐与钢盔'},
+  stone:{n:'石头',i:'🪨',s:100,d:'挖岩石100%获得，用于造石墙、石矛和石镐'},
   copper_ore:{n:'铜矿',i:'🟠',s:100,p:5,d:'商店卖出 💰5/个'},
   iron_ore:{n:'铁矿',i:'⬜',s:100,p:10,d:'用于升级重型工作台、制作🌎2装备/铁墙，或卖出 💰10/个'},
   gold_ore:{n:'金矿',i:'🟨',s:100,p:20,d:'用于制作钻头，或卖出 💰20/个'},
-  leather:{n:'皮革',i:'🟤',s:100,d:'击杀羊获得(×4)，用于制作靴子(皮革2)'},
+  leather:{n:'皮革',i:'🟤',s:100,d:'击杀羊获得(×4)，用于制作铁甲（皮革1）和靴子（皮革4）'},
   wool:{n:'羊毛',i:'🧶',s:100,d:'击杀羊获得(×3)，后续扩展材料'},
   meat:{n:'肉',i:'🥩',s:100,d:'击杀羊获得(×3)，后续扩展材料'},
   stone_spear:{n:'石矛',i:'🔱',s:64,slot:'hand',kind:'weapon',dmg:2,rng:2,d:'🌎1 手持武器 · 伤害2 · 距离2格（受墙/立盾阻挡）'},
@@ -25,7 +31,8 @@ const ITEMS={
   stone_pick:{n:'石镐',i:'⛏️',s:64,slot:'hand',kind:'tool',dmg:2,bon:.2,d:'🌎1 手持工具 · 采集伤2 · 矿石掉率+20%'},
   iron_pick:{n:'铁镐',i:'⚒️',s:64,slot:'hand',kind:'tool',dmg:3,bon:.5,d:'🌎2 手持工具 · 采集伤3 · 矿石掉率+50%'},
   drill:{n:'钻头',i:'🪛',s:64,slot:'hand',kind:'tool',dmg:5,bon:.8,d:'🌎2 手持工具 · 采集伤5 · 矿石掉率+80%'},
-  helmet:{n:'钢盔',i:'🪖',s:64,slot:'head',d:'🌎2 头部防具 · 血量 ❤️+3'},
+  helmet:{n:'钢盔',i:'🪖',s:64,slot:'head',hp:5,d:'🌎2 头部防具 · 血量 ❤️+5'},
+  iron_armor:{n:'铁甲',i:'🛡️',s:64,slot:'body',hp:8,d:'🌎2 身体防具 · 血量 ❤️+8 · 可与钢盔同时穿戴'},
   boots:{n:'靴子',i:'🥾',s:64,slot:'feet',d:'🌎1 脚部防具 · 移动格数 ⚡️+1（可走2格，不增加行动次数）'},
   wood_wall:{n:'木墙',i:'🪵',s:64,wall:'wood',hp:5,mass:5,d:'🌎1 防御建筑 · ❤️5 🕋5 · 阻挡移动、弹道与激光'},
   stone_wall:{n:'石墙',i:'🧱',s:64,wall:'stone',hp:10,mass:10,d:'🌎1 防御建筑 · ❤️10 🕋10 · 阻挡移动、弹道与激光'},
@@ -34,14 +41,15 @@ const ITEMS={
 
 const RECIPES=[
   {k:'stone_spear',cat:'weapon',tier:1,m:{wood:2,stone:1},t:'🪵2 🪨1 · 🗡2 · 距2格'},
-  {k:'iron_spear',cat:'weapon',tier:2,m:{wood:3,iron_ore:1},t:'🪵3 铁1 · 🗡3 · 距2格'},
+  {k:'iron_spear',cat:'weapon',tier:2,m:{wood:2,iron_ore:1},t:'🪵2 铁1 · 🗡3 · 距2格'},
   {k:'sword',cat:'weapon',tier:2,m:{wood:1,iron_ore:2},t:'🪵1 铁2 · 🗡4 · 近战1格'},
   {k:'shield',cat:'weapon',tier:2,m:{wood:4,iron_ore:1},t:'🪵4 铁1 · ❤️20 🗡1 🕋5 · 招架'},
   {k:'stone_pick',cat:'tool',tier:1,m:{wood:2,stone:3},t:'🪵2 🪨3 · 采矿2 · 掉率+20%'},
   {k:'iron_pick',cat:'tool',tier:2,m:{wood:2,iron_ore:3},t:'🪵2 铁3 · 采矿3 · 掉率+50%'},
   {k:'drill',cat:'tool',tier:2,m:{iron_ore:20,gold_ore:5},t:'铁20 金5 · 采矿5 · 掉率+80%'},
-  {k:'boots',cat:'armor',tier:1,m:{leather:2},t:'🟤皮革2 · 移动格数⚡️+1(走2格)'},
-  {k:'helmet',cat:'armor',tier:2,m:{stone:2,iron_ore:3},t:'🪨2 铁3 · ❤️+3 · 头部装备'},
+  {k:'boots',cat:'armor',tier:1,m:{leather:4},t:'🟤皮革4 · 移动格数⚡️+1(走2格)'},
+  {k:'helmet',cat:'armor',tier:2,m:{iron_ore:3},t:'铁3 · ❤️+5 · 头部装备'},
+  {k:'iron_armor',cat:'armor',tier:2,m:{leather:1,iron_ore:4},t:'🟤皮革1 铁4 · ❤️+8 · 身体装备'},
   {k:'wood_wall',cat:'build',tier:1,m:{wood:2},t:'🪵2 · ❤️5 🕋5 · 入库后建造'},
   {k:'stone_wall',cat:'build',tier:1,m:{stone:2},t:'🪨2 · ❤️10 🕋10 · 入库后建造'},
   {k:'iron_wall',cat:'build',tier:2,m:{iron_ore:2},t:'铁2 · ❤️20 🕋15 · 入库后建造'},

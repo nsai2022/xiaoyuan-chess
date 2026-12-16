@@ -13,6 +13,17 @@ button{touch-action:manipulation;cursor:pointer;font-family:inherit}
 .msub{margin:0 0 10px;font-size:12px;color:var(--mut);text-align:center;line-height:1.45}
 .mclose{position:absolute;top:10px;right:10px;width:28px;height:28px;border-radius:7px;border:var(--bd);background:#fff;font-size:14px;font-weight:900}
 .col{display:flex;flex-direction:column;gap:8px}
+/* Boss 阵容，行号按棋盘由上到下排列 */
+.boss-team{--accent:#a4daff;--label:#164caa;background:#e7f5ff;border:var(--bd);border-radius:14px;padding:8px;display:grid;gap:6px;margin:0 0 8px}
+.boss-team.red{--accent:#ffaaa3;--label:#96283a;background:#fff0eb}
+.boss-count,.boss-slot{display:grid;align-items:center;gap:4px;font-size:clamp(11px,3.2vw,13px);font-weight:900;color:var(--label)}
+.boss-count{grid-template-columns:auto repeat(5,1fr)}
+.boss-count b{margin-right:3px}
+.boss-slot{grid-template-columns:1.2em .7fr 1fr 1.5fr}
+.boss-team button{display:flex;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:34px;padding:2px;border:1.5px solid #24242a55;border-radius:9px;font-size:inherit;font-weight:800;color:var(--blk);background:#fffdf8}
+.boss-team button[aria-pressed="true"]{background:var(--accent);border:2px solid var(--blk);box-shadow:0 1px var(--blk),inset 0 2px #ffffff70}
+.boss-team button:focus-visible{outline:2px solid var(--label);outline-offset:1px}
+@media(max-width:330px){.boss-slot .tokenArt{display:none}.boss-team{padding:6px}}
 .pbtn{width:100%;padding:10px 12px;border:var(--bd);border-radius:12px;background:#fff;color:var(--blk);font-size:13.5px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:6px;box-shadow:var(--sh)}
 .pbtn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 rgba(31,35,40,.12)}
 .pbtn.dark{background:var(--blk);color:#fff}.pbtn.red{border-color:var(--red);color:var(--red)}.pbtn.boss{background:linear-gradient(135deg,#1e3a8a,#7c3aed);color:#fff;border-color:#1e1b4b}

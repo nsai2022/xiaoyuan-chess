@@ -12,18 +12,30 @@ function showUnitBar(p){
     $('btnGuard').textContent=p.guard?'🛡️ 已立盾招架':`🛡️ 招架(立盾·${p.stam}🍗)`;
   }
 }
+function bossCount(team){
+  return BOSS_POOL.map(ut=>{
+    const n=team.filter(p=>p.ut===ut).length;
+    return n?(ut==='sans'?'💀':'👑')+(n>1?'×'+n:''):'';
+  }).join('');
+}
+function refreshBossHUD(){
+  const team=S.pcs.filter(p=>p.f===S.turn&&BOSS_POOL.includes(p.ut));
+  const selected=team.find(p=>p.id===S.selP);
+  const stats=p=>p.ut==='sans'?`💀🔮${Math.floor(p.mana)}🍗${Math.floor(p.stam)}`:`👑❤️${p.hp}🔮${Math.floor(p.mana)}`;
+  const text=isBossMode()&&team.length>1?(selected?stats(selected):bossCount(team)):team.map(stats).join(' ');
+  $('hBoss').classList.toggle('hidden',!text);$('hBossTxt').textContent=text;
+}
 function updHUD(){
   growthHUD();
-  const p=S.pl[S.turn],mp=S.pcs.filter(x=>x.f===S.turn),sn=getSans(S.turn),ks=getKS(S.turn),maxAp=actionPool(S.turn).max;
+  const p=S.pl[S.turn],mp=S.pcs.filter(x=>x.f===S.turn),maxAp=actionPool(S.turn).max;
   $('hGold').textContent=p.g;$('hPcs').textContent=`${mp.length}/${POP_CAP}`;$('hTech').textContent=getTech(S.turn);$('hRnd').textContent='R'+S.rnd;
   $('hAp').textContent=`${p.ap}/${maxAp}`;$('hCarry').textContent=`+${p.carried}`;$('hCarry').classList.toggle('on',p.carried>0);
   $('hSlime').textContent=S.wildKsDone?'👑已降临':`${Math.min(10,S.slimeKills)}/10`;$('aSlime').textContent=S.wildKsDone?'👑':`${Math.min(10,S.slimeKills)}/10`;
-  const bTxt=[sn?`💀🔮${Math.floor(sn.mana)}🍗${Math.floor(sn.stam)}`:'',ks?`👑❤️${ks.hp}🔮${Math.floor(ks.mana)}`:''].filter(Boolean).join(' ');
-  $('hBoss').classList.toggle('hidden',!bTxt);$('hBossTxt').textContent=bTxt;
+  refreshBossHUD();
   syncTurnDialogueUI();
   $('btnEnd').classList.toggle('ready',!S.over&&!isAI()&&p.ap===0);
-  $('abDiff').textContent=DN[S.ad.black];$('abT').textContent=getTech('black');$('abG').textContent=S.pl.black.g;$('abP').textContent=`${S.pcs.filter(x=>x.f==='black').length}/${POP_CAP}`;$('abAp').textContent=S.pl.black.ap;$('abB').textContent=(getSans('black')?'💀':'')+(getKS('black')?'👑':'');
-  $('arDiff').textContent=DN[S.ad.red];$('arT').textContent=getTech('red');$('arG').textContent=S.pl.red.g;$('arP').textContent=`${S.pcs.filter(x=>x.f==='red').length}/${POP_CAP}`;$('arAp').textContent=S.pl.red.ap;$('arB').textContent=(getSans('red')?'💀':'')+(getKS('red')?'👑':'');
+  $('abDiff').textContent=DN[S.ad.black];$('abT').textContent=getTech('black');$('abG').textContent=S.pl.black.g;$('abP').textContent=`${S.pcs.filter(x=>x.f==='black').length}/${POP_CAP}`;$('abAp').textContent=S.pl.black.ap;$('abB').textContent=bossCount(S.pcs.filter(p=>p.f==='black'));
+  $('arDiff').textContent=DN[S.ad.red];$('arT').textContent=getTech('red');$('arG').textContent=S.pl.red.g;$('arP').textContent=`${S.pcs.filter(x=>x.f==='red').length}/${POP_CAP}`;$('arAp').textContent=S.pl.red.ap;$('arB').textContent=bossCount(S.pcs.filter(p=>p.f==='red'));
   $('aRnd').textContent='R'+S.rnd;$('bagBadge').textContent=p.bag.filter(Boolean).length;
   const red=S.turn==='red';
   $('turnPill').classList.toggle('red',red);$('turnPill').classList.toggle('blu',!red);
@@ -40,6 +52,7 @@ function updSkUI(){
 }
 function setTool(t){S.tool=t;if(t)clrSel();updToolUI();}
 function updToolUI(){
+  if(isBossMode())refreshBossHUD();
   $('sInsp').classList.toggle('act',S.tool==='inspect');
   $('sBuild').classList.toggle('act',S.tool?.startsWith('build'));
   $('sShop').classList.toggle('act',S.tool==='sans'||S.tool==='circle'||S.tool==='ks');
@@ -77,7 +90,7 @@ function openBag(){
   $('bagGrid').innerHTML=bag.map((s,i)=>s?`<div class="icell" data-bi="${i}"><span style="font-size:19px">${badge(s.k)}</span><span style="font-size:9px;font-weight:800">${ITEMS[s.k].n}</span><span class="icnt">${s.n}</span></div>`:`<div class="icell emp">空</div>`).join('');
   $('bagGrid').querySelectorAll('[data-bi]').forEach(el=>el.onclick=()=>{
     const s=bag[+el.dataset.bi],d=ITEMS[s.k];
-    $('bagDesc').innerHTML=`<b>${badge(s.k)} ${d.n} × ${s.n}</b>（上限 ${d.s}/格）<br/>${d.d}`+(s.damaged?.length?`<br/>受损装备剩余${s.k==='helmet'?'生命':'耐久'}：${s.damaged.join('、')}`:'')+(d.wall?`<br/><button class="mact dark" style="margin-top:5px" id="btnBagPlace">🧱 放置此墙体</button>`:'');
+    $('bagDesc').innerHTML=`<b>${badge(s.k)} ${d.n} × ${s.n}</b>（上限 ${d.s}/格）<br/>${d.d}`+(s.damaged?.length?`<br/>受损装备剩余${s.k==='shield'?'耐久':'生命'}：${s.damaged.join('、')}`:'')+(d.wall?`<br/><button class="mact dark" style="margin-top:5px" id="btnBagPlace">🧱 放置此墙体</button>`:'');
     const bp=$('btnBagPlace');if(bp)bp.onclick=()=>{$('mBag').classList.remove('open');setTool('build_wall_'+s.k);};
   });
   $('mBag').classList.add('open');
@@ -96,7 +109,7 @@ function openShop(){
   $('mShop').classList.add('open');
 }
 function storeGear(p,k,hp){
-  const max=k==='helmet'?3:ITEMS[k].hp;
+  const max=ITEMS[k].hp;
   if(addIt(p.f,k,1,hp<max?hp:undefined))return true;
   toast('仓库已满，无法卸下装备');
   return false;
@@ -104,10 +117,11 @@ function storeGear(p,k,hp){
 function equipTo(p,k){
   const d=ITEMS[k];
   if(p?.ut!=='xiaoyuan'||!d?.slot)return false;
-  if((d.slot==='head'&&p.helm)||(d.slot==='feet'&&p.boots))return false;
+  const slot=WORN_SLOTS[d.slot];
+  if(slot&&p[slot.field])return false;
   const stack=lastStack(p.f,k);
   if(!stack)return false;
-  const hp=stack.damaged?.[stack.damaged.length-1];
+  const hp=stack.damaged?.length===stack.n?stack.damaged[stack.n-1]:undefined;
   if(d.slot==='hand'){
     const idx=Math.max(0,p.hands.findIndex(h=>!h)),old=p.hands[idx];
     // 取出最后一件会腾出格子，否则旧装备必须能叠放或另有空格。
@@ -116,7 +130,7 @@ function equipTo(p,k){
       return false;
     }
     if(old?.k===k)return false;
-    if(!remIt(p.f,k,1))return false;
+    if(!remIt(p.f,k,1,true))return false;
     if(old&&!storeGear(p,old.k,old.hp)){
       addIt(p.f,k,1,hp);
       return false;
@@ -124,9 +138,12 @@ function equipTo(p,k){
     if(old?.k==='shield')p.guard=null;
     p.hands[idx]=k==='shield'?{k,hp:hp??d.hp,mhp:d.hp}:{k};
   }else{
-    if(!remIt(p.f,k,1))return false;
-    if(d.slot==='head'){p.helm=true;p.mhp+=3;p.hp+=hp??3;}
-    else p.boots=true;
+    if(!remIt(p.f,k,1,true))return false;
+    if(d.hp){
+      const remaining=hp??d.hp;
+      p[slot.field]={hp:remaining};
+      p.mhp+=d.hp;p.hp+=remaining;
+    }else p[slot.field]=true;
   }
   invalidateHistory();sfx(420,760,.1);addFlt((p.c+.5)*cs,(p.r+.25)*cs,`${d.i}${d.n}`,'#16a34a');
   if(S.selP===p.id){showUnitBar(p);const a=calcActs(p);S.moves=a.m;S.atks=a.a;}
@@ -135,17 +152,28 @@ function equipTo(p,k){
 function openEquip(p){
   if(p.ut!=='xiaoyuan')return toast('Boss 无法穿戴装备');
   const hTxt=h=>!h?'空':`${badge(h.k)}${ITEMS[h.k].n}${h.k==='shield'?`(❤️${h.hp}/20)`:''}`;
-  $('eqSlots').innerHTML=`<div class="erow"><span>左手：${hTxt(p.hands[0])}</span>${p.hands[0]?'<button class="mact" data-uq="h0">卸下</button>':''}</div><div class="erow"><span>右手：${hTxt(p.hands[1])}</span>${p.hands[1]?'<button class="mact" data-uq="h1">卸下</button>':''}</div><div class="erow"><span>头部：${p.helm?`${badge('helmet')} 钢盔(❤️+${Math.max(0,p.hp-(p.mhp-3))}/3)`:'无'}</span>${p.helm?'<button class="mact" data-uq="head">卸下</button>':''}</div><div class="erow"><span>脚部：${p.boots?`${badge('boots')} 靴子(走2格)`:'无'}</span>${p.boots?'<button class="mact" data-uq="feet">卸下</button>':''}</div>`;
+  const row=(label,desc,slot)=>`<div class="erow"><span>${label}　${desc||'空'}</span>${slot?'<button class="mact" data-uq="'+slot+'">卸下</button>':''}</div>`;
+  const hands=p.hands.map((h,i)=>row(i?'右手':'左手',hTxt(h),h&&'h'+i));
+  const worn=Object.entries(WORN_SLOTS).map(([slot,{field,key,label}])=>{
+    const gear=p[field],d=ITEMS[key];
+    const info=d.hp?`❤️ +${gear?.hp}/${d.hp}`:'走 2 格';
+    return row(label,gear&&`${badge(key)} ${d.n}（${info}）`,gear&&slot);
+  });
+  $('eqSlots').innerHTML=hands.concat(worn).join('');
   $('eqSlots').querySelectorAll('[data-uq]').forEach(b=>b.onclick=()=>{
     const sl=b.dataset.uq;
     if(sl==='h0'&&p.hands[0]&&storeGear(p,p.hands[0].k,p.hands[0].hp)){if(p.hands[0].k==='shield')p.guard=null;p.hands[0]=null;}
     if(sl==='h1'&&p.hands[1]&&storeGear(p,p.hands[1].k,p.hands[1].hp)){if(p.hands[1].k==='shield')p.guard=null;p.hands[1]=null;}
-    if(sl==='head'&&p.helm&&storeGear(p,'helmet',Math.max(0,p.hp-(p.mhp-3)))){p.helm=false;p.mhp-=3;p.hp=Math.min(p.hp,p.mhp);}
-    if(sl==='feet'&&p.boots&&storeGear(p,'boots'))p.boots=false;
+    if(WORN_SLOTS[sl]){
+      const {field,key}=WORN_SLOTS[sl],gear=p[field];
+      if(!gear||!storeGear(p,key,gear.hp))return;
+      if(ITEMS[key].hp){p.mhp-=ITEMS[key].hp;p.hp-=gear.hp;}
+      p[field]=false;
+    }
     if(S.selP===p.id){showUnitBar(p);const a=calcActs(p);S.moves=a.m;S.atks=a.a;}
     invalidateHistory();updHUD();openEquip(p);
   });
-  const av=['iron_spear','stone_spear','sword','shield','helmet','boots','drill','iron_pick','stone_pick'].filter(k=>cntIt(p.f,k)>0);
+  const av=['iron_spear','stone_spear','sword','shield','helmet','iron_armor','boots','drill','iron_pick','stone_pick'].filter(k=>cntIt(p.f,k)>0);
   $('eqList').innerHTML=av.length?av.map(k=>`<button class="pbtn" data-ek="${k}" type="button">${badge(k)} 穿戴${ITEMS[k].n} (${cntIt(p.f,k)})</button>`).join(''):'<div class="msub">仓库暂无可穿戴物品</div>';
   $('eqList').querySelectorAll('[data-ek]').forEach(b=>b.onclick=()=>{equipTo(p,b.dataset.ek);openEquip(p);});
   $('mEquip').classList.add('open');
@@ -155,7 +183,7 @@ function openInsp(e){
   if(e.type==='piece'){
     $('iName').textContent=`名字: ${e.n}`;
     $('iRole').textContent=(e.f==='black'?'黑方 (蓝标)':e.f==='red'?'红方 (红标)':'绝对敌对(野生)')+(e.ut==='xiaoyuan'?' · 小兵':' · Boss');
-    const eq=[...e.hands.filter(Boolean).map(h=>ITEMS[h.k].n+(h.k==='shield'?`(${h.hp})`:'')),e.helm?'钢盔':'',e.boots?'靴子':''].filter(Boolean).join('、')||'无';
+    const eq=[...e.hands.filter(Boolean).map(h=>ITEMS[h.k].n+(h.k==='shield'?`(${h.hp})`:'')),e.helm?'钢盔':'',e.armor?'铁甲':'',e.boots?'靴子':''].filter(Boolean).join('、')||'无';
     const d=Math.max(uDmg(e),handTool(e)?ITEMS[handTool(e).k].dmg:0);
     rows=[['❤️ 血量',`${e.hp}/${e.mhp}`],['⚡️ 移动',`${uMoveRng(e)}格`],['🗡 伤害',e.ut==='sans'?'1(帧伤)':`${d}`],['🎯 射程',`${uRng(e)}格`],['🕋 质量',`${e.mass}kg`],['🍗 体力',`${Math.floor(e.stam)}/${e.mstam}`],['🔮 魔力',e.mmana?`${Math.floor(e.mana)}/${e.mmana}`:'无'],['🧠 智力',`${e.int}`],['🎲 骰子',`${e.dice||1}`],['💥 暴击','10%'],['👁‍🗨 阵营',e.f==='hostile'?'4(敌对)':e.f==='black'?'黑方(蓝标)':'红方(红标)'],['🃏 地位',e.ut==='xiaoyuan'?'小兵':'Boss'],['🪖 装备',eq],['🪦 杀敌',`${e.kills}`]];
     if(e.ut==='sans')rows.push(['闪避','每次 2 🍗'],['重力操控','10 🔮 · 质量 ≤ 100'],['大风车',wheelCost(e)+' 🔮 · '+(e.wheelCD?'冷却 '+e.wheelCD+' 回合':'就绪')]);

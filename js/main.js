@@ -3,7 +3,38 @@
 // ==================== 9. 事件绑定与启动 ====================
 let spf='black',spd0='normal',sbd='normal',srd='hard';
 const bindSeg=(attr,cb)=>document.querySelectorAll(`[data-${attr}]`).forEach(b=>b.onclick=()=>{const v=b.dataset[attr];cb(v);document.querySelectorAll(`[data-${attr}]`).forEach(x=>x.classList.remove('active','red','blu'));b.classList.add('active');if((attr==='pf'&&v==='black')||attr==='bd')b.classList.add('blu');if((attr==='pf'&&v==='red')||attr==='rd')b.classList.add('red');});
+function renderBossChoices(){
+  const options=[['random','随机'],['sans',badge('sans')+'Sans'],['king_slime',badge('king')+'史莱姆之王']];
+  $('bossChoices').innerHTML=Object.entries(bossTeams).map(([team,slots])=>{
+    const side=team==='black'?'蓝方':'红方';
+    const button=(attrs,chosen,label)=>`<button type="button" data-team="${team}" ${attrs} aria-pressed="${chosen}">${label}</button>`;
+    const counts=Array.from({length:BOSS_LIMIT},(_,i)=>button(`data-count="${i+1}"`,slots.length===i+1,i+1)).join('');
+    const picks=slots.map((pick,i)=>{
+      const choices=options.map(([kind,label])=>button(`data-slot="${i}" data-pick="${kind}"`,pick===kind,label)).join('');
+      return `<div class="boss-slot" role="group" aria-label="${side}第 ${i+1} 位 Boss"><span>${i+1}</span>${choices}</div>`;
+    }).join('');
+    return `<div class="boss-team ${team}"><div class="boss-count" role="group" aria-label="${side} Boss 数量"><b>${side} · 数量</b>${counts}</div>${picks}</div>`;
+  }).join('');
+}
+function chooseBoss(e){
+  const button=e.target.closest('button[data-team]');
+  if(!button)return;
+  const {team,count,slot,pick}=button.dataset,slots=bossTeams[team];
+  if(!slots)return;
+  if(count){
+    const n=Number(count);
+    if(!Number.isInteger(n)||n<1||n>BOSS_LIMIT)return;
+    while(slots.length<n)slots.push(slots[slots.length-1]);
+    slots.length=n;
+  }else if(slots[slot]&&(pick==='random'||BOSS_POOL.includes(pick)))slots[slot]=pick;
+  else return;
+  renderBossChoices();
+  const selector=count?`[data-count="${count}"]`:`[data-slot="${slot}"][data-pick="${pick}"]`;
+  $('bossChoices').querySelector(`[data-team="${team}"]${selector}`)?.focus?.({preventScroll:true});
+}
 function boot(){
+  renderBossChoices();
+  $('bossChoices').onclick=chooseBoss;
   mountStorm();
   bindSeg('pf',v=>spf=v);bindSeg('pd',v=>spd0=v);bindSeg('bd',v=>sbd=v);bindSeg('rd',v=>srd=v);
   $('tabStd').onclick=()=>{S.gameType='standard';$('tabStd').classList.add('active');$('tabBoss').classList.remove('active');$('bossIntro').classList.add('hidden');$('btnPvP').className='pbtn dark';};
