@@ -147,7 +147,7 @@ console.log('14 active cached samples, dialogue, layered beam and mute passed')
 
 check(`goMenu();S.mode='pvp';S.gameType='standard';startGame([0,1]);S.pcs=[mkSans('black',3,5),mkSans('red',10,5)];
 const [p,q]=S.pcs;p.arrival=q.arrival=0;
-if(Object.keys(sansLines).length!==10||sansFace(p)!=='sans'||sansFace(p,'sansLook')!=='sansLook')return false;
+if(Object.keys(sansLines).length!==9||sansFace(p)!=='sans'||sansFace(p,'sansLook')!=='sansLook')return false;
 p.stam=20;if(sansPowered(p))return false;
 p.stam=19;if(!sansPowered(p)||sansFace(p,'sansClosed')!=='sansPower')return false;
 p.stam=100;spell={type:'wheel',p};if(!sansPowered(p)||sansPowered(q))return false;
@@ -155,8 +155,22 @@ spell={type:'gravity',p};if(!sansPowered(p))return false;
 spell=null;if(sansPowered(p))return false;
 for(const key of Object.keys(sansLines))if(!requestSansTalk(p,key)||requestSansTalk(p,key))return false;
 let t=3000;S.anim=false;
-while(p.spokenSans.length<10&&t<50000){updateSansTalk(t,new Set());t+=110;}
-if(p.spokenSans.length!==10||new Set(p.spokenSans).size!==10||requestSansTalk(p,'wheel')||!requestSansTalk(q,'wheel'))return false;
+while(p.spokenSans.length<9&&t<80000){updateSansTalk(t,new Set());t+=110;}
+if(p.spokenSans.length!==9||new Set(p.spokenSans).size!==9||requestSansTalk(p,'wheel')||!requestSansTalk(q,'wheel'))return false;
 S.pcs=[q];updateSansTalk(t+100,new Set());if(battleTalk.has(p.id))return false;
 goMenu();return battleTalk.size===0`)
-console.log('10 unique dialogue events, per-life tracking and powered eye rules passed')
+console.log('9 unique dialogue events, per-life tracking and powered eye rules passed')
+check(`goMenu();S.snd=false;S.mode='pvp';S.gameType='standard';startGame([0,1]);
+const p=mkSans('black',3,5);S.pcs=[p,mkCircle('red',12,4)];p.arrival=0;p.spokenSans=['dodge'];p.stam=p.mstam*.5;
+let t=3000;const tick=()=>updateSansTalk(t,new Set());
+tick();if(battleTalk.has(p.id)||sansLines.summon||sansLines.bone||sansLines.gravity)return false;
+S.anim=true;tryDodge(p);tick();tryDodge(p);tick();
+const state=battleTalk.get(p.id);if(state.queue.join(',')!=='mercy'||state.current)return false;
+S.anim=false;tick();if(state.current.key!=='mercy')return false;
+tryDodge(p);tryDodge(p);if(state.queue.join(',')!=='refusal')return false;
+const pages=[];for(let i=0;i<8;i++){pages.push(state.current.line);t=state.current.end;tick();}
+if(pages[4]!=='* 朋友？'||state.current)return false;
+t+=410;tick();if(state.current.key!=='refusal'||state.current.page!==0)return false;
+t=state.current.end;tick();if(state.current.face!=='sansDark'||state.current.page!==1)return false;
+t=state.current.end+500;tick();tryDodge(p);tick();const ok=!state.current&&!state.queue.length;goMenu();return ok`)
+console.log('Mercy threshold, multi-hit guard, eight pages and one follow-up passed')

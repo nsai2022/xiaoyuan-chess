@@ -241,19 +241,31 @@ bossTitleStyle.textContent=`
 `;
 document.head.appendChild(bossTitleStyle);
 const SANS_INTRO=2450,SANS_DIALOG_START=260,SANS_CHAR_TIME=105,SANS_DIALOG_END=1620,SANS_LINE='* 我们进入主题吧';
-// 原作的战斗语气与主题作为参考，台词针对本项目战棋事件重新撰写。
+// 每个事件对应一组按顺序播放的对白，整组只计一次。
 const sansLines={
- wheel:['* 这一圈下来，稍微有点累。','sansClosed'],
- gravity:['* 重力也能成为棋子。','sansDark'],
- dodge:['* 慢了半拍哦。','sansLook'],
- tired:['* 呼……该省点力气了。','sansPower'],
- teleport:['* 绕个远路可不划算。','sansClosed'],
- summon:['* 给你看个小把戏。','sans'],
- bone:['* 这条路可没那么好走。','sansLook'],
- kill:['* 又少了一步可以走的棋。','sansDark'],
- late:['* 都这么久了，还不收手？','sansClosed'],
- mana:['* 魔力也得精打细算啊。','sansLook']
+ wheel:[['我一直纳闷，','sansLook'],['为什么从来没有人一上来就用最强攻击呢','sansClosed']],
+ mercy:[
+   ['听着，额…','sansLook'],
+   ['我能感觉到你的内心深处','sans'],
+   ['残留的善良的余光，','sans'],
+   ['那个人在某个时空中甚至可能是一位……','sansClosed'],
+   ['朋友？','sans'],
+   ['行啦，伙计……','sansLook'],
+   ['如果你还记得我，','sans'],
+   ['让我们把一切抛之脑后，好吗？','sansClosed']
+ ],
+ dodge:[['怎么着？你真认为我会站在那儿乖乖承受？','sansLook']],
+ tired:[['这样的战斗对我来说真的很累','sansClosed']],
+ teleport:[['我知道有一个捷径','sansLook']],
+ refusal:[['得了，试一试还是值得的。','sansClosed'],['看来你还是更喜欢吃些骨头','sansDark']],
+ kill:[['下辈子注意点吧，伙计','sansDark']],
+ late:[['呵呵呵…这些都是你造成的，不是吗？','sansDark']],
+ mana:[['我们不妨……坐下来好好休息休息？','sansLook']]
 };
+function talkPage(key,page,now){
+  const [text,face]=sansLines[key][page],line='* '+text;
+  return {key,page,line,face,start:now,end:now+line.length*SANS_CHAR_TIME+950,n:0};
+}
 let announcements=[],monoAmount=0,monoAt=null,dialogChars=new Map(),battleTalk=new Map(),talkSerial=0;
 function requestSansTalk(p,key,chance=1){
   if(!p||p.ut!=='sans'||p.hp<=0||S.inMenu||S.over||!sansLines[key])return false;
@@ -264,7 +276,10 @@ function requestSansTalk(p,key,chance=1){
   // 不消耗对战随机数，避免对白改变伤害和 AI 结果。
   const roll=((Math.imul(++talkSerial,2654435761)>>>0)/4294967296);
   if(chance<1&&roll>=chance)return false;
-  state.queue.push(key);return true;
+  // 追击台词紧跟劝和，不能打断尚未展示完的分页。
+  if(key==='refusal')state.queue.unshift(key);
+  else state.queue.push(key);
+  return true;
 }
 function updateSansTalk(now,spoken){
   const alive=new Set(S.pcs.filter(p=>p.ut==='sans'&&p.hp>0).map(p=>p.id));
@@ -272,14 +287,19 @@ function updateSansTalk(now,spoken){
   if(S.over){battleTalk.clear();return;}
   for(const p of S.pcs){
     if(p.ut!=='sans'||p.hp<=0||p.arrival==null||now-p.arrival<SANS_INTRO)continue;
+    if(p.stam<p.mstam*.5)requestSansTalk(p,'mercy');
     if(p.stam<p.mstam*.2)requestSansTalk(p,'tired');
     if(p.mana<p.mmana*.2)requestSansTalk(p,'mana');
     const state=battleTalk.get(p.id);if(!state)continue;
-    if(state.current&&now>=state.current.end){state.current=null;state.next=now+500;}
+    if(state.current&&now>=state.current.end){
+      const {key,page}=state.current;
+      if(page+1<sansLines[key].length)state.current=talkPage(key,page+1,now);
+      else{state.current=null;state.next=now+400;}
+    }
     if(!state.current&&!S.anim&&now>=(state.next||0)&&state.queue.length){
-      const key=state.queue.shift(),[line,face]=sansLines[key];
+      const key=state.queue.shift();
       p.spokenSans.push(key);
-      state.current={key,line,face,start:now,end:now+line.length*SANS_CHAR_TIME+760,n:0};
+      state.current=talkPage(key,0,now);
     }
     const a=state.current;if(!a)continue;
     const n=Math.min(a.line.length,1+Math.floor((now-a.start)/SANS_CHAR_TIME));
@@ -364,17 +384,23 @@ function paintSansDialogues(now){
     const x=Math.max(left+4,Math.min(left+lane-w-4,(p.rx+.5)*cs-w/2));
     const above=p.ry*cs-h-4;
     let y=above>=3?above:Math.min(H-h-3,(p.ry+1)*cs+4);
-    if(active.length>1&&!split)y=Math.min(H-h-3,Math.max(3,y+(i? h+4:0)));
+    if(active.length>1&&!split)y=i?H-h-4:4;
     const n=a?a.n:Math.min(SANS_LINE.length,1+Math.floor((age-SANS_DIALOG_START)/SANS_CHAR_TIME));
     ctx.save();ctx.fillStyle='#08090c';ctx.strokeStyle='#fff';ctx.lineWidth=Math.max(2,cs*.05);
     ctx.fillRect(x,y,w,h);ctx.strokeRect(x,y,w,h);
     const art=Math.min(h*.8,cs*1.05);
-    sprite(sansFace(p,a?.face||'sans'),x+art*.65,y+h*.49,art);
-    const fontSize=Math.max(11,Math.min(h*.27,(w-art-13)/8));
+    // 指定剧情表情优先，棋盘上的技能和体力蓝瞳规则保持独立。
+    const scripted=a&&['teleport','refusal','late'].includes(a.key);
+    sprite(scripted?a.face:sansFace(p,a?.face||'sans'),x+art*.65,y+h*.49,art);
+    const fontSize=Math.min(h*.26,(w-art-13)/Math.max(8,Math.ceil(line.length/3)));
     ctx.font='bold '+fontSize+'px "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", monospace';
-    ctx.textBaseline='middle';ctx.textAlign='left';ctx.fillStyle='#fff';const shown=Array.from(line.slice(0,n)),perRow=Math.max(1,Math.floor((w-art-12)/fontSize)),rows=[];
-    for(let j=0;j<shown.length;j+=perRow)rows.push(shown.slice(j,j+perRow).join(''));
-    for(const [j,row] of rows.entries())ctx.fillText(row,x+art+8,y+h*.5+(j-(rows.length-1)/2)*fontSize*1.12,w-art-12);
+    ctx.textBaseline='middle';ctx.textAlign='left';ctx.fillStyle='#fff';const perRow=Math.floor((w-art-12)/fontSize);
+    // 按整页排好行再逐字揭示，换行时首行不会跳动。
+    const count=Math.ceil(line.length/perRow),step=fontSize*1.12;
+    for(let j=0;j<count&&j*perRow<n;j++){
+      const row=line.slice(j*perRow,Math.min(n,(j+1)*perRow));
+      ctx.fillText(row,x+art+8,y+h*.5+(j-(count-1)/2)*step,w-art-12);
+    }
     ctx.restore();
   }
 }
