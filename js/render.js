@@ -5,7 +5,7 @@ function render(now){
   try{
     if(typeof cleanPieces==='function')cleanPieces();
     else if(S.pcs.includes(null))S.pcs=S.pcs.filter(Boolean);
-    arrivals(now);renderFrame(now);
+    arrivals(now);renderFrame(now);serviceTurnEnd(now);
     frameFailed=false;
   }catch(err){
     if(!frameFailed){
@@ -139,7 +139,7 @@ function renderFrame(now){
   if(aAnim){const p=S.pcs.find(x=>x.id===aAnim.aid);if(p){const pr=(now-aAnim.st)/aAnim.dur,ex=Math.sin(pr*Math.PI);ctx.save();ctx.translate((p.rx+.5)*cs,(p.ry+.52)*cs);ctx.rotate(aAnim.ang);if(aAnim.tk){ctx.translate(cs*(.25+ex*.3),0);ctx.rotate(Math.PI/2);drawTool(aAnim.tk,cs*.45);}else if(aAnim.wp==='sword'){ctx.translate(cs*.22,0);ctx.rotate(-.8+pr*2.2+Math.PI/2);drawSwd(cs*.5);}else if(aAnim.wp==='stone_spear'||aAnim.wp==='iron_spear'){const th=ex*Math.max(.85,aAnim.reach-.25)*cs;if(ex>.3){ctx.strokeStyle='rgba(56,189,248,.65)';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(cs*.2,0);ctx.lineTo(th+cs*.25,0);ctx.stroke();}ctx.translate(th,0);ctx.rotate(Math.PI/2);drawSpear(aAnim.wp,cs*.68);}else{ctx.beginPath();ctx.arc(cs*(.3+ex*.42),0,cs*.12,0,Math.PI*2);ctx.fillStyle=C.bg;ctx.fill();ctx.strokeStyle=C.blk;ctx.lineWidth=2.4;ctx.stroke();}ctx.restore();}}
   if(bAnim){const pr=(now-bAnim.st)/bAnim.dur;if(bAnim.mode==='wall')for(let i=0;i<4;i++){ctx.save();ctx.translate(bAnim.tc*cs+cs*(.18+i*.21),(bAnim.tr+.55)*cs);ctx.rotate(Math.PI/2);drawBone(cs*.65,cs*.1);ctx.restore();}else{ctx.save();ctx.translate((bAnim.sc+(bAnim.tc-bAnim.sc)*pr+.5)*cs,(bAnim.sr+(bAnim.tr-bAnim.sr)*pr+.5)*cs);ctx.rotate(now*.03);drawBone(cs*.8,cs*.15);ctx.restore();}}
   paintStorm(now);paintEvents(now);paintSansDialogues(now);
-  if(!S.inMenu&&!S.anim&&!S.over&&!bossIntroBusy(now))deal(S.turn);
+  if(!S.inMenu&&!S.anim&&!S.over&&!sansDialogueBusy(now))deal(S.turn);
   for(const f of flts){const pr=Math.min(1,(now-f.st)/f.dur);ctx.save();ctx.globalAlpha=1-pr*pr;ctx.font=`900 ${f.big?Math.max(13,Math.round(cs*.27)):Math.max(10,Math.round(cs*.19))}px sans-serif`;ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#fff';ctx.strokeText(f.txt,f.x,f.y-pr*24);ctx.fillStyle=f.col;ctx.fillText(f.txt,f.x,f.y-pr*24);ctx.restore();}
   ctx.restore();
 

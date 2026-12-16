@@ -180,7 +180,7 @@ for(const name of ['doMove','doAtk','doGuard','doTP','doKSTP','doKSSlam','doKSSu
   };
 }
 function rewind(auto){
-  if(S.anim||S.inMenu||S.over||choosing||bossIntroBusy())return false;
+  if(S.anim||S.inMenu||S.over||choosing||sansDialogueBusy())return false;
   const f=S.turn,p=S.pl[f],enemy=!lastPlay,h=lastPlay||previousPlay,cost=enemy?2:1;
   if(p.relic!==1||!h||p.charges<cost||enemy&&p.level<3){
     if(!auto)toast('可撤销连续棋盘行动。三级起回合开始可花 2 次撤销敌方末手');
@@ -281,22 +281,35 @@ function requestSansTalk(p,key,chance=1){
   else state.queue.push(key);
   return true;
 }
+// 包含还没被下一帧检测到的体力/魔力阈值，避免刚结束动作便提前切换回合。
+function sansThresholdTalk(p){
+  return [['mercy',p.stam<p.mstam*.5],['tired',p.stam<p.mstam*.2],['mana',p.mana<p.mmana*.2]]
+    .filter(([key,yes])=>yes&&!p.spokenSans?.includes(key)).map(([key])=>key);
+}
+function sansDialogueBusy(now=performance.now()){
+  if(S.inMenu||S.over)return false;
+  return bossIntroBusy(now)||S.pcs.some(p=>{
+    if(p.ut!=='sans'||p.hp<=0)return false;
+    const state=battleTalk.get(p.id);
+    return !!(state?.current||state?.queue.length||sansThresholdTalk(p).length);
+  });
+}
 function updateSansTalk(now,spoken){
   const alive=new Set(S.pcs.filter(p=>p.ut==='sans'&&p.hp>0).map(p=>p.id));
   for(const id of battleTalk.keys())if(!alive.has(id))battleTalk.delete(id);
   if(S.over){battleTalk.clear();return;}
   for(const p of S.pcs){
     if(p.ut!=='sans'||p.hp<=0||p.arrival==null||now-p.arrival<SANS_INTRO)continue;
-    if(p.stam<p.mstam*.5)requestSansTalk(p,'mercy');
-    if(p.stam<p.mstam*.2)requestSansTalk(p,'tired');
-    if(p.mana<p.mmana*.2)requestSansTalk(p,'mana');
+    for(const key of sansThresholdTalk(p))requestSansTalk(p,key);
     const state=battleTalk.get(p.id);if(!state)continue;
     if(state.current&&now>=state.current.end){
       const {key,page}=state.current;
       if(page+1<sansLines[key].length)state.current=talkPage(key,page+1,now);
       else{state.current=null;state.next=now+400;}
     }
-    if(!state.current&&!S.anim&&now>=(state.next||0)&&state.queue.length){
+    // 双方共用一个战斗对白播放位置，完整播完一组后才让另一方开始。
+    if(!state.current&&!S.anim&&!bossIntroBusy(now)&&now>=(state.next||0)&&state.queue.length&&
+      ![...battleTalk.values()].some(other=>other.current)){
       const key=state.queue.shift();
       p.spokenSans.push(key);
       state.current=talkPage(key,0,now);
@@ -309,6 +322,7 @@ function updateSansTalk(now,spoken){
 function resetBossPresentation(){
   stopCues();
   announcements=[];banner.innerHTML='';monoAmount=0;monoAt=null;dialogChars.clear();battleTalk.clear();talkSerial=0;
+  pendingTurnEnd=null;
 }
 function bossIntroBusy(now=performance.now()){
   return !S.inMenu&&S.pcs.some(p=>p.ut==='sans'&&(p.arrival==null||now-p.arrival<SANS_INTRO));

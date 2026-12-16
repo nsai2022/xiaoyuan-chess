@@ -20,6 +20,7 @@ function updHUD(){
   $('hSlime').textContent=S.wildKsDone?'👑已降临':`${Math.min(10,S.slimeKills)}/10`;$('aSlime').textContent=S.wildKsDone?'👑':`${Math.min(10,S.slimeKills)}/10`;
   const bTxt=[sn?`💀🔮${Math.floor(sn.mana)}🍗${Math.floor(sn.stam)}`:'',ks?`👑❤️${ks.hp}🔮${Math.floor(ks.mana)}`:''].filter(Boolean).join(' ');
   $('hBoss').classList.toggle('hidden',!bTxt);$('hBossTxt').textContent=bTxt;
+  syncTurnDialogueUI();
   $('btnEnd').classList.toggle('ready',!S.over&&!isAI()&&p.ap===0);
   $('abDiff').textContent=DN[S.ad.black];$('abT').textContent=getTech('black');$('abG').textContent=S.pl.black.g;$('abP').textContent=`${S.pcs.filter(x=>x.f==='black').length}/${POP_CAP}`;$('abAp').textContent=S.pl.black.ap;$('abB').textContent=(getSans('black')?'💀':'')+(getKS('black')?'👑':'');
   $('arDiff').textContent=DN[S.ad.red];$('arT').textContent=getTech('red');$('arG').textContent=S.pl.red.g;$('arP').textContent=`${S.pcs.filter(x=>x.f==='red').length}/${POP_CAP}`;$('arAp').textContent=S.pl.red.ap;$('arB').textContent=(getSans('red')?'💀':'')+(getKS('red')?'👑':'');

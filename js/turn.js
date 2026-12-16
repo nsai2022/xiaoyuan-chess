@@ -135,9 +135,31 @@ function chkVic(){
   if(last>performance.now())winAfter=last;else $('mVic').classList.add('open');
   return true;
 }
+// 内部结束回合请求（AI、撤销等）只保留一次，等对白及动画完整结束再执行。
+let pendingTurnEnd=null;
+function syncTurnDialogueUI(now=performance.now()){
+  const waiting=sansDialogueBusy(now),btn=$('btnEnd');
+  const label=waiting?'对白播放中…':'结束回合';
+  if(btn.textContent!==label)btn.textContent=label;
+  btn.disabled=waiting;
+}
+function serviceTurnEnd(now=performance.now()){
+  syncTurnDialogueUI(now);
+  if(!pendingTurnEnd)return;
+  if(pendingTurnEnd.sid!==sid||pendingTurnEnd.turn!==S.turn||S.inMenu||S.over){pendingTurnEnd=null;return;}
+  if(S.anim||choosing||sansDialogueBusy(now)||(S.mode==='aivai'&&S.paused))return;
+  pendingTurnEnd=null;
+  endTurn();
+}
 function endTurn(){
   if(S.inMenu||S.over)return;
   if(choosing)return;
+  if(sansDialogueBusy()){
+    pendingTurnEnd={sid,turn:S.turn};
+    clrT();syncTurnDialogueUI();
+    return;
+  }
+  pendingTurnEnd=null;
   closeHistory();loot=[];showLoot();
   S.pl[S.turn].saved=S.pl[S.turn].ap;clrSel();setTool(null);closeM();
   if(chkVic())return;

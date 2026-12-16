@@ -14,7 +14,7 @@ function boot(){
   $('btnGoPvE').onclick=()=>{S.mode='pve';S.pf=spf;S.ad[opp(spf)]=spd0;prepareGame();};
   $('btnGoAi').onclick=()=>{S.mode='aivai';S.ad.black=sbd;S.ad.red=srd;prepareGame();};
   $('btnHome').onclick=goMenu;$('btnRestart').onclick=prepareGame;
-  $('btnEnd').onclick=()=>{if(!S.anim&&!S.over&&!isAI()&&!bossIntroBusy())endTurn();};
+  $('btnEnd').onclick=()=>{if(!S.anim&&!S.over&&!isAI()&&!sansDialogueBusy())endTurn();};
   $('btnPause').onclick=()=>{S.paused=!S.paused;if(S.paused)clrT();$('btnPause').textContent=S.paused?'▶ 继续':'⏸ 暂停';updHUD();if(!S.paused&&!S.anim)schedAI();};
   $('btnSpeed').onclick=()=>{S.spd=S.spd%3+1;$('btnSpeed').textContent='⏩ '+S.spd+'x';};
   $('btnSound').onclick=()=>{S.snd=!S.snd;$('sndLbl').textContent=S.snd?'🔊 音乐':'🔇 静音';syncBGM();};

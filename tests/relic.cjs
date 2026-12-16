@@ -174,3 +174,46 @@ t+=410;tick();if(state.current.key!=='refusal'||state.current.page!==0)return fa
 t=state.current.end;tick();if(state.current.face!=='sansDark'||state.current.page!==1)return false;
 t=state.current.end+500;tick();tryDodge(p);tick();const ok=!state.current&&!state.queue.length;goMenu();return ok`)
 console.log('Mercy threshold, multi-hit guard, eight pages and one follow-up passed')
+
+check(`goMenu();S.snd=false;S.mode='pvp';S.gameType='standard';startGame([0,1]);
+const p=mkSans('black',3,5),q=mkSans('red',10,5);
+S.pcs=[p,q];S.mobs=[];S.res=[];let t=performance.now();
+p.arrival=q.arrival=t-SANS_INTRO-10;p.stam=p.mstam*.5-1;
+const advance=()=>{updateSansTalk(t,new Set());serviceTurnEnd(t);};
+const btn=$('btnEnd');syncTurnDialogueUI(t);
+if(!btn.disabled||btn.textContent!=='对白播放中…')return false;
+btn.click();if(S.turn!=='black')return false;
+advance();const a=battleTalk.get(p.id);
+if(a.current?.key!=='mercy')return false;
+requestSansTalk(q,'wheel');requestSansTalk(p,'refusal');
+for(let i=0;i<8;i++){
+ if(a.current?.key!=='mercy'||a.current.page!==i||battleTalk.get(q.id).current||!btn.disabled)return false;
+ btn.click();if(S.turn!=='black')return false;
+ t=a.current.end;advance();
+}
+for(let i=0;i<100&&sansDialogueBusy(t);i++){
+ if(!btn.disabled||S.turn!=='black')return false;
+ if([...battleTalk.values()].filter(x=>x.current).length>1)return false;
+ t+=400;advance();
+}
+if(sansDialogueBusy(t)||btn.disabled||btn.textContent!=='结束回合')return false;
+btn.click();const ok=S.turn==='red';goMenu();return ok`)
+console.log('Human end-turn button, eight pages and both speakers serialized passed')
+
+check(`goMenu();S.snd=false;S.mode='aivai';S.gameType='standard';startGame([0,1]);clrT();
+const p=mkSans('black',3,5);S.pcs=[p,mkCircle('red',12,4)];S.mobs=[];S.res=[];
+let t=performance.now();p.arrival=t-SANS_INTRO-10;S.turn='red';S.rnd=4;
+p.stam=p.mstam*.5-1;endTurn();endTurn();
+if(!pendingTurnEnd||S.turn!=='red'||S.rnd!==4)return false;
+updateSansTalk(t,new Set());serviceTurnEnd(t);const a=battleTalk.get(p.id);
+for(let i=0;i<8;i++){
+ if(a.current?.page!==i||S.turn!=='red'||S.rnd!==4)return false;
+ if(i===7)S.paused=true;
+ t=a.current.end;updateSansTalk(t,new Set());serviceTurnEnd(t);
+}
+if(!pendingTurnEnd||S.rnd!==4||sansDialogueBusy(t))return false;
+S.paused=false;serviceTurnEnd(t);
+if(pendingTurnEnd||S.turn!=='black'||S.rnd!==5)return false;
+serviceTurnEnd(t);if(S.rnd!==5||S.turn!=='black')return false;
+goMenu();return !pendingTurnEnd`)
+console.log('AI deferred round transition, pause/resume and single transition passed')
