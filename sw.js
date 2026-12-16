@@ -10,13 +10,28 @@
  *   2. 想强制清空所有旧缓存      → 把 CACHE_VERSION 加 1
  * （只是修改 js/css 内容，不需要动本文件）
  */
-const CACHE_VERSION = 'ink-1.4.1-soft-board-audio';
+const CACHE_VERSION = 'ink-1.4.2-sans-samples';
 const CACHE_PREFIX = 'xiaoyuan-chess-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 const NET_TIMEOUT = 4000;
 
 const ASSETS = [
   './', 'index.html', 'audio/Build.mp3', 'audio/Explore.mp3', 'audio/Sans.mp3', 'audio/Crown.mp3',
+  'audio/sans/mus_rotate.wav',
+  'audio/sans/mus_sfx_a_gigatalk.wav',
+  'audio/sans/mus_sfx_eyeflash.wav',
+  'audio/sans/mus_sfx_rainbowbeam_1.wav',
+  'audio/sans/mus_sfx_segapower.wav',
+  'audio/sans/mus_sfx_swipe.wav',
+  'audio/sans/snd_damage.wav',
+  'audio/sans/snd_grab.wav',
+  'audio/sans/snd_impact.wav',
+  'audio/sans/snd_instanoise.wav',
+  'audio/sans/snd_spearappear.wav',
+  'audio/sans/snd_spearrise.wav',
+  'audio/sans/snd_txtsans.wav',
+  'audio/sans/snd_txtsans2.wav',
+  'audio/sans/snd_vaporized.wav',
   'manifest.webmanifest',
   'css/style.css',
   'js/config.js',

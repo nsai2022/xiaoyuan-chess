@@ -97,3 +97,21 @@ Service Worker 只在 **https 或 localhost** 下工作，直接双击打开 ind
 - Sans 在场时，亮格使用雾灰色（#BBC0C7），暗格使用石板灰（#666D77）。入场改为一次低亮度脉冲。常规棋盘配色和恢复时机不变。
 - 对白每个汉字播放一次原创合成短音，双人同步对白避免叠音。龙骨炮召唤、激光和冲刺分别使用升调、低频脉冲和短促滑音，大风车多炮同时触发时降低单炮音量。
 - 默认音效离线生成。自备 WAV 可按 dialogue、charge、blaster、dash、bone、gravity 命名并放入 audio/，打开 js/audio.js 里对应的 useSamples 开关，并把文件加入 sw.js 的 ASSETS。
+
+## 1.4.2 · Sans 采样音效
+
+使用项目方提供的音效包，选取 15 段 WAV，转换为 32 kHz 单声道 PCM。通过 HTTPS 或 localhost 打开游戏，选择对战模式时预加载。采样未就绪时沿用合成音效。音效映射由 js/audio.js 的 sansCues 管理，取代 1.4.1 的 useSamples 开关。
+
+| 场景 | audio/sans/ 下的 WAV 文件（省略扩展名） |
+| --- | --- |
+| 逐字对白、句尾 | snd_txtsans2、snd_txtsans |
+| 龙骨炮召唤 / 大风车蓄力 | mus_sfx_segapower |
+| 龙骨炮 / 大风车发射 | mus_sfx_a_gigatalk + mus_sfx_rainbowbeam_1 |
+| 冲刺、闪避 | mus_sfx_swipe，分别使用不同速度和音量 |
+| 瞬移 | snd_instanoise，分两次触发 |
+| 骨墙建造、骨刺攻击、旋骨 | snd_spearappear、snd_spearrise、mus_rotate |
+| 重力抓取、撞击 | snd_grab、snd_impact |
+| 低体力重置大风车 | mus_sfx_eyeflash |
+| 受击死亡、化尘 | snd_damage、snd_vaporized |
+
+龙骨炮的双层结构参考 [Undertale Wiki](https://undertale.wiki/w/Sans/In_battle)。两层分别以 1.65 倍、1.48 倍播放，第二层延迟 42 毫秒。速度、时差、对白长短音分配及其他动作配音均为本项目调校。音效随游戏静音，退出或重开时停止播放。

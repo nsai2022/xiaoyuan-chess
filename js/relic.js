@@ -40,7 +40,7 @@ function choose(title,items,done){
   });
 }
 function prepareGame(){
-  goMenu();const picks=[];
+  goMenu();const audio=ensAC();if(audio)preloadSans(audio);const picks=[];
   function pick(){
     if(picks.length===2){startGame(picks);return;}
     const side=picks.length?'red':'black';

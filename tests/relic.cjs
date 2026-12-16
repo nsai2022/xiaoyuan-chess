@@ -121,3 +121,26 @@ try{
   return played.join(',')==='3,4,5,6,7,8,9';
 }finally{sansDialogueBlip=saved;goMenu();}`)
 console.log('Audio waveforms and dialogue timing passed')
+
+const cueMap=run('sansCues');
+const wavs=new Set(Object.values(cueMap).flat().map(([name])=>name));
+assert.equal(wavs.size,15);
+for(const name of wavs){
+ const path='audio/sans/'+name+'.wav',data=fs.readFileSync(path);
+ assert.equal(data.toString('ascii',0,4),'RIFF');
+ assert.equal(data.readUInt32LE(24),32000);
+ assert(fs.readFileSync('sw.js','utf8').includes("'"+path+"'"));
+}
+check(`const log=[];S.snd=true;
+window.AudioContext=class{
+ constructor(){this.currentTime=10}
+ createBufferSource(){return {playbackRate:{},connect(){},disconnect(){},start(t){log.push([this.buffer,this.playbackRate.value,t])},stop(){this.onended()}}}
+ createGain(){return {gain:{},connect(){},disconnect(){}}}
+};
+for(const [file] of Object.values(sansCues).flat())samples.set(file,file);
+sansDialogueBlip(3);sansDialogueBlip(SANS_LINE.length);skillSound('blaster');
+S.snd=false;skillSound('charge');stopCues();
+return log.length===4&&log[0][0]==='snd_txtsans2'&&log[1][0]==='snd_txtsans'&&
+ log[2][0]==='mus_sfx_a_gigatalk'&&log[3][0]==='mus_sfx_rainbowbeam_1'&&
+ log[2][1]>1&&log[3][2]>log[2][2]&&!activeVoices.size`)
+console.log('15 cached samples, dialogue, layered beam and mute passed')

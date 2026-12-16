@@ -7,12 +7,12 @@ function ensAC(){
   if(!S.snd)return null;
   const A=window.AudioContext||window.webkitAudioContext;
   if(!A)return null;
-  if(!ac)ac=new A();
+  if(!ac){ac=new A();preloadSans(ac);}
   if(ac.state==='suspended')ac.resume().catch(()=>{});
   return ac;
 }
 function stopBGM(){
-  if(!S.snd||S.inMenu||S.over)stopCues();
+  if(!S.snd||S.inMenu)stopCues();
   version++;
   music.pause();
   music.onended=music.onloadedmetadata=null;
@@ -65,8 +65,48 @@ if($('listen'))$('listen').onclick=()=>bgmMode?stopBGM():startTrack($('tracks').
 if($('tracks'))$('tracks').onchange=()=>{if(S.inMenu&&bgmMode)startTrack($('tracks').value,true);};
 function sfx(f1,f2,d,tp='triangle'){if(!ensAC())return;const now=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=tp;o.frequency.setValueAtTime(f1,now);o.frequency.exponentialRampToValueAtTime(f2,now+d);g.gain.setValueAtTime(.08,now);g.gain.exponentialRampToValueAtTime(.001,now+d);o.connect(g);g.connect(ac.destination);o.start(now);o.stop(now+d+.02);}
 
-// 可将用户自己的同名 WAV 放入 audio/，并把对应开关改为 true。
-const useSamples={gravity:false,blaster:false,bone:false,dialogue:false,charge:false,dash:false};
+// 文件、增益、播放速度、延迟秒数。发射声由两条采样错开叠加。
+const sansCues={
+  dialogue:[['snd_txtsans2',.72]],
+  lastWord:[['snd_txtsans',.93]],
+  charge:[['mus_sfx_segapower',.42,1.48]],
+  blaster:[['mus_sfx_a_gigatalk',.41,1.65],['mus_sfx_rainbowbeam_1',.56,1.48,.042]],
+  dash:[['mus_sfx_swipe',.44,1.35]],
+  gravity:[['snd_grab',.68,1.25]],
+  impact:[['snd_impact',.64]],
+  bone:[['snd_spearrise',.57]],
+  wall:[['snd_spearappear',.71]],
+  spin:[['mus_rotate',.61,1.15]],
+  dodge:[['mus_sfx_swipe',.3,1.85]],
+  teleport:[['snd_instanoise',.48],['snd_instanoise',.35,.85,.09]],
+  limit:[['mus_sfx_eyeflash',.85]],
+  defeat:[['snd_damage',.69],['snd_vaporized',1.65,1.52,.52]]
+};
+const samples=new Map(),pendingSamples=new Map();
+function preloadSans(audio){
+  if(typeof fetch!=='function'||!audio.decodeAudioData)return;
+  for(const layers of Object.values(sansCues))for(const [file] of layers){
+    if(pendingSamples.has(file)||samples.has(file))continue;
+    const request=fetch('audio/sans/'+file+'.wav').then(r=>{
+      if(!r.ok)throw Error(file);
+      return r.arrayBuffer();
+    }).then(bytes=>audio.decodeAudioData(bytes)).then(buf=>samples.set(file,buf))
+      .catch(()=>{}).finally(()=>pendingSamples.delete(file));
+    pendingSamples.set(file,request);
+  }
+}
+function playSamples(layers,volume){
+  if(!layers.every(([file])=>samples.has(file)))return false;
+  const now=ac.currentTime;
+  for(const [file,level,rate=1,delay=0] of layers){
+    const src=ac.createBufferSource(),gain=ac.createGain();
+    src.buffer=samples.get(file);src.playbackRate.value=rate;gain.gain.value=level*volume;
+    src.connect(gain);gain.connect(ac.destination);activeVoices.add(src);
+    src.onended=()=>{activeVoices.delete(src);src.disconnect();gain.disconnect();};
+    src.start(now+delay);
+  }
+  return true;
+}
 const voiceBuffers=new Map(),activeVoices=new Set();
 // 生成短音并复用 PCM，避免逐字创建媒体元素。噪声使用独立种子。
 function makeCue(name,variant,rate){
@@ -117,7 +157,17 @@ function stopCues(){
 }
 function skillSound(name,volume=1,variant=0){
   if(!S.snd)return;
+  if(!ensAC())return;
+  const layers=sansCues[name];
+  if(layers&&playSamples(layers,volume))return;
   const game=sid;
+  if(name==='lastWord')name='dialogue';
+  if(name==='wall'||name==='spin')name='bone';
+  if(name==='dodge')return sfx(420,760,.1,'sine');
+  if(name==='teleport')return sfx(980,220,.2,'sawtooth');
+  if(name==='impact')return sfx(172,31,.23,'triangle');
+  if(name==='limit')return sfx(490,980,.16);
+  if(name==='defeat')return sfx(1320,133,.64,'sine');
   function synth(){
     if(!S.snd||sid!==game||!ensAC())return;
     if(['dialogue','charge','dash','blaster'].includes(name))return playCue(name,volume,variant);
@@ -137,12 +187,10 @@ function skillSound(name,volume=1,variant=0){
       for(let i=0;i<3;i++)line('triangle',[1060-i*115,.016,360,.077,124],.13,.042*i);
     }
   }
-  if(!useSamples[name])return synth();
-  const sample=new Audio('audio/'+name+'.wav');sample.volume=volume;
-  sample.play().catch(synth);
+  synth();
 }
 
 
 function sansDialogueBlip(i){
-  skillSound('dialogue',1,i%3);
+  skillSound(i===SANS_LINE.length?'lastWord':'dialogue',1,i%3);
 }

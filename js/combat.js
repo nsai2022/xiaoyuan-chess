@@ -64,7 +64,7 @@ function rayBlocker(ox,oy,ang,maxL,f){
 }
 function tryDodge(t){
   if(t?.type!=='piece'||t.ut!=='sans'||t.stam<2)return false;
-  t.stam-=2;checkLimit(t);sfx(420,760,.1,'sine');
+  t.stam-=2;checkLimit(t);skillSound('dodge');
   dodges.push({id:t.id,dir:t.f==='black'?-1:1,st:performance.now(),dur:Math.max(240,Math.round(420/sf()))});
   addFlt((t.c+.5)*cs,(t.r+.2)*cs,'MISS','#111',true);updHUD();return true;
 }
@@ -136,7 +136,7 @@ function afterAct(pid){
 }
 function doGuard(p,ang,cb){if(!handShield(p)||p.stam<1)return;spendAct(p);p.guard={ang,st:performance.now()};clrSel();sfx(240,520,.14,'square');addFlt((p.c+.5)*cs,(p.r+.2)*cs,'🛡️ 立盾招架','#0f766e',true);updHUD();(cb||(()=>afterAct(p.id)))();}
 function doMove(p,c,r,cb){spendAct(p);S.anim=true;clrSel();sfx(260,170,.07);updHUD();onDone=cb||(()=>afterAct(p.id));mAnim={id:p.id,sc:p.c,sr:p.r,ec:c,er:r,st:performance.now(),dur:Math.max(60,Math.round((p.ut==='king_slime'?240:140)/sf()))};}
-function doTP(p,c,r,cb){if(p.mana<5)return;p.mana-=5;spendAct(p);S.anim=true;clrSel();sfx(980,220,.2,'sawtooth');updHUD();onDone=cb||(()=>afterAct(p.id));tpAnim={id:p.id,fc:p.c,fr:p.r,tc:c,tr:r,mv:false,st:performance.now(),dur:Math.max(140,Math.round(280/sf()))};}
+function doTP(p,c,r,cb){if(p.mana<5)return;p.mana-=5;spendAct(p);S.anim=true;clrSel();skillSound('teleport');updHUD();onDone=cb||(()=>afterAct(p.id));tpAnim={id:p.id,fc:p.c,fr:p.r,tc:c,tr:r,mv:false,st:performance.now(),dur:Math.max(140,Math.round(280/sf()))};}
 function doKSTP(p,c,r,cb){
   if(p.mana<20||!empty2(c,r,p.id))return;
   p.mana-=20;spendAct(p);S.anim=true;clrSel();sfx(520,180,.28,'sine');updHUD();
@@ -166,7 +166,7 @@ function doKSSlam(p,tp,tid,cb){
   sfx(220,90,.28,'sine');onDone=cb||(()=>afterAct(p.id));
   ksSlam={id:p.id,sc:p.c,sr:p.r,lc:landC,lr:landR,stay,tp,tid,dmg,crit,st:performance.now(),dur:Math.max(240,Math.round(440/sf())),hit:false};
 }
-function doSummonBW(p,c,r,cb){if(p.mana<1||!empty(c,r))return;p.mana-=1;spendAct(p);clrSel();S.bws.push({id:nid++,type:'bw',f:p.f,c,r,hp:50,mhp:50,mass:10,tl:1});skillSound('bone');addFlt((c+.5)*cs,(r+.25)*cs,'🦴 骨墙','#334155');updHUD();(cb||(()=>afterAct(p.id)))();}
+function doSummonBW(p,c,r,cb){if(p.mana<1||!empty(c,r))return;p.mana-=1;spendAct(p);clrSel();S.bws.push({id:nid++,type:'bw',f:p.f,c,r,hp:50,mhp:50,mass:10,tl:1});skillSound('wall');addFlt((c+.5)*cs,(r+.25)*cs,'🦴 骨墙','#334155');updHUD();(cb||(()=>afterAct(p.id)))();}
 function doSummonGB(p,c,r,cb){
   if(p.mana<10||!empty(c,r))return;p.mana-=10;spendAct(p);clrSel();
   const {sc,sr}=entryOrigin(p.f,r);
@@ -182,7 +182,7 @@ function doAtk(att,tp,tid,cb){
     att.mana-=1;spendAct(att);S.anim=true;clrSel();updHUD();onDone=cb||(()=>afterAct(att.id));
     const mode=S.sk==='bone_spin'?'spin':'wall';let ft=tp,ftgt=t;
     if(mode==='spin'){const blk=findBlocker(att.c,att.r,t.c,t.r,att.f);if(blk){ft=blk.tp;ftgt=blk.e;addFlt((ftgt.c+.5)*cs,(ftgt.r+.15)*cs,'🛡️ 阻挡!','#0284c7',true);}}
-    skillSound('bone');bAnim={mode,aid:att.id,tp:ft,tid:ftgt.id,tc:ftgt.c,tr:ftgt.r,sc:att.c,sr:att.r,st:performance.now(),dur:Math.max(200,Math.round(440/sf())),tk:0,dg:false};
+    skillSound(mode==='spin'?'spin':'bone');bAnim={mode,aid:att.id,tp:ft,tid:ftgt.id,tc:ftgt.c,tr:ftgt.r,sc:att.c,sr:att.r,st:performance.now(),dur:Math.max(200,Math.round(440/sf())),tk:0,dg:false};
     return;
   }
   spendAct(att);S.anim=true;clrSel();updHUD();
@@ -249,7 +249,7 @@ function stepGravity(a,ms){
     if(dest.crash){
       const size=pSz(t)/2;
       bursts.push({type:'crash',x:t.c+size+dx*size*.83,y:t.r+size+dy*size*.83,st:performance.now(),life:455});
-      sfx(172,31,.23,'triangle');sfx(550,53,.08,'square');
+      skillSound('impact');
       if(!tryDodge(t))dmgEnt(a.p,t.type,t,10,false,a.c-dx,a.r-dy,false);
     }
   }
@@ -259,7 +259,7 @@ function wheelCost(p){return p.stam<=p.mstam*.1?30:50;}
 function checkLimit(p){
   if(p.ut!=='sans')return;
   if(wheelCost(p)===30&&!p.limit){
-    p.limit=true;p.wheelCD=0;
+    p.limit=true;p.wheelCD=0;skillSound('limit');
     addFlt((p.c+.5)*cs,p.r*cs,'大风车重置 · 30🔮','#007ada',true);
   }else if(wheelCost(p)===50)p.limit=false;
 }
@@ -271,7 +271,7 @@ function hurtFX(t,critical=false){
   }
   if(t.hp<=0&&['sans','king_slime'].includes(t.ut)){
     bursts.push({type:t.ut,st,x,y,life:t.ut==='sans'?1650:1160});
-    if(t.ut==='sans')sfx(1320,133,.64,'sine');else sfx(240,43,.34,'triangle');
+    if(t.ut==='sans')skillSound('defeat');else sfx(240,43,.34,'triangle');
   }
 }
 function castWheel(p,t,sign,cb){
