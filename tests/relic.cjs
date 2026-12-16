@@ -97,12 +97,18 @@ S.pcs=[mkSans('black',3,5),mkSans('red',10,5),mkKS('hostile',6,5)];
 const [blue,red,wild]=S.pcs,t=performance.now();arrivals(t);
 if(announcements.length!==3||!bossIntroBusy(t)||boardMono(t).amount!==0)return false;
 if(!announcements[0].el.html.includes('1')||!announcements[0].el.html.includes('#164caa')||!announcements[1].el.html.includes('#951f36')||!announcements[2].el.html.includes('#24262d'))return false;
-arrivals(t+500);if(!(dialogChars.get(blue.id)>1&&dialogChars.get(blue.id)<SANS_LINE.length))return false;
-arrivals(t+1300);if(dialogChars.get(blue.id)!==SANS_LINE.length)return false;
+for(const [i,a] of announcements.entries()){
+  const name=a.el.html.split('</small>')[0].replace(/<[^>]+>/g,'');
+  if(name!==S.pcs[i].n)return false;
+}
+arrivals(t+BOSS_TITLE_MS-1);if(dialogChars.size||announcements.length!==3)return false;
+arrivals(t+SANS_DIALOG_START+240);if(announcements.length)return false;
+if(!(dialogChars.get(blue.id)>1&&dialogChars.get(blue.id)<SANS_LINE.length))return false;
+arrivals(t+SANS_DIALOG_START+1040);if(dialogChars.get(blue.id)!==SANS_LINE.length)return false;
 boardMono(t+SANS_DIALOG_END);if(boardMono(t+SANS_INTRO).amount!==1||bossIntroBusy(t+SANS_INTRO))return false;
-S.pcs=[red,wild];if(boardMono(t+2700).amount!==1)return false;
-S.pcs=[wild];const mid=boardMono(t+3000).amount;if(!(mid>0&&mid<1)||boardMono(t+4100).amount!==0)return false;
-arrivals(t+4100);if(announcements.length)return false;
+S.pcs=[red,wild];if(boardMono(t+SANS_INTRO+250).amount!==1)return false;
+S.pcs=[wild];const mid=boardMono(t+SANS_INTRO+550).amount;if(!(mid>0&&mid<1)||boardMono(t+SANS_INTRO+1650).amount!==0)return false;
+arrivals(t+SANS_INTRO+1650);if(announcements.length)return false;
 goMenu();return announcements.length===0&&monoAmount===0&&dialogChars.size===0`)
 console.log('Boss titles, dialogue timing, monochrome and reset passed')
 
@@ -117,7 +123,7 @@ check(`S.inMenu=false;S.pcs=[mkSans('black',2,4),mkSans('red',11,4)];
 const saved=sansDialogueBlip,played=[];
 try{
   sansDialogueBlip=i=>played.push(i);
-  for(let t=0;t<1700;t+=16)arrivals(t);
+  for(let t=0;t<SANS_DIALOG_END+80;t+=16)arrivals(t);
   return played.join(',')==='3,4,5,6,7,8,9';
 }finally{sansDialogueBlip=saved;goMenu();}`)
 console.log('Audio waveforms and dialogue timing passed')
@@ -154,7 +160,7 @@ p.stam=100;spell={type:'wheel',p};if(!sansPowered(p)||sansPowered(q))return fals
 spell={type:'gravity',p};if(!sansPowered(p))return false;
 spell=null;if(sansPowered(p))return false;
 for(const key of Object.keys(sansLines))if(!requestSansTalk(p,key)||requestSansTalk(p,key))return false;
-let t=3000;S.anim=false;
+let t=SANS_INTRO+550;S.anim=false;
 while(p.spokenSans.length<9&&t<80000){updateSansTalk(t,new Set());t+=110;}
 if(p.spokenSans.length!==9||new Set(p.spokenSans).size!==9||requestSansTalk(p,'wheel')||!requestSansTalk(q,'wheel'))return false;
 S.pcs=[q];updateSansTalk(t+100,new Set());if(battleTalk.has(p.id))return false;
@@ -162,7 +168,7 @@ goMenu();return battleTalk.size===0`)
 console.log('9 unique dialogue events, per-life tracking and powered eye rules passed')
 check(`goMenu();S.snd=false;S.mode='pvp';S.gameType='standard';startGame([0,1]);
 const p=mkSans('black',3,5);S.pcs=[p,mkCircle('red',12,4)];p.arrival=0;p.spokenSans=['dodge'];p.stam=p.mstam*.5;
-let t=3000;const tick=()=>updateSansTalk(t,new Set());
+let t=SANS_INTRO+550;const tick=()=>updateSansTalk(t,new Set());
 tick();if(battleTalk.has(p.id)||sansLines.summon||sansLines.bone||sansLines.gravity)return false;
 S.anim=true;tryDodge(p);tick();tryDodge(p);tick();
 const state=battleTalk.get(p.id);if(state.queue.join(',')!=='mercy'||state.current)return false;
@@ -222,12 +228,12 @@ check(`goMenu();S.snd=false;S.mode='pvp';S.gameType='standard';startGame([0,1]);
 const p=mkSans('black',3,5);p.arrival=0;S.pcs=[p,mkCircle('red',12,4)];
 let calls=0;sansRoll=()=>{calls++;return .99};
 p.stam=18;p.mana=0;
-for(let i=0;i<400;i++)updateSansTalk(3000+i,new Set());
-if(calls!==3||sansDialogueBusy(3400))return false;
+for(let i=0;i<400;i++)updateSansTalk(SANS_INTRO+550+i,new Set());
+if(calls!==3||sansDialogueBusy(SANS_INTRO+950))return false;
 tryDodge(p);if(battleTalk.get(p.id).queue.join()!=='dodge')return false;
-S.rnd++;updateSansTalk(3500,new Set());
+S.rnd++;updateSansTalk(SANS_INTRO+1050,new Set());
 if(calls!==5||p.spokenSans.includes('mercy'))return false;
-sansRoll=()=>0;S.rnd++;updateSansTalk(3600,new Set());
+sansRoll=()=>0;S.rnd++;updateSansTalk(SANS_INTRO+1150,new Set());
 if(battleTalk.get(p.id).queue.join()!=='tired,mana')return false;
 for(const [key,chance] of Object.entries({wheel:.5,mercy:.1,tired:.7,teleport:.6,late:.5,mana:.6})){
  const q=mkSans('red',11,5);sansRoll=()=>chance;

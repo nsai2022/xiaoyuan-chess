@@ -232,19 +232,30 @@ function rewardHit(att,t,lost){
 
 const banner=document.createElement('div');
 banner.id='bossArrivalTitles';
-banner.style.cssText='position:fixed;top:22%;left:50%;transform:translateX(-50%);width:min(94vw,650px);z-index:60;pointer-events:none;text-align:center';
+const BOSS_TITLE_MS=2550;
 document.body.appendChild(banner);
 const bossTitleStyle=document.createElement('style');
 bossTitleStyle.textContent=`
-#bossArrivalTitles .boss-title{font-weight:950;line-height:1.2;letter-spacing:.045em;margin:.4em 0 1em;transform-origin:center;animation:bossTitle 2.55s linear both;filter:drop-shadow(0 2px 0 #fff) drop-shadow(0 0 6px #fff9)}
-#bossArrivalTitles .boss-title small{display:block;font-size:clamp(12px,3.2vw,22px)}
-#bossArrivalTitles .boss-title strong{display:block;font-size:clamp(20px,5.1vw,40px)}
-#bossArrivalTitles .boss-title span{display:inline-block;color:var(--shade);text-shadow:0 0 8px var(--shade),0 1px 1px #161b28}
-@keyframes bossTitle{0%{opacity:0;transform:scale(.93)}10%{opacity:1;transform:scale(1)}25%{transform:translate(-1px,1px) rotate(-.25deg)}42%{transform:translate(1px,-1px) rotate(.25deg)}59%{transform:translate(-1px,0) rotate(-.2deg)}68%{opacity:1;transform:translate(0,0)}100%{opacity:0;transform:scale(1.025)}}
-@media(prefers-reduced-motion:reduce){@keyframes bossTitle{0%{opacity:0}10%,68%{opacity:1}100%{opacity:0}}}
+#bossArrivalTitles{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(12px,3vmin,26px);z-index:60;pointer-events:none;text-align:center}
+#bossArrivalTitles .boss-title{
+  position:relative;isolation:isolate;width:min(96vw,680px);font-weight:900;line-height:1.22;
+  letter-spacing:.04em;animation:bossTitle ${BOSS_TITLE_MS}ms linear both,bossNudge ${BOSS_TITLE_MS}ms steps(1,end) both;
+}
+#bossArrivalTitles .boss-title::before{content:"";position:absolute;inset:-20% -4%;z-index:-1;background:radial-gradient(ellipse closest-side,#fff 15%,#ffffffd9 68%,transparent)}
+#bossArrivalTitles .boss-title small{display:block;font-size:clamp(12px,min(3.7vw,5vh),23px);letter-spacing:.09em}
+#bossArrivalTitles .boss-title strong{display:block;font-size:clamp(16px,min(6.7vw,9vh),44px);font-weight:900}
+#bossArrivalTitles .boss-title span{
+  color:var(--shade);paint-order:stroke fill;-webkit-text-stroke:.055em var(--edge);
+  text-shadow:0 1px 0 var(--edge),1px 0 #fff,-1px 0 #fff,0 -1px #fff,0 2px #fff;
+}
+@keyframes bossTitle{0%,100%{opacity:0}10%,68%{opacity:1}}
+@keyframes bossNudge{0%,68%,100%{top:0;left:0}25%{top:1px;left:-1px}42%{top:-1px;left:1px}59%{top:0;left:-1px}}
+@media(prefers-reduced-motion:reduce){#bossArrivalTitles .boss-title{animation-name:bossTitle}}
 `;
 document.head.appendChild(bossTitleStyle);
-const SANS_INTRO=2450,SANS_DIALOG_START=260,SANS_CHAR_TIME=105,SANS_DIALOG_END=1620,SANS_LINE='* 我们进入主题吧';
+// 屏幕中央的标题淡出后再显示头顶对白，避免两个图层遮挡。
+const SANS_DIALOG_START=BOSS_TITLE_MS,SANS_DIALOG_END=SANS_DIALOG_START+1360,SANS_INTRO=SANS_DIALOG_END+830;
+const SANS_CHAR_TIME=105,SANS_LINE='* 我们进入主题吧';
 // 每个事件对应一组按顺序播放的对白，整组只计一次。
 const sansLines={
  wheel:[['我一直纳闷，','sansLook'],['为什么从来没有人一上来就用最强攻击呢','sansClosed']],
@@ -343,7 +354,7 @@ function bossText(line,f){
   const chars=Array.from(line);
   return chars.map((ch,i)=>{
     const d=Math.abs(i-(chars.length-1)/2)/Math.max(1,(chars.length-1)/2);
-    const shade=shades[d>.65?0:d>.27?1:2];
+    const shade=shades[d>.65?0:d>.34?1:2];
     return '<span style="--shade:'+shade+'">'+(ch===' '?'&nbsp;':ch)+'</span>';
   }).join('');
 }
@@ -356,14 +367,15 @@ function arrivals(now){
   for(const p of S.pcs){
     if(p.ut==='xiaoyuan'||p.arrival!=null)continue;
     p.arrival=now;
-    const sans=p.ut==='sans',who=p.f==='black'?'蓝方':p.f==='red'?'红方':'野生';
-    const sub=who+' · '+p.n,headline=sans?'1攻1防，最简单的敌人':'史莱姆王已苏醒…';
+    const sans=p.ut==='sans';
+    const headline=sans?'1攻1防，最简单的敌人':'史莱姆王已苏醒…';
     const extra=p.f==='hostile'?'10只史莱姆死亡！敌对【史莱姆之王】降临战场！':'';
     const el=document.createElement('div');
     el.className='boss-title';
-    el.innerHTML='<small>'+bossText(sub,p.f)+'</small><strong>'+bossText(headline,p.f)+'</strong>'+(extra?'<small>'+bossText(extra,p.f)+'</small>':'');
+    el.style.cssText='--edge:'+(p.f==='black'?'#113879':p.f==='red'?'#751733':'#24262d');
+    el.innerHTML='<small>'+bossText(p.n,p.f)+'</small><strong>'+bossText(headline,p.f)+'</strong>'+(extra?'<small>'+bossText(extra,p.f)+'</small>':'');
     banner.appendChild(el);
-    announcements.push({end:now+2550,el});
+    announcements.push({end:now+BOSS_TITLE_MS,el});
   }
   const spoken=new Set();
   const alive=new Set(S.pcs.filter(p=>p.ut==='sans').map(p=>p.id));
