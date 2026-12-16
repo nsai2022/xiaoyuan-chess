@@ -64,7 +64,7 @@ function rayBlocker(ox,oy,ang,maxL,f){
 }
 function tryDodge(t){
   if(t?.type!=='piece'||t.ut!=='sans'||t.stam<2)return false;
-  t.stam-=2;checkLimit(t);skillSound('dodge');
+  t.stam-=2;requestSansTalk(t,'dodge');checkLimit(t);skillSound('dodge');
   dodges.push({id:t.id,dir:t.f==='black'?-1:1,st:performance.now(),dur:Math.max(240,Math.round(420/sf()))});
   addFlt((t.c+.5)*cs,(t.r+.2)*cs,'MISS','#111',true);updHUD();return true;
 }
@@ -104,7 +104,7 @@ function dmgEnt(att,tp,t,raw,crit,srcC,srcR,flank){
     if(tp==='piece'){
       if(att){
         att.kills++;
-        if(att.ut==='sans'){att.mana=Math.min(att.mmana,att.mana+10);addFlt((att.c+.5)*cs,(att.r+.15)*cs,'+10🔮','#7c3aed',true);}
+        if(att.ut==='sans'){requestSansTalk(att,'kill');att.mana=Math.min(att.mmana,att.mana+10);addFlt((att.c+.5)*cs,(att.r+.15)*cs,'+10🔮','#7c3aed',true);}
         if(att.ut==='king_slime'){att.mana=Math.min(att.mmana,att.mana+20);addFlt((att.c+1)*cs,(att.r+.15)*cs,'+20🔮','#2563eb',true);}
       }
       S.pcs=S.pcs.filter(x=>x.id!==t.id);syncBGM();
@@ -136,7 +136,7 @@ function afterAct(pid){
 }
 function doGuard(p,ang,cb){if(!handShield(p)||p.stam<1)return;spendAct(p);p.guard={ang,st:performance.now()};clrSel();sfx(240,520,.14,'square');addFlt((p.c+.5)*cs,(p.r+.2)*cs,'🛡️ 立盾招架','#0f766e',true);updHUD();(cb||(()=>afterAct(p.id)))();}
 function doMove(p,c,r,cb){spendAct(p);S.anim=true;clrSel();sfx(260,170,.07);updHUD();onDone=cb||(()=>afterAct(p.id));mAnim={id:p.id,sc:p.c,sr:p.r,ec:c,er:r,st:performance.now(),dur:Math.max(60,Math.round((p.ut==='king_slime'?240:140)/sf()))};}
-function doTP(p,c,r,cb){if(p.mana<5)return;p.mana-=5;spendAct(p);S.anim=true;clrSel();skillSound('teleport');updHUD();onDone=cb||(()=>afterAct(p.id));tpAnim={id:p.id,fc:p.c,fr:p.r,tc:c,tr:r,mv:false,st:performance.now(),dur:Math.max(140,Math.round(280/sf()))};}
+function doTP(p,c,r,cb){if(p.mana<5)return;p.mana-=5;spendAct(p);S.anim=true;clrSel();skillSound('teleport');requestSansTalk(p,'teleport');updHUD();onDone=cb||(()=>afterAct(p.id));tpAnim={id:p.id,fc:p.c,fr:p.r,tc:c,tr:r,mv:false,st:performance.now(),dur:Math.max(140,Math.round(280/sf()))};}
 function doKSTP(p,c,r,cb){
   if(p.mana<20||!empty2(c,r,p.id))return;
   p.mana-=20;spendAct(p);S.anim=true;clrSel();sfx(520,180,.28,'sine');updHUD();
@@ -166,12 +166,12 @@ function doKSSlam(p,tp,tid,cb){
   sfx(220,90,.28,'sine');onDone=cb||(()=>afterAct(p.id));
   ksSlam={id:p.id,sc:p.c,sr:p.r,lc:landC,lr:landR,stay,tp,tid,dmg,crit,st:performance.now(),dur:Math.max(240,Math.round(440/sf())),hit:false};
 }
-function doSummonBW(p,c,r,cb){if(p.mana<1||!empty(c,r))return;p.mana-=1;spendAct(p);clrSel();S.bws.push({id:nid++,type:'bw',f:p.f,c,r,hp:50,mhp:50,mass:10,tl:1});skillSound('wall');addFlt((c+.5)*cs,(r+.25)*cs,'🦴 骨墙','#334155');updHUD();(cb||(()=>afterAct(p.id)))();}
+function doSummonBW(p,c,r,cb){if(p.mana<1||!empty(c,r))return;p.mana-=1;spendAct(p);clrSel();S.bws.push({id:nid++,type:'bw',f:p.f,c,r,hp:50,mhp:50,mass:10,tl:1});skillSound('wall');requestSansTalk(p,'bone');addFlt((c+.5)*cs,(r+.25)*cs,'🦴 骨墙','#334155');updHUD();(cb||(()=>afterAct(p.id)))();}
 function doSummonGB(p,c,r,cb){
   if(p.mana<10||!empty(c,r))return;p.mana-=10;spendAct(p);clrSel();
   const {sc,sr}=entryOrigin(p.f,r);
   const g={id:nid++,type:'gb',f:p.f,oid:p.id,c,r,rx:sc,ry:sr,ang:p.f==='black'?0:Math.PI,spin:0,sc:.35,al:1,hp:50,mass:10,tl:1,acted:false,fire:false,ex:false};
-  S.gbs.push(g);S.anim=true;skillSound('charge');updHUD();
+  S.gbs.push(g);S.anim=true;requestSansTalk(p,'summon');skillSound('charge');updHUD();
   gbIn.push({id:g.id,sc,sr,ec:c,er:r,st:performance.now(),dur:entryDuration(),cb:()=>{S.anim=false;cb?cb(g):afterAct(p.id);}});
 }
 function doAtk(att,tp,tid,cb){
@@ -182,7 +182,7 @@ function doAtk(att,tp,tid,cb){
     att.mana-=1;spendAct(att);S.anim=true;clrSel();updHUD();onDone=cb||(()=>afterAct(att.id));
     const mode=S.sk==='bone_spin'?'spin':'wall';let ft=tp,ftgt=t;
     if(mode==='spin'){const blk=findBlocker(att.c,att.r,t.c,t.r,att.f);if(blk){ft=blk.tp;ftgt=blk.e;addFlt((ftgt.c+.5)*cs,(ftgt.r+.15)*cs,'🛡️ 阻挡!','#0284c7',true);}}
-    skillSound(mode==='spin'?'spin':'bone');bAnim={mode,aid:att.id,tp:ft,tid:ftgt.id,tc:ftgt.c,tr:ftgt.r,sc:att.c,sr:att.r,st:performance.now(),dur:Math.max(200,Math.round(440/sf())),tk:0,dg:false};
+    requestSansTalk(att,'bone');skillSound(mode==='spin'?'spin':'bone');bAnim={mode,aid:att.id,tp:ft,tid:ftgt.id,tc:ftgt.c,tr:ftgt.r,sc:att.c,sr:att.r,st:performance.now(),dur:Math.max(200,Math.round(440/sf())),tk:0,dg:false};
     return;
   }
   spendAct(att);S.anim=true;clrSel();updHUD();
@@ -237,6 +237,7 @@ function castGravity(p,t,dx,dy,cb){
   skillSound('gravity');updHUD();return true;
 }
 function endSpell(a){
+  requestSansTalk(a.p,a.type==='wheel'?'wheel':'gravity',a.type==='wheel'?.7:1);
   spell=null;S.anim=false;S.sk='bone_wall';
   if(a.cb)a.cb();else afterAct(a.p.id);
 }

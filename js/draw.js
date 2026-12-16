@@ -25,13 +25,19 @@ const atlas=(()=>{
  const P=(d,f=ink,w=0,c=ink)=>[d,f,w,c],L=(d,w=4,c=ink)=>P(d,'none',w,c);
  const O=(x,y,r,f=ink,w=0,h=r)=>P(`M${x-r} ${y}a${r} ${h} 0 1 0 ${2*r} 0a${r} ${h} 0 1 0 ${-2*r} 0`,f,w);
  const gem=(x,y,r,f)=>[P(`M${x} ${y-r}q${2*r} ${r} 0 ${2*r}q${-2*r} ${-r} 0 ${-2*r}Z`,f,3),O(x-r*.24,y-r*.16,r*.22,white)];
- const eye=(x,y)=>[O(x,y,11,ink,0,9),O(x-1,y,4.6,ice),O(x-1,y,1.4)];
- for(const wink of [false,true])a[wink?'wink':'sans']=[
+ const eye=(x,y,style,right)=>{
+   if(style==='closed'||style==='wink'&&right)return [L(`M${x-10} ${y}Q${x} ${y+7} ${x+10} ${y}`,3.6)];
+   const socket=O(x,y,11,ink,0,9);
+   if(style==='dark'||style==='power'&&!right)return [socket];
+   if(style==='power')return [socket,O(x,y,3.8,'#36bfff')];
+   return [socket,O(x+(style==='look'?-4:0),y+(style==='look'?3:0),2.9,'#fff')];
+ };
+ for(const [key,style] of [['sans','normal'],['wink','wink'],['sansDark','dark'],['sansClosed','closed'],['sansLook','look'],['sansPower','power']])a[key]=[
  P('M6 82Q16 43 50 52Q86 43 94 82C84 98 17 98 6 82Z','#4368aa',5),
  P('M39 64H61V94H39Z','#ced0da',3),P('M44 65H56V95H44Z'),
  P('M23 47Q5 46 10 60Q-4 71 15 73Q12 82 30 78L27 82L37 79Q44 82 45 75L55 75Q56 82 63 79L73 82L70 78Q88 82 85 73Q104 71 90 60Q95 46 77 47Z','#c8c9d0',4),
  P('M19 47C3 19 30 5 50 5S97 19 81 47C88 61 66 61 61 66Q50 69 39 66C34 61 12 61 19 47Z','#fdfcfc',5),
- ...(wink?[P('M24 40Q33 34 44 39C43 47 26 48 24 40')]:eye(34,39)),...eye(66,37),
+ ...eye(34,39,style,true),...eye(66,37,style,false),
  P('M47 46Q50 36 53 46Z'),P('M34 51Q49 54 67 47C74 46 66 61 50 59Q34 58 34 51Z',white,2.6),L('M42 52L43 58M50 52L51 59M59 50L61 57',2.4)];
  const blob='M22 43C-2 59 -3 85 22 92Q50 97 78 92C103 85 102 59 78 43Z';
  const jelly=(f,b)=>[P(blob,f),P('M24 93Q70 87 81 68Q91 53 96 71Q96 99 24 93',b),L('M19 67Q22 59 32 54',7,'#ffffff94'),L(blob,5.4)];
@@ -120,10 +126,16 @@ function meters(x,y,width,h,list){
  });
  ctx.restore();
 }
+function sansPowered(p){
+ return p.stam < p.mstam*.2 || !!(spell&&spell.p?.id===p.id&&['gravity','wheel'].includes(spell.type));
+}
+function sansFace(p,expression='sans'){
+ if(sansPowered(p))return 'sansPower';
+ return expression==='sansPower'?'sans':expression;
+}
 function drawSans(p,x,y,dodge){
  drawFootRing(x,y+cs*.28,cs*.43,cs*.13,p.f);
- sprite(dodge?'wink':'sans',x,y-cs*.075,cs*.85);
- if(p.stam<=0){ctx.fillStyle='#50caff';ctx.beginPath();ctx.arc(x+cs*.29,y-cs*.25,cs*.055,0,7);ctx.fill();}
+ sprite(sansFace(p,dodge?'wink':'sans'),x,y-cs*.075,cs*.85);
  meters(x,y+cs*.35,cs*.64,Math.max(1,cs*.044),[[p.stam/p.mstam,'#ffb62d'],[p.mana/p.mmana,'#8955ee']]);
 }
 function drawCrown(x,y,s){sprite('crown',x,y+s*.44,s*1.65);}
@@ -226,7 +238,7 @@ function installInkTheme(){
  title.nextElementSibling.textContent='14 × 10 格 · 蓝环为黑方，红环为红方';
  title.textContent='小圆网格战棋';
  title.insertAdjacentHTML('beforebegin','<div class="inkCast">'+badge('wink')+badge('circle')+badge('king')+'</div>');
- title.insertAdjacentHTML('afterend','<div class="inkEdition">饰品与命运 · 绘本版 1.4.2</div>');
+ title.insertAdjacentHTML('afterend','<div class="inkEdition">饰品与命运 · 绘本版 1.4.3</div>');
  for(const [id,k] of [['cCircle','circle'],['cKS','king'],['cSans','sans']]){
    document.querySelector('#'+id+' .bico').innerHTML=badge(k);
  }

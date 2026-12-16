@@ -62,7 +62,7 @@ function turnStart(f){
   if(pl.carried>0&&!isAI())toast(`⚡ 结转 +${pl.carried} 行动点，本回合共 ${pl.ap} 点`);
   for(const p of mp){
     p.acts=0;
-    if(p.ut==='sans'){p.wheelCD=Math.max(0,(p.wheelCD||0)-1);checkLimit(p);}
+    if(p.ut==='sans'){if(S.rnd>=5)requestSansTalk(p,'late');p.wheelCD=Math.max(0,(p.wheelCD||0)-1);checkLimit(p);}
     if(p.ut==='sans'&&p.mana<p.mmana){const g=Math.min(3+pl.boost.regen,p.mmana-p.mana);p.mana+=g;addFlt((p.c+.5)*cs,(p.r+.2)*cs,`+${g}🔮`,'#6366f1');}
     if(p.ut==='king_slime'){
       if(p.mana<p.mmana){const g=Math.min(10+pl.boost.regen,p.mmana-p.mana);p.mana+=g;addFlt((p.c+1)*cs,(p.r+.2)*cs,`+${g}🔮`,'#2563eb');}

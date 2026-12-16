@@ -193,7 +193,9 @@ function rewind(auto){
   return true;
   function restore(){
     clrT();sid++;clearStorm();
+    const spokenBefore=new Map(S.pcs.filter(t=>t.ut==='sans').map(t=>[t.id,t.spokenSans||[]]));
     Object.assign(S,h.state,{snd:S.snd,spd:S.spd,paused:S.paused});
+    for(const t of S.pcs)if(t.ut==='sans'&&spokenBefore.has(t.id))t.spokenSans=[...new Set([...(t.spokenSans||[]),...spokenBefore.get(t.id)])];
     nid=h.nid;lastPlay=h.prev;previousPlay=null;
     S.pl[f].charges=Math.max(0,Math.min(p.charges,h.state.pl[f].charges)-cost);
     scenes=[];loot=[];resetBossPresentation();monoAmount=S.pcs.some(p=>p.ut==='sans'&&p.arrival!=null)?1:0;showLoot();gbIn=[];gbOut=[];flts=[];crowns=[];dodges=[];shockwaves=[];
@@ -239,10 +241,54 @@ bossTitleStyle.textContent=`
 `;
 document.head.appendChild(bossTitleStyle);
 const SANS_INTRO=2450,SANS_DIALOG_START=260,SANS_CHAR_TIME=105,SANS_DIALOG_END=1620,SANS_LINE='* 我们进入主题吧';
-let announcements=[],monoAmount=0,monoAt=null,dialogChars=new Map();
+// 原作的战斗语气与主题作为参考，台词针对本项目战棋事件重新撰写。
+const sansLines={
+ wheel:['* 这一圈下来，稍微有点累。','sansClosed'],
+ gravity:['* 重力也能成为棋子。','sansDark'],
+ dodge:['* 慢了半拍哦。','sansLook'],
+ tired:['* 呼……该省点力气了。','sansPower'],
+ teleport:['* 绕个远路可不划算。','sansClosed'],
+ summon:['* 给你看个小把戏。','sans'],
+ bone:['* 这条路可没那么好走。','sansLook'],
+ kill:['* 又少了一步可以走的棋。','sansDark'],
+ late:['* 都这么久了，还不收手？','sansClosed'],
+ mana:['* 魔力也得精打细算啊。','sansLook']
+};
+let announcements=[],monoAmount=0,monoAt=null,dialogChars=new Map(),battleTalk=new Map(),talkSerial=0;
+function requestSansTalk(p,key,chance=1){
+  if(!p||p.ut!=='sans'||p.hp<=0||S.inMenu||S.over||!sansLines[key])return false;
+  p.spokenSans??=[];
+  let state=battleTalk.get(p.id);
+  if(!state){state={queue:[],current:null};battleTalk.set(p.id,state);}
+  if(p.spokenSans.includes(key)||state.queue.includes(key)||state.current?.key===key)return false;
+  // 不消耗对战随机数，避免对白改变伤害和 AI 结果。
+  const roll=((Math.imul(++talkSerial,2654435761)>>>0)/4294967296);
+  if(chance<1&&roll>=chance)return false;
+  state.queue.push(key);return true;
+}
+function updateSansTalk(now,spoken){
+  const alive=new Set(S.pcs.filter(p=>p.ut==='sans'&&p.hp>0).map(p=>p.id));
+  for(const id of battleTalk.keys())if(!alive.has(id))battleTalk.delete(id);
+  if(S.over){battleTalk.clear();return;}
+  for(const p of S.pcs){
+    if(p.ut!=='sans'||p.hp<=0||p.arrival==null||now-p.arrival<SANS_INTRO)continue;
+    if(p.stam<p.mstam*.2)requestSansTalk(p,'tired');
+    if(p.mana<p.mmana*.2)requestSansTalk(p,'mana');
+    const state=battleTalk.get(p.id);if(!state)continue;
+    if(state.current&&now>=state.current.end){state.current=null;state.next=now+500;}
+    if(!state.current&&!S.anim&&now>=(state.next||0)&&state.queue.length){
+      const key=state.queue.shift(),[line,face]=sansLines[key];
+      p.spokenSans.push(key);
+      state.current={key,line,face,start:now,end:now+line.length*SANS_CHAR_TIME+760,n:0};
+    }
+    const a=state.current;if(!a)continue;
+    const n=Math.min(a.line.length,1+Math.floor((now-a.start)/SANS_CHAR_TIME));
+    if(n>a.n){a.n=n;const ch=a.line[n-1];if(/[\p{L}\p{N}]/u.test(ch)&&!spoken.has(p.id+':'+n)){spoken.add(p.id+':'+n);sansDialogueBlip(n);}}
+  }
+}
 function resetBossPresentation(){
   stopCues();
-  announcements=[];banner.innerHTML='';monoAmount=0;monoAt=null;dialogChars.clear();
+  announcements=[];banner.innerHTML='';monoAmount=0;monoAt=null;dialogChars.clear();battleTalk.clear();talkSerial=0;
 }
 function bossIntroBusy(now=performance.now()){
   return !S.inMenu&&S.pcs.some(p=>p.ut==='sans'&&(p.arrival==null||now-p.arrival<SANS_INTRO));
@@ -287,6 +333,7 @@ function arrivals(now){
       if(n>2&&SANS_LINE[n-1]!==' '&&!spoken.has(n)){spoken.add(n);sansDialogueBlip(n);}
     }
   }
+  updateSansTalk(now,spoken);
 }
 // 棋盘仅修改颜色；最后一名 Sans 死亡时逐渐恢复原配色。
 function boardMono(now){
@@ -307,23 +354,27 @@ function boardColor(rgb,goal,a){
   return 'rgb('+rgb.map((v,i)=>Math.round(v+(goal[i]-v)*a)).join(',')+')';
 }
 function paintSansDialogues(now){
-  const active=S.pcs.filter(p=>p.ut==='sans'&&p.arrival!=null&&now-p.arrival>=SANS_DIALOG_START&&now-p.arrival<SANS_DIALOG_END).sort((a,b)=>a.rx-b.rx);
+  const active=S.pcs.filter(p=>p.ut==='sans'&&p.hp>0&&p.arrival!=null&&
+    ((now-p.arrival>=SANS_DIALOG_START&&now-p.arrival<SANS_DIALOG_END)||battleTalk.get(p.id)?.current)).sort((a,b)=>a.rx-b.rx);
   const W=COLS*cs,H=ROWS*cs,split=active.length>1&&W>=340;
   for(const [i,p] of active.entries()){
-    const age=now-p.arrival;
-    const lane=split?W/active.length:W,w=Math.min(lane-8,Math.max(cs*4.8,190)),h=Math.max(46,cs*1.2);
+    const age=now-p.arrival,a=battleTalk.get(p.id)?.current,line=a?.line||SANS_LINE;
+    const lane=split?W/active.length:W,w=Math.min(lane-8,Math.max(cs*6.5,220)),h=Math.max(62,cs*1.5);
     const left=split?lane*i:0;
     const x=Math.max(left+4,Math.min(left+lane-w-4,(p.rx+.5)*cs-w/2));
     const above=p.ry*cs-h-4;
     let y=above>=3?above:Math.min(H-h-3,(p.ry+1)*cs+4);
     if(active.length>1&&!split)y=Math.min(H-h-3,Math.max(3,y+(i? h+4:0)));
-    const n=Math.min(SANS_LINE.length,1+Math.floor((age-SANS_DIALOG_START)/SANS_CHAR_TIME));
+    const n=a?a.n:Math.min(SANS_LINE.length,1+Math.floor((age-SANS_DIALOG_START)/SANS_CHAR_TIME));
     ctx.save();ctx.fillStyle='#08090c';ctx.strokeStyle='#fff';ctx.lineWidth=Math.max(2,cs*.05);
     ctx.fillRect(x,y,w,h);ctx.strokeRect(x,y,w,h);
     const art=Math.min(h*.8,cs*1.05);
-    sprite('sans',x+art*.65,y+h*.49,art);
-    ctx.font='bold '+Math.max(12,Math.min(h*.33,(w-art-13)/9))+'px "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", monospace';
-    ctx.textBaseline='middle';ctx.textAlign='left';ctx.fillStyle='#fff';ctx.fillText(SANS_LINE.slice(0,n),x+art+8,y+h*.52,w-art-12);
+    sprite(sansFace(p,a?.face||'sans'),x+art*.65,y+h*.49,art);
+    const fontSize=Math.max(11,Math.min(h*.27,(w-art-13)/8));
+    ctx.font='bold '+fontSize+'px "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", monospace';
+    ctx.textBaseline='middle';ctx.textAlign='left';ctx.fillStyle='#fff';const shown=Array.from(line.slice(0,n)),perRow=Math.max(1,Math.floor((w-art-12)/fontSize)),rows=[];
+    for(let j=0;j<shown.length;j+=perRow)rows.push(shown.slice(j,j+perRow).join(''));
+    for(const [j,row] of rows.entries())ctx.fillText(row,x+art+8,y+h*.5+(j-(rows.length-1)/2)*fontSize*1.12,w-art-12);
     ctx.restore();
   }
 }

@@ -67,7 +67,7 @@ function sfx(f1,f2,d,tp='triangle'){if(!ensAC())return;const now=ac.currentTime,
 
 // 文件、增益、播放速度、延迟秒数。发射声由两条采样错开叠加。
 const sansCues={
-  dialogue:[['snd_txtsans2',.72]],
+  dialogue:[['snd_txtsans',.93]],
   lastWord:[['snd_txtsans',.93]],
   charge:[['mus_sfx_segapower',.42,1.48]],
   blaster:[['mus_sfx_a_gigatalk',.41,1.65],['mus_sfx_rainbowbeam_1',.56,1.48,.042]],
@@ -192,5 +192,5 @@ function skillSound(name,volume=1,variant=0){
 
 
 function sansDialogueBlip(i){
-  skillSound(i===SANS_LINE.length?'lastWord':'dialogue',1,i%3);
+  skillSound('dialogue',1,i%3);
 }

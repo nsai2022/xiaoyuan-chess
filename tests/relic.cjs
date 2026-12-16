@@ -124,7 +124,7 @@ console.log('Audio waveforms and dialogue timing passed')
 
 const cueMap=run('sansCues');
 const wavs=new Set(Object.values(cueMap).flat().map(([name])=>name));
-assert.equal(wavs.size,15);
+assert.equal(wavs.size,14);
 for(const name of wavs){
  const path='audio/sans/'+name+'.wav',data=fs.readFileSync(path);
  assert.equal(data.toString('ascii',0,4),'RIFF');
@@ -140,7 +140,23 @@ window.AudioContext=class{
 for(const [file] of Object.values(sansCues).flat())samples.set(file,file);
 sansDialogueBlip(3);sansDialogueBlip(SANS_LINE.length);skillSound('blaster');
 S.snd=false;skillSound('charge');stopCues();
-return log.length===4&&log[0][0]==='snd_txtsans2'&&log[1][0]==='snd_txtsans'&&
+return log.length===4&&log[0][0]==='snd_txtsans'&&log[1][0]==='snd_txtsans'&&
  log[2][0]==='mus_sfx_a_gigatalk'&&log[3][0]==='mus_sfx_rainbowbeam_1'&&
  log[2][1]>1&&log[3][2]>log[2][2]&&!activeVoices.size`)
-console.log('15 cached samples, dialogue, layered beam and mute passed')
+console.log('14 active cached samples, dialogue, layered beam and mute passed')
+
+check(`goMenu();S.mode='pvp';S.gameType='standard';startGame([0,1]);S.pcs=[mkSans('black',3,5),mkSans('red',10,5)];
+const [p,q]=S.pcs;p.arrival=q.arrival=0;
+if(Object.keys(sansLines).length!==10||sansFace(p)!=='sans'||sansFace(p,'sansLook')!=='sansLook')return false;
+p.stam=20;if(sansPowered(p))return false;
+p.stam=19;if(!sansPowered(p)||sansFace(p,'sansClosed')!=='sansPower')return false;
+p.stam=100;spell={type:'wheel',p};if(!sansPowered(p)||sansPowered(q))return false;
+spell={type:'gravity',p};if(!sansPowered(p))return false;
+spell=null;if(sansPowered(p))return false;
+for(const key of Object.keys(sansLines))if(!requestSansTalk(p,key)||requestSansTalk(p,key))return false;
+let t=3000;S.anim=false;
+while(p.spokenSans.length<10&&t<50000){updateSansTalk(t,new Set());t+=110;}
+if(p.spokenSans.length!==10||new Set(p.spokenSans).size!==10||requestSansTalk(p,'wheel')||!requestSansTalk(q,'wheel'))return false;
+S.pcs=[q];updateSansTalk(t+100,new Set());if(battleTalk.has(p.id))return false;
+goMenu();return battleTalk.size===0`)
+console.log('10 unique dialogue events, per-life tracking and powered eye rules passed')
