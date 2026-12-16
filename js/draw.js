@@ -226,7 +226,7 @@ function installInkTheme(){
  title.nextElementSibling.textContent='14 × 10 格 · 蓝环为黑方，红环为红方';
  title.textContent='小圆网格战棋';
  title.insertAdjacentHTML('beforebegin','<div class="inkCast">'+badge('wink')+badge('circle')+badge('king')+'</div>');
- title.insertAdjacentHTML('afterend','<div class="inkEdition">饰品与命运 · 绘本版 1.3.2</div>');
+ title.insertAdjacentHTML('afterend','<div class="inkEdition">饰品与命运 · 绘本版 1.3.3</div>');
  for(const [id,k] of [['cCircle','circle'],['cKS','king'],['cSans','sans']]){
    document.querySelector('#'+id+' .bico').innerHTML=badge(k);
  }
@@ -240,13 +240,13 @@ installInkTheme();
 
 // 以树根为原点，100 个绘图单位对应一格。站立和倾倒共用轮廓。
 const treePaths=new Map();
-function drawStoryTree(t){
-  ctx.save();ctx.scale(.01,.01);ctx.lineJoin='round';ctx.lineCap='round';
+function drawStoryTree(t,brush=ctx){
+  brush.save();brush.scale(.012,.022);brush.lineJoin='round';brush.lineCap='round';
   function ink(d,color,width=0){
     if(!treePaths.has(d))treePaths.set(d,new Path2D(d));
     const path=treePaths.get(d);
-    if(color){ctx.fillStyle=color;ctx.fill(path);}
-    if(width){ctx.lineWidth=width;ctx.strokeStyle='#262735';ctx.stroke(path);}
+    if(color){brush.fillStyle=color;brush.fill(path);}
+    if(width){brush.lineWidth=width;brush.strokeStyle='#262735';brush.stroke(path);}
   }
   ink('M-13 -2 Q-6 -8 -8 -30 H8 Q6 -8 13 -2 Q5 1 0 -2 Q-6 1 -13 -2Z','#bc7044',4);
   ink('M-5 -16 L-1 -17 L-2 -6 L-7 -5Z','#ffcf84');
@@ -261,14 +261,49 @@ function drawStoryTree(t){
     ink('M-23 -52 Q-23 -64 -10 -65 Q-8 -77 4 -76 Q-6 -70 -4 -59 Q-15 -60 -23 -52Z','#edffab');
     ink('M-16 -43 Q-11 -38 -7 -43 M7 -56 Q12 -50 16 -56',null,3);
   }
-  ctx.restore();
+  brush.restore();
+}
+// 固定分辨率缓存两种树形、两种叶色及雾化版本，避免每帧处理像素。
+const treeSprites=new Map();
+function treeSprite(t,fog){
+  const key=t.ts+':'+(t.id%2)+':'+fog;
+  if(treeSprites.has(key))return treeSprites.get(key);
+  const unit=160,layer=document.createElement('canvas');
+  layer.width=unit;layer.height=unit*2;
+  const g=layer.getContext('2d');
+  g.scale(unit,unit);g.save();g.translate(.5,1.94);
+  drawStoryTree(t,g);g.restore();
+  if(fog){
+    // 只柔化树冠，保留外围叶色。径向挖空让上格中心透出来。
+    const mist=document.createElement('canvas');
+    mist.width=unit;mist.height=unit*2;
+    const m=mist.getContext('2d');
+    m.scale(unit,unit);
+    m.filter='blur(4px)';
+    m.drawImage(layer,0,0,1,2);
+    m.filter='none';
+    m.globalCompositeOperation='source-atop';
+    m.fillStyle='rgba(235,255,235,.26)';m.fillRect(0,0,1,2);
+    m.globalCompositeOperation='destination-out';
+    const mask=m.createRadialGradient(.5,.56,.08,.5,.56,.55);
+    mask.addColorStop(0,'rgba(0,0,0,.94)');
+    mask.addColorStop(.55,'rgba(0,0,0,.55)');
+    mask.addColorStop(1,'rgba(0,0,0,.12)');
+    m.fillStyle=mask;m.fillRect(0,0,1,1);
+    // 在上格底部交叉淡化，避免格线处出现硬切边。
+    const fade=g.createLinearGradient(0,.78,0,1);
+    fade.addColorStop(0,'#000');fade.addColorStop(1,'transparent');
+    g.globalCompositeOperation='destination-out';g.fillStyle=fade;g.fillRect(0,0,1,2);
+    m.globalCompositeOperation='destination-in';m.fillStyle=fade;m.fillRect(0,0,1,2);
+    g.globalCompositeOperation='lighter';g.drawImage(mist,0,0,1,2);
+  }
+  treeSprites.set(key,layer);return layer;
 }
 function drawTreeCell(t){
-  ctx.save();ctx.translate(t.c*cs,t.r*cs);ctx.scale(cs,cs);
-  ctx.beginPath();ctx.rect(.02,.02,.96,.96);ctx.clip();
-  ctx.translate(.42,.91);
-  ctx.fillStyle='#43352b38';ctx.beginPath();ctx.ellipse(0,-.02,.28,.065,0,0,Math.PI*2);ctx.fill();
-  drawStoryTree(t);
+  ctx.save();
+  ctx.translate(t.c*cs,t.r*cs);ctx.scale(cs,cs);
+  ctx.fillStyle='#43352b38';ctx.beginPath();ctx.ellipse(.5,.92,.28,.065,0,0,Math.PI*2);ctx.fill();
+  ctx.drawImage(treeSprite(t,!!entAt(t.c,t.r-1)),0,-1,1,2);
   ctx.restore();
   ctx.save();
   ctx.font='800 '+Math.max(6,Math.round(cs*.25))+'px sans-serif';

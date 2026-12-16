@@ -34,7 +34,7 @@ function spawnResAndMobs(init){
     if(S.surge.tree){
       const n=ri(3,4);let add=0;
       for(let i=idx;i<cells.length&&add<n&&S.res.length<RES_CAP;i++){
-        if(cells[i].r>=2){S.res.push(mkRes('tree',cells[i].c,cells[i].r));cells.splice(i,1);i--;add++;}
+        if(cells[i].r>=1){S.res.push(mkRes('tree',cells[i].c,cells[i].r));cells.splice(i,1);i--;add++;}
       }
       S.surge.tree=false;
     }
@@ -60,8 +60,16 @@ function spawnResAndMobs(init){
   if(S.res.length<RES_CAP){
     const want=Math.min(init?ri(15,19):ri(1,2),RES_CAP-S.res.length);let au=0;
     for(let i=0;i<want&&idx<cells.length;i++,idx++){
-      const {c,r}=cells[idx];let k='rock';
-      if(!(init&&i<5)){const x=Math.random();k=x<.36?'rock':x<.66?(r>=2?'tree':'rock'):x<.82?'copper':x<.96?'iron':'gold';}
+      // 开局保底 3 石 2 树。树冠需要上方一格，优先换位以保留抽中的树。
+      const x=Math.random();
+      let k=init&&i<5?(i<3?'rock':'tree'):
+        x<.30?'rock':x<.66?'tree':x<.82?'copper':x<.96?'iron':'gold';
+      if(k==='tree'&&cells[idx].r===0){
+        const j=cells.findIndex((cell,n)=>n>idx&&cell.r>0);
+        if(j<0)k='rock';
+        else [cells[idx],cells[j]]=[cells[j],cells[idx]];
+      }
+      const {c,r}=cells[idx];
       if(init&&k==='gold'&&au>=2)k='iron';if(k==='gold')au++;
       S.res.push(mkRes(k,c,r));
     }

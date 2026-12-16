@@ -14,7 +14,7 @@ function showUnitBar(p){
 }
 function updHUD(){
   growthHUD();
-  const p=S.pl[S.turn],mp=S.pcs.filter(x=>x.f===S.turn),sn=getSans(S.turn),ks=getKS(S.turn),maxAp=isBossMode()?3:mp.length*3;
+  const p=S.pl[S.turn],mp=S.pcs.filter(x=>x.f===S.turn),sn=getSans(S.turn),ks=getKS(S.turn),maxAp=mp.length*ACT_LIMIT;
   $('hGold').textContent=p.g;$('hPcs').textContent=`${mp.length}/${POP_CAP}`;$('hTech').textContent=getTech(S.turn);$('hRnd').textContent='R'+S.rnd;
   $('hAp').textContent=`${p.ap}/${maxAp}`;$('hCarry').textContent=`+${p.carried}`;$('hCarry').classList.toggle('on',p.carried>0);
   $('hSlime').textContent=S.wildKsDone?'👑已降临':`${Math.min(10,S.slimeKills)}/10`;$('aSlime').textContent=S.wildKsDone?'👑':`${Math.min(10,S.slimeKills)}/10`;
@@ -213,7 +213,7 @@ function tapBoard(c,r,px,py){
   const wb=wAt(c,r);if(wb?.f===S.turn){clrSel();return openCraft(wb);}
   const pc=pAt(c,r);
   if(pc?.f===S.turn){
-    if(pc.gold)return toast("金雕像 · 本回合禁锢");if(!canAct(pc))return toast(S.pl[S.turn].ap<=0?'⚡ 行动点已耗尽，请结束回合':'该棋子本回合已行动3次（长按穿装备）');
+    if(pc.gold)return toast("金雕像 · 本回合禁锢");if(!canAct(pc))return toast(S.pl[S.turn].ap<=0?'⚡ 行动点已耗尽，请结束回合':'该棋子本回合已行动2次（长按穿装备）');
     if(S.selP===pc.id)clrSel();
     else{clrSel();S.selP=pc.id;if(pc.ut==='sans')S.sk='bone_wall';if(pc.ut==='king_slime')S.ksk='slam';showUnitBar(pc);const a=calcActs(pc);S.moves=a.m;S.atks=a.a;updSkUI();updToolUI();sfx(520,660,.05,'sine');}
   }else clrSel();

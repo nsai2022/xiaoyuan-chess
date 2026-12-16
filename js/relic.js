@@ -93,7 +93,7 @@ function deal(f){
   if(!boss||ks)boost('crit','锐眼',2,'普通攻击暴击率',20);
   if(!boss){
     boost('fortune','勘探',5,'矿石掉率',50);
-    offer('先机',1,n=>'立即获得 '+n+' 点行动力，单棋仍限三次',n=>p.ap+=n);
+    offer('先机',1,n=>'立即获得 '+n+' 点行动力，单棋仍限两次',n=>p.ap+=n,ACT_LIMIT*S.pcs.filter(x=>x.f===f).length-p.ap);
     offer('商路',5,n=>'立即获得 '+n+' 金币',n=>p.g+=n);
   }
   if(sn||ks)boost('regen','潮汐',1,'每回合 Boss 回魔',10);
@@ -107,7 +107,7 @@ function deal(f){
       offer('喘息',4,n=>'立即恢复 '+n+' 点体力',n=>sn.stam+=n,sn.mstam-sn.stam);
     }
     if(pool.length<3)offer('蓄能',3,n=>'魔力和上限 +'+n,n=>{unit.mmana+=n;unit.mana+=n;});
-    if(pool.length<3)offer('先机',1,n=>'获得 '+n+' 点行动力，可结转，单棋仍限三次',n=>p.ap+=n);
+    if(pool.length<3)offer('坚韧强化',8,n=>'生命和上限 +'+n,n=>{unit.hp+=n;unit.mhp+=n;});
   }
   const cards=Array.from({length:3},()=>{
     const card=pool.splice(ri(0,pool.length-1),1)[0],r=Math.random(),tier=r<.55?0:r<.84?1:r<.97?2:3,v=tier+1;
@@ -282,7 +282,7 @@ function paintEvents(now){
     const t=Math.max(0,(now-e.st)/950),tree=e.k==='tree',dead=!e.hp;
     ctx.save();ctx.translate((e.c+.5)*cs,(e.r+.92)*cs);ctx.scale(cs,cs);
     ctx.globalAlpha=1-t*t;
-    if(tree){ctx.beginPath();ctx.rect(-.48,-.90,.96,.96);ctx.clip();ctx.translate(-.08,-.01);}
+    if(tree)ctx.translate(0,.02);
     if(tree&&dead){
       const fall=Math.min(1,t*t*3);ctx.save();ctx.translate(-.18*fall,-.18*fall);ctx.rotate(1.56*fall);ctx.scale(1-.28*fall,1-.28*fall);
       drawStoryTree(e);ctx.restore();
@@ -290,7 +290,7 @@ function paintEvents(now){
     for(let i=0;i<(dead?20:7);i++){
       const a=i*2.4+e.id,leaf=tree&&e.leaves&&i%2===0;
       ctx.save();
-      if(tree)ctx.scale(.42,.42);
+      if(tree)ctx.scale(.55,leaf?.84:.55);
       ctx.translate(Math.cos(a)*(leaf?.6+t:t*(dead?1.7:.8)),leaf?-1.8+1.9*t+.3*Math.sin(a+t*7):-.45+1.6*t*t-(.9+Math.sin(a))*t);
       ctx.rotate(a+t*7);ctx.fillStyle=leaf?(e.ts==='pine'?'#64c980':e.id%2?'#8aca52':'#62bf73'):tree?'#b47a42':i%3?e.col:'#fff';
       if(leaf){ctx.beginPath();ctx.ellipse(0,0,.13,.064,0,0,Math.PI*2);ctx.fill();}

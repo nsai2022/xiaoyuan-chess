@@ -58,8 +58,8 @@ function applyCrushDamage(ks){
 
 function turnStart(f){
   const pl=S.pl[f],mp=S.pcs.filter(p=>p.f===f),lv=mp.length;
-  const baseAp=isBossMode()?2:lv,maxAp=isBossMode()?3:lv*3;
-  pl.carried=pl.saved;pl.ap=Math.min(maxAp,pl.saved+baseAp);pl.saved=0;
+  const baseAp=isBossMode()?2:lv,maxAp=lv*ACT_LIMIT;
+  pl.carried=Math.min(pl.saved,Math.max(0,maxAp-baseAp));pl.ap=Math.min(maxAp,pl.carried+baseAp);pl.saved=0;
   if(pl.carried>0&&!isAI())toast(`⚡ 结转 +${pl.carried} 行动点，本回合共 ${pl.ap} 点`);
   for(const p of mp){
     p.acts=0;

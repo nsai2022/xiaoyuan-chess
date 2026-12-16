@@ -1,5 +1,6 @@
 /* js/config.js — 常量、配色、物品/配方/资源类型定义 */
 'use strict';
+const ACT_LIMIT=2;
 const COLS=14,ROWS=10,RES_CAP=22,BAG_CAP=20,POP_CAP=10,SLIME_CAP=10,SHEEP_CAP=6;
 // 黑方阵营颜色统一为蓝色(#2563eb)，红方为红色(#d9383a)，角色本体统一使用纯黑描边(#1f2328)
 const C={bg:'#f7f7f7',grid:'#d0d0d0',blk:'#1f2328',blu:'#2563eb',red:'#d9383a',pur:'#9333ea',rock:'#2c2e30',hi:'#7c8085',cu:'#d47a3e',fe:'#a8bac9',au:'#f2b929'};

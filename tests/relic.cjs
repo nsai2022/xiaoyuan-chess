@@ -1,6 +1,6 @@
 process.chdir(require('path').resolve(__dirname,'..'));
 const assert=require('assert'),fs=require('fs'),vm=require('vm');
-const nodes={},buttons={},noop=()=>{},ctxMock=new Proxy({roundRect:undefined,createRadialGradient:()=>({addColorStop:noop})},{get:(o,k)=>k in o?o[k]:noop});
+const nodes={},buttons={},noop=()=>{},ctxMock=new Proxy({roundRect:undefined,createLinearGradient:()=>({addColorStop:noop}),createRadialGradient:()=>({addColorStop:noop})},{get:(o,k)=>k in o?o[k]:noop});
 function node(){return {after:noop,before:noop,setAttribute:noop,querySelector:()=>node(),insertAdjacentHTML:noop,nextElementSibling:{},classList:{add:noop,remove:noop,toggle:noop},style:{},children:[],appendChild:noop,remove:noop,addEventListener:noop,getContext:()=>ctxMock,getBoundingClientRect:()=>({width:800,height:550}),click(){this.onclick()},set innerHTML(v){this.html=v;this.btn=Array.from(v.matchAll(/<button/g),()=>node());for(const [,a,k] of v.matchAll(/data-(uq|ek)="([^"]+)"/g)){const b=node();b.dataset={[a]:k};this.btn.push(b);buttons['[data-'+a+'='+k+']']=b}},querySelectorAll(s){if(s==="button")return this.btn;return (this.btn||[]).filter(b=>s.includes(Object.keys(b.dataset||{})[0]))}}}
 let now=0,q=[],seq=0;
 const box={Path2D:class{},innerWidth:900,devicePixelRatio:2,Path2D:class{},clearInterval:noop,console:{log:console.log,error:(...a)=>{throw Error(a)}},document:{body:node(),addEventListener:noop,head:node(),getElementById:id=>nodes[id]??=node(),querySelectorAll:()=>[],querySelector:s=>buttons[s]||node(),createElement:node},performance:{now:()=>now},addEventListener:noop,setTimeout(fn,t){q.push({fn,t:t+now,id:++seq});return seq},clearTimeout(id){q=q.filter(x=>x.id!==id)},requestAnimationFrame(fn){box.setTimeout(()=>fn(now),16)}};
@@ -59,3 +59,17 @@ for(let i=0;i<18;i++){
  }
  check("return S.over");console.log(i,match,run('S.rnd'),run('S.over'),run("S.pcs.map(t=>[t.f,t.hp,t.stam]).slice(0,2)"),run('[S.pl.black.level,S.pl.red.level]'))
 }
+
+js("goMenu();S.mode='pvp';S.gameType='standard';startGame([0,1])")
+check("return $('hAp').textContent==='5/10'")
+check("return S.res.filter(r=>r.k==='rock').length>=3&&S.res.filter(r=>r.k==='tree').length>=2&&S.res.every(r=>r.k!=='tree'||r.r>0)")
+check("S.res=[mkRes('tree',4,4)];S.mobs=[];return empty(4,3)&&!empty(4,4)")
+for(const make of ['mkCircle','mkSans','mkKS']){
+  check(`const p=${make}('black',2,2);S.pl.black.ap=5;
+    if(remActs(p)!==2)return false;
+    spendAct(p);if(!canAct(p)||remActs(p)!==1)return false;
+    spendAct(p);return !canAct(p)&&remActs(p)===0&&S.pl.black.ap===3`)
+}
+check("S.pl.black.saved=9;turnStart('black');return S.pl.black.ap===10&&S.pl.black.carried===5")
+check("S.gameType='boss';initGame([0,1]);S.pl.black.saved=2;turnStart('black');updHUD();return S.pl.black.carried===0&&$('hAp').textContent==='2/2'")
+console.log('Tree, resource and action limits passed')
