@@ -10,13 +10,13 @@
  *   2. 想强制清空所有旧缓存      → 把 CACHE_VERSION 加 1
  * （只是修改 js/css 内容，不需要动本文件）
  */
-const CACHE_VERSION = 'ink-1.7.1-controls';
+const CACHE_VERSION = 'ink-1.7.2-sans';
 const CACHE_PREFIX = 'xiaoyuan-chess-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 const NET_TIMEOUT = 4000;
 
 const ASSETS = [
-  './', 'index.html', 'icons/iron-armor.webp', 'audio/Build.mp3', 'audio/Explore.mp3', 'audio/Sans.mp3', 'audio/Crown.mp3',
+  './', 'index.html', 'icons/iron-armor.webp', 'audio/Build.mp3', 'audio/Explore.mp3', 'audio/Sans.m4a', 'audio/Crown.mp3',
   'audio/sans/mus_rotate.wav',
   'audio/sans/mus_sfx_a_gigatalk.wav',
   'audio/sans/mus_sfx_eyeflash.wav',
@@ -84,8 +84,9 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.method !== 'GET') return;
-  if (new URL(req.url).origin !== self.location.origin) return; // 不拦截跨域请求
-  if(req.headers.has('range')&&new URL(req.url).pathname.endsWith('.mp3')){
+  const url=new URL(req.url);
+  if (url.origin !== self.location.origin) return; // 不拦截跨域请求
+  if(req.headers.has('range')&&['.mp3','.m4a'].some(ext=>url.pathname.endsWith(ext))){
     event.respondWith(serveMusic(req));
     return;
   }
@@ -127,6 +128,6 @@ async function serveMusic(req){
   const start=Number(range[1]),end=Math.min(range[2]?Number(range[2]):blob.size-1,blob.size-1);
   if(start>end)return new Response(null,{status:416,headers:{'Content-Range':'bytes */'+blob.size}});
   return new Response(blob.slice(start,end+1),{status:206,headers:{
-    'Content-Type':'audio/mpeg','Content-Length':String(end-start+1),
+    'Content-Type':req.url.split('?')[0].endsWith('.m4a')?'audio/mp4':'audio/mpeg','Content-Length':String(end-start+1),
     'Content-Range':'bytes '+start+'-'+end+'/'+blob.size,'Accept-Ranges':'bytes'}});
 }

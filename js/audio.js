@@ -68,6 +68,10 @@ function stopBGM(){
   if($('listen'))$('listen').textContent='▷ 试听';
   $('bgmTag').classList.remove('on');
 }
+// 上传原声末尾有 4.3 秒静音，仅在战斗循环中跳过。
+music.ontimeupdate=()=>{
+  if(bgmMode==="Sans"&&music.loop&&!music.paused&&music.currentTime>=156.46)music.currentTime=0;
+};
 function startTrack(name,preview=false){
   const token=++version;
   music.pause();
@@ -76,7 +80,7 @@ function startTrack(name,preview=false){
   trackLevel=preview ? .68 : (name==='Explore'||name==='Build' ? .4 : .29);
   applyVolume();
   music.loop=!preview&&(name==='Crown'||name==='Sans');
-  music.src='audio/'+name+'.mp3';
+  music.src=name==='Sans'?'audio/Sans.m4a':'audio/'+name+'.mp3';
   music.onloadedmetadata=()=>{
     if(token===version&&!preview&&name===normalTrack&&resumeAt>0&&resumeAt<music.duration)music.currentTime=resumeAt;
   };
