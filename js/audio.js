@@ -157,7 +157,7 @@ function startTrack(name,preview=false){
     : preview ? .68 : (name==='Explore'||name==='Build' ? .4 : .29);
   applyVolume();
   music.loop=!preview&&(name==='Crown'||name==='Sans'||name==='Rift');
-  music.src=localMusic[name];
+  music.src=(name==="Rift"&&riftURL)||localMusic[name];
   music.onplaying=()=>{
     if(token!==version)return;
     music.onplaying=null;
@@ -196,7 +196,7 @@ $('bgmTag').textContent='探索';
 if(!$('listen')){
   const menu=document.querySelector('#mainMenu .mcard');
   const tabs=document.querySelector('#mainMenu .mode-tabs');
-  if(menu) (tabs||menu).insertAdjacentHTML(tabs?'beforebegin':'beforeend',`<div style="display:flex;gap:8px;align-items:center;margin:10px 0"><button id="listen" class="hbtn" type="button">▷ 试听</button><select id="tracks" style="min-width:0;flex:1;padding:8px;border:1px solid #bdc6d3;border-radius:9px;background:white;color:#1f2937;font:inherit" aria-label="试听曲目"><option value="Crown">弹跳王冠 · 史莱姆王</option><option value="Explore">风越云脊 · 探索</option><option value="Build">风越云脊 · 建造</option><option value="Sans">Sans · 对决</option><option value="Rift">裂隙 · 一阶段（原创）</option><option value="Dog1">神明吞噬者 · 一阶段（在线）</option><option value="Dog2">神明吞噬者 · 二阶段（在线）</option></select></div>`);
+  if(menu) (tabs||menu).insertAdjacentHTML(tabs?'beforebegin':'beforeend',`<div style="display:flex;gap:8px;align-items:center;margin:10px 0"><button id="listen" class="hbtn" type="button">▷ 试听</button><select id="tracks" style="min-width:0;flex:1;padding:8px;border:1px solid #bdc6d3;border-radius:9px;background:white;color:#1f2937;font:inherit" aria-label="试听曲目"><option value="Crown">弹跳王冠 · 史莱姆王</option><option value="Explore">风越云脊 · 探索</option><option value="Build">风越云脊 · 建造</option><option value="Sans">Sans · 对决</option><option value="Rift">神明吞噬者 · 一阶段（游戏内）</option><option value="Dog1">神明吞噬者 · 一阶段（在线）</option><option value="Dog2">神明吞噬者 · 二阶段（在线）</option></select></div>`);
 }
 function previewSelection(){
   const name=$('tracks').value;
@@ -340,3 +340,61 @@ function skillSound(name,volume=1,variant=0){
 function sansDialogueBlip(i){
   skillSound('dialogue',1,i%3);
 }
+
+// 导入音轨只写入本机数据库，与在线资源缓存分开。
+let riftURL=null;
+function riftStore(file){
+  return new Promise((resolve,reject)=>{
+    const req=indexedDB.open('xiaoyuan-soundtrack',1);
+    req.onupgradeneeded=()=>req.result.createObjectStore('music');
+    req.onerror=()=>reject(req.error);
+    req.onsuccess=()=>{
+      const db=req.result,read=file===undefined;
+      const tx=db.transaction('music',read?'readonly':'readwrite'),store=tx.objectStore('music');
+      const op=read?store.get('rift'):file?store.put(file,'rift'):store.delete('rift');
+      tx.oncomplete=()=>{db.close();resolve(op.result);};
+      tx.onabort=()=>{db.close();reject(tx.error);};
+    };
+  });
+}
+function applyRift(file,temporary=false){
+  const previous=riftURL;
+  riftURL=file?URL.createObjectURL(file):null;
+  titles.Rift=file?'一阶段 · 本机':'裂隙 · 一阶段';
+  $('riftStatus').textContent=file?(temporary?'本次有效 · ':'已导入 · ')+file.name:'使用默认音乐';
+  $('riftReset').hidden=!file;
+  if(bgmMode==='Rift')startTrack('Rift',S.inMenu);
+  if(previous)URL.revokeObjectURL(previous);
+}
+async function setupRift(){
+  const picker=$('riftFile'),button=$('riftImport'),reset=$('riftReset');
+  button.disabled=true;
+  try{const saved=await riftStore();if(saved)applyRift(saved);}catch{}
+  button.disabled=false;
+  button.onclick=()=>picker.click();
+  picker.onchange=async()=>{
+    const file=picker.files[0];picker.value='';
+    if(!file)return;
+    button.disabled=reset.disabled=true;
+    const probe=new Audio(),url=URL.createObjectURL(file);
+    try{
+      await new Promise((resolve,reject)=>{
+        const timeout=setTimeout(reject,12000);
+        probe.oncanplay=()=>{clearTimeout(timeout);resolve();};
+        probe.onerror=()=>{clearTimeout(timeout);reject();};
+        probe.src=url;probe.load();
+      });
+      let temporary=false;
+      try{await riftStore(file);}catch{temporary=true;}
+      applyRift(file,temporary);
+    }catch{$('riftStatus').textContent='无法播放该文件，原设置已保留';}
+    finally{URL.revokeObjectURL(url);button.disabled=reset.disabled=false;}
+  };
+  reset.onclick=async()=>{
+    button.disabled=reset.disabled=true;
+    try{await riftStore(null);applyRift(null);}
+    catch{applyRift(null);$('riftStatus').textContent='本次已恢复默认，未能清除存储';}
+    finally{button.disabled=reset.disabled=false;}
+  };
+}
+if(typeof window!=='undefined'&&typeof URL!=='undefined'&&$('riftImport'))setupRift();

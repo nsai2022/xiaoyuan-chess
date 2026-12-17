@@ -93,6 +93,14 @@
     <label>昼夜光影 <input id="lighting" type="checkbox" role="switch"></label>
     <label style="margin-top:12px">开发者模式 <input id="devMode" type="checkbox" role="switch"></label>
     <fieldset style="margin-top:14px;border:1px solid #bdc6d3;border-radius:10px;padding:10px">
+      <legend>神明吞噬者 · 一阶段</legend>
+      <output id="riftStatus" style="display:block;font-size:13px;overflow-wrap:anywhere" aria-live="polite">使用默认音乐</output>
+      <input hidden type="file" id="riftFile" accept="audio/*,.m4a,.opus">
+      <button type="button" class="hbtn" id="riftImport">导入本机音乐</button>
+      <button type="button" class="hbtn" id="riftReset" hidden>恢复默认音乐</button>
+      <small>仅保存在此浏览器，清除网站数据后需重新导入。</small>
+    </fieldset>
+    <fieldset style="margin-top:14px;border:1px solid #bdc6d3;border-radius:10px;padding:10px">
       <legend>离线音乐</legend>
       <output id="musicCacheStatus" style="display:block;font-size:13px" aria-live="polite">读取缓存…</output>
       <button id="downloadMusic" class="hbtn" type="button" style="margin-top:8px">下载全部本地音乐</button>
