@@ -1,6 +1,57 @@
 'use strict';
 // 原始母带以双精度浮点混音，游戏端用单个媒体元素串流播放。
 const music = new Audio();
+const localMusic={Explore:'audio/Explore.mp3',Build:'audio/Build.mp3',Crown:'audio/Crown.mp3',Sans:'audio/Sans.m4a'};
+const nextMusic={Explore:'Build',Build:'Explore'};
+function musicCacheMessage(type,url,timeout=120000){
+  if(typeof navigator==='undefined'||!navigator.serviceWorker?.controller)return Promise.resolve(null);
+  return new Promise(resolve=>{
+    const channel=new MessageChannel();
+    const finish=value=>{clearTimeout(timer);channel.port1.close();resolve(value);};
+    const timer=setTimeout(()=>finish(null),timeout);
+    channel.port1.onmessage=e=>finish(e.data);
+    try{navigator.serviceWorker.controller.postMessage({type,url},[channel.port2]);}
+    catch{finish(null);}
+  });
+}
+function showMusicStats(info){
+  $('musicCacheStatus').textContent=info&&info.ok?
+    info.count+' 首 · '+(info.bytes/1000000).toFixed(1)+' / '+(info.limit/1000000)+' MB':
+    '缓存暂不可用，联网播放仍可使用';
+}
+async function refreshMusicCache(){
+  showMusicStats(await musicCacheMessage('music-stats',undefined,3000));
+}
+function setupMusicCacheControls(){
+  const download=$('downloadMusic'),clear=$('clearMusic');
+  let busy=false;
+  function lock(on){busy=on;download.disabled=clear.disabled=on;}
+  download.onclick=async()=>{
+    if(busy)return;
+    lock(true);
+    try{
+      const tracks=Object.values(localMusic);
+      let failed=0;
+      for(let i=0;i<tracks.length;i++){
+        $('musicCacheStatus').textContent='下载音乐 '+(i+1)+' / '+tracks.length+'…';
+        const result=await musicCacheMessage('music-cache',tracks[i],300000);
+        if(!result?.ok)failed++;
+      }
+      await refreshMusicCache();
+      if(failed)toast(failed+' 首音乐未缓存，请联网重试');
+    }finally{lock(false);}
+  };
+  clear.onclick=async()=>{
+    if(busy)return;
+    lock(true);
+    try{
+      const info=await musicCacheMessage('music-clear',undefined,10000);
+      showMusicStats(info);
+      if(!info?.ok)toast('清除音乐缓存失败，请重试');
+    }finally{lock(false);}
+  };
+}
+
 const titles={Explore:'探索',Build:'建造',Crown:'史莱姆王',Sans:'Sans'};
 const preferences={music:100,effects:100,lighting:true};
 const prefKey='xiaoyuan.preferences';
@@ -23,7 +74,8 @@ function applyVolume(){
   if(effectsBus)effectsBus.gain.value=preferences.effects/100;
 }
 function setupPreferences(){
-  const show=()=>$('preferences').showModal();
+  const show=()=>{$('preferences').showModal();refreshMusicCache();};
+  setupMusicCacheControls();
   $('gameSettings').onclick=$('menuSettings').onclick=show;
   function save(){
     try{localStorage.setItem(prefKey,JSON.stringify(preferences));}catch{}
@@ -87,7 +139,7 @@ function stopBGM(){
   if(!S.snd||S.inMenu)stopCues();
   version++;
   music.pause();
-  music.onended=music.onloadedmetadata=null;
+  music.onended=music.onloadedmetadata=music.onplaying=null;
   bgmMode=null;resumeAt=0;normalTrack='Explore';
   if($('listen'))$('listen').textContent='▷ 试听';
   $('bgmTag').classList.remove('on');
@@ -105,7 +157,13 @@ function startTrack(name,preview=false){
     : preview ? .68 : (name==='Explore'||name==='Build' ? .4 : .29);
   applyVolume();
   music.loop=!preview&&(name==='Crown'||name==='Sans');
-  music.src=name==='Sans'?'audio/Sans.m4a':'audio/'+name+'.mp3';
+  music.src=localMusic[name];
+  music.onplaying=()=>{
+    if(token!==version)return;
+    music.onplaying=null;
+    // 仅预取下一首，SW 会按队列逐首下载。未来多阶段 Boss 也可登记下一阶段。
+    if(!preview&&nextMusic[name])musicCacheMessage('music-cache',localMusic[nextMusic[name]]);
+  };
   music.onloadedmetadata=()=>{
     if(token===version&&!preview&&name===normalTrack&&resumeAt>0&&resumeAt<music.duration)music.currentTime=resumeAt;
   };
