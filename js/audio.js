@@ -1,7 +1,7 @@
 'use strict';
 // 原始母带以双精度浮点混音，游戏端用单个媒体元素串流播放。
 const music = new Audio();
-const localMusic={Explore:'audio/Explore.mp3',Build:'audio/Build.mp3',Crown:'audio/Crown.mp3',Sans:'audio/Sans.m4a',Rift:'audio/RiftPhase1.opus'};
+const localMusic={Explore:'audio/Explore.mp3',Build:'audio/Build.mp3',Crown:'audio/Crown.mp3',Sans:'audio/Sans.m4a',Rift:'audio/Scourge-Phase1.m4a'};
 const nextMusic={Explore:'Build',Build:'Explore'};
 function musicCacheMessage(type,url,timeout=120000){
   if(typeof navigator==='undefined'||!navigator.serviceWorker?.controller)return Promise.resolve(null);
@@ -52,7 +52,7 @@ function setupMusicCacheControls(){
   };
 }
 
-const titles={Explore:'探索',Build:'建造',Crown:'史莱姆王',Sans:'Sans',Rift:'裂隙 · 一阶段'};
+const titles={Explore:'探索',Build:'建造',Crown:'史莱姆王',Sans:'Sans',Rift:'神明吞噬者 · 一阶段'};
 const preferences={music:100,effects:100,lighting:true};
 const prefKey='xiaoyuan.preferences';
 function loadPreferences(){
@@ -196,7 +196,7 @@ $('bgmTag').textContent='探索';
 if(!$('listen')){
   const menu=document.querySelector('#mainMenu .mcard');
   const tabs=document.querySelector('#mainMenu .mode-tabs');
-  if(menu) (tabs||menu).insertAdjacentHTML(tabs?'beforebegin':'beforeend',`<div style="display:flex;gap:8px;align-items:center;margin:10px 0"><button id="listen" class="hbtn" type="button">▷ 试听</button><select id="tracks" style="min-width:0;flex:1;padding:8px;border:1px solid #bdc6d3;border-radius:9px;background:white;color:#1f2937;font:inherit" aria-label="试听曲目"><option value="Crown">弹跳王冠 · 史莱姆王</option><option value="Explore">风越云脊 · 探索</option><option value="Build">风越云脊 · 建造</option><option value="Sans">Sans · 对决</option><option value="Rift">神明吞噬者 · 一阶段（游戏内）</option><option value="Dog1">神明吞噬者 · 一阶段（在线）</option><option value="Dog2">神明吞噬者 · 二阶段（在线）</option></select></div>`);
+  if(menu) (tabs||menu).insertAdjacentHTML(tabs?'beforebegin':'beforeend',`<div style="display:flex;gap:8px;align-items:center;margin:10px 0"><button id="listen" class="hbtn" type="button">▷ 试听</button><select id="tracks" style="min-width:0;flex:1;padding:8px;border:1px solid #bdc6d3;border-radius:9px;background:white;color:#1f2937;font:inherit" aria-label="试听曲目"><option value="Crown">弹跳王冠 · 史莱姆王</option><option value="Explore">风越云脊 · 探索</option><option value="Build">风越云脊 · 建造</option><option value="Sans">Sans · 对决</option><option value="Rift">神明吞噬者 · 一阶段（原版）</option><option value="Dog1">神明吞噬者 · 一阶段（在线）</option><option value="Dog2">神明吞噬者 · 二阶段（在线）</option></select></div>`);
 }
 function previewSelection(){
   const name=$('tracks').value;
@@ -360,8 +360,8 @@ function riftStore(file){
 function applyRift(file,temporary=false){
   const previous=riftURL;
   riftURL=file?URL.createObjectURL(file):null;
-  titles.Rift=file?'一阶段 · 本机':'裂隙 · 一阶段';
-  $('riftStatus').textContent=file?(temporary?'本次有效 · ':'已导入 · ')+file.name:'使用默认音乐';
+  titles.Rift=file?'一阶段 · 本机':'神明吞噬者 · 一阶段';
+  $('riftStatus').textContent=file?(temporary?'本次有效 · ':'已导入 · ')+file.name:'使用原版音乐';
   $('riftReset').hidden=!file;
   if(bgmMode==='Rift')startTrack('Rift',S.inMenu);
   if(previous)URL.revokeObjectURL(previous);

@@ -229,5 +229,29 @@ Service Worker 只在 **https 或 localhost** 下工作，直接双击打开 ind
 
 - 背景音乐首次播放时按需下载，优先使用已缓存的完整曲目。探索和建造音乐播放时预取下一首。
 - 音乐缓存与代码缓存分开，旧版已有音乐会迁移。上限为 100 MB，超出时淘汰最久未使用的曲目。
-- 游戏设置可查看缓存占用、下载所有本地音乐（当前四首）或清除音乐缓存。
+- 游戏设置可查看缓存占用、下载所有本地音乐或清除音乐缓存。
 - 第三方在线试听需联网，不计入离线音乐缓存。已有音乐文件若替换内容，应给曲目路径使用新的文件名或版本查询参数。
+
+## Music Credits & Disclaimer
+
+This is a 100% free, non-commercial fan-made game. The project earns no profit, runs no advertisements, and accepts no donations.
+
+**Terraria: Calamity Mod OST**
+
+- “Scourge of the Universe” by DM DOKURO — the default first-phase battle theme for the Devourer of Gods.
+- “Universal Collapse” by DM DOKURO — available through the official online preview only.
+
+**UNDERTALE Soundtrack**
+
+- “MEGALOVANIA” by Toby Fox — the Sans battle theme.
+
+All rights to the music and recordings remain with their respective composers and rights holders. The repository’s code license does not cover these recordings.
+
+**Support the original artists**
+
+- [DM DOKURO on Bandcamp](https://dmdokuro.bandcamp.com/) · [Calamity soundtrack on Materia Collective](https://www.materiacollective.com/music/the-tale-of-a-cruel-world-calamity-original-soundtrack)
+- [Toby Fox on Bandcamp](https://tobyfox.bandcamp.com/)
+
+**Disclaimer**
+
+This project is not affiliated with or endorsed by Re-Logic, the Calamity Mod Team, or the composers listed above. If you are a rights holder and wish to have your audio removed, please contact me at [hmcltjfovo@gmail.com](mailto:hmcltjfovo@gmail.com) and I will take it down immediately.
