@@ -339,7 +339,7 @@ if(p.hp!==9||p.mhp!==9||!p.armor||p.helm||!$('eqSlots').html.includes('铁甲'))
 for(const k of ['boots','helmet','iron_spear'])if(!equipTo(p,k))return false;
 if(p.hp!==14||p.mhp!==14||uMoveRng(p)!==2||uDmg(p)!==3||!p.helm)return false;
 renderFrame(performance.now());openInsp(p);
-if(!$('iGrid').html.includes('铁甲')||failedTiles.has('iron_armor'))return false;
+if(!$('iGrid').html.includes('铁甲')||!spriteCache.has('iron_armor_worn')||failedTiles.has('iron_armor_worn'))return false;
 addIt(p.f,'iron_armor',1);
 if(equipTo(p,'iron_armor')||equipTo(mkSans(p.f,1,1),'iron_armor')||cntIt(p.f,'iron_armor')!==1)return false;
 dmgEnt(e,'piece',p,9);

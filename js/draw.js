@@ -53,7 +53,7 @@ const atlas=(()=>{
  a.wool=[P('M21 44C10 25 34 15 40 23Q57 3 69 27Q94 23 85 49Q104 70 76 75Q68 94 49 82Q27 95 21 76Q-3 64 21 44Z',white,6),L('M32 46Q52 25 58 46Q59 59 47 55',5,'#cedaea')];
  a.sheep=[L('M29 74V89M66 74V89',11),...a.wool,O(71,53,21,'#494558',5,23),O(64,50,3,white),O(78,50,3,white),O(71,61,4,'#ffa591')];
  a.helmet=[P('M10 62C10 3 90 3 90 62L96 73H4Z','#849eb9',6),P('M61 24Q83 32 86 60H65Z','#49627c'),L('M24 47Q27 36 37 33',7,white),L('M12 60H88',5)];
- // 蓝灰钢板、皮革肩带和金色铆钉，背包图标与棋盘穿戴共用轮廓。
+ // 背包与工作台使用短款铁甲图标。
  const cuirass='M16 22L34 12Q50 37 66 12L84 22L77 51L50 63L23 51Z';
  a.iron_armor=[
    P(cuirass,metal,6),
@@ -62,6 +62,17 @@ const atlas=(()=>{
    P('M20 15L33 10Q50 33 67 10L80 15L75 24L66 21Q50 43 34 21L25 24Z',wood,4),
    P('M28 16Q9 14 4 40L23 45L35 25Z',metal,5),P('M72 16Q91 14 96 40L77 45L65 25Z','#7795b4',5),
    L('M13 33Q15 25 22 24M31 37L39 41',5,white),O(23,30,4.5,gold,2),O(77,30,4.5,gold,2)
+ ];
+ // 棋盘穿戴版。肩甲从小圆两侧伸出，胸甲沿中心折线包住下半身。
+ const wornPlate='M21 27L50 35L79 27L82 58L50 70L18 58Z';
+ a.iron_armor_worn=[
+   P('M24 27Q8 24 3 48L22 49Z',metal,4),
+   P('M76 27Q92 24 97 48L78 49Z','#819fbc',4),
+   L('M10 40Q12 34 16 33',3,white),
+   P(wornPlate,metal),P('M50 35L79 27L82 58L50 70Z','#7795b4'),
+   P('M21 27L50 35L79 27L50 45Z','#e6f1fa'),
+   L('M21 27L50 45L79 27M50 45V69',3,'#405871'),
+   L('M27 42L36 47',3.5,white),L(wornPlate,4)
  ];
  a.boots=[P('M20 16H66V53Q94 53 92 84H14Z',wood,7),L('M20 32H65M19 72H86',6),L('M25 23H55',5,gold)];
  a.shield=[P('M50 5L91 21Q91 73 50 95Q9 73 9 21Z',metal,7),P('M50 19L78 30Q75 64 50 79Q25 64 22 30Z','#477ac1',4),...gem(50,47,14,gold)];
@@ -250,7 +261,7 @@ function installInkTheme(){
  title.nextElementSibling.textContent='14 × 10 格 · 蓝环为黑方，红环为红方';
  title.textContent='小圆网格战棋';
  title.insertAdjacentHTML('beforebegin','<div class="inkCast">'+badge('wink')+badge('circle')+badge('king')+'</div>');
- title.insertAdjacentHTML('afterend','<div class="inkEdition">饰品与命运 · 绘本版 1.6.1</div>');
+ title.insertAdjacentHTML('afterend','<div class="inkEdition">饰品与命运 · 绘本版 1.6.2</div>');
  for(const [id,k] of [['cCircle','circle'],['cKS','king'],['cSans','sans']]){
    document.querySelector('#'+id+' .bico').innerHTML=badge(k);
  }
