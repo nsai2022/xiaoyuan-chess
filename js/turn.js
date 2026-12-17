@@ -129,8 +129,8 @@ function runMobsAndWildKS(cb){
 
 function chkVic(){
   syncBGM();
-  const bc=isBossMode()?S.pcs.filter(p=>p.f==='black'&&(p.ut==='sans'||p.ut==='king_slime')).length:S.pcs.filter(p=>p.f==='black').length;
-  const rc=isBossMode()?S.pcs.filter(p=>p.f==='red'&&(p.ut==='sans'||p.ut==='king_slime')).length:S.pcs.filter(p=>p.f==='red').length;
+  const bc=isBossMode()?S.pcs.filter(p=>p.f==='black'&&(p.ut==='sans'||p.ut==='king_slime'||p.ut==='devourer')).length:S.pcs.filter(p=>p.f==='black').length;
+  const rc=isBossMode()?S.pcs.filter(p=>p.f==='red'&&(p.ut==='sans'||p.ut==='king_slime'||p.ut==='devourer')).length:S.pcs.filter(p=>p.f==='red').length;
   if(bc&&rc)return false;
   const win=bc?'black':rc?'red':'draw';S.over=true;clrT();stopBGM();clrSel();setTool(null);updHUD();sfx(523,1046,.35);
   $('vTitle').textContent=win==='draw'?'平局':win==='red'?'红方胜利!':'黑方 (蓝标) 胜利!';$('vTitle').style.color=fCol(win);

@@ -13,15 +13,15 @@ function showUnitBar(p){
   }
 }
 function bossCount(team){
-  return BOSS_POOL.map(ut=>{
+  return [...BOSS_POOL,"devourer"].map(ut=>{
     const n=team.filter(p=>p.ut===ut).length;
     return n?(ut==='sans'?'💀':'👑')+(n>1?'×'+n:''):'';
   }).join('');
 }
 function refreshBossHUD(){
-  const team=S.pcs.filter(p=>p.f===S.turn&&BOSS_POOL.includes(p.ut));
+  const team=S.pcs.filter(p=>p.f===S.turn&&(BOSS_POOL.includes(p.ut)||p.ut==="devourer"));
   const selected=team.find(p=>p.id===S.selP);
-  const stats=p=>p.ut==='sans'?`💀🔮${Math.floor(p.mana)}🍗${Math.floor(p.stam)}`:`👑❤️${p.hp}🔮${Math.floor(p.mana)}`;
+  const stats=p=>p.ut==='sans'?`💀🔮${Math.floor(p.mana)}🍗${Math.floor(p.stam)}`:`👑❤️${p.hp}🔮${Math.floor(p.mana)}${p.ut==='devourer'?'🍗'+Math.floor(p.stam):''}`;
   const text=isBossMode()&&team.length>1?(selected?stats(selected):bossCount(team)):team.map(stats).join(' ');
   $('hBoss').classList.toggle('hidden',!text);$('hBossTxt').textContent=text;
 }
@@ -208,7 +208,8 @@ function openInsp(e){
     $('iRole').textContent=(e.f==='black'?'黑方 (蓝标)':e.f==='red'?'红方 (红标)':'绝对敌对(野生)')+(e.ut==='xiaoyuan'?' · 小兵':' · Boss');
     const eq=[...e.hands.filter(Boolean).map(h=>ITEMS[h.k].n+(h.k==='shield'?`(${h.hp})`:'')),e.helm?'钢盔':'',e.armor?'铁甲':'',e.boots?'靴子':''].filter(Boolean).join('、')||'无';
     const d=Math.max(uDmg(e),handTool(e)?ITEMS[handTool(e).k].dmg:0);
-    rows=[['❤️ 血量',`${e.hp}/${e.mhp}`],['⚡️ 移动',`${uMoveRng(e)}格`],['🗡 伤害',e.ut==='sans'?d+'(帧伤)':e.ut==='devourer'?'头 '+d+' · 身 '+e.bodyDmg:`${d}`],['🎯 射程',`${uRng(e)}格`],['🕋 质量',`${e.mass}kg`],['🍗 体力',`${Math.floor(e.stam)}/${e.mstam}`],['🔮 魔力',e.mmana?`${Math.floor(e.mana)}/${e.mmana}`:'无'],['🧠 智力',`${e.int}`],['🎲 骰子',`${e.dice||1}`],['💥 暴击','10%'],['👁‍🗨 阵营',e.f==='hostile'?'4(敌对)':e.f==='black'?'黑方(蓝标)':'红方(红标)'],['🃏 地位',e.ut==='xiaoyuan'?'小兵':'Boss'],['🪖 装备',eq],['🪦 杀敌',`${e.kills}`]];
+    rows=[['❤️ 血量',`${e.hp}/${e.mhp}`],['⚡️ 移动',`${uMoveRng(e)}格`],['🗡 伤害',e.ut==='sans'?d+'(帧伤)':e.ut==='devourer'?'头 '+d+' · 身 '+e.bodyDmg:`${d}`],['🎯 射程',`${uRng(e)}格`],['🕋 质量',`${e.mass}kg`],['🍗 体力',`${Math.floor(e.stam)}/${e.mstam}`],['🔮 魔力',e.mmana?`${Math.floor(e.mana)}/${e.mmana}`:'无'],['🧠 智力',`${e.int}`],['🎲 骰子',`${e.dice||1}`],['💥 暴击',(e.crit??10)+'%'],['👁‍🗨 阵营',e.f==='hostile'?'4(敌对)':e.f==='black'?'黑方(蓝标)':'红方(红标)'],['🃏 地位',e.ut==='xiaoyuan'?'小兵':'Boss'],['🪖 装备',eq],['🪦 杀敌',`${e.kills}`]];
+    if(e.ut==='devourer')rows.push(['头部受伤',e.headMult+'倍'],['身体受伤',e.bodyMult+'倍'],['尾部受伤',e.tailMult+'倍'],['操作','选中后点击5格内目标或空位；跨边缘可穿过裂隙']);
     if(e.ut==='sans')rows.push(['闪避','每次 2 🍗'],['重力操控','10 🔮 · 质量 ≤ 100'],['大风车',wheelCost(e)+' 🔮 · '+(e.wheelCD?'冷却 '+e.wheelCD+' 回合':'就绪')]);
   }else if(e.type==='mob'){
     $('iName').textContent=`名字: ${e.n}`;$('iRole').textContent=e.enh?`跟随${e.f==='black'?'黑方(蓝标)':e.f==='red'?'红方(红标)':'史莱姆之王'} · 自动攻击`:(e.mk==='slime'?'中立 · 小怪（受击反击）':'中立温顺 · 动物（受击逃跑）');
@@ -238,10 +239,10 @@ function selectActions(p){
   if(specialAim())return;
   for(const hit of a.slice()){
     const t=hit.t==='piece'&&getE(hit.t,hit.id);
-    if(t?.ut==='devourer'){
+    if(t?.ut==='devourer'&&p.ut!=="devourer"){
       for(const cell of wormCells(t))if(entDist(p,cell)<=uRng(p)&&!a.some(v=>v.c===cell.c&&v.r===cell.r))a.push({...hit,...cell});
     }
-    if(!t||pSz(t)===1)continue;
+    if(!t||pSz(t)===1||p.ut==='devourer')continue;
     for(let c=t.c;c<t.c+pSz(t);c++)for(let r=t.r;r<t.r+pSz(t);r++)
       if(c!==hit.c||r!==hit.r)a.push({...hit,c,r});
   }
@@ -280,7 +281,7 @@ function tapBoard(c,r,px,py){
   }
   const gb=gbAt(c,r);if(gb?.f===S.turn&&!gb.acted){clrSel();S.selG=gb.id;S.gcmd='laser';$('gbBar').classList.add('show');updSkUI();updToolUI();return;}
   const wb=wAt(c,r);if(wb?.f===S.turn){clrSel();return openCraft(wb);}
-  const pc=pAt(c,r);
+  const pc=pAt(c,r)||S.pcs.find(t=>t.ut==="devourer"&&t.f===S.turn&&wormCells(t).some(q=>q.c===c&&q.r===r));
   if(pc?.f===S.turn){
     if(pc.gold)return toast("金雕像 · 本回合禁锢");if(!canAct(pc))return toast(S.pl[S.turn].ap<=0?'⚡ 行动点已耗尽，请结束回合':'该棋子本回合已行动'+actLimit(pc)+'次'+(pc.ut==='xiaoyuan'?'（长按穿装备）':''));
     if(S.selP===pc.id)clrSel();

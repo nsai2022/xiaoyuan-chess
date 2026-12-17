@@ -179,7 +179,7 @@ function nextAI(f){
     const follow=remActs(p)>1;
     for(const x of m){
       if(x.bw)continue;
-      const pos={...p,c:x.c,r:x.r};
+      const pos={...p,c:x.c,r:x.r,...(p.ut==="devourer"?{ut:""}:{})};
       let value=-Infinity;
       for(const t of enemies){
         const d=entDist(pos,t),progress=entDist(p,t)-d;

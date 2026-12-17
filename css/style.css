@@ -195,3 +195,14 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area
 #devForm label{display:flex;align-items:center;justify-content:space-between;margin:5px 0}
 #devPanel .devApply{position:sticky;bottom:0;width:100%;background:#513997;color:white;font-weight:bold}
 @media(max-width:480px),(max-height:490px){#hotbar.open:has(.devSlot:not([hidden])){display:grid;grid-template-columns:repeat(3,1fr)}}
+.worm-intro{position:fixed;inset:0;z-index:10000;pointer-events:auto;display:grid;place-items:center;overflow:hidden}
+.worm-void{position:absolute;inset:0;background:#000;clip-path:circle(0% at 50% 50%);animation:wormVoid 2.6s linear both}
+.worm-caption{position:relative;text-align:center;color:#a6faff;opacity:0;animation:wormCaption 2.6s linear both;font-family:system-ui,sans-serif;font-weight:900;letter-spacing:.11em}
+.worm-caption small,.worm-caption strong{display:block;font-weight:900}
+.worm-caption small{font-size:clamp(16px,4vw,34px);margin-bottom:.27em}
+.worm-caption strong{font-size:clamp(30px,8vw,76px)}
+.worm-caption span{display:inline-block;animation:wormHue .88s linear infinite;animation-delay:calc(var(--i) * -.13s);text-shadow:0 0 .35em currentColor}
+@keyframes wormVoid{0%{clip-path:circle(0% at 50% 50%)}24%,80%{clip-path:circle(150% at 50% 50%)}100%{clip-path:circle(0% at 50% 50%)}}
+@keyframes wormCaption{0%,24%{opacity:0;transform:scale(.96)}33%,73%{opacity:1;transform:scale(1)}83%,100%{opacity:0}}
+@keyframes wormHue{0%,100%{color:#46f4e9}33%{color:#b9a3ff}66%{color:#e64fcf}}
+@media(prefers-reduced-motion:reduce){.worm-caption span{animation-duration:3s}.worm-void{animation-timing-function:ease}}

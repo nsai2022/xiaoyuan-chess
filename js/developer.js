@@ -56,7 +56,8 @@ $('devSpawn').onclick=()=>{
       devDialog.close();setTool('devSpawn');
     }]);
   }
-  add('神明吞噬者 · 敌对','devourer dog 神吞','pcs',mkWorm);
+  add('神明吞噬者 · 玩家阵营','devourer dog 神吞 蓝方 红方','pcs',mkWorm);
+  add('神明吞噬者 · 敌对','devourer dog 神吞','pcs',(_,c,r)=>mkWorm('hostile',c,r));
   add('小圆','xiaoyuan','pcs',mkCircle);
   add('Sans','骷髅','pcs',mkSans);
   add('史莱姆之王','king slime 史莱姆王','pcs',mkKS,2);
@@ -89,7 +90,7 @@ function devTap(c,r){
   if(S.tool==='devSpawn'){
     const {name,group,make,size,f}=devChoice;
     if(!(size===2?empty2:empty)(c,r))toast(size===2?'需要连续 2×2 空位':'请点击空位');
-    else{S[group].push(make(f,c,r));devFinish('已召唤 '+name);}
+    else{const entity=make(f,c,r);S[group].push(entity);if(entity.ut==='devourer'&&S.pl[entity.f])S.pl[entity.f].ap=Math.min(actionPool(entity.f).max,S.pl[entity.f].ap+2);devFinish('已召唤 '+name);}
   }else{
     const e=entAt(c,r),w=wormAt(c,r);
     if(e&&w&&e!==w)devMenu([e,w]);
@@ -98,8 +99,8 @@ function devTap(c,r){
   }
   return true;
 }
-const devNames={p:'售价',dashDmg:'冲刺伤害',hp:'生命',mhp:'生命上限',mass:'质量',stam:'体力',mstam:'体力上限',mana:'魔力',mmana:'魔力上限',int:'智力',dice:'骰子',acts:'已行动',limit:'行动上限',kills:'击杀',dmg:'伤害',bodyDmg:'身体伤害',rng:'射程',move:'移动格数',spd:'速度',tier:'等级',tl:'剩余回合',g:'金币',ap:'行动点',saved:'储存行动点',carried:'结转',level:'等级',xp:'经验',pending:'待升级',charges:'次数',crit:'暴击',fortune:'幸运',energy:'能量',regen:'恢复',rnd:'回合',slimeKills:'史莱姆击杀',n:'数量',s:'堆叠上限',bon:'掉率加成',a:'最低掉落',b:'最高掉落',boost:'加成',bag:'仓库',hands:'手持',armor:'铁甲',helm:'钢盔',cr:'制作',wheelCD:'大风车冷却',damaged:'剩余耐久',gold:'禁锢',m:'材料'};
-const devSkip=new Set('id oid c r rx ry ang spin sc al ph arrival st trail route aggroId fleeId relic hurtUntil hurtAt hurtT hurtStart'.split(' '));
+const devNames={p:'售价',dashDmg:'冲刺伤害',hp:'生命',mhp:'生命上限',mass:'质量',stam:'体力',mstam:'体力上限',mana:'魔力',mmana:'魔力上限',int:'智力',dice:'骰子',acts:'已行动',limit:'行动上限',kills:'击杀',dmg:'伤害',bodyDmg:'身体伤害',headMult:'头部受伤倍率',bodyMult:'身体受伤倍率',tailMult:'尾部受伤倍率',rng:'射程',move:'移动格数',spd:'速度',tier:'等级',tl:'剩余回合',g:'金币',ap:'行动点',saved:'储存行动点',carried:'结转',level:'等级',xp:'经验',pending:'待升级',charges:'次数',crit:'暴击',fortune:'幸运',energy:'能量',regen:'恢复',rnd:'回合',slimeKills:'史莱姆击杀',n:'数量',s:'堆叠上限',bon:'掉率加成',a:'最低掉落',b:'最高掉落',boost:'加成',bag:'仓库',hands:'手持',armor:'铁甲',helm:'钢盔',cr:'制作',wheelCD:'大风车冷却',damaged:'剩余耐久',gold:'禁锢',m:'材料'};
+const devSkip=new Set('id oid c r rx ry ang spin sc al ph arrival st trail route portals jaw jawAt aggroId fleeId relic hurtUntil hurtAt hurtT hurtStart'.split(' '));
 function devEditValues(title,obj,derived={},definition=false){
   const fields=[];
   function walk(o,prefix=''){
@@ -160,8 +161,8 @@ $('devEdit').onclick=()=>{
 const wormSprite=document.createElement('img');
 wormSprite.src='icons/devourer.webp';
 const joints=[0,...Array.from({length:15},(_,i)=>12+8*i),133];
-function mkWorm(_,c,r){
-  const p={...mkCircle('hostile',c,r),ut:'devourer',n:'神明吞噬者',hp:120,mhp:120,mass:200,dmg:8,bodyDmg:2,move:5,trail:[{x:c,y:r}]};
+function mkWorm(f,c,r){
+  const p={...mkCircle(f||'hostile',c,r),ut:'devourer',n:'神明吞噬者',hp:2000,mhp:2000,mass:1500,dmg:100,bodyDmg:30,headMult:1.2,bodyMult:.2,tailMult:1.5,move:5,rng:5,crit:15,int:100,stam:100,mstam:100,mana:100,mmana:100,trail:[{x:c,y:r}]};
   // 从落点向空间更宽的一侧盘曲。
   let dx=c<COLS/2?1:-1,dy=r<ROWS/2?1:-1,x=c,y=r;
   while(p.trail.length<140){
@@ -174,7 +175,7 @@ function mkWorm(_,c,r){
   p.trail.length=140;planWorm(p);return p;
 }
 function wormCells(p){
-  return joints.map(i=>({c:Math.round(p.trail[i].x),r:Math.round(p.trail[i].y)}));
+  return joints.map(i=>({c:Math.round(p.trail[i].x),r:Math.round(p.trail[i].y),part:i===0?'head':i===133?'tail':'body'}));
 }
 function wormAt(c,r){
   return S.pcs.find(p=>p.ut==='devourer'&&wormCells(p).some(q=>q.c===c&&q.r===r));
@@ -182,64 +183,143 @@ function wormAt(c,r){
 function wormTarget(p,a,cell){
   return cell||wormCells(p).sort((x,y)=>entDist(a,x)-entDist(a,y))[0];
 }
+const wormGap=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)>1;
+const wormWrap=(v,size)=>(v+size*3+.5)%size-.5;
+function wormVector(p){
+  const a=p.trail[0],b=p.trail[4];
+  if(!wormGap(a,b))return Math.atan2(a.y-b.y,a.x-b.x);
+  return p.heading??0;
+}
+function wormDelta(a,b,size){
+  const d=b-a;return Math.abs(d)>size/2?d-Math.sign(d)*size:d;
+}
+function wormRange(p,c,r){
+  return Math.max(Math.abs(wormDelta(p.c,c,COLS)),Math.abs(wormDelta(p.r,r,ROWS)));
+}
+// 三次曲线从当前切线开始，沿弧长采样，身体与头部使用同一条轨迹。
+function wormPath(p,c,r){
+  const a=p.trail[0],dx=wormDelta(a.x,c,COLS),dy=wormDelta(a.y,r,ROWS);
+  const len=Math.hypot(dx,dy);if(len<.02)return [];
+  const theta=wormVector(p),end={x:a.x+dx,y:a.y+dy},turn=Math.atan2(dy,dx);
+  const k=Math.min(2.1,Math.max(.75,len*.38));
+  const b={x:a.x+Math.cos(theta)*k,y:a.y+Math.sin(theta)*k};
+  const d={x:end.x-Math.cos(turn)*k*.65,y:end.y-Math.sin(turn)*k*.65};
+  const diff=Math.atan2(Math.sin(turn-theta),Math.cos(turn-theta));
+  if(Math.abs(diff)>2.35){
+    // 反向目标走弧线，避免控制点共线导致瞬间掉头。
+    const sign=diff>=0?1:-1,side=Math.min(1.7,k);
+    b.x+=Math.cos(theta+sign*Math.PI/2)*side*.65;b.y+=Math.sin(theta+sign*Math.PI/2)*side*.65;
+    d.x+=Math.cos(theta+sign*Math.PI/2)*side;d.y+=Math.sin(theta+sign*Math.PI/2)*side;
+  }
+  const result=[];let prev=a,carry=0;
+  for(let i=1;i<=160;i++){
+    const t=i/160,u=1-t,q={x:u*u*u*a.x+3*u*u*t*b.x+3*u*t*t*d.x+t*t*t*end.x,y:u*u*u*a.y+3*u*u*t*b.y+3*u*t*t*d.y+t*t*t*end.y};
+    let dist=Math.hypot(q.x-prev.x,q.y-prev.y);
+    while(carry+dist>=.1){
+      const f=(.1-carry)/dist,v={x:prev.x+(q.x-prev.x)*f,y:prev.y+(q.y-prev.y)*f};
+      result.push({x:wormWrap(v.x,COLS),y:wormWrap(v.y,ROWS)});
+      prev=v;dist=Math.hypot(q.x-prev.x,q.y-prev.y);carry=0;
+    }
+    carry+=dist;prev=q;
+  }
+  if(result.length&&carry>.045)result.push({x:c,y:r});
+  else if(result.length)result[result.length-1]={x:c,y:r};
+  return result;
+}
 function planWorm(p){
+  p.route=[];
+  if(p.f!=='hostile')return;
   const start=p.trail[0],distance=t=>Math.hypot(t.c-start.x,t.r-start.y);
   const target=S.pcs.filter(t=>t.f!=='hostile').sort((a,b)=>distance(a)-distance(b))[0];
-  p.route=[];if(!target)return;
+  if(!target||p.move<=0)return;
   const aim=pCenter(target),angle=Math.atan2(aim.y-.5-start.y,aim.x-.5-start.x);
-  let x=start.x,y=start.y;
+  let x=start.x,y=start.y,a=wormVector(p);
   const steps=Math.round(p.move*10);
   for(let i=0;i<steps*2;i++){
-    const a=angle+Math.sin(i/steps*Math.PI)*.18;
-    x+=Math.cos(a)*.1;y+=Math.sin(a)*.1;
-    // 从对边裂隙穿出，不跨越棋盘连线或计算碰撞。
-    x=(x+COLS+.5)%COLS-.5;y=(y+ROWS+.5)%ROWS-.5;
+    const diff=Math.atan2(Math.sin(angle-a),Math.cos(angle-a));
+    a+=Math.max(-.085,Math.min(.085,diff));
+    x=wormWrap(x+Math.cos(a)*.1,COLS);y=wormWrap(y+Math.sin(a)*.1,ROWS);
     p.route.push({x,y});
   }
 }
+function wormActions(p){
+  const m=[],a=[];
+  for(let c=0;c<COLS;c++)for(let r=0;r<ROWS;r++){
+    if((c===p.c&&r===p.r)||wormRange(p,c,r)>p.move)continue;
+    const e=entAt(c,r,p.id)||S.pcs.find(t=>t!==p&&t.ut==='devourer'&&wormCells(t).some(q=>q.c===c&&q.r===r));
+    if(e&&e.f!==p.f&&e.type!=='res'&&e.type!=='gb')a.push({c,r,t:e.type,id:e.id});
+    else if(!entAt(c,r,p.id))m.push({c,r});
+  }
+  return {m,a};
+}
+function wormMultiplier(t,cell){
+  if(t.ut!=='devourer')return 1;
+  const part=wormCells(t).find(q=>q.c===cell?.c&&q.r===cell?.r)?.part||cell?.part||'head';
+  return part==='head'?t.headMult:part==='tail'?t.tailMult:t.bodyMult;
+}
+function wormDash(p,path,after){
+  const game=sid,start=performance.now(),hit=new Map();
+  let index=0;
+  S.anim=true;p.charging=true;p.jawAt=start;
+  if(path.length)sfx(170,810,.23,'triangle');
+  function tick(now){
+    if(sid!==game)return;
+    if(!S.pcs.includes(p)){S.anim=false;return after();}
+    const duration=Math.max(380,path.length*7)*(p.hp<=p.mhp/2?.76:1);
+    const progress=Math.min(1,Math.max(0,(now-start)*sf()/duration));
+    const end=Math.floor(path.length*progress);
+    while(index<end){
+      const q=path[index++],old=p.trail[0];
+      if(!wormGap(q,old))p.heading=Math.atan2(q.y-old.y,q.x-old.x);
+      else{
+        p.portals??=[];
+        p.portals.push({x:old.x,y:old.y,st:now},{x:q.x,y:q.y,st:now});
+      }
+      p.trail.unshift(q);p.trail.pop();
+      const cells=wormCells(p);
+      p.c=p.rx=cells[0].c;p.r=p.ry=cells[0].r;
+      for(const t of [...S.pcs,...S.mobs,...S.wbs,...S.walls,...S.bws]){
+        if(t===p||sameTeam(p.f,t))continue;
+        const target=t.ut==='devourer'?wormCells(t):null;
+        const i=cells.findIndex(q=>target?target.some(v=>v.c===q.c&&v.r===q.r):pCovers(t,q.c,q.r));
+        if(i<0)continue;
+        const raw=i===0?p.dmg:p.bodyDmg;
+        const cell=target?.find(q=>q.c===cells[i].c&&q.r===cells[i].r);
+        const score=raw*wormMultiplier(t,cell);
+        if(!hit.has(t.id)||hit.get(t.id).score<score)hit.set(t.id,{t,raw,cell,score});
+
+      }
+    }
+    if(index<path.length)return requestAnimationFrame(tick);
+    // 同一段冲刺同一目标最多一次结算，以命中的强部位为准。
+    for(const {t,raw,cell} of hit.values()){
+      if(t.hp<=0)continue;
+      const crit=Math.random()<(p.crit+(S.pl[p.f]?.boost?.crit||0))/100;
+      if(raw&&!tryDodge(t))dmgEnt(p,t.type,t,crit?raw+critBon(raw):raw,crit,p.c,p.r,false,cell);
+    }
+    S.anim=false;p.charging=false;p.jawAt=now;after();
+  }
+  requestAnimationFrame(tick);
+}
+function controlWorm(p,c,r,cb){
+  if(!canAct(p)||!inB(c,r)||wormRange(p,c,r)>p.move)return false;
+  const path=wormPath(p,c,r);
+  if(!path.length)return false;
+  spendAct(p);clrSel();updHUD();
+  wormDash(p,path,cb||(()=>afterAct(p.id)));return true;
+}
 function runWorms(done){
   const game=sid,queue=[];
-  for(const p of S.pcs)if(p.ut==='devourer'){
+  for(const p of S.pcs)if(p.ut==='devourer'&&p.f==='hostile'){
     if(p.gold)p.gold=false;else queue.push(p);
   }
   function next(){
     if(sid!==game)return;
-    const p=queue.shift();
-    if(!p)return done();
-    const route=p.route.slice();
-    // 最终落点避开其他实体，途中可穿越。
-    while(route.length&&!empty(Math.round(route.at(-1).x),Math.round(route.at(-1).y),p.id))route.pop();
-    const mid=Math.ceil(route.length/2);
-    S.anim=true;p.charging=true;
-    function dash(path,after){
-      const start=performance.now(),hit=new Set();
-      let index=0;
-      if(path.length)sfx(170,810,.23,'triangle');
-      function tick(now){
-        if(sid!==game)return;
-        const progress=Math.min(1,Math.max(0,(now-start)*sf()/(p.hp<=p.mhp/2?220:335)));
-        const end=Math.floor(path.length*progress);
-        while(index<end){
-          p.trail.unshift(path[index++]);p.trail.pop();
-          const cells=wormCells(p);
-          p.c=p.rx=cells[0].c;p.r=p.ry=cells[0].r;
-          for(const t of [...S.pcs]){
-            if(t.f==='hostile'||hit.has(t.id))continue;
-            const i=cells.findIndex(q=>pCovers(t,q.c,q.r));
-            if(i<0)continue;
-            hit.add(t.id);
-            const dmg=i===0?p.dmg:p.bodyDmg;
-            if(dmg&&!tryDodge(t))dmgEnt(p,'piece',t,dmg,false,p.c,p.r,false);
-          }
-        }
-        if(index<path.length)return requestAnimationFrame(tick);
-        after();
-      }
-      requestAnimationFrame(tick);
-    }
-    dash(route.slice(0,mid),()=>dash(route.slice(mid),()=>{
-      S.anim=false;delete p.charging;planWorm(p);
-      if(!chkVic())next();
+    const p=queue.shift();if(!p)return done();
+    if(!S.pcs.includes(p))return next();
+    const route=p.route.slice(),mid=Math.ceil(route.length/2);
+    wormDash(p,route.slice(0,mid),()=>wormDash(p,route.slice(mid),()=>{
+      planWorm(p);if(!chkVic())next();
     }));
   }
   next();
@@ -250,11 +330,29 @@ function drawWorms(now){
     const fast=p.hp<=p.mhp/2,light=fast?'#ff55cc':'#42f8ff',trail=p.trail;
     ctx.save();ctx.scale(cs,cs);ctx.translate(.5,.5);
     const gap=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)>1;
-    function portal(q){
-      ctx.save();ctx.translate(q.x,q.y);ctx.rotate(now/380);ctx.shadowColor='#a441fc';ctx.shadowBlur=cs*.18;
-      ctx.strokeStyle='#ca7aff';ctx.lineWidth=.085;ctx.beginPath();ctx.ellipse(0,0,.57,.31,0,0,Math.PI*2);ctx.stroke();ctx.restore();
+    function portal(q,scale){
+      if(scale<=0)return;
+      ctx.save();ctx.translate(q.x,q.y);ctx.scale(scale,scale);
+      const g=ctx.createRadialGradient(0,0,.02,0,0,1.45);
+      for(const [r,c] of [[0,'#f3feff'],[.09,'#95eaff'],[.25,'#b667ef'],[.47,'#7513bba8'],[.78,'#4d177b34'],[1,'#4d177b00']])g.addColorStop(r,c);
+      ctx.globalCompositeOperation='lighter';ctx.fillStyle=g;ctx.fillRect(-1.45,-1.45,2.9,2.9);
+      ctx.rotate(now*.0038);
+      for(let j=0;j<4;j++){
+        ctx.rotate(Math.PI/2);ctx.beginPath();
+        for(let i=0;i<=48;i++){
+          const t=i/48,r=.1+1.13*t,ang=t*4.6;
+          const x=r*Math.cos(ang),y=r*Math.sin(ang);
+          if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+        }
+        ctx.strokeStyle=j%2?'#d09cff80':'#9b4cff90';ctx.lineWidth=.085;ctx.stroke();
+      }
+      for(let i=0;i<12;i++){
+        const a=i*2.399+now*.002,r=.23+(i%5)*.18;
+        ctx.fillStyle=i%2?'#e3bcfa':'#b8f7ff';ctx.beginPath();ctx.arc(Math.cos(a)*r,Math.sin(a)*r,.025,0,Math.PI*2);ctx.fill();
+      }
+      ctx.restore();
     }
-    if(!S.anim){
+    if(!S.anim&&p.f==='hostile'){
       ctx.save();ctx.beginPath();ctx.moveTo(trail[0].x,trail[0].y);
       let prev=trail[0];
       for(const q of p.route){
@@ -269,7 +367,7 @@ function drawWorms(now){
       const q=trail[i];
       if(gap(q,trail[i-1]))ctx.moveTo(q.x,q.y);else ctx.lineTo(q.x,q.y);
     }
-    ctx.lineWidth=.54;ctx.lineCap='round';ctx.strokeStyle='#424565';ctx.stroke();
+    ctx.lineWidth=.76;ctx.lineJoin='round';ctx.lineCap='round';ctx.strokeStyle='#424565';ctx.stroke();
     for(let j=joints.length-1;j>=0;j--){
       const i=joints[j],q=trail[i],pre=trail[Math.max(0,i-4)],post=trail[i+4];
       const a=gap(pre,q)?q:pre,b=gap(post,q)?q:post;
@@ -287,8 +385,20 @@ function drawWorms(now){
       ctx.save();ctx.translate(q.x,q.y);ctx.rotate(Math.atan2(a.y-b.y,a.x-b.x)+Math.PI/2);
       ctx.translate(.035*Math.sin(now*.002-j*.53),0);
       const head=j===0,tail=j===16;
-      const [sy,h,w,d]=head?[0,606,2.25,1.86]:tail?[1784,386,2.12,1.14]:[577,314,2.02,.89];
-      if(wormSprite.naturalWidth)ctx.drawImage(wormSprite,0,sy,725,h,-w/2,-d/2,w,d);
+      const [sy,h,w,d]=head?[0,606,2.13,1.84]:tail?[1784,386,1.94,1.12]:[577,314,1.88,1.06];
+      if(wormSprite.naturalWidth){
+        if(head){
+          const jaw=p.charging?Math.min(1,(now-p.jawAt)/125):Math.max(0,1-(now-(p.jawAt||-1000))/180);
+          // 上半部切片做渐进张合，根部保持连续。
+          for(let y=0;y<606;y+=12){
+            const hh=Math.min(12,606-y),spread=jaw*.36*Math.pow(Math.max(0,1-y/365),1.6);
+            for(const side of [-1,1]){
+              const sx=side<0?0:362,sw=side<0?363:363;
+              ctx.drawImage(wormSprite,sx,y,sw,hh,side<0?-w/2-spread:-.002+spread,-d/2+y/606*d,w/2+.003,hh/606*d+.006);
+            }
+          }
+        }else ctx.drawImage(wormSprite,0,sy,725,h,-w/2,-d/2,w,d);
+      }
       function glow(x,y,r){
         ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.16+.72*pulse;
         const grad=ctx.createRadialGradient(x,y,0,x,y,r);
@@ -299,9 +409,31 @@ function drawWorms(now){
       else glow(0,tail?-.21:.014,.18);
       ctx.restore();
     }
-    for(let i=1;i<trail.length;i++)if(gap(trail[i],trail[i-1])){portal(trail[i]);portal(trail[i-1]);}
+    const gaps=[];
+    for(let i=1;i<trail.length;i++)if(gap(trail[i],trail[i-1]))gaps.push(trail[i],trail[i-1]);
+    p.portals??=[];
+    for(const q of gaps)if(!p.portals.some(v=>Math.hypot(v.x-q.x,v.y-q.y)<.24))p.portals.push({...q,st:now});
+    for(const v of p.portals){
+      const active=gaps.some(q=>Math.hypot(v.x-q.x,v.y-q.y)<.24);
+      if(active)delete v.end;else v.end??=now;
+      portal(v,Math.min(1,(now-v.st)/260)*Math.max(0,1-(v.end==null?0:(now-v.end)/350)));
+    }
+    p.portals=p.portals.filter(v=>v.end==null||now-v.end<350);
     const x=Math.max(.05,Math.min(COLS-1.05,trail[0].x)),y=trail[0].y<.45?trail[0].y+.63:trail[0].y-.65;
-    ctx.fillStyle='#26203e';ctx.fillRect(x-.55,y,1.1,.11);ctx.fillStyle=light;ctx.fillRect(x-.53,y+.02,1.06*p.hp/p.mhp,.07);
+    ctx.fillStyle=p.f==='hostile'?'#26203e':fCol(p.f);ctx.fillRect(x-.55,y,1.1,.11);ctx.fillStyle=light;ctx.fillRect(x-.53,y+.02,1.06*p.hp/p.mhp,.07);
     ctx.restore();
   }
+}
+
+// 仅此 Boss 使用独立的屏幕中央入场演出，避免旧标题白雾。
+const WORM_INTRO=2600;
+let wormIntroNode=null;
+function resetWormIntro(){if(wormIntroNode){wormIntroNode.remove();wormIntroNode=null;}}
+function showWormIntro(p,now){
+  resetWormIntro();
+  const node=document.createElement('div');node.className='worm-intro';
+  const chars=word=>Array.from(word,(ch,i)=>'<span style="--i:'+i+'">'+ch+'</span>').join('');
+  node.innerHTML='<div class="worm-void"></div><div class="worm-caption"><small>'+chars('自命不凡的')+'</small><strong>'+chars(p.n)+'</strong></div>';
+  document.body.appendChild(node);wormIntroNode=node;
+  const game=sid;setTimeout(()=>{if(sid===game&&wormIntroNode===node)resetWormIntro();},WORM_INTRO);
 }

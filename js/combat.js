@@ -4,6 +4,7 @@
 function calcKSMoves(p){const m=[];for(let dc=-uMoveRng(p);dc<=uMoveRng(p);dc++)for(let dr=-uMoveRng(p);dr<=uMoveRng(p);dr++)if((dc||dr)&&empty2(p.c+dc,p.r+dr,p.id))m.push({c:p.c+dc,r:p.r+dr});return m;}
 function calcActs(p){
   const m=[],a=[];if(!canAct(p))return{m,a};
+  if(p.ut==="devourer")return wormActions(p);
   if(p.ut==='sans'&&specialAim()){
     for(const t of [...S.pcs,...S.mobs])if(hostileUnit(p,t)&&(S.sk==='wheel'||t.mass<=100)){
       for(let x=0;x<pSz(t);x++)for(let y=0;y<pSz(t);y++)a.push({c:t.c+x,r:t.r+y,t:t.type,id:t.id});
@@ -84,7 +85,7 @@ function harvest(att,res,lost){
   if(n){const d=ITEMS[tpl.drop],a=addIt(f,tpl.drop,n);receipt(f,tpl.drop,a);sfx(880,1174,.1);addFlt(x,y,a?`+${a}${d.i}`:'仓库满','#ca8a04');}
   else addFlt(x,y,'未产出','#64748b');
 }
-function dmgEnt(att,tp,t,raw,crit,srcC,srcR,flank){
+function dmgEnt(att,tp,t,raw,crit,srcC,srcR,flank,cell){
   if(!t||t.hp<=0||sameTeam(att?.f,t))return false;
   if(tp==='piece'&&t.guard){
     const sh=handShield(t);
@@ -97,7 +98,8 @@ function dmgEnt(att,tp,t,raw,crit,srcC,srcR,flank){
       }
     }else t.guard=null;
   }
-  const lost=Math.min(t.hp,raw);t.hp-=lost;
+  if(t.ut==="devourer"){if(!cell&&Number.isFinite(srcC))cell=wormTarget(t,{c:srcC,r:srcR});raw*=wormMultiplier(t,cell);}
+  const lost=Math.min(t.hp,raw);t.hp=Math.max(0,Math.round((t.hp-lost)*100)/100);
   // 防具生命已包含在总生命内。单独记录损耗，换装时只返还该件剩余的生命。
   if(t.ut==='xiaoyuan'){
     let damage=lost;
@@ -154,7 +156,7 @@ function afterAct(pid){
   updHUD();
 }
 function doGuard(p,ang,cb){if(!handShield(p)||p.stam<1)return;spendAct(p);p.guard={ang,st:performance.now()};clrSel();sfx(240,520,.14,'square');addFlt((p.c+.5)*cs,(p.r+.2)*cs,'🛡️ 立盾招架','#0f766e',true);updHUD();(cb||(()=>afterAct(p.id)))();}
-function doMove(p,c,r,cb){spendAct(p);S.anim=true;clrSel();sfx(260,170,.07);updHUD();onDone=cb||(()=>afterAct(p.id));mAnim={id:p.id,sc:p.c,sr:p.r,ec:c,er:r,st:performance.now(),dur:Math.max(60,Math.round((p.ut==='king_slime'?240:140)/sf()))};}
+function doMove(p,c,r,cb){if(p.ut==="devourer")return controlWorm(p,c,r,cb);spendAct(p);S.anim=true;clrSel();sfx(260,170,.07);updHUD();onDone=cb||(()=>afterAct(p.id));mAnim={id:p.id,sc:p.c,sr:p.r,ec:c,er:r,st:performance.now(),dur:Math.max(60,Math.round((p.ut==='king_slime'?240:140)/sf()))};}
 function doTP(p,c,r,cb){if(p.mana<5)return;p.mana-=5;spendAct(p);S.anim=true;clrSel();skillSound('teleport');requestSansTalk(p,'teleport');updHUD();onDone=cb||(()=>afterAct(p.id));tpAnim={id:p.id,fc:p.c,fr:p.r,tc:c,tr:r,mv:false,st:performance.now(),dur:Math.max(140,Math.round(280/sf()))};}
 function doKSTP(p,c,r,cb){
   if(p.mana<20||!empty2(c,r,p.id))return;
@@ -184,7 +186,7 @@ function doKSSlam(p,tp,tid,cb){
   const landC=Math.min(COLS-2,Math.max(0,aim.c-(aim.c===COLS-1?1:0))),landR=Math.min(ROWS-2,Math.max(0,aim.r-(aim.r===ROWS-1?1:0)));
   const stay=t.ut!=='devourer'&&p.mass>(t.mass||1),crit=Math.random()<.1+(S.pl[p.f]?.boost.crit||0)/100,dmg=crit?uDmg(p)+critBon(uDmg(p)):uDmg(p);
   sfx(220,90,.28,'sine');onDone=cb||(()=>afterAct(p.id));
-  ksSlam={id:p.id,sc:p.c,sr:p.r,lc:landC,lr:landR,stay,tp,tid,dmg,crit,st:performance.now(),dur:Math.max(240,Math.round(440/sf())),hit:false};
+  ksSlam={cell:{c:aim.c,r:aim.r,part:aim.part},id:p.id,sc:p.c,sr:p.r,lc:landC,lr:landR,stay,tp,tid,dmg,crit,st:performance.now(),dur:Math.max(240,Math.round(440/sf())),hit:false};
 }
 function doSummonBW(p,c,r,cb){if(p.mana<1||!empty(c,r))return;p.mana-=1;spendAct(p);clrSel();S.bws.push({id:nid++,type:'bw',f:p.f,c,r,hp:50,mhp:50,mass:10,tl:1});skillSound('wall');addFlt((c+.5)*cs,(r+.25)*cs,'🦴 骨墙','#334155');updHUD();(cb||(()=>afterAct(p.id)))();}
 function doSummonGB(p,c,r,cb){
@@ -195,15 +197,16 @@ function doSummonGB(p,c,r,cb){
   gbIn.push({id:g.id,sc,sr,ec:c,er:r,st:performance.now(),dur:entryDuration(),cb:()=>{S.anim=false;cb?cb(g):afterAct(p.id);}});
 }
 function doAtk(att,tp,tid,cb,cell){
+  if(att.ut==="devourer"){const t=getE(tp,tid);if(!t||sameTeam(att.f,t))return false;const q=t.ut==="devourer"?(cell||wormCells(t).sort((a,b)=>wormRange(att,a.c,a.r)-wormRange(att,b.c,b.r))[0]):(cell||t);return controlWorm(att,q.c,q.r,cb);}
   if(att.ut==='king_slime')return doKSSlam(att,tp,tid,cb);
   let t=getE(tp,tid);if(!t||sameTeam(att.f,t)){cb?.();return false;}
-  if(t.ut==='devourer')t={...t,...wormTarget(t,att,cell)};
+  if(t.ut==='devourer')t={...t,...wormTarget(t,att,cell),part:wormCells(t).find(q=>q.c===(cell||wormTarget(t,att)).c&&q.r===(cell||wormTarget(t,att)).r)?.part};
   if(att.ut==='sans'){
     if(att.mana<1){cb?.();return;}
     att.mana-=1;spendAct(att);S.anim=true;clrSel();updHUD();onDone=cb||(()=>afterAct(att.id));
     const mode=S.sk==='bone_spin'?'spin':'wall';let ft=tp,ftgt=t;
     if(mode==='spin'){const blk=findBlocker(att.c,att.r,t.c,t.r,att.f);if(blk){ft=blk.tp;ftgt=blk.e;addFlt((ftgt.c+.5)*cs,(ftgt.r+.15)*cs,'🛡️ 阻挡!','#0284c7',true);}}
-    skillSound(mode==='spin'?'spin':'bone');bAnim={mode,aid:att.id,tp:ft,tid:ftgt.id,tc:ftgt.c,tr:ftgt.r,sc:att.c,sr:att.r,st:performance.now(),dur:Math.max(200,Math.round(440/sf())),tk:0,dg:false};
+    skillSound(mode==='spin'?'spin':'bone');bAnim={cell:{c:ftgt.c,r:ftgt.r,part:ftgt.part},mode,aid:att.id,tp:ft,tid:ftgt.id,tc:ftgt.c,tr:ftgt.r,sc:att.c,sr:att.r,st:performance.now(),dur:Math.max(200,Math.round(440/sf())),tk:0,dg:false};
     return;
   }
   spendAct(att);S.anim=true;clrSel();updHUD();
@@ -215,7 +218,7 @@ function doAtk(att,tp,tid,cb,cell){
   const crit=flank||Math.random()<.1+S.pl[att.f].boost.crit/100,dmg=crit?base+critBon(base):base;
   onDone=cb||(()=>afterAct(att.id));
   const tc=pCenter(ftgt.type==='piece'?ftgt:{c:ftgt.c,r:ftgt.r,ut:''});
-  aAnim={aid:att.id,wp:ft==='res'&&tk?null:wk,tk:ft==='res'?tk:null,tp:ft,tid:ftgt.id,ang:Math.atan2(tc.y-(att.r+.5),tc.x-(att.c+.5)),reach:Math.hypot(tc.x-(att.c+.5),tc.y-(att.r+.5)),crit,flank,dmg,st:performance.now(),dur:Math.max(115,Math.round((isSp?290:250)/sf())),hit:false};
+  aAnim={cell:{c:ftgt.c,r:ftgt.r,part:ftgt.part},aid:att.id,wp:ft==='res'&&tk?null:wk,tk:ft==='res'?tk:null,tp:ft,tid:ftgt.id,ang:Math.atan2(tc.y-(att.r+.5),tc.x-(att.c+.5)),reach:Math.hypot(tc.x-(att.c+.5),tc.y-(att.r+.5)),crit,flank,dmg,st:performance.now(),dur:Math.max(115,Math.round((isSp?290:250)/sf())),hit:false};
 }
 function fireLaser(g,ang,cb){
   g.acted=g.fire=g.ex=true;g.ang=ang;S.anim=true;clrSel();skillSound('blaster');
@@ -229,7 +232,7 @@ function fireDash(g,tp,tid,cb,cell){
   const blk=findBlocker(g.c,g.r,t.c,t.r,g.f);if(blk){tp=blk.tp;t=blk.e;tid=blk.e.id;addFlt((t.c+.5)*cs,(t.r+.15)*cs,'🛡️ 阻挡!','#0284c7',true);}
   g.acted=g.fire=g.ex=true;S.anim=true;clrSel();g.ang=Math.atan2(t.r-g.r,t.c-g.c);skillSound('dash');
   onDone=cb||(()=>{chkVic();updHUD();});
-  dAnim={dmg:g.dashDmg??50,id:g.id,oid:g.oid,f:g.f,sc:g.c,sr:g.r,ec:t.c,er:t.r,tp,tid,st:performance.now(),dur:Math.max(140,Math.round(360/sf())),hit:false};
+  dAnim={cell:{c:t.c,r:t.r,part:t.part},dmg:g.dashDmg??50,id:g.id,oid:g.oid,f:g.f,sc:g.c,sr:g.r,ec:t.c,er:t.r,tp,tid,st:performance.now(),dur:Math.max(140,Math.round(360/sf())),hit:false};
 }
 
 // 技能坐标使用格子，只有绘制时才换算为像素。

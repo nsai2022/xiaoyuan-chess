@@ -43,7 +43,7 @@ function renderFrame(now){
   if(ksSlam){
     const a=ksSlam,p=S.pcs.find(x=>x.id===a.id),pr=Math.min(1,(now-a.st)/a.dur);
     if(p){if(pr<.75){const u=pr/.75;p.rx=a.sc+(a.lc-a.sc)*u;p.ry=a.sr+(a.lr-a.sr)*u;}else if(!a.stay){const u=(pr-.75)/.25;p.rx=a.lc+(a.sc-a.lc)*u;p.ry=a.lr+(a.sr-a.lr)*u;}}
-    if(pr>=.75&&!a.hit){a.hit=true;shockwaves.push({x:(a.lc+1)*cs,y:(a.lr+1)*cs,st:now,dur:360});const t=getE(a.tp,a.tid);if(t&&!sameTeam(p?.f,t)&&!tryDodge(t))dmgEnt(p,a.tp,t,a.dmg,a.crit,a.sc,a.sr,false);if(p&&a.stay){p.c=p.rx=a.lc;p.r=p.ry=a.lr;}}
+    if(pr>=.75&&!a.hit){a.hit=true;shockwaves.push({x:(a.lc+1)*cs,y:(a.lr+1)*cs,st:now,dur:360});const t=getE(a.tp,a.tid);if(t&&!sameTeam(p?.f,t)&&!tryDodge(t))dmgEnt(p,a.tp,t,a.dmg,a.crit,a.sc,a.sr,false,a.cell);if(p&&a.stay){p.c=p.rx=a.lc;p.r=p.ry=a.lr;}}
     if(pr>=1){if(p&&!a.stay){p.rx=p.c;p.ry=p.r;}ksSlam=null;S.anim=false;const f=onDone;onDone=null;f?.();}
   }
   if(ksTp){
@@ -54,8 +54,8 @@ function renderFrame(now){
   if(tpAnim){const pr=Math.min(1,(now-tpAnim.st)/tpAnim.dur);if(pr>=.5&&!tpAnim.mv){tpAnim.mv=true;const p=S.pcs.find(x=>x.id===tpAnim.id);if(p)p.c=p.rx=tpAnim.tc,p.r=p.ry=tpAnim.tr;}if(pr>=1){tpAnim=null;S.anim=false;const f=onDone;onDone=null;f?.();}}
   for(let i=gbIn.length-1;i>=0;i--){const a=gbIn[i],g=S.gbs.find(x=>x.id===a.id),pr=Math.min(1,(now-a.st)/a.dur),e=1-Math.pow(1-pr,3);if(g)enterGB(g,a,e);if(pr>=1){if(g){g.rx=a.ec;g.ry=a.er;g.spin=0;g.sc=1;}gbIn.splice(i,1);a.cb?.();}}
   for(let i=gbOut.length-1;i>=0;i--){const a=gbOut[i],g=S.gbs.find(x=>x.id===a.id),pr=Math.min(1,(now-a.st)/a.dur);if(g){g.spin=pr*Math.PI*6;g.sc=Math.max(.01,1-pr);g.al=Math.max(0,1-pr);}if(pr>=1){S.gbs=S.gbs.filter(x=>x.id!==a.id);gbOut.splice(i,1);updHUD();}}
-  if(aAnim){const pr=(now-aAnim.st)/aAnim.dur;if(pr>=.42&&!aAnim.hit){aAnim.hit=true;const att=S.pcs.find(x=>x.id===aAnim.aid),t=getE(aAnim.tp,aAnim.tid);if(t&&!sameTeam(att?.f,t)&&!tryDodge(t)){sfx(aAnim.wp?620:180,60,.1);dmgEnt(att,aAnim.tp,t,aAnim.dmg,aAnim.crit,att?.c,att?.r,aAnim.flank);}}if(pr>=1){aAnim=null;S.anim=false;const f=onDone;onDone=null;f?.();}}
-  if(bAnim){const pr=Math.min(1,(now-bAnim.st)/bAnim.dur),att=S.pcs.find(x=>x.id===bAnim.aid),t=getE(bAnim.tp,bAnim.tid),wt=Math.floor(pr*20);if(t&&!sameTeam(att?.f,t)&&!bAnim.dg&&wt>bAnim.tk){if(bAnim.tk===0&&tryDodge(t))bAnim.dg=true;else{const n=wt-bAnim.tk;bAnim.tk=wt;for(let i=0;i<n;i++)if(dmgEnt(att,bAnim.tp,t,uDmg(att),false,bAnim.sc,bAnim.sr,false))break;}}if(pr>=1){bAnim=null;S.anim=false;const f=onDone;onDone=null;f?.();}}
+  if(aAnim){const pr=(now-aAnim.st)/aAnim.dur;if(pr>=.42&&!aAnim.hit){aAnim.hit=true;const att=S.pcs.find(x=>x.id===aAnim.aid),t=getE(aAnim.tp,aAnim.tid);if(t&&!sameTeam(att?.f,t)&&!tryDodge(t)){sfx(aAnim.wp?620:180,60,.1);dmgEnt(att,aAnim.tp,t,aAnim.dmg,aAnim.crit,att?.c,att?.r,aAnim.flank,aAnim.cell);}}if(pr>=1){aAnim=null;S.anim=false;const f=onDone;onDone=null;f?.();}}
+  if(bAnim){const pr=Math.min(1,(now-bAnim.st)/bAnim.dur),att=S.pcs.find(x=>x.id===bAnim.aid),t=getE(bAnim.tp,bAnim.tid),wt=Math.floor(pr*20);if(t&&!sameTeam(att?.f,t)&&!bAnim.dg&&wt>bAnim.tk){if(bAnim.tk===0&&tryDodge(t))bAnim.dg=true;else{const n=wt-bAnim.tk;bAnim.tk=wt;for(let i=0;i<n;i++)if(dmgEnt(att,bAnim.tp,t,uDmg(att),false,bAnim.sc,bAnim.sr,false,bAnim.cell))break;}}if(pr>=1){bAnim=null;S.anim=false;const f=onDone;onDone=null;f?.();}}
   if(lAnim){
     const pr=advanceLaser(lAnim,S.gbs.find(x=>x.id===lAnim.id),now);
     if(pr>=1){S.gbs=S.gbs.filter(x=>x.id!==lAnim.id);lAnim=null;S.anim=false;const f=onDone;onDone=null;f?.();}
@@ -63,7 +63,7 @@ function renderFrame(now){
   if(dAnim){
     const a=dAnim,g=S.gbs.find(x=>x.id===a.id),pr=Math.min(1,(now-a.st)/a.dur);
     if(g){g.rx=a.sc+(a.ec-a.sc)*pr;g.ry=a.sr+(a.er-a.sr)*pr;}
-    if(pr>=.72&&!a.hit){a.hit=true;const ow=S.pcs.find(x=>x.id===a.oid)||null,t=getE(a.tp,a.tid);if(t&&!sameTeam(a.f,t)&&!tryDodge(t)){if(t.mass<10&&t.ut!=='devourer'){const kx=t.c+Math.sign(a.ec-a.sc),ky=t.r+Math.sign(a.er-a.sr);if(empty(kx,ky))t.c=t.rx=kx,t.r=t.ry=ky;}dmgEnt(ow,a.tp,t,a.dmg??50,false,a.sc,a.sr,false);}}
+    if(pr>=.72&&!a.hit){a.hit=true;const ow=S.pcs.find(x=>x.id===a.oid)||null,t=getE(a.tp,a.tid);if(t&&!sameTeam(a.f,t)&&!tryDodge(t)){if(t.mass<10&&t.ut!=='devourer'){const kx=t.c+Math.sign(a.ec-a.sc),ky=t.r+Math.sign(a.er-a.sr);if(empty(kx,ky))t.c=t.rx=kx,t.r=t.ry=ky;}dmgEnt(ow,a.tp,t,a.dmg??50,false,a.sc,a.sr,false,a.cell);}}
     if(pr>=1){if(g)gbOut.push({id:g.id,st:now,dur:240});dAnim=null;S.anim=false;const f=onDone;onDone=null;f?.();}
   }
   dodges=dodges.filter(d=>now-d.st<d.dur);flts=flts.filter(f=>now-f.st<f.dur);crowns=crowns.filter(c=>now-c.st<c.dur);shockwaves=shockwaves.filter(s=>now-s.st<s.dur);
@@ -186,7 +186,7 @@ function advanceLaser(a,g,now){
       // 友方墙体仍然挡光，不能磨损它或伤及其后的单位。
       a.lt=now;if(ray.hit&&!sameTeam(a.f,ray.hit))dmgEnt(ow,ray.tp,ray.hit,a.dmg??1,false,a.sc,a.sr,false);
       const co=Math.cos(a.ang),si=Math.sin(a.ang),hitP=(c,r,sz=1)=>{const vx=(c+sz/2)*cs-a.ox,vy=(r+sz/2)*cs-a.oy,p=vx*co+vy*si;return p>cs*.2&&p<=ray.d+cs*.2&&Math.abs(-vx*si+vy*co)<=w*.5+cs*(.3*sz);};
-      for(const p of[...S.pcs])if(p.f!==a.f&&p!==ray.hit&&(p.ut==='devourer'?wormCells(p).some(q=>hitP(q.c,q.r,1)):hitP(p.c,p.r,pSz(p)))){if(p.ut==='sans'){const dm=a.dm[p.id]||(a.dm[p.id]={u:-1});if(el<dm.u||tryDodge(p)){if(el>=dm.u)dm.u=el+oneS;continue;}}dmgEnt(ow,'piece',p,a.dmg??1,false,a.sc,a.sr,false);}
+      for(const p of[...S.pcs])if(p.f!==a.f&&p!==ray.hit&&(p.ut==='devourer'?wormCells(p).some(q=>hitP(q.c,q.r,1)):hitP(p.c,p.r,pSz(p)))){if(p.ut==='sans'){const dm=a.dm[p.id]||(a.dm[p.id]={u:-1});if(el<dm.u||tryDodge(p)){if(el>=dm.u)dm.u=el+oneS;continue;}}dmgEnt(ow,'piece',p,a.dmg??1,false,a.sc,a.sr,false,p.ut==='devourer'?wormCells(p).find(q=>hitP(q.c,q.r,1)):undefined);}
       for(const m of[...S.mobs])if(!sameTeam(a.f,m)&&hitP(m.c,m.r))dmgEnt(ow,'mob',m,a.dmg??1,false,a.sc,a.sr,false);
       for(const r of[...S.res])if(hitP(r.c,r.r))dmgEnt(ow,'res',r,a.dmg??1,false,a.sc,a.sr,false);
       for(const x of[...S.wbs])if(x.f!==a.f&&hitP(x.c,x.r))dmgEnt(ow,'wb',x,a.dmg??1,false,a.sc,a.sr,false);

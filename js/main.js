@@ -103,7 +103,7 @@ function boot(){
   $('btnGoPvE').onclick=()=>{S.mode='pve';S.pf=spf;S.ad[opp(spf)]=spd0;prepareGame();};
   $('btnGoAi').onclick=()=>{S.mode='aivai';S.ad.black=sbd;S.ad.red=srd;prepareGame();};
   $('btnHome').onclick=goMenu;$('btnRestart').onclick=prepareGame;
-  $('btnEnd').onclick=()=>{if(!S.anim&&!S.over&&!isAI()&&!sansDialogueBusy())endTurn();};
+  $('btnEnd').onclick=()=>{if(!S.anim&&!S.over&&!isAI()&&!sansDialogueBusy()&&!bossIntroBusy())endTurn();};
   $('btnPause').onclick=()=>{S.paused=!S.paused;if(S.paused)clrT();$('btnPause').textContent=S.paused?'▶ 继续':'⏸ 暂停';updHUD();if(!S.paused&&!S.anim)schedAI();};
   $('btnSpeed').onclick=()=>{S.spd=S.spd%3+1;$('btnSpeed').textContent='⏩ '+S.spd+'x';};
   setupPreferences();

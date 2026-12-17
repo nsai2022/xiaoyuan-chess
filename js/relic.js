@@ -351,9 +351,10 @@ function resetBossPresentation(){
   stopCues();
   announcements=[];banner.innerHTML='';monoAmount=0;monoAt=null;dialogChars.clear();battleTalk.clear();
   pendingTurnEnd=null;
+  if(typeof resetWormIntro==="function")resetWormIntro();
 }
 function bossIntroBusy(now=performance.now()){
-  return !S.inMenu&&S.pcs.some(p=>p.ut==='sans'&&(p.arrival==null||now-p.arrival<SANS_INTRO));
+  return !S.inMenu&&S.pcs.some(p=>(p.ut==='sans'&&(p.arrival==null||now-p.arrival<SANS_INTRO))||(p.ut==='devourer'&&(p.arrival==null||now-p.arrival<WORM_INTRO)));
 }
 function bossText(line,f){
   const shades=f==='black'?['#164caa','#2478dc','#9ddcff']:f==='red'?['#951f36','#d34355','#ffb6b6']:['#24262d','#545862','#bfc4cc'];
@@ -378,6 +379,7 @@ function arrivals(now){
     const key=p.f+':'+p.ut;
     if(announced.has(key))continue;
     announced.add(key);
+    if(p.ut==="devourer"){showWormIntro(p,now);continue;}
     const sans=p.ut==='sans';
     const headline=p.ut==='devourer'?'神明吞噬者撕开了空间…':sans?'1攻1防，最简单的敌人':'史莱姆王已苏醒…';
     const extra=p.ut==='devourer'?'避开紫色冲刺路径':p.f==='hostile'?'10只史莱姆死亡！敌对【史莱姆之王】降临战场！':'';

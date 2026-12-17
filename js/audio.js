@@ -1,7 +1,7 @@
 'use strict';
 // 原始母带以双精度浮点混音，游戏端用单个媒体元素串流播放。
 const music = new Audio();
-const localMusic={Explore:'audio/Explore.mp3',Build:'audio/Build.mp3',Crown:'audio/Crown.mp3',Sans:'audio/Sans.m4a'};
+const localMusic={Explore:'audio/Explore.mp3',Build:'audio/Build.mp3',Crown:'audio/Crown.mp3',Sans:'audio/Sans.m4a',Rift:'audio/RiftPhase1.opus'};
 const nextMusic={Explore:'Build',Build:'Explore'};
 function musicCacheMessage(type,url,timeout=120000){
   if(typeof navigator==='undefined'||!navigator.serviceWorker?.controller)return Promise.resolve(null);
@@ -52,7 +52,7 @@ function setupMusicCacheControls(){
   };
 }
 
-const titles={Explore:'探索',Build:'建造',Crown:'史莱姆王',Sans:'Sans'};
+const titles={Explore:'探索',Build:'建造',Crown:'史莱姆王',Sans:'Sans',Rift:'裂隙 · 一阶段'};
 const preferences={music:100,effects:100,lighting:true};
 const prefKey='xiaoyuan.preferences';
 function loadPreferences(){
@@ -156,7 +156,7 @@ function startTrack(name,preview=false){
   trackLevel=name==='Sans' ? (preview ? .96 : .52)
     : preview ? .68 : (name==='Explore'||name==='Build' ? .4 : .29);
   applyVolume();
-  music.loop=!preview&&(name==='Crown'||name==='Sans');
+  music.loop=!preview&&(name==='Crown'||name==='Sans'||name==='Rift');
   music.src=localMusic[name];
   music.onplaying=()=>{
     if(token!==version)return;
@@ -185,7 +185,7 @@ function startTrack(name,preview=false){
 function syncBGM(){
   if(S.inMenu||S.over||!S.snd)return stopBGM();
   ensAC();
-  const want=anySans()?'Sans':anyKS()?'Crown':normalTrack;
+  const want=S.pcs.some(p=>p.ut==='devourer')?'Rift':anySans()?'Sans':anyKS()?'Crown':normalTrack;
   if(want===bgmMode)return;
   if(bgmMode===normalTrack)resumeAt=music.currentTime;
   startTrack(want);
@@ -196,7 +196,7 @@ $('bgmTag').textContent='探索';
 if(!$('listen')){
   const menu=document.querySelector('#mainMenu .mcard');
   const tabs=document.querySelector('#mainMenu .mode-tabs');
-  if(menu) (tabs||menu).insertAdjacentHTML(tabs?'beforebegin':'beforeend',`<div style="display:flex;gap:8px;align-items:center;margin:10px 0"><button id="listen" class="hbtn" type="button">▷ 试听</button><select id="tracks" style="min-width:0;flex:1;padding:8px;border:1px solid #bdc6d3;border-radius:9px;background:white;color:#1f2937;font:inherit" aria-label="试听曲目"><option value="Crown">弹跳王冠 · 史莱姆王</option><option value="Explore">风越云脊 · 探索</option><option value="Build">风越云脊 · 建造</option><option value="Sans">Sans · 对决</option><option value="Dog1">神明吞噬者 · 一阶段（在线）</option><option value="Dog2">神明吞噬者 · 二阶段（在线）</option></select></div>`);
+  if(menu) (tabs||menu).insertAdjacentHTML(tabs?'beforebegin':'beforeend',`<div style="display:flex;gap:8px;align-items:center;margin:10px 0"><button id="listen" class="hbtn" type="button">▷ 试听</button><select id="tracks" style="min-width:0;flex:1;padding:8px;border:1px solid #bdc6d3;border-radius:9px;background:white;color:#1f2937;font:inherit" aria-label="试听曲目"><option value="Crown">弹跳王冠 · 史莱姆王</option><option value="Explore">风越云脊 · 探索</option><option value="Build">风越云脊 · 建造</option><option value="Sans">Sans · 对决</option><option value="Rift">裂隙 · 一阶段（原创）</option><option value="Dog1">神明吞噬者 · 一阶段（在线）</option><option value="Dog2">神明吞噬者 · 二阶段（在线）</option></select></div>`);
 }
 function previewSelection(){
   const name=$('tracks').value;

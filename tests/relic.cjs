@@ -609,12 +609,31 @@ const w=mkWorm(null,6,4);S.pcs.push(w);
 const u=S.pcs[0];u.c=u.rx=8;u.r=u.ry=3;
 if(wormAt(8,4)!==w||entDist(u,w)!==1||!calcActs(u).a.some(a=>a.id===w.id))return false;
 doAtk(u,'piece',w.id,()=>{},{c:8,r:4});renderFrame(aAnim.st+aAnim.dur);
-if(w.hp>=120||wormAt(8,4).hp!==w.hp)return false;
+if(w.hp>=2000||wormAt(8,4).hp!==w.hp)return false;
 u.c=u.rx=0;u.r=u.ry=5;
-for(const p of S.pcs.slice(0,2))p.hp=p.mhp=100;
-window.wormDone=false;runWorms(()=>window.wormDone=true);return true`)
+for(const p of S.pcs.slice(0,2))p.hp=p.mhp=1000;
+w.crit=0;planWorm(w);window.wormDone=false;runWorms(()=>window.wormDone=true);return true`)
 wait('wormDone')
 check(`const [a,b,w]=S.pcs;
-if(S.anim||a.hp<84||a.hp>=100||b.hp<96||w.trail.length!==140||!inB(w.c,w.r))return false;
+if(S.anim||a.hp<800||b.hp<800||w.trail.length!==140||!inB(w.c,w.r))return false;
 goMenu();startGame([0,0]);return !S.pcs.some(p=>p.ut==='devourer')`)
 console.log('Developer-only boss, edge spawns, shared health, two charges and reset passed')
+
+check(`S.mode='pvp';S.gameType='standard';S.snd=false;startGame([0,0]);
+S.mobs=[];S.res=[];const w=mkWorm('black',6,4),r=mkWorm('red',12,0);
+S.pcs.push(w,r);w.arrival=r.arrival=-50000;S.pl.black.ap=4;
+if(w.hp!==2000||w.mass!==1500||w.mana!==100||w.int!==100||w.crit!==15)return false;
+for(const [part,m] of [['head',1.2],['body',.2],['tail',1.5]]){
+ r.hp=2000;const cell=wormCells(r).find(q=>q.part===part);
+ dmgEnt(w,'piece',r,100,false,w.c,w.r,false,cell);
+ if(r.hp!==2000-100*m)return false;
+}
+r.hp=2000;const target=wormActions(w).m.find(q=>q.c===6&&q.r===7);
+if(!target)return false;
+window.wormControlledDone=false;window.wormId=w.id;return controlWorm(w,6,7,()=>window.wormControlledDone=true)`)
+wait('wormControlledDone')
+check(`const w=S.pcs.find(t=>t.id===wormId);
+if(w.c!==6||w.r!==7||w.acts!==1||w.charging||S.anim||S.pl.black.ap!==3)return false;
+window.controlSkipped=false;runWorms(()=>window.controlSkipped=true);
+return controlSkipped&&w.c===6&&w.r===7`)
+console.log('Controlled teams, three regional multipliers, movement cost, autonomous exclusion passed')
