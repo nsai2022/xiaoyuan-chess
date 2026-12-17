@@ -109,7 +109,7 @@ function renderFrame(now){
       if(p.boots)for(const side of [-1,1])tile('boots',cx+side*rad*.46,cy+rad*(p.armor ? .98 : .77),rad*.83);
       tile('circle',cx,cy-rad*.14,rad*2.44);
       if(p.armor){
-        ctx.save();ctx.translate(cx,cy+rad*.55);ctx.scale(1,.67);
+        ctx.save();ctx.translate(cx,cy+rad*.67);ctx.scale(1,.67);
         tile('iron_armor',0,0,rad*1.94);ctx.restore();
       }
       if(p.helm)tile('helmet',cx,cy-rad*(p.armor ? .81 : .72),rad*(p.armor ? 2.32 : 2.43));

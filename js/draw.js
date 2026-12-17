@@ -54,15 +54,14 @@ const atlas=(()=>{
  a.sheep=[L('M29 74V89M66 74V89',11),...a.wool,O(71,53,21,'#494558',5,23),O(64,50,3,white),O(78,50,3,white),O(71,61,4,'#ffa591')];
  a.helmet=[P('M10 62C10 3 90 3 90 62L96 73H4Z','#849eb9',6),P('M61 24Q83 32 86 60H65Z','#49627c'),L('M24 47Q27 36 37 33',7,white),L('M12 60H88',5)];
  // 蓝灰钢板、皮革肩带和金色铆钉，背包图标与棋盘穿戴共用轮廓。
- const cuirass='M16 22L34 12Q50 37 66 12L84 22L77 53L82 78Q50 97 18 78L23 53Z';
+ const cuirass='M16 22L34 12Q50 37 66 12L84 22L77 51L50 63L23 51Z';
  a.iron_armor=[
-   P(cuirass,'#849eb9',6),P('M18 30L35 18Q50 40 65 18L82 30L74 51L50 63L26 51Z',metal),
+   P(cuirass,metal,6),
    P('M50 35L67 19L82 28L74 50L50 62Z','#7593af'),
-   L('M23 51L50 63L77 51M22 64L50 76L78 64',4,'#405871'),
+   L('M25 50L50 61L75 50',3,'#405871'),
    P('M20 15L33 10Q50 33 67 10L80 15L75 24L66 21Q50 43 34 21L25 24Z',wood,4),
    P('M28 16Q9 14 4 40L23 45L35 25Z',metal,5),P('M72 16Q91 14 96 40L77 45L65 25Z','#7795b4',5),
-   L('M13 33Q15 25 22 24M31 37L39 41',5,white),O(23,30,4.5,gold,2),O(77,30,4.5,gold,2),
-   P('M19 73Q50 84 81 73L81 84Q50 96 19 84Z',wood,5),P('M41 76H59V90H41Z',gold,4)
+   L('M13 33Q15 25 22 24M31 37L39 41',5,white),O(23,30,4.5,gold,2),O(77,30,4.5,gold,2)
  ];
  a.boots=[P('M20 16H66V53Q94 53 92 84H14Z',wood,7),L('M20 32H65M19 72H86',6),L('M25 23H55',5,gold)];
  a.shield=[P('M50 5L91 21Q91 73 50 95Q9 73 9 21Z',metal,7),P('M50 19L78 30Q75 64 50 79Q25 64 22 30Z','#477ac1',4),...gem(50,47,14,gold)];
@@ -89,7 +88,9 @@ const atlas=(()=>{
  return a;
 })();
 function badge(k){
- return '<svg aria-hidden="true" class="tokenArt" viewBox="0 0 100 100" stroke-linejoin="round" stroke-linecap="round">'+atlas[k].map(([d,f,w,c])=>`<path d="${d}" fill="${f}" stroke="${w?c:'none'}" stroke-width="${w}"/>`).join('')+'</svg>';
+ // 短胸甲在图标中居中，棋盘的穿戴位置单独调整。
+ const top=k==='iron_armor'?-13:0;
+ return '<svg aria-hidden="true" class="tokenArt" viewBox="0 '+top+' 100 100" stroke-linejoin="round" stroke-linecap="round">'+atlas[k].map(([d,f,w,c])=>`<path d="${d}" fill="${f}" stroke="${w?c:'none'}" stroke-width="${w}"/>`).join('')+'</svg>';
 }
 const spriteCache=new Map();
 // 兼容旧版 render.js 与新版贴图同时被 PWA 加载。
@@ -249,7 +250,7 @@ function installInkTheme(){
  title.nextElementSibling.textContent='14 × 10 格 · 蓝环为黑方，红环为红方';
  title.textContent='小圆网格战棋';
  title.insertAdjacentHTML('beforebegin','<div class="inkCast">'+badge('wink')+badge('circle')+badge('king')+'</div>');
- title.insertAdjacentHTML('afterend','<div class="inkEdition">饰品与命运 · 绘本版 1.6.0</div>');
+ title.insertAdjacentHTML('afterend','<div class="inkEdition">饰品与命运 · 绘本版 1.6.1</div>');
  for(const [id,k] of [['cCircle','circle'],['cKS','king'],['cSans','sans']]){
    document.querySelector('#'+id+' .bico').innerHTML=badge(k);
  }
