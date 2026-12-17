@@ -18,7 +18,7 @@ const getKS=f=>S.pcs.find(p=>p.f===f&&p.ut==='king_slime')||null;
 const anySans=()=>S.pcs.some(p=>p.ut==='sans');
 const anyKS=()=>S.pcs.some(p=>p.ut==='king_slime');
 const pSz=p=>p.ut==='king_slime'?2:1;
-const pCovers=(p,c,r)=>c>=p.c&&c<p.c+pSz(p)&&r>=p.r&&r<p.r+pSz(p);
+const pCovers=(p,c,r)=>!p.away&&c>=p.c&&c<p.c+pSz(p)&&r>=p.r&&r<p.r+pSz(p);
 const pCenter=p=>({x:p.c+pSz(p)/2,y:p.r+pSz(p)/2});
 const entDist=(a,b)=>{
   if(a.ut==='devourer')return Math.min(...wormCells(a).map(q=>entDist(q,b)));
@@ -55,7 +55,7 @@ function actionPool(f){
   return {base:isBossMode()?count*ACT_LIMIT:count+bonus,max:count*ACT_LIMIT+bonus,bonus};
 }
 const actLimit=p=>Number.isFinite(p.limit)?p.limit:ACT_LIMIT+(p.ut==='xiaoyuan'?actionPool(p.f).bonus:0);
-const remActs=p=>p.gold?0:Math.max(0,Math.min(actLimit(p)-p.acts,S.pl[p.f].ap));
+const remActs=p=>p.gold||p.away?0:Math.max(0,Math.min(actLimit(p)-p.acts,S.pl[p.f].ap));
 const canAct=p=>p&&p.f===S.turn&&remActs(p)>0;
 
 const cntIt=(f,k)=>S.pl[f].bag.reduce((n,s)=>n+(s&&s.k===k?s.n:0),0);

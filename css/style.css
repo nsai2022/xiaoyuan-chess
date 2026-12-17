@@ -206,3 +206,11 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area
 @keyframes wormCaption{0%,24%{opacity:0;transform:scale(.96)}33%,73%{opacity:1;transform:scale(1)}83%,100%{opacity:0}}
 @keyframes wormHue{0%,100%{color:#46f4e9}33%{color:#b9a3ff}66%{color:#e64fcf}}
 @media(prefers-reduced-motion:reduce){.worm-caption span{animation-duration:3s}.worm-void{animation-timing-function:ease}}
+#riftBar{flex-wrap:wrap;align-items:center;gap:5px;font-size:12px;font-weight:800}
+#riftBar .skbtn,#riftBar select{background:#e4dbff;border:2px solid #332747;border-radius:12px;color:#352353;padding:7px;min-height:36px;font:inherit;flex:0 1 auto}
+#riftBar .skbtn:disabled{opacity:.5}
+#riftBar input{min-width:85px;flex:1;accent-color:#7945cf}
+.riftWords{position:fixed;z-index:9999;top:58%;left:0;width:100%;text-align:center;font:bold clamp(15px,5vw,30px)/1.44 sans-serif;overflow:hidden;pointer-events:none;transition:opacity .45s;text-shadow:0 2px 3px #000,0 0 6px #000,1px 1px #000}
+.riftWords span{display:inline-block;animation:riftIn .42s cubic-bezier(.14,.8,.3,1) calc(var(--n)*74ms) both,riftHue 2s ease-in-out calc(var(--n)*-.16s) infinite}
+@keyframes riftIn{from{transform:translateX(102vw);opacity:0}to{transform:none;opacity:1}}
+@keyframes riftHue{0%,100%{color:#4ff9ff}30%,70%{color:#9495ff}50%{color:#ff38eb}}

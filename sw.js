@@ -11,7 +11,7 @@
  *   2. 想更新核心缓存版本            → 把 CACHE_VERSION 加 1
  * （只是修改 js/css 内容，不需要动本文件）
  */
-const CACHE_VERSION = 'ink-1.8.3-music';
+const CACHE_VERSION = 'ink-1.9.0-abyss';
 const CACHE_PREFIX = 'xiaoyuan-chess-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 const NET_TIMEOUT = 4000;
@@ -152,7 +152,7 @@ const ASSETS = [
   'js/daylight.js',
   'js/render.js',
   'js/relic.js',
-  'js/developer.js','icons/devourer.webp',
+  'js/developer.js','js/abyss.js','icons/devourer2.webp','icons/devourer.webp',
   'js/main.js',
   'js/pwa.js',
   'icons/icon-192.png',

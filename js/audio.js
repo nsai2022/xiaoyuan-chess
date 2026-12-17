@@ -1,8 +1,8 @@
 'use strict';
 // 原始母带以双精度浮点混音，游戏端用单个媒体元素串流播放。
 const music = new Audio();
-const localMusic={Explore:'audio/Explore.mp3',Build:'audio/Build.mp3',Crown:'audio/Crown.mp3',Sans:'audio/Sans.m4a',Rift:'audio/Scourge-Phase1.m4a'};
-const nextMusic={Explore:'Build',Build:'Explore'};
+const localMusic={Explore:'audio/Explore.mp3',Build:'audio/Build.mp3',Crown:'audio/Crown.mp3',Sans:'audio/Sans.m4a',Rift:'audio/Scourge-Phase1.m4a',Collapse:'audio/Universal-Collapse.m4a'};
+const nextMusic={Rift:'Collapse',Explore:'Build',Build:'Explore'};
 function musicCacheMessage(type,url,timeout=120000){
   if(typeof navigator==='undefined'||!navigator.serviceWorker?.controller)return Promise.resolve(null);
   return new Promise(resolve=>{
@@ -52,7 +52,7 @@ function setupMusicCacheControls(){
   };
 }
 
-const titles={Explore:'探索',Build:'建造',Crown:'史莱姆王',Sans:'Sans',Rift:'神明吞噬者 · 一阶段'};
+const titles={Explore:'探索',Build:'建造',Crown:'史莱姆王',Sans:'Sans',Rift:'神明吞噬者 · 一阶段',Collapse:'神明吞噬者 · 二阶段'};
 const preferences={music:100,effects:100,lighting:true};
 const prefKey='xiaoyuan.preferences';
 function loadPreferences(){
@@ -134,7 +134,29 @@ function showOnlineSong(song){
   previewPanel=panel;
   $('listen').textContent='收起';
 }
+let fadingRift=false,holdIntro=false,fadeId=0;
+function fadeMusic(to,duration,done){
+  const fade=++fadeId,token=version,from=trackLevel,start=performance.now();
+  function tick(now){
+    if(token!==version||fade!==fadeId)return;
+    const t=Math.min(1,Math.max(0,(now-start)/duration));
+    trackLevel=from+(to-from)*t;applyVolume();
+    if(t<1)requestAnimationFrame(tick);else done?.();
+  }
+  requestAnimationFrame(tick);
+}
+// 战斗录像 69.26 秒起曲，78.68 秒破门。长回合在前奏安静处等待。
+function cueCollapse(){
+  if(!S.snd||bgmMode!=='Collapse'||!holdIntro)return false;
+  holdIntro=false;
+  if(music.readyState<1){trackLevel=.29;applyVolume();return false;}
+  music.currentTime=7.32;
+  music.play().catch(()=>{});
+  fadeMusic(.29,1950);
+  return true;
+}
 function stopBGM(){
+  fadingRift=holdIntro=false;
   if(previewPanel){previewPanel.remove();previewPanel=null;}
   if(!S.snd||S.inMenu)stopCues();
   version++;
@@ -146,9 +168,11 @@ function stopBGM(){
 }
 // 上传原声末尾有 4.3 秒静音，仅在战斗循环中跳过。
 music.ontimeupdate=()=>{
+  if(holdIntro&&music.currentTime>=7.31&&!music.paused)music.pause();
   if(bgmMode==="Sans"&&music.loop&&!music.paused&&music.currentTime>=156.46)music.currentTime=0;
 };
-function startTrack(name,preview=false){
+function startTrack(name,preview=false,transition=false){
+  fadingRift=false;holdIntro=transition;
   const token=++version;
   music.pause();
   bgmMode=name;
@@ -156,11 +180,13 @@ function startTrack(name,preview=false){
   trackLevel=name==='Sans' ? (preview ? .96 : .52)
     : preview ? .68 : (name==='Explore'||name==='Build' ? .4 : .29);
   applyVolume();
-  music.loop=!preview&&(name==='Crown'||name==='Sans'||name==='Rift');
+  if(transition){trackLevel=.001;applyVolume();}
+  music.loop=!preview&&(name==='Collapse'||name==='Crown'||name==='Sans'||name==='Rift');
   music.src=(name==="Rift"&&riftURL)||localMusic[name];
   music.onplaying=()=>{
     if(token!==version)return;
     music.onplaying=null;
+    if(transition&&holdIntro)fadeMusic(.24,2600);
     // 仅预取下一首，SW 会按队列逐首下载。未来多阶段 Boss 也可登记下一阶段。
     if(!preview&&nextMusic[name])musicCacheMessage('music-cache',localMusic[nextMusic[name]]);
   };
@@ -185,8 +211,13 @@ function startTrack(name,preview=false){
 function syncBGM(){
   if(S.inMenu||S.over||!S.snd)return stopBGM();
   ensAC();
-  const want=S.pcs.some(p=>p.ut==='devourer')?'Rift':anySans()?'Sans':anyKS()?'Crown':normalTrack;
-  if(want===bgmMode)return;
+  const want=S.pcs.some(p=>p.ut==='devourer'&&(p.phase===2||p.away))?'Collapse':S.pcs.some(p=>p.ut==='devourer')?'Rift':anySans()?'Sans':anyKS()?'Crown':normalTrack;
+  if(fadingRift&&want!=='Collapse'){fadingRift=false;return startTrack(want);}
+  if(want===bgmMode||fadingRift)return;
+  if(want==='Collapse'&&bgmMode==='Rift'){
+    fadingRift=true;
+    fadeMusic(0,940,()=>startTrack('Collapse',false,true));return;
+  }
   if(bgmMode===normalTrack)resumeAt=music.currentTime;
   startTrack(want);
 }
@@ -196,7 +227,7 @@ $('bgmTag').textContent='探索';
 if(!$('listen')){
   const menu=document.querySelector('#mainMenu .mcard');
   const tabs=document.querySelector('#mainMenu .mode-tabs');
-  if(menu) (tabs||menu).insertAdjacentHTML(tabs?'beforebegin':'beforeend',`<div style="display:flex;gap:8px;align-items:center;margin:10px 0"><button id="listen" class="hbtn" type="button">▷ 试听</button><select id="tracks" style="min-width:0;flex:1;padding:8px;border:1px solid #bdc6d3;border-radius:9px;background:white;color:#1f2937;font:inherit" aria-label="试听曲目"><option value="Crown">弹跳王冠 · 史莱姆王</option><option value="Explore">风越云脊 · 探索</option><option value="Build">风越云脊 · 建造</option><option value="Sans">Sans · 对决</option><option value="Rift">神明吞噬者 · 一阶段（原版）</option><option value="Dog1">神明吞噬者 · 一阶段（在线）</option><option value="Dog2">神明吞噬者 · 二阶段（在线）</option></select></div>`);
+  if(menu) (tabs||menu).insertAdjacentHTML(tabs?'beforebegin':'beforeend',`<div style="display:flex;gap:8px;align-items:center;margin:10px 0"><button id="listen" class="hbtn" type="button">▷ 试听</button><select id="tracks" style="min-width:0;flex:1;padding:8px;border:1px solid #bdc6d3;border-radius:9px;background:white;color:#1f2937;font:inherit" aria-label="试听曲目"><option value="Crown">弹跳王冠 · 史莱姆王</option><option value="Explore">风越云脊 · 探索</option><option value="Build">风越云脊 · 建造</option><option value="Sans">Sans · 对决</option><option value="Rift">神明吞噬者 · 一阶段（原版）</option><option value="Collapse">神明吞噬者 · 二阶段（原版）</option><option value="Dog1">神明吞噬者 · 一阶段（在线）</option><option value="Dog2">神明吞噬者 · 二阶段（在线）</option></select></div>`);
 }
 function previewSelection(){
   const name=$('tracks').value;

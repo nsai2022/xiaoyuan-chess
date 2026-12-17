@@ -2,6 +2,7 @@
 'use strict';
 // ==================== 7. UI、建造、工作台、商店、双手装备 ====================
 function showUnitBar(p){
+  riftBar(p);
   $('circleBar').classList.toggle('show',p.ut==='xiaoyuan');
   $('sansBar').classList.toggle('show',p.ut==='sans');
   $('ksBar').classList.toggle('show',p.ut==='king_slime');
@@ -59,7 +60,7 @@ function updToolUI(){
   const txt=devHint()||(S.guardAim?'🛡️ 移动指针选择立盾朝向，点击确认招架':S.tool==='inspect'?'🔍 点击任意实体查看属性':S.tool==='build_wb'?'🔨 点击绿色空格放置普通工作台(🪵'+BENCH_WOOD+')':S.tool?.startsWith('build_wall_')?`🧱 点击绿色空格放置【${ITEMS[S.tool.slice(11)].n}】`:S.tool==='sans'?'💀 点击绿色空格部署 Sans (💰100)':S.tool==='ks'?'👑 点击绿色 2×2 空位部署史莱姆之王 (💰80)':S.tool==='circle'?'⚪ 点击绿色空格部署新小圆 (💰15)':S.selG!==null?(S.gcmd==='laser'?'⚡ 点击任意方向发射 360° 无限长激光':'💨 点击7格内目标冲刺(50伤)'):'');
   $('bannerTxt').textContent=txt;$('banner').classList.toggle('on',!!txt);
 }
-function clrSel(){gravityFocus=null;S.selP=S.selG=null;S.moves=[];S.atks=[];S.guardAim=false;aimPt=null;$('circleBar').classList.remove('show');$('sansBar').classList.remove('show');$('ksBar').classList.remove('show');$('gbBar').classList.remove('show');updToolUI();}
+function clrSel(){riftBar(null);gravityFocus=null;S.selP=S.selG=null;S.moves=[];S.atks=[];S.guardAim=false;aimPt=null;$('circleBar').classList.remove('show');$('sansBar').classList.remove('show');$('ksBar').classList.remove('show');$('gbBar').classList.remove('show');updToolUI();}
 
 function openBuild(){
   if(isBossMode())return toast('👑 Boss之战中建造已禁用');
@@ -209,7 +210,7 @@ function openInsp(e){
     const eq=[...e.hands.filter(Boolean).map(h=>ITEMS[h.k].n+(h.k==='shield'?`(${h.hp})`:'')),e.helm?'钢盔':'',e.armor?'铁甲':'',e.boots?'靴子':''].filter(Boolean).join('、')||'无';
     const d=Math.max(uDmg(e),handTool(e)?ITEMS[handTool(e).k].dmg:0);
     rows=[['❤️ 血量',`${e.hp}/${e.mhp}`],['⚡️ 移动',`${uMoveRng(e)}格`],['🗡 伤害',e.ut==='sans'?d+'(帧伤)':e.ut==='devourer'?'头 '+d+' · 身 '+e.bodyDmg:`${d}`],['🎯 射程',`${uRng(e)}格`],['🕋 质量',`${e.mass}kg`],['🍗 体力',`${Math.floor(e.stam)}/${e.mstam}`],['🔮 魔力',e.mmana?`${Math.floor(e.mana)}/${e.mmana}`:'无'],['🧠 智力',`${e.int}`],['🎲 骰子',`${e.dice||1}`],['💥 暴击',(e.crit??10)+'%'],['👁‍🗨 阵营',e.f==='hostile'?'4(敌对)':e.f==='black'?'黑方(蓝标)':'红方(红标)'],['🃏 地位',e.ut==='xiaoyuan'?'小兵':'Boss'],['🪖 装备',eq],['🪦 杀敌',`${e.kills}`]];
-    if(e.ut==='devourer')rows.push(['头部受伤',e.headMult+'倍'],['身体受伤',e.bodyMult+'倍'],['尾部受伤',e.tailMult+'倍'],['操作','选中后点击5格内目标或空位；跨边缘可穿过裂隙']);
+    if(e.ut==='devourer')rows.push(['头部受伤',e.headMult+'倍'],['身体受伤',e.bodyMult+'倍'],['尾部受伤',e.tailMult+'倍'],['操作','移动 '+e.move+' 格 · 每轮回魔15，接触每个敌人再回10']);
     if(e.ut==='sans')rows.push(['闪避','每次 2 🍗'],['重力操控','10 🔮 · 质量 ≤ 100'],['大风车',wheelCost(e)+' 🔮 · '+(e.wheelCD?'冷却 '+e.wheelCD+' 回合':'就绪')]);
   }else if(e.type==='mob'){
     $('iName').textContent=`名字: ${e.n}`;$('iRole').textContent=e.enh?`跟随${e.f==='black'?'黑方(蓝标)':e.f==='red'?'红方(红标)':'史莱姆之王'} · 自动攻击`:(e.mk==='slime'?'中立 · 小怪（受击反击）':'中立温顺 · 动物（受击逃跑）');
@@ -252,6 +253,7 @@ function tapBoard(c,r,px,py){
   if(devTap(c,r))return;
   if(S.tool==='inspect'){const e=entAt(c,r)||wormAt(c,r);if(e)openInsp(e);return;}
   if(S.anim||S.over||isAI()||bossIntroBusy())return;
+  if(riftAim)return targetRift(c,r);
   if(specialAim())return stormTap(c,r);
   if(S.guardAim&&S.selP!==null){const p=S.pcs.find(x=>x.id===S.selP);if(p){const ang=Math.atan2(py-(p.r+.5)*cs,px-(p.c+.5)*cs);S.guardAim=false;return doGuard(p,ang);}}
   if(S.tool==='build_wb'){if(buildBench(S.turn,c,r)){sfx(380,700,.12);setTool(null);updHUD();}return;}

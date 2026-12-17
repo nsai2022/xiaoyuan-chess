@@ -89,12 +89,13 @@ function runMobsAndWildKS(cb){
     if(wks?.gold){wks.gold=false;return cb();}if(!wks||S.over)return cb();
     if(wks.mana<wks.mmana)wks.mana=Math.min(wks.mmana,wks.mana+10);
     applyCrushDamage(wks);if(chkVic())return;
-    const tgts=[...S.pcs.filter(p=>p.f!=='hostile'),...S.wbs,...S.mobs.filter(m=>m.mk==='sheep')];
+    const tgts=[...S.pcs.filter(p=>!p.away&&p.f!=='hostile'),...S.wbs,...S.mobs.filter(m=>m.mk==='sheep')];
     if(!tgts.length)return cb();
     tgts.sort((a,b)=>entDist(wks,a)-entDist(wks,b));
     const t=tgts[0],dd=entDist(wks,t);
     if(wks.mana>=30&&hasSummonSpace(wks)&&S.mobs.filter(m=>m.enh&&m.f==='hostile').length<3)return doKSSummon(wks,cb);
     if(dd<=3)return doKSSlam(wks,t.type,t.id,cb);
+    if(boundByWorm(wks))return cb();
     if(wks.mana>=20&&dd>4){for(let dc=-2;dc<=2;dc++)for(let dr=-2;dr<=2;dr++)if(empty2(t.c+dc,t.r+dr,wks.id))return doKSTP(wks,t.c+dc,t.r+dr,cb);}
     const mv=calcKSMoves(wks);if(mv.length){mv.sort((a,b)=>dist(a.c,a.r,t.c,t.r)-dist(b.c,b.r,t.c,t.r));return doMove(wks,mv[0].c,mv[0].r,cb);}
     cb();
@@ -102,10 +103,10 @@ function runMobsAndWildKS(cb){
   if(!S.mobs.length)return runWildKS();
   const now=performance.now(),dur=Math.max(170,Math.round(300/sf()));let anyAnim=false;
   for(const m of S.mobs){
-    if(m.gold){m.gold=false;continue;}if(m.mk==='slime'){
+    if(boundByWorm(m))continue;if(m.gold){m.gold=false;continue;}if(m.mk==='slime'){
       let tgt=null;
-      if(m.enh){const ens=S.pcs.filter(p=>p.f!==m.f);if(ens.length){ens.sort((a,b)=>entDist(m,a)-entDist(m,b));tgt=ens[0];}}
-      else if(m.aggroId)tgt=S.pcs.find(p=>p.id===m.aggroId)||null;
+      if(m.enh){const ens=S.pcs.filter(p=>!p.away&&p.f!==m.f);if(ens.length){ens.sort((a,b)=>entDist(m,a)-entDist(m,b));tgt=ens[0];}}
+      else if(m.aggroId)tgt=S.pcs.find(p=>!p.away&&p.id===m.aggroId)||null;
       if(tgt?.ut==='devourer')tgt={id:tgt.id,...wormTarget(tgt,m)};
       if(tgt&&entDist(m,tgt)<=1){anyAnim=true;mobAnims.push({id:m.id,sc:m.c,sr:m.r,ec:tgt.c,er:tgt.r,atk:true,tid:tgt.id,st:now,dur,hit:false});continue;}
       const opts=[];for(let dc=-m.spd;dc<=m.spd;dc++)for(let dr=-m.spd;dr<=m.spd;dr++)if((dc||dr)&&empty(m.c+dc,m.r+dr))opts.push({c:m.c+dc,r:m.r+dr});
@@ -167,6 +168,7 @@ function endTurn(){
   S.pl[S.turn].saved=S.pl[S.turn].ap;clrSel();setTool(null);closeM();
   if(chkVic())return;
   const finish=()=>{if(chkVic())return;seenHits.clear();turnStart(S.turn);if(chkVic())return;updHUD();schedAI();};
-  if(S.turn==='black'){S.turn='red';finish();}
-  else{S.turn='black';S.rnd++;trySpawnWildKS();spawnResAndMobs(false);runMobsAndWildKS(()=>runWorms(finish));}
+  const advance=()=>advanceRifts(finish);
+  if(S.turn==='black'){S.turn='red';advance();}
+  else{S.turn='black';S.rnd++;trySpawnWildKS();spawnResAndMobs(false);runMobsAndWildKS(()=>runWorms(advance));}
 }

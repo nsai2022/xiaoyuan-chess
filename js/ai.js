@@ -8,7 +8,7 @@ function dangerAt(f,c,r){
   return d;
 }
 function bestLaserAng(f,sc,sr){
-  const tgts=[...S.pcs.filter(e=>e.f!==f),...S.wbs.filter(w=>w.f!==f)];
+  const tgts=[...S.pcs.filter(e=>!e.away&&e.f!==f),...S.wbs.filter(w=>w.f!==f)];
   let bestAng=f==='black'?0:Math.PI,bestSc=-999;
   const evalA=a=>{
     const ox=(sc+.5)*cs,oy=(sr+.5)*cs,co=Math.cos(a),si=Math.sin(a),ray=rayBlocker(ox,oy,a,Math.hypot(COLS,ROWS)*cs*1.4,f);
@@ -96,9 +96,10 @@ function nextAI(f){
   if(bossIntroBusy()){const token=sid;S.aiT=setTimeout(()=>{if(token===sid)nextAI(f);},120);return;}
   deal(f);
   if(!isBossMode())aiWorkshop(f);
-  const diff=S.ad[f],hard=diff==="hard",ups=S.pcs.filter(p=>p.f===f&&canAct(p)),ugs=S.gbs.filter(g=>g.f===f&&!g.acted&&!g.ex),ens=S.pcs.filter(p=>p.f!==f);
+  const diff=S.ad[f],hard=diff==="hard",ups=S.pcs.filter(p=>p.f===f&&canAct(p)),ugs=S.gbs.filter(g=>g.f===f&&!g.acted&&!g.ex),ens=S.pcs.filter(p=>!p.away&&p.f!==f);
   if((!ups.length&&!ugs.length)||!ens.length)return endTurn();
   const cs0=sid,nxt=()=>{if(cs0!==sid||S.inMenu||S.over||S.turn!==f||chkVic())return;S.aiT=setTimeout(()=>{if(cs0===sid&&!S.anim)nextAI(f);},Math.max(55,Math.round(145/sf())));};
+  for(const w of ups)if(w.ut==='devourer'&&autoRift(w,nxt))return;
   S.sk='bone_wall';S.ksk='slam';
   const enemies=ens.filter(t=>t.f===opp(f)),pl=S.pl[f];
   const bench=S.wbs.find(w=>w.f===f);
@@ -198,7 +199,7 @@ function nextAI(f){
       if(progressBack(p,x))value-=42;
       option(value,'doMove',p,x.c,x.r);
     }
-    if(king&&nearest>6&&p.mana>=20&&follow)for(const t of enemies){
+    if(king&&!boundByWorm(p)&&nearest>6&&p.mana>=20&&follow)for(const t of enemies){
       for(let dc=-2;dc<=2;dc++)for(let dr=-2;dr<=2;dr++){
         if(empty2(t.c+dc,t.r+dr,p.id))option(100,'doKSTP',p,t.c+dc,t.r+dr);
       }

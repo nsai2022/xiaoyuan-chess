@@ -63,7 +63,7 @@ function renderFrame(now){
   if(dAnim){
     const a=dAnim,g=S.gbs.find(x=>x.id===a.id),pr=Math.min(1,(now-a.st)/a.dur);
     if(g){g.rx=a.sc+(a.ec-a.sc)*pr;g.ry=a.sr+(a.er-a.sr)*pr;}
-    if(pr>=.72&&!a.hit){a.hit=true;const ow=S.pcs.find(x=>x.id===a.oid)||null,t=getE(a.tp,a.tid);if(t&&!sameTeam(a.f,t)&&!tryDodge(t)){if(t.mass<10&&t.ut!=='devourer'){const kx=t.c+Math.sign(a.ec-a.sc),ky=t.r+Math.sign(a.er-a.sr);if(empty(kx,ky))t.c=t.rx=kx,t.r=t.ry=ky;}dmgEnt(ow,a.tp,t,a.dmg??50,false,a.sc,a.sr,false,a.cell);}}
+    if(pr>=.72&&!a.hit){a.hit=true;const ow=S.pcs.find(x=>x.id===a.oid)||null,t=getE(a.tp,a.tid);if(t&&!sameTeam(a.f,t)&&!tryDodge(t)){if(!boundByWorm(t)&&t.mass<10&&t.ut!=='devourer'){const kx=t.c+Math.sign(a.ec-a.sc),ky=t.r+Math.sign(a.er-a.sr);if(empty(kx,ky))t.c=t.rx=kx,t.r=t.ry=ky;}dmgEnt(ow,a.tp,t,a.dmg??50,false,a.sc,a.sr,false,a.cell);}}
     if(pr>=1){if(g)gbOut.push({id:g.id,st:now,dur:240});dAnim=null;S.anim=false;const f=onDone;onDone=null;f?.();}
   }
   dodges=dodges.filter(d=>now-d.st<d.dur);flts=flts.filter(f=>now-f.st<f.dur);crowns=crowns.filter(c=>now-c.st<c.dur);shockwaves=shockwaves.filter(s=>now-s.st<s.dur);
@@ -87,6 +87,7 @@ function renderFrame(now){
   for(let r=1;r<ROWS;r++){ctx.moveTo(0,r*cs+.5);ctx.lineTo(W,r*cs+.5);}ctx.stroke();
 
   paintLitObjects(light,now,()=>drawEntities(now,mono,tile,sp));
+  drawRifts(now);
   if(aAnim){const p=S.pcs.find(x=>x.id===aAnim.aid);if(p){const pr=(now-aAnim.st)/aAnim.dur,ex=Math.sin(pr*Math.PI);ctx.save();ctx.translate((p.rx+.5)*cs,(p.ry+.52)*cs);ctx.rotate(aAnim.ang);if(aAnim.tk){ctx.translate(cs*(.25+ex*.3),0);ctx.rotate(Math.PI/2);drawTool(aAnim.tk,cs*.45);}else if(aAnim.wp==='sword'){ctx.translate(cs*.22,0);ctx.rotate(-.8+pr*2.2+Math.PI/2);drawSwd(cs*.5);}else if(aAnim.wp==='stone_spear'||aAnim.wp==='iron_spear'){const th=ex*Math.max(.85,aAnim.reach-.25)*cs;if(ex>.3){ctx.strokeStyle='rgba(56,189,248,.65)';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(cs*.2,0);ctx.lineTo(th+cs*.25,0);ctx.stroke();}ctx.translate(th,0);ctx.rotate(Math.PI/2);drawSpear(aAnim.wp,cs*.68);}else{ctx.beginPath();ctx.arc(cs*(.3+ex*.42),0,cs*.12,0,Math.PI*2);ctx.fillStyle=C.bg;ctx.fill();ctx.strokeStyle=C.blk;ctx.lineWidth=2.4;ctx.stroke();}ctx.restore();}}
   if(bAnim){const pr=(now-bAnim.st)/bAnim.dur;if(bAnim.mode==='wall')for(let i=0;i<4;i++){ctx.save();ctx.translate(bAnim.tc*cs+cs*(.18+i*.21),(bAnim.tr+.55)*cs);ctx.rotate(Math.PI/2);drawBone(cs*.65,cs*.1);ctx.restore();}else{ctx.save();ctx.translate((bAnim.sc+(bAnim.tc-bAnim.sc)*pr+.5)*cs,(bAnim.sr+(bAnim.tr-bAnim.sr)*pr+.5)*cs);ctx.rotate(now*.03);drawBone(cs*.8,cs*.15);ctx.restore();}}
   paintStorm(now);paintEvents(now);paintSansDialogues(now);
@@ -186,7 +187,21 @@ function advanceLaser(a,g,now){
       // 友方墙体仍然挡光，不能磨损它或伤及其后的单位。
       a.lt=now;if(ray.hit&&!sameTeam(a.f,ray.hit))dmgEnt(ow,ray.tp,ray.hit,a.dmg??1,false,a.sc,a.sr,false);
       const co=Math.cos(a.ang),si=Math.sin(a.ang),hitP=(c,r,sz=1)=>{const vx=(c+sz/2)*cs-a.ox,vy=(r+sz/2)*cs-a.oy,p=vx*co+vy*si;return p>cs*.2&&p<=ray.d+cs*.2&&Math.abs(-vx*si+vy*co)<=w*.5+cs*(.3*sz);};
-      for(const p of[...S.pcs])if(p.f!==a.f&&p!==ray.hit&&(p.ut==='devourer'?wormCells(p).some(q=>hitP(q.c,q.r,1)):hitP(p.c,p.r,pSz(p)))){if(p.ut==='sans'){const dm=a.dm[p.id]||(a.dm[p.id]={u:-1});if(el<dm.u||tryDodge(p)){if(el>=dm.u)dm.u=el+oneS;continue;}}dmgEnt(ow,'piece',p,a.dmg??1,false,a.sc,a.sr,false,p.ut==='devourer'?wormCells(p).find(q=>hitP(q.c,q.r,1)):undefined);}
+      for(const p of [...S.pcs]){
+        if(p.f===a.f||p===ray.hit||p.away)continue;
+        if(p.ut==='devourer'){
+          // 同一帧的各个关节一起结算，跨阶段也不能吞掉本次其余命中。
+          const hits=wormCells(p).filter(q=>hitP(q.x,q.y));
+          for(const cell of hits)if(p.hp>0)dmgEnt(ow,'piece',p,a.dmg??1,false,a.sc,a.sr,false,cell);
+          continue;
+        }
+        if(!hitP(p.c,p.r,pSz(p)))continue;
+        if(p.ut==='sans'){
+          const dm=a.dm[p.id]||(a.dm[p.id]={u:-1});
+          if(el<dm.u||tryDodge(p)){if(el>=dm.u)dm.u=el+oneS;continue;}
+        }
+        dmgEnt(ow,'piece',p,a.dmg??1,false,a.sc,a.sr,false);
+      }
       for(const m of[...S.mobs])if(!sameTeam(a.f,m)&&hitP(m.c,m.r))dmgEnt(ow,'mob',m,a.dmg??1,false,a.sc,a.sr,false);
       for(const r of[...S.res])if(hitP(r.c,r.r))dmgEnt(ow,'res',r,a.dmg??1,false,a.sc,a.sr,false);
       for(const x of[...S.wbs])if(x.f!==a.f&&hitP(x.c,x.r))dmgEnt(ow,'wb',x,a.dmg??1,false,a.sc,a.sr,false);

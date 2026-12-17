@@ -623,7 +623,7 @@ check(`S.mode='pvp';S.gameType='standard';S.snd=false;startGame([0,0]);
 S.mobs=[];S.res=[];const w=mkWorm('black',6,4),r=mkWorm('red',12,0);
 S.pcs.push(w,r);w.arrival=r.arrival=-50000;S.pl.black.ap=4;
 if(w.hp!==2000||w.mass!==1500||w.mana!==100||w.int!==100||w.crit!==15)return false;
-for(const [part,m] of [['head',1.2],['body',.2],['tail',1.5]]){
+for(const [part,m] of [['head',1.1],['body',.1],['tail',1.5]]){
  r.hp=2000;const cell=wormCells(r).find(q=>q.part===part);
  dmgEnt(w,'piece',r,100,false,w.c,w.r,false,cell);
  if(r.hp!==2000-100*m)return false;
@@ -637,3 +637,44 @@ if(w.c!==6||w.r!==7||w.acts!==1||w.charging||S.anim||S.pl.black.ap!==3)return fa
 window.controlSkipped=false;runWorms(()=>window.controlSkipped=true);
 return controlSkipped&&w.c===6&&w.r===7`)
 console.log('Controlled teams, three regional multipliers, movement cost, autonomous exclusion passed')
+check(`goMenu();S.mode='pvp';S.gameType='standard';startGame([0,0]);
+const w=window.bossW=mkWorm('black',6,4),s=window.rival=mkSans('red',0,4);
+S.pcs=[w,s];S.res=[];S.mobs=[];S.walls=[];S.bws=[];S.wbs=[];
+w.arrival=s.arrival=-50000;s.hp=s.mhp=1000;s.stam=0;S.pl.black.ap=8;
+const hit=wormCells(w).filter(q=>Math.abs(q.y-4)<=.8);
+const loss=hit.reduce((sum,q)=>sum+10*wormMultiplier(w,q),0);
+advanceLaser({st:0,lt:0,dur:1000,sc:0,sr:4,ox:.5*cs,oy:4.5*cs,ang:0,f:'red',oid:s.id,dmg:10,dm:{}},null,500);
+return hit.length>2&&hit[0].part==='head'&&w.hp===2000-loss`)
+check(`const p=bossW,t=rival;
+t.c=8;p.mana=10;riftRound(p);
+if(t.hp!==970||p.mana!==35)return false;
+p.mana=100;return castRift(p,'ring',t.c,t.r,0,t)&&p.cool.ring===3&&p.mana===55`)
+wait('!S.anim')
+check(`const p=bossW,t=rival;
+S.turn='red';S.pl.red.ap=2;S.sk='teleport';
+for(let i=0;i<3;i++){
+ if(!boundByWorm(t)||calcActs(t).m.length)return false;
+ riftRound(p);
+}
+S.turn='black';
+if(p.cool.ring||boundByWorm(t)||t.hp!==880)return false;
+p.hp=1600;wormHealth(p);if(p.taunt)return false;
+p.hp=1300;wormHealth(p);if(!p.taunt||p.departing)return false;
+p.hp=1299;wormHealth(p);return p.departing`)
+wait('bossW.away')
+check(`const w=bossW;
+if(chkVic()||wormCells(w).length||canAct(w)||pCovers(w,w.c,w.r))return false;
+S.turn='red';advanceRifts(()=>{});
+if(w.away!==1||w.phase!==1||S.over)return false;
+S.turn='black';window.returned=false;advanceRifts(()=>window.returned=true);return S.anim`)
+wait('returned')
+check(`const w=bossW;
+if(w.phase!==2||w.mmana!==300||w.mana!==300||w.move!==8||w.away||wormCells(w).length!==17)return false;
+w.hp=400;wormHealth(w);
+w.acts=0;S.pl.black.ap=5;
+return w.lastWords&&castRift(w,'charge',11,2)&&!releaseCharge(w)&&w.cool.charge===1&&w.mana===240`)
+check(`const w=bossW;riftRound(w);w.charge.angle=143;
+window.released=false;return w.charge.ready&&releaseCharge(w,()=>window.released=true)`)
+wait('released')
+check(`return bossW.c<11&&bossW.r>2&&!bossW.charge&&!bossW.cool.charge&&wormCells(bossW).every(q=>inB(q.c,q.r))`)
+console.log('Multi-segment laser, contact, ring, mana, thresholds, sole survivor, phase return and directed charge passed')

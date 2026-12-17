@@ -18,9 +18,9 @@
 
 ### 4. 侵权处理与联系
 
-制作者充分尊重原作及各素材创作者的知识产权。如原作版权方或相关权利人认为本游戏侵犯了您的合法权益，请通过以下邮箱联系我们。我们将在收到通知后第一时间进行修改或下架处理。
+制作者充分尊重原作及各素材创作者的知识产权。如原作版权方或相关权利人认为本游戏侵犯了您的合法权益，请通过以下渠道联系我们。我们将在收到通知后第一时间进行修改或下架处理。
 
-**联系邮箱**　[hmcltjfovo@gmail.com](mailto:hmcltjfovo@gmail.com)
+**联系渠道**　[GitHub Issues](https://github.com/nsai2022/xiaoyuan-chess/issues)
 
 ## 目录结构
 
@@ -232,6 +232,18 @@ Service Worker 只在 **https 或 localhost** 下工作，直接双击打开 ind
 - 游戏设置可查看缓存占用、下载所有本地音乐或清除音乐缓存。
 - 第三方在线试听需联网，不计入离线音乐缓存。已有音乐文件若替换内容，应给曲目路径使用新的文件名或版本查询参数。
 
+## 1.9.0 · 神明吞噬者
+
+在设置中开启开发者模式，从工具箱选择「召唤」，搜索「神吞」，选玩家阵营和空位。蓝红双方都可以控制，普通招募和随机 Boss 池不包含神吞。
+
+- 头部、15 节身体和尾部共用生命，分别承受 1.1、0.1、1.5 倍伤害。Sans 的激光每次结算命中的所有关节。
+- 己方回合开始时，压在身上的敌人各受 30 点基础伤害，多个关节重叠只算一次。神吞恢复 15 魔力，每个接触或被环绕的敌人再提供 10 魔力。
+- 激光网消耗 35 魔力。选择双翼纵网、斜向风暴、十字棋盘或旋转星阵，再点网心。预警后造成 45 点基础伤害，同一部位被多条线穿过只结算一次。
+- 环绕消耗 45 魔力，点选一名敌人并困住 3 回合。期间双方不能移动，仍能攻击。激光网与环绕各自冷却 3 回合。
+- 生命低于 65% 时暂离一整轮，仍计入存活。破空返回时发射 30 点伤害的紫蓝火焰，移动增加 3 格，魔力上限增加 200 并回满。所有技能冷却缩短为 1 回合。
+- 二阶段的弑神者冲锋消耗 60 魔力。先点格子放置传送门，下个己方回合选中神吞，拖动滑条预览方向并点击冲锋。正右为 0°，顺时针旋转，靠近边界时可穿越到另一侧。
+- 开启光影可见乌云与空间裂口。二阶段原曲从上传的视频提取，去除开头静音，保留 AAC 编码。一阶段播放时预取二阶段，回场时以音轨约 9.42 秒为破空点。静音或网络未就绪时使用动画时钟。
+
 ## Music Credits & Disclaimer
 
 This is a 100% free, non-commercial fan-made game. The project earns no profit, runs no advertisements, and accepts no donations.
@@ -239,7 +251,7 @@ This is a 100% free, non-commercial fan-made game. The project earns no profit, 
 **Terraria: Calamity Mod OST**
 
 - “Scourge of the Universe” by DM DOKURO — the default first-phase battle theme for the Devourer of Gods.
-- “Universal Collapse” by DM DOKURO — available through the official online preview only.
+- “Universal Collapse” by DM DOKURO — the second-phase battle theme for the Devourer of Gods.
 
 **UNDERTALE Soundtrack**
 
@@ -254,4 +266,4 @@ All rights to the music and recordings remain with their respective composers an
 
 **Disclaimer**
 
-This project is not affiliated with or endorsed by Re-Logic, the Calamity Mod Team, or the composers listed above. If you are a rights holder and wish to have your audio removed, please contact me at [hmcltjfovo@gmail.com](mailto:hmcltjfovo@gmail.com) and I will take it down immediately.
+This project is not affiliated with or endorsed by Re-Logic, the Calamity Mod Team, or the composers listed above. If you are a rights holder and wish to have your audio removed, please open a [GitHub issue](https://github.com/nsai2022/xiaoyuan-chess/issues) and I will take it down immediately.

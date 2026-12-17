@@ -351,10 +351,11 @@ function resetBossPresentation(){
   stopCues();
   announcements=[];banner.innerHTML='';monoAmount=0;monoAt=null;dialogChars.clear();battleTalk.clear();
   pendingTurnEnd=null;
+  resetRifts();
   if(typeof resetWormIntro==="function")resetWormIntro();
 }
 function bossIntroBusy(now=performance.now()){
-  return !S.inMenu&&S.pcs.some(p=>(p.ut==='sans'&&(p.arrival==null||now-p.arrival<SANS_INTRO))||(p.ut==='devourer'&&(p.arrival==null||now-p.arrival<WORM_INTRO)));
+  return !S.inMenu&&(riftBusy(now)||S.pcs.some(p=>(p.ut==='sans'&&(p.arrival==null||now-p.arrival<SANS_INTRO))||(p.ut==='devourer'&&(p.arrival==null||now-p.arrival<WORM_INTRO+850))));
 }
 function bossText(line,f){
   const shades=f==='black'?['#164caa','#2478dc','#9ddcff']:f==='red'?['#951f36','#d34355','#ffb6b6']:['#24262d','#545862','#bfc4cc'];

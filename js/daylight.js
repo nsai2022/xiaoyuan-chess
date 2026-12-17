@@ -87,6 +87,10 @@ function healthInk(normal){return nightInk?'#f0f7ff':normal;}
 function sceneLight(now,mono){
   nightInk=false;
   if(!preferences.lighting||S.inMenu||!sky.width||!sky.height)return null;
+  if(S.pcs.some(p=>p.ut==='devourer')){
+    paintAbyss(now);nightInk=true;
+    return {power:.92,day:false,x:COLS*.32,y:-4,mono};
+  }
   const step=orbitStep(now),p=solarPosition(step);
   paintSky(step,p);
   // 灰阶只改变底色。方向、物体高光、投影仍跟随日月高度。
@@ -116,7 +120,7 @@ function litBodies(light,now){
   }
   for(const r of S.res)add(r,1,r.k==='tree');
   for(const m of S.mobs){const pose=mobPose(m,now);add(pose,1,false,pose.jump/cs);}
-  for(const p of S.pcs)add(p,pSz(p));
+  for(const p of S.pcs)if(!p.away&&p.ut!=="devourer")add(p,pSz(p));
   for(const group of [S.wbs,S.walls,S.bws,S.gbs])for(const b of group)if(!b.ex)add(b);
   return bodies;
 }

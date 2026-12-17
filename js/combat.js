@@ -3,6 +3,11 @@
 // ==================== 5. 移动范围与战斗技能 ====================
 function calcKSMoves(p){const m=[];for(let dc=-uMoveRng(p);dc<=uMoveRng(p);dc++)for(let dr=-uMoveRng(p);dr<=uMoveRng(p);dr++)if((dc||dr)&&empty2(p.c+dc,p.r+dr,p.id))m.push({c:p.c+dc,r:p.r+dr});return m;}
 function calcActs(p){
+  const acts=freeActs(p);
+  if(boundByWorm(p))acts.m=acts.m.filter(m=>m.gb||m.bw);
+  return acts;
+}
+function freeActs(p){
   const m=[],a=[];if(!canAct(p))return{m,a};
   if(p.ut==="devourer")return wormActions(p);
   if(p.ut==='sans'&&specialAim()){
@@ -86,7 +91,7 @@ function harvest(att,res,lost){
   else addFlt(x,y,'未产出','#64748b');
 }
 function dmgEnt(att,tp,t,raw,crit,srcC,srcR,flank,cell){
-  if(!t||t.hp<=0||sameTeam(att?.f,t))return false;
+  if(!t||t.away||t.hp<=0||sameTeam(att?.f,t))return false;
   if(tp==='piece'&&t.guard){
     const sh=handShield(t);
     if(sh){
@@ -98,7 +103,7 @@ function dmgEnt(att,tp,t,raw,crit,srcC,srcR,flank,cell){
       }
     }else t.guard=null;
   }
-  if(t.ut==="devourer"){if(!cell&&Number.isFinite(srcC))cell=wormTarget(t,{c:srcC,r:srcR});raw*=wormMultiplier(t,cell);}
+  if(t.ut==="devourer"){if(!cell&&Number.isFinite(srcC))cell=wormTarget(t,{c:srcC,r:srcR});raw=Math.round(raw*wormMultiplier(t,cell)*100)/100;}
   const lost=Math.min(t.hp,raw);t.hp=Math.max(0,Math.round((t.hp-lost)*100)/100);
   // 防具生命已包含在总生命内。单独记录损耗，换装时只返还该件剩余的生命。
   if(t.ut==='xiaoyuan'){
@@ -108,12 +113,14 @@ function dmgEnt(att,tp,t,raw,crit,srcC,srcR,flank,cell){
       gear.hp-=used;damage-=used;
     }
   }
+  if(t.ut==="devourer"&&t.hp>0)wormHealth(t);
   rewardHit(att,t,lost);hurtFX(t,crit);
-  const cx=(t.c+(tp==='piece'?pSz(t)/2:.5))*cs,cy=(t.r+.28)*cs;
+  const cx=((cell?.c??t.c)+(tp==='piece'?pSz(t)/2:.5))*cs,cy=((cell?.r??t.r)+.28)*cs;
   addFlt(cx,cy,flank?`⚔️包夹-${lost}`:(crit?`💥-${lost}`:`-${lost}`),crit?'#d97706':C.red,crit||lost>=10);
   if(tp==='res')harvest(att,t,lost);
   if(tp==='mob'&&t.hp>0&&att){if(t.mk==='slime'&&!t.enh)t.aggroId=att.id;else if(t.mk==='sheep')t.fleeId=att.id;}
   if(t.hp<=0){
+    for(const w of riftWorms())if(w.ring?.id===t.id)w.ring=null;
     if(tp==='piece'){
       if(att){
         att.kills++;
@@ -179,12 +186,12 @@ function doKSSummon(p,cb){
   const n=Math.min(3,sp.length);for(let i=0;i<n;i++)S.mobs.push(mkSlime(sp[i].c,sp[i].r,p.f,true));
   sfx(300,720,.22);addFlt((p.c+1)*cs,(p.r+.15)*cs,`💧 召唤${n}只强化史莱姆!`,'#2563eb',true);updHUD();(cb||(()=>afterAct(p.id)))();
 }
-function doKSSlam(p,tp,tid,cb){
+function doKSSlam(p,tp,tid,cb,cell){
   const t=getE(tp,tid);if(!t||sameTeam(p.f,t)){cb?.();return false;}
   spendAct(p);S.anim=true;clrSel();updHUD();
-  const aim=t.ut==='devourer'?wormTarget(t,p):t;
+  const aim=t.ut==='devourer'?wormTarget(t,p,cell):t;
   const landC=Math.min(COLS-2,Math.max(0,aim.c-(aim.c===COLS-1?1:0))),landR=Math.min(ROWS-2,Math.max(0,aim.r-(aim.r===ROWS-1?1:0)));
-  const stay=t.ut!=='devourer'&&p.mass>(t.mass||1),crit=Math.random()<.1+(S.pl[p.f]?.boost.crit||0)/100,dmg=crit?uDmg(p)+critBon(uDmg(p)):uDmg(p);
+  const stay=!boundByWorm(p)&&t.ut!=='devourer'&&p.mass>(t.mass||1),crit=Math.random()<.1+(S.pl[p.f]?.boost.crit||0)/100,dmg=crit?uDmg(p)+critBon(uDmg(p)):uDmg(p);
   sfx(220,90,.28,'sine');onDone=cb||(()=>afterAct(p.id));
   ksSlam={cell:{c:aim.c,r:aim.r,part:aim.part},id:p.id,sc:p.c,sr:p.r,lc:landC,lr:landR,stay,tp,tid,dmg,crit,st:performance.now(),dur:Math.max(240,Math.round(440/sf())),hit:false};
 }
@@ -198,7 +205,7 @@ function doSummonGB(p,c,r,cb){
 }
 function doAtk(att,tp,tid,cb,cell){
   if(att.ut==="devourer"){const t=getE(tp,tid);if(!t||sameTeam(att.f,t))return false;const q=t.ut==="devourer"?(cell||wormCells(t).sort((a,b)=>wormRange(att,a.c,a.r)-wormRange(att,b.c,b.r))[0]):(cell||t);return controlWorm(att,q.c,q.r,cb);}
-  if(att.ut==='king_slime')return doKSSlam(att,tp,tid,cb);
+  if(att.ut==='king_slime')return doKSSlam(att,tp,tid,cb,cell);
   let t=getE(tp,tid);if(!t||sameTeam(att.f,t)){cb?.();return false;}
   if(t.ut==='devourer')t={...t,...wormTarget(t,att,cell),part:wormCells(t).find(q=>q.c===(cell||wormTarget(t,att)).c&&q.r===(cell||wormTarget(t,att)).r)?.part};
   if(att.ut==='sans'){
@@ -239,8 +246,9 @@ function fireDash(g,tp,tid,cb,cell){
 const compass=[[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1]];
 let spell=null,gravityFocus=null,spinSign=1,bursts=[],winAfter=0;
 function clearStorm(){spell=gravityFocus=null;bursts=[];winAfter=0;spinSign=1;}
-function hostileUnit(p,t){return t&&t.f!==p.f&&['piece','mob'].includes(t.type)&&t.hp>0;}
+function hostileUnit(p,t){return t&&!t.away&&t.f!==p.f&&['piece','mob'].includes(t.type)&&t.hp>0;}
 function gravityPath(t,dx,dy,steps){
+  if(boundByWorm(t))return {c:t.c,r:t.r,crash:false};
   let c=t.c,r=t.r,crash=false;
   for(let i=0;i<steps;i++){
     let blocked=false;
