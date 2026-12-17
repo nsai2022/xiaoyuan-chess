@@ -6,6 +6,7 @@ const closeM=()=>{curWb=null;document.querySelectorAll('.modal').forEach(m=>m.cl
 function goMenu(){strip.innerHTML=notice.innerHTML="";resetBossPresentation();sid++;clearStorm();clrT();stopBGM();S.inMenu=true;S.anim=false;mAnim=aAnim=bAnim=tpAnim=lAnim=dAnim=ksSlam=ksTp=null;gbIn=[];gbOut=[];mobAnims=[];crowns=[];shockwaves=[];onDone=null;closeM();clrSel();setTool(null);$('mainMenu').style.display='flex';}
 function startGame(picks){$('mainMenu').style.display='none';S.inMenu=false;initGame(picks);requestBoardResize();}
 function initGame(picks){
+  resetDeveloperRound();
   sid++;clearStorm();clrT();stopBGM();nid=1;S.turn='black';S.rnd=1;S.paused=false;S.slimeKills=0;S.wildKsDone=false;
   S.surge={tree:false,ore:false,animal:false};
   S.pl={black:{g:2,ap:0,saved:0,carried:0,bag:mkBag()},red:{g:2,ap:0,saved:0,carried:0,bag:mkBag()}};
@@ -52,7 +53,7 @@ function applyCrushDamage(ks){
   for(const {tp,e}of hitList){
     if(tryDodge(e))continue;
     addFlt((e.c+.5)*cs,(e.r+.15)*cs,'💢挤压','#1d4ed8',true);
-    dmgEnt(ks,tp,e,10,false,ks.c,ks.r,false);
+    dmgEnt(ks,tp,e,uDmg(ks),false,ks.c,ks.r,false);
   }
 }
 
@@ -105,8 +106,9 @@ function runMobsAndWildKS(cb){
       let tgt=null;
       if(m.enh){const ens=S.pcs.filter(p=>p.f!==m.f);if(ens.length){ens.sort((a,b)=>entDist(m,a)-entDist(m,b));tgt=ens[0];}}
       else if(m.aggroId)tgt=S.pcs.find(p=>p.id===m.aggroId)||null;
+      if(tgt?.ut==='devourer')tgt={id:tgt.id,...wormTarget(tgt,m)};
       if(tgt&&entDist(m,tgt)<=1){anyAnim=true;mobAnims.push({id:m.id,sc:m.c,sr:m.r,ec:tgt.c,er:tgt.r,atk:true,tid:tgt.id,st:now,dur,hit:false});continue;}
-      const opts=[];for(let dc=-1;dc<=1;dc++)for(let dr=-1;dr<=1;dr++)if((dc||dr)&&empty(m.c+dc,m.r+dr))opts.push({c:m.c+dc,r:m.r+dr});
+      const opts=[];for(let dc=-m.spd;dc<=m.spd;dc++)for(let dr=-m.spd;dr<=m.spd;dr++)if((dc||dr)&&empty(m.c+dc,m.r+dr))opts.push({c:m.c+dc,r:m.r+dr});
       if(opts.length){
         let pick=opts[ri(0,opts.length-1)];
         if(tgt){opts.sort((a,b)=>dist(a.c,a.r,tgt.c,tgt.r)-dist(b.c,b.r,tgt.c,tgt.r));pick=opts[0];}
@@ -114,7 +116,7 @@ function runMobsAndWildKS(cb){
       }
     }else if(m.mk==='sheep'){
       const th=m.fleeId?S.pcs.find(p=>p.id===m.fleeId):null,opts=[];
-      for(let dc=-1;dc<=1;dc++)for(let dr=-1;dr<=1;dr++)if((dc||dr)&&empty(m.c+dc,m.r+dr))opts.push({c:m.c+dc,r:m.r+dr});
+      for(let dc=-m.spd;dc<=m.spd;dc++)for(let dr=-m.spd;dr<=m.spd;dr++)if((dc||dr)&&empty(m.c+dc,m.r+dr))opts.push({c:m.c+dc,r:m.r+dr});
       if(opts.length){
         let pick=opts[ri(0,opts.length-1)];
         if(th){const rng=uRng(th);opts.sort((a,b)=>{const da=dist(a.c,a.r,th.c,th.r),db=dist(b.c,b.r,th.c,th.r);return((db>rng?100:0)+db)-((da>rng?100:0)+da);});pick=opts[0];}
@@ -166,5 +168,5 @@ function endTurn(){
   if(chkVic())return;
   const finish=()=>{if(chkVic())return;seenHits.clear();turnStart(S.turn);if(chkVic())return;updHUD();schedAI();};
   if(S.turn==='black'){S.turn='red';finish();}
-  else{S.turn='black';S.rnd++;trySpawnWildKS();spawnResAndMobs(false);runMobsAndWildKS(finish);}
+  else{S.turn='black';S.rnd++;trySpawnWildKS();spawnResAndMobs(false);runMobsAndWildKS(()=>runWorms(finish));}
 }

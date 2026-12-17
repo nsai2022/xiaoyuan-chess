@@ -181,3 +181,17 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area
   .wgrid{grid-template-columns:repeat(5,minmax(0,1fr))}
   .icell{min-width:0}
 }
+#hotbar [hidden]{display:none!important}
+#hotbar .devSlot{font-size:14px;background:#eae5ff;color:#50348d}
+#devPanel{margin:auto;width:min(94vw,420px);max-height:88dvh;padding:16px;border:3px solid #282638;border-radius:17px;background:#fffcf4;color:#252238;box-shadow:4px 5px #252238}
+#devPanel::backdrop{background:#15132677}
+#devBody{margin-top:12px;max-height:calc(88dvh - 96px);overflow:auto;touch-action:pan-y;font-size:14px}
+#devPanel :is(input,select,button){background:white;border:1.5px solid #797789;border-radius:9px;font:inherit;color:inherit;padding:9px;min-height:38px;cursor:pointer}
+#devPanel input[type=number]{width:100px;text-align:right}
+#devSearch{width:100%;position:sticky;top:0}
+#devList{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px}
+#devPanel button:hover{background:#ece8ff}
+#devBody p{font-size:13px;margin:10px 0;color:#565065}
+#devForm label{display:flex;align-items:center;justify-content:space-between;margin:5px 0}
+#devPanel .devApply{position:sticky;bottom:0;width:100%;background:#513997;color:white;font-weight:bold}
+@media(max-width:480px),(max-height:490px){#hotbar.open:has(.devSlot:not([hidden])){display:grid;grid-template-columns:repeat(3,1fr)}}

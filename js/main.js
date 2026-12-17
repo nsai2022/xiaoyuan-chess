@@ -51,7 +51,7 @@ function bindBoardInput(){
   canvas.addEventListener('pointerdown',e=>{
     reset();
     if(e.button!==0||e.isPrimary===false||S.inMenu||choosing)return;
-    if(S.tool!=='inspect'&&(S.anim||S.over||isAI()||bossIntroBusy()))return;
+    if(S.tool!=='inspect'&&!devCanAct()&&(S.anim||S.over||isAI()||bossIntroBusy()))return;
     const pos=point(e);
     if(!inB(pos.c,pos.r))return;
     canvas.setPointerCapture?.(e.pointerId);

@@ -91,6 +91,7 @@
     <label for="effectsLevel">音效音量 <output id="effectsValue" for="effectsLevel"></output></label>
     <input id="effectsLevel" type="range" min="0" max="100">
     <label>昼夜光影 <input id="lighting" type="checkbox" role="switch"></label>
+    <label style="margin-top:12px">开发者模式 <input id="devMode" type="checkbox" role="switch"></label>
     <fieldset style="margin-top:14px;border:1px solid #bdc6d3;border-radius:10px;padding:10px">
       <legend>离线音乐</legend>
       <output id="musicCacheStatus" style="display:block;font-size:13px" aria-live="polite">读取缓存…</output>
@@ -128,6 +129,8 @@
 <footer class="dock">
   <div class="tb-wrap">
     <div id="hotbar" class="hotbar">
+      <button type="button" id="devSpawn" class="hslot devSlot" hidden>召唤</button>
+      <button type="button" id="devEdit" class="hslot devSlot" hidden>改值</button>
       <button type="button" id="sBag" class="hslot" title="仓库" aria-label="仓库">📦<span id="bagBadge" class="sbadge">0</span></button>
       <button type="button" id="sBuild" class="hslot" title="建造建筑" aria-label="建造建筑">🔨</button>
       <button type="button" id="sInsp" class="hslot" title="查看属性" aria-label="查看属性">🔍</button>
@@ -159,6 +162,8 @@
 <script src="js/daylight.js"></script>
 <script src="js/render.js"></script>
 <script src="js/relic.js"></script>
+<dialog id="devPanel" aria-labelledby="devTitle"><header style="display:flex;align-items:center;justify-content:space-between"><strong id="devTitle"></strong><button id="devClose" class="hbtn" type="button">关闭</button></header><div id="devBody"></div></dialog>
+<script src="js/developer.js"></script>
 <script src="js/main.js"></script>
 <script src="js/pwa.js"></script>
 </body>

@@ -379,8 +379,8 @@ function arrivals(now){
     if(announced.has(key))continue;
     announced.add(key);
     const sans=p.ut==='sans';
-    const headline=sans?'1攻1防，最简单的敌人':'史莱姆王已苏醒…';
-    const extra=p.f==='hostile'?'10只史莱姆死亡！敌对【史莱姆之王】降临战场！':'';
+    const headline=p.ut==='devourer'?'神明吞噬者撕开了空间…':sans?'1攻1防，最简单的敌人':'史莱姆王已苏醒…';
+    const extra=p.ut==='devourer'?'避开紫色冲刺路径':p.f==='hostile'?'10只史莱姆死亡！敌对【史莱姆之王】降临战场！':'';
     const el=document.createElement('div');
     el.className='boss-title';
     el.style.cssText='--edge:'+(p.f==='black'?'#113879':p.f==='red'?'#751733':'#24262d');

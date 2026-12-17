@@ -21,6 +21,8 @@ const pSz=p=>p.ut==='king_slime'?2:1;
 const pCovers=(p,c,r)=>c>=p.c&&c<p.c+pSz(p)&&r>=p.r&&r<p.r+pSz(p);
 const pCenter=p=>({x:p.c+pSz(p)/2,y:p.r+pSz(p)/2});
 const entDist=(a,b)=>{
+  if(a.ut==='devourer')return Math.min(...wormCells(a).map(q=>entDist(q,b)));
+  if(b.ut==='devourer')return Math.min(...wormCells(b).map(q=>entDist(a,q)));
   const sa=a.type==='piece'?pSz(a):1,sb=b.type==='piece'?pSz(b):1;
   return Math.max(Math.max(0,b.c-(a.c+sa-1),a.c-(b.c+sb-1)),Math.max(0,b.r-(a.r+sa-1),a.r-(b.r+sb-1)));
 };
@@ -39,9 +41,9 @@ const getE=(tp,id)=>(tp==='piece'?S.pcs:tp==='mob'?S.mobs:tp==='res'?S.res:tp===
 const handShield=p=>p.ut==='xiaoyuan'?p.hands.find(h=>h&&h.k==='shield')||null:null;
 const handWeapon=p=>{if(p.ut!=='xiaoyuan')return null;let b=null;for(const h of p.hands)if(h&&ITEMS[h.k].kind==='weapon')if(!b||ITEMS[h.k].dmg>ITEMS[b.k].dmg)b=h;return b||handShield(p);};
 const handTool=p=>{if(p.ut!=='xiaoyuan')return null;let b=null;for(const h of p.hands)if(h&&ITEMS[h.k].kind==='tool')if(!b||ITEMS[h.k].dmg>ITEMS[b.k].dmg)b=h;return b;};
-const uDmg=p=>p.ut==='sans'?1:p.ut==='king_slime'?10:(handWeapon(p)?ITEMS[handWeapon(p).k].dmg:1);
-const uRng=p=>p.ut==='sans'?3:p.ut==='king_slime'?3:(handWeapon(p)?ITEMS[handWeapon(p).k].rng:1);
-const uMoveRng=p=>p.ut==='king_slime'?3:(p.ut==='xiaoyuan'&&p.boots?2:1);
+const uDmg=p=>Number.isFinite(p.dmg)?p.dmg:p.ut==='sans'?1:p.ut==='king_slime'?10:(handWeapon(p)?ITEMS[handWeapon(p).k].dmg:1);
+const uRng=p=>Number.isFinite(p.rng)?p.rng:p.ut==='sans'?3:p.ut==='king_slime'?3:(handWeapon(p)?ITEMS[handWeapon(p).k].rng:1);
+const uMoveRng=p=>Number.isFinite(p.move)?p.move:p.ut==='king_slime'?3:(p.ut==='xiaoyuan'&&p.boots?2:1);
 // 仅统计己方小圆。唯一的小圆既多提供一点基础行动，也多一格个人容量。
 function actionPool(f){
   let count=0,circles=0;
@@ -52,7 +54,7 @@ function actionPool(f){
   const bonus=!isBossMode()&&circles===1?1:0;
   return {base:isBossMode()?count*ACT_LIMIT:count+bonus,max:count*ACT_LIMIT+bonus,bonus};
 }
-const actLimit=p=>ACT_LIMIT+(p.ut==='xiaoyuan'?actionPool(p.f).bonus:0);
+const actLimit=p=>Number.isFinite(p.limit)?p.limit:ACT_LIMIT+(p.ut==='xiaoyuan'?actionPool(p.f).bonus:0);
 const remActs=p=>p.gold?0:Math.max(0,Math.min(actLimit(p)-p.acts,S.pl[p.f].ap));
 const canAct=p=>p&&p.f===S.turn&&remActs(p)>0;
 

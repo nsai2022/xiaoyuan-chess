@@ -1,7 +1,7 @@
 /* js/combat.js — 移动范围、攻击/技能、伤害结算 */
 'use strict';
 // ==================== 5. 移动范围与战斗技能 ====================
-function calcKSMoves(p){const m=[];for(let dc=-3;dc<=3;dc++)for(let dr=-3;dr<=3;dr++)if((dc||dr)&&empty2(p.c+dc,p.r+dr,p.id))m.push({c:p.c+dc,r:p.r+dr});return m;}
+function calcKSMoves(p){const m=[];for(let dc=-uMoveRng(p);dc<=uMoveRng(p);dc++)for(let dr=-uMoveRng(p);dr<=uMoveRng(p);dr++)if((dc||dr)&&empty2(p.c+dc,p.r+dr,p.id))m.push({c:p.c+dc,r:p.r+dr});return m;}
 function calcActs(p){
   const m=[],a=[];if(!canAct(p))return{m,a};
   if(p.ut==='sans'&&specialAim()){
@@ -15,12 +15,12 @@ function calcActs(p){
     m.push(...calcKSMoves(p));
     for(const e of [...S.pcs,...S.mobs,...S.wbs,...S.walls,...S.bws]){
       if(e.id===p.id||e.f===p.f||(e.type==='mob'&&e.mk==='slime'&&e.f===p.f))continue;
-      if(entDist(p,e)<=3)a.push({c:e.c,r:e.r,t:e.type,id:e.id});
+      if(entDist(p,e)<=uRng(p))a.push({...(e.ut==='devourer'?wormTarget(e,p):{c:e.c,r:e.r}),t:e.type,id:e.id});
     }
     return{m,a};
   }
   if(p.ut==='sans'&&S.sk==='teleport'){if(p.mana>=5)for(let c=0;c<COLS;c++)for(let r=0;r<ROWS;r++)if((c!==p.c||r!==p.r)&&dist(p.c,p.r,c,r)<=10&&empty(c,r))m.push({c,r,tp:1});return{m,a};}
-  if(p.ut==='sans'&&S.sk==='summon_gb'){if(p.mana>=10)for(let dc=-3;dc<=3;dc++)for(let dr=-3;dr<=3;dr++)if((dc||dr)&&empty(p.c+dc,p.r+dr))m.push({c:p.c+dc,r:p.r+dr,gb:1});return{m,a};}
+  if(p.ut==='sans'&&S.sk==='summon_gb'){if(p.mana>=10)for(let dc=-uMoveRng(p);dc<=uMoveRng(p);dc++)for(let dr=-uMoveRng(p);dr<=uMoveRng(p);dr++)if((dc||dr)&&empty(p.c+dc,p.r+dr))m.push({c:p.c+dc,r:p.r+dr,gb:1});return{m,a};}
   const mr=uMoveRng(p),vis=new Set([`${p.c},${p.r}`]),q=[{c:p.c,r:p.r,d:0}];
   while(q.length){
     const cur=q.shift();if(cur.d>=mr)continue;
@@ -34,7 +34,7 @@ function calcActs(p){
   if(p.ut!=='sans'||p.mana>=1){
     const seen=new Set();
     for(let dc=-rng;dc<=rng;dc++)for(let dr=-rng;dr<=rng;dr++){
-      if(!dc&&!dr)continue;const nc=p.c+dc,nr=p.r+dr,e=entAt(nc,nr,p.id);if(!e||seen.has(e.type+e.id))continue;
+      if(!dc&&!dr)continue;const nc=p.c+dc,nr=p.r+dr,e=entAt(nc,nr,p.id)||wormAt(nc,nr);if(!e||seen.has(e.type+e.id))continue;
       if((e.type==='piece'||e.type==='wb'||e.type==='wall'||e.type==='bw')&&e.f!==p.f){seen.add(e.type+e.id);a.push({c:nc,r:nr,t:e.type,id:e.id});}
       else if(e.type==='mob'&&e.f!==p.f){seen.add(e.type+e.id);a.push({c:nc,r:nr,t:'mob',id:e.id});}
       else if(e.type==='res'&&dist(p.c,p.r,nc,nr)<=1){seen.add(e.type+e.id);a.push({c:nc,r:nr,t:'res',id:e.id});}
@@ -180,8 +180,9 @@ function doKSSummon(p,cb){
 function doKSSlam(p,tp,tid,cb){
   const t=getE(tp,tid);if(!t||sameTeam(p.f,t)){cb?.();return false;}
   spendAct(p);S.anim=true;clrSel();updHUD();
-  const landC=Math.min(COLS-2,Math.max(0,t.c-(t.c===COLS-1?1:0))),landR=Math.min(ROWS-2,Math.max(0,t.r-(t.r===ROWS-1?1:0)));
-  const stay=p.mass>(t.mass||1),crit=Math.random()<.1+(S.pl[p.f]?.boost.crit||0)/100,dmg=crit?10+critBon(10):10;
+  const aim=t.ut==='devourer'?wormTarget(t,p):t;
+  const landC=Math.min(COLS-2,Math.max(0,aim.c-(aim.c===COLS-1?1:0))),landR=Math.min(ROWS-2,Math.max(0,aim.r-(aim.r===ROWS-1?1:0)));
+  const stay=t.ut!=='devourer'&&p.mass>(t.mass||1),crit=Math.random()<.1+(S.pl[p.f]?.boost.crit||0)/100,dmg=crit?uDmg(p)+critBon(uDmg(p)):uDmg(p);
   sfx(220,90,.28,'sine');onDone=cb||(()=>afterAct(p.id));
   ksSlam={id:p.id,sc:p.c,sr:p.r,lc:landC,lr:landR,stay,tp,tid,dmg,crit,st:performance.now(),dur:Math.max(240,Math.round(440/sf())),hit:false};
 }
@@ -193,9 +194,10 @@ function doSummonGB(p,c,r,cb){
   S.gbs.push(g);S.anim=true;skillSound('charge');updHUD();
   gbIn.push({id:g.id,sc,sr,ec:c,er:r,st:performance.now(),dur:entryDuration(),cb:()=>{S.anim=false;cb?cb(g):afterAct(p.id);}});
 }
-function doAtk(att,tp,tid,cb){
+function doAtk(att,tp,tid,cb,cell){
   if(att.ut==='king_slime')return doKSSlam(att,tp,tid,cb);
   let t=getE(tp,tid);if(!t||sameTeam(att.f,t)){cb?.();return false;}
+  if(t.ut==='devourer')t={...t,...wormTarget(t,att,cell)};
   if(att.ut==='sans'){
     if(att.mana<1){cb?.();return;}
     att.mana-=1;spendAct(att);S.anim=true;clrSel();updHUD();onDone=cb||(()=>afterAct(att.id));
@@ -220,13 +222,14 @@ function fireLaser(g,ang,cb){
   onDone=cb||(()=>{chkVic();updHUD();});
   lAnim=makeLaser(g,performance.now());
 }
-function fireDash(g,tp,tid,cb){
+function fireDash(g,tp,tid,cb,cell){
   let t=getE(tp,tid);if(sameTeam(g.f,t))return false;
   if(!t){g.ex=true;gbOut.push({id:g.id,st:performance.now(),dur:260});cb?.();return;}
+  if(t.ut==='devourer')t={...t,...wormTarget(t,g,cell)};
   const blk=findBlocker(g.c,g.r,t.c,t.r,g.f);if(blk){tp=blk.tp;t=blk.e;tid=blk.e.id;addFlt((t.c+.5)*cs,(t.r+.15)*cs,'🛡️ 阻挡!','#0284c7',true);}
   g.acted=g.fire=g.ex=true;S.anim=true;clrSel();g.ang=Math.atan2(t.r-g.r,t.c-g.c);skillSound('dash');
   onDone=cb||(()=>{chkVic();updHUD();});
-  dAnim={id:g.id,oid:g.oid,f:g.f,sc:g.c,sr:g.r,ec:t.c,er:t.r,tp,tid,st:performance.now(),dur:Math.max(140,Math.round(360/sf())),hit:false};
+  dAnim={dmg:g.dashDmg??50,id:g.id,oid:g.oid,f:g.f,sc:g.c,sr:g.r,ec:t.c,er:t.r,tp,tid,st:performance.now(),dur:Math.max(140,Math.round(360/sf())),hit:false};
 }
 
 // 技能坐标使用格子，只有绘制时才换算为像素。
@@ -314,7 +317,7 @@ function castWheel(p,t,sign,cb){
 function entryOrigin(f,r){return {sc:f==='black'?-2:COLS+1,sr:r+(r<5?-2:2)};}
 function entryDuration(){return Math.max(150,Math.round(380/sf()));}
 function makeLaser(g,st){
-  return {id:g.id,oid:g.oid,f:g.f,sc:g.c,sr:g.r,ox:(g.c+.5)*cs,oy:(g.r+.5)*cs,ang:g.ang,st,dur:Math.max(480,Math.round(1450/sf())),lt:st,dm:{}};
+  return {dmg:g.dmg??1,id:g.id,oid:g.oid,f:g.f,sc:g.c,sr:g.r,ox:(g.c+.5)*cs,oy:(g.r+.5)*cs,ang:g.ang,st,dur:Math.max(480,Math.round(1450/sf())),lt:st,dm:{}};
 }
 // 每门炮独立记录后坐力和闪避，不占用普通炮的全局行动回调。
 function stepSpell(now){

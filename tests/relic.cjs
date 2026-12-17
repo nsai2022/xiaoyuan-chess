@@ -598,3 +598,23 @@ renderFrame(dAnim.st+dAnim.dur);
 const ok=wall.hp===10&&wall.c===3&&enemy.hp===1&&!S.anim;
 goMenu();return ok`)
 console.log('Allied walls intercept spears and dashes without damage or knockback passed')
+check(`S.mode='pvp';S.gameType='standard';S.snd=false;startGame([0,0]);
+if(BOSS_POOL.includes('devourer')||S.pcs.some(p=>p.ut==='devourer')||devCanAct())return false;
+S.mobs=[];S.res=[];
+for(let c=0;c<COLS;c++)for(let r=0;r<ROWS;r++){
+  const w=mkWorm(null,c,r);
+  if(wormCells(w).length!==17||wormCells(w).some(q=>!inB(q.c,q.r)))return false;
+}
+const w=mkWorm(null,6,4);S.pcs.push(w);
+const u=S.pcs[0];u.c=u.rx=8;u.r=u.ry=3;
+if(wormAt(8,4)!==w||entDist(u,w)!==1||!calcActs(u).a.some(a=>a.id===w.id))return false;
+doAtk(u,'piece',w.id,()=>{},{c:8,r:4});renderFrame(aAnim.st+aAnim.dur);
+if(w.hp>=120||wormAt(8,4).hp!==w.hp)return false;
+u.c=u.rx=0;u.r=u.ry=5;
+for(const p of S.pcs.slice(0,2))p.hp=p.mhp=100;
+window.wormDone=false;runWorms(()=>window.wormDone=true);return true`)
+wait('wormDone')
+check(`const [a,b,w]=S.pcs;
+if(S.anim||a.hp<84||a.hp>=100||b.hp<96||w.trail.length!==140||!inB(w.c,w.r))return false;
+goMenu();startGame([0,0]);return !S.pcs.some(p=>p.ut==='devourer')`)
+console.log('Developer-only boss, edge spawns, shared health, two charges and reset passed')
