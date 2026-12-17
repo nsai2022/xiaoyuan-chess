@@ -48,7 +48,8 @@ function boot(){
   $('btnEnd').onclick=()=>{if(!S.anim&&!S.over&&!isAI()&&!sansDialogueBusy())endTurn();};
   $('btnPause').onclick=()=>{S.paused=!S.paused;if(S.paused)clrT();$('btnPause').textContent=S.paused?'▶ 继续':'⏸ 暂停';updHUD();if(!S.paused&&!S.anim)schedAI();};
   $('btnSpeed').onclick=()=>{S.spd=S.spd%3+1;$('btnSpeed').textContent='⏩ '+S.spd+'x';};
-  $('btnSound').onclick=()=>{S.snd=!S.snd;$('sndLbl').textContent=S.snd?'🔊 音乐':'🔇 静音';syncBGM();};
+  setupPreferences();
+  $('btnSound').onclick=()=>{S.snd=!S.snd;$('sndLbl').textContent=S.snd?'🔊 声音':'🔇 静音';syncBGM();};
   $('btnBanCancel').onclick=()=>{S.guardAim=false;setTool(null);clrSel();};
   $('btnAgain').onclick=()=>{$('mVic').classList.remove('open');prepareGame();};
   $('btnBack').onclick=()=>{$('mVic').classList.remove('open');goMenu();};

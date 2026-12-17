@@ -1,7 +1,8 @@
 /* js/state.js — DOM 句柄、全局状态 S、动画状态变量 */
 'use strict';
 const $=id=>document.getElementById(id);
-const canvas=$('gameCanvas'),ctx=canvas.getContext('2d');
+const canvas=$('gameCanvas');
+let ctx=canvas.getContext('2d');
 const mkBag=()=>Array(BAG_CAP).fill(null);
 let sid=0,nid=1,cs=36,dpr=1,craftTab='weapon',curWb=null,aimPt=null;
 

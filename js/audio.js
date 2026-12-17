@@ -2,12 +2,60 @@
 // 原始母带以双精度浮点混音，游戏端用单个媒体元素串流播放。
 const music = new Audio();
 const titles={Explore:'探索',Build:'建造',Crown:'史莱姆王',Sans:'Sans'};
+const preferences={music:100,effects:100,lighting:true};
+const prefKey='xiaoyuan.preferences';
+function loadPreferences(){
+  try{
+    const saved=JSON.parse(localStorage.getItem(prefKey));
+    if(!saved)return;
+    for(const key of ['music','effects'])
+      if(Number.isFinite(saved[key]))preferences[key]=Math.max(0,Math.min(100,saved[key]));
+    if(typeof saved.lighting==='boolean')preferences.lighting=saved.lighting;
+  }catch{} // 禁用本地存储时仍可在本局调整
+}
+loadPreferences();
+let effectsBus,musicBus,trackLevel=1;
+function applyVolume(){
+  const level=trackLevel*preferences.music/100;
+  music.muted=!level;
+  if(musicBus)musicBus.gain.value=level;
+  else music.volume=level;
+  if(effectsBus)effectsBus.gain.value=preferences.effects/100;
+}
+function setupPreferences(){
+  const show=()=>$('preferences').showModal();
+  $('gameSettings').onclick=$('menuSettings').onclick=show;
+  function save(){
+    try{localStorage.setItem(prefKey,JSON.stringify(preferences));}catch{}
+  }
+  for(const key of ['music','effects']){
+    const input=$(key+'Level'),value=$(key+'Value');
+    input.value=preferences[key];value.textContent=input.value+'%';
+    input.oninput=()=>{
+      preferences[key]=Number(input.value);value.textContent=input.value+'%';
+      applyVolume();save();
+    };
+    if(key==='effects')input.onchange=()=>sfx(520,780,.1);
+  }
+  $('lighting').checked=preferences.lighting;
+  $('lighting').onchange=()=>{preferences.lighting=$('lighting').checked;save();resize();};
+}
 let ac,bgmMode=null,normalTrack='Explore',resumeAt=0,version=0;
 function ensAC(){
   if(!S.snd)return null;
   const A=window.AudioContext||window.webkitAudioContext;
   if(!A)return null;
-  if(!ac){ac=new A();preloadSans(ac);}
+  if(!ac){
+    ac=new A();
+    effectsBus=ac.createGain();effectsBus.connect(ac.destination);
+    // 部分手机忽略媒体元素的音量，使用单独的音乐通道。
+    if(ac.createMediaElementSource){
+      const source=ac.createMediaElementSource(music);
+      musicBus=ac.createGain();source.connect(musicBus);musicBus.connect(ac.destination);
+      music.volume=1;
+    }
+    applyVolume();preloadSans(ac);
+  }
   if(ac.state==='suspended')ac.resume().catch(()=>{});
   return ac;
 }
@@ -24,7 +72,9 @@ function startTrack(name,preview=false){
   const token=++version;
   music.pause();
   bgmMode=name;
-  music.volume=preview ? .68 : (name==='Explore'||name==='Build' ? .4 : .29);
+  ensAC();
+  trackLevel=preview ? .68 : (name==='Explore'||name==='Build' ? .4 : .29);
+  applyVolume();
   music.loop=!preview&&(name==='Crown'||name==='Sans');
   music.src='audio/'+name+'.mp3';
   music.onloadedmetadata=()=>{
@@ -54,7 +104,7 @@ function syncBGM(){
   startTrack(want);
 }
 // 沿用原版 PWA 的页面和样式，在主菜单内增加试听控件。
-$('sndLbl').textContent='🔊 音乐';
+$('sndLbl').textContent='🔊 声音';
 $('bgmTag').textContent='探索';
 if(!$('listen')){
   const menu=document.querySelector('#mainMenu .mcard');
@@ -63,7 +113,7 @@ if(!$('listen')){
 }
 if($('listen'))$('listen').onclick=()=>bgmMode?stopBGM():startTrack($('tracks').value,true);
 if($('tracks'))$('tracks').onchange=()=>{if(S.inMenu&&bgmMode)startTrack($('tracks').value,true);};
-function sfx(f1,f2,d,tp='triangle'){if(!ensAC())return;const now=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=tp;o.frequency.setValueAtTime(f1,now);o.frequency.exponentialRampToValueAtTime(f2,now+d);g.gain.setValueAtTime(.08,now);g.gain.exponentialRampToValueAtTime(.001,now+d);o.connect(g);g.connect(ac.destination);o.start(now);o.stop(now+d+.02);}
+function sfx(f1,f2,d,tp='triangle'){if(!ensAC())return;const now=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=tp;o.frequency.setValueAtTime(f1,now);o.frequency.exponentialRampToValueAtTime(f2,now+d);g.gain.setValueAtTime(.08,now);g.gain.exponentialRampToValueAtTime(.001,now+d);o.connect(g);g.connect(effectsBus);o.start(now);o.stop(now+d+.02);}
 
 // 文件、增益、播放速度、延迟秒数。发射声由两条采样错开叠加。
 const sansCues={
@@ -101,7 +151,7 @@ function playSamples(layers,volume){
   for(const [file,level,rate=1,delay=0] of layers){
     const src=ac.createBufferSource(),gain=ac.createGain();
     src.buffer=samples.get(file);src.playbackRate.value=rate;gain.gain.value=level*volume;
-    src.connect(gain);gain.connect(ac.destination);activeVoices.add(src);
+    src.connect(gain);gain.connect(effectsBus);activeVoices.add(src);
     src.onended=()=>{activeVoices.delete(src);src.disconnect();gain.disconnect();};
     src.start(now+delay);
   }
@@ -147,7 +197,7 @@ function playCue(name,volume,variant){
   }
   const src=ac.createBufferSource(),gain=ac.createGain();
   src.buffer=voiceBuffers.get(key);gain.gain.value=volume;
-  src.connect(gain);gain.connect(ac.destination);
+  src.connect(gain);gain.connect(effectsBus);
   activeVoices.add(src);src.onended=()=>{activeVoices.delete(src);src.disconnect();gain.disconnect();};
   src.start();
 }
@@ -178,7 +228,7 @@ function skillSound(name,volume=1,variant=0){
       const end=t+curve[curve.length-2];
       g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(amp*volume,t+.006);
       g.gain.exponentialRampToValueAtTime(.0001,end);
-      o.connect(g);g.connect(ac.destination);o.start(t);o.stop(end+.01);
+      o.connect(g);g.connect(effectsBus);o.start(t);o.stop(end+.01);
     }
     if(name==='gravity'){
       line('square',[970,.06,440,.12,780,.27,76],.065);

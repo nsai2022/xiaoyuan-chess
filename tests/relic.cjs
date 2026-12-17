@@ -189,6 +189,7 @@ for(const name of wavs){
 check(`const log=[];S.snd=true;
 window.AudioContext=class{
  constructor(){this.currentTime=10}
+ createMediaElementSource(){return {connect(){}}}
  createBufferSource(){return {playbackRate:{},connect(){},disconnect(){},start(t){log.push([this.buffer,this.playbackRate.value,t])},stop(){this.onended()}}}
  createGain(){return {gain:{},connect(){},disconnect(){}}}
 };
@@ -427,3 +428,45 @@ js("goMenu();S.mode='aivai';S.ad.black=S.ad.red='hard';S.gameType='boss';S.spd=3
 for(let j=0;j<65&&!run('S.over');j++)wait("S.over||S.rnd>"+run("S.rnd"))
 check("const ok=S.over&&!frameFailed&&new Set(S.pcs.map(p=>p.f)).size<=1;goMenu();return ok")
 console.log('Mixed 2v2 AI match passed')
+
+// 昼夜时钟以 R 为准，不因换边、帧率或设置改变。
+check(`S.mode='pvp';S.gameType='standard';startGame([0,1]);
+for(let i=0;i<=20;i++){
+  const t=1000*i;S.rnd=i+1;
+  if(orbitStep(t)!==Math.max(0,i-1)||orbitStep(t+480)!==i)return false;
+  const p=solarPosition(i),l=sceneLight(t+500,0);
+  if((i%10===5)!==!l||!!l&&l.day!==(i<5||i>15))return false;
+  if(i%10===0&&p.power!==1)return false;
+  if(i%10===5&&(p.power||p.y))return false;
+  if(i%10<5&&i%10>0&&p.power>=solarPosition(i-1).power)return false;
+  if(l&&litBodies(l,t).some(b=>Math.sign(b.angle)!==Math.sign(b.x-l.x)))return false;
+  renderFrame(t+500);
+}
+return sceneLight(21000,1)===null&&solarPosition(0).x===solarPosition(20).x`)
+check(`for(const [w,h] of [[355,544],[320,346],[563,375],[850,500]]){
+  cs=boardCellSize(w,h);resizeSky(w,h);
+  for(let i=0;i<=400;i++){
+    const {x,y,radius:r}=solarPosition(i/20);
+    if(Math.abs(x)+r>w/2||Math.abs(y)+r>h/2)return false;
+    if(Math.abs(x)-r<COLS*cs/2+3&&Math.abs(y)-r<ROWS*cs/2+6)return false;
+  }
+}resize();return true`)
+check(`let saved;
+window.localStorage={getItem:()=>saved,setItem:(_,v)=>saved=v};
+const change=(id,v)=>{$(id).value=v;$(id).oninput()};
+change('effectsLevel',35);change('musicLevel',0);startTrack('Explore');
+if(!music.muted||effectsBus.gain.value!==.35)return false;
+change('musicLevel',50);change('effectsLevel',0);
+if(music.muted||musicBus.gain.value!==.2||effectsBus.gain.value!==0)return false;
+$('lighting').checked=false;$('lighting').onchange();
+if(sceneLight(0,0)||!sky.hidden)return false;
+Object.assign(preferences,{music:100,effects:100,lighting:true});loadPreferences();
+if(preferences.music!==50||preferences.effects!==0||preferences.lighting)return false;
+$('lighting').checked=true;$('lighting').onchange();S.rnd=11;
+return !sky.hidden&&!sceneLight(1,0).day&&sceneLight(1,0).power===1`)
+console.log('Day/night cycle, directional shadows, screen fit, audio mix and saved preferences passed')
+check(`S.anim=false;S.selG=999;S.gcmd='laser';
+const gun={id:999,f:'black',rx:3,ry:3,c:3,r:3,ang:0,sc:1,al:1};
+S.gbs=[gun];aimPt={x:3.5*cs,y:7*cs};renderFrame(30000);
+return Math.abs(gun.ang-Math.PI/2)<1e-6`)
+console.log('Aim overlay on moonlit board passed')

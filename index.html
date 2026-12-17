@@ -22,6 +22,7 @@
   <div class="mcard">
     <h1 class="mtitle" style="font-size:20px">小圆网格战棋 · 策略升级版</h1>
     <p class="msub">14×10 网格 · 脚底阵营光环 · Sans 挤压闪避免疫 · 史莱姆之王 ❤️400 · 👑 Boss之战 · 重工/城墙/招架</p>
+    <button type="button" class="hbtn" id="menuSettings">⚙ 游戏设置</button>
     <div class="mode-tabs">
       <button id="tabStd" class="mtab active" type="button">⚔️ 常规对战</button>
       <button id="tabBoss" class="mtab boss-t" type="button">👑 Boss 之战</button>
@@ -77,13 +78,25 @@
     <button id="btnEnd" class="hbtn dark" type="button">结束回合</button>
     <button id="btnHome" class="hbtn" type="button">主页</button>
     <button id="btnRestart" class="hbtn" type="button">重开</button>
+    <button id="gameSettings" class="hbtn" aria-label="游戏设置" type="button">⚙ 设置</button>
     <button id="btnSound" class="hbtn" type="button"><span id="sndLbl">🔊 32-bit</span><span id="bgmTag" class="tag bgm-tag">🌿 Theme</span></button>
   </div>
 </header>
 
 <div id="banner" class="banner"><span id="bannerTxt"></span><button id="btnBanCancel" class="b-cancel" type="button">取消</button></div>
 <div id="toasts" class="toasts"></div>
-<main class="stage" id="stage"><div class="cframe"><canvas id="gameCanvas"></canvas></div></main>
+<dialog id="preferences" aria-labelledby="prefTitle">
+  <form method="dialog">
+    <h2 id="prefTitle">游戏设置</h2>
+    <label for="musicLevel">音乐音量 <output id="musicValue" for="musicLevel"></output></label>
+    <input id="musicLevel" type="range" min="0" max="100">
+    <label for="effectsLevel">音效音量 <output id="effectsValue" for="effectsLevel"></output></label>
+    <input id="effectsLevel" type="range" min="0" max="100">
+    <label>昼夜光影 <input id="lighting" type="checkbox" role="switch"></label>
+    <button class="pbtn dark">完成</button>
+  </form>
+</dialog>
+<main class="stage" id="stage"><canvas id="skyCanvas" aria-hidden="true"></canvas><div class="cframe"><canvas id="gameCanvas"></canvas></div></main>
 
 <footer class="dock">
   <div id="circleBar" class="skbar">
@@ -135,6 +148,7 @@
 <script src="js/ai.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/draw.js"></script>
+<script src="js/daylight.js"></script>
 <script src="js/render.js"></script>
 <script src="js/relic.js"></script>
 <script src="js/main.js"></script>

@@ -3,9 +3,10 @@
 // ==================== 8. 绘制：所有角色本体纯中性描边，仅脚底光环显示阵营颜色 ====================
 function resize(){
   const rc=$('stage').getBoundingClientRect();
-  cs=Math.max(14,Math.floor(Math.min((rc.width-10)/COLS,(rc.height-10)/ROWS,72)));
+  cs=boardCellSize(rc.width,rc.height);
   dpr=window.devicePixelRatio||1;canvas.style.width=cs*COLS+'px';canvas.style.height=cs*ROWS+'px';
   canvas.width=Math.round(cs*COLS*dpr);canvas.height=Math.round(cs*ROWS*dpr);
+  resizeSky(rc.width,rc.height);
 }
 
 // 统一脚底阵营光环（黑方=蓝色 #2563eb，红方=红色 #d9383a，野生敌对=紫色 #9333ea）
@@ -208,17 +209,21 @@ function drawWall(w){
  ctx.strokeStyle='#242326';ctx.lineWidth=3;ctx.strokeText(w.hp,x,y+cs*.1);
  ctx.fillStyle='#fff';ctx.fillText(w.hp,x,y+cs*.1);ctx.restore();
 }
-function drawMob(m,now){
+function mobPose(m,now){
   const ma=mobAnims.find(a=>a.id===m.id);let rx=m.rx,ry=m.ry,jump=0,sx=1,sy=1;
   if(ma){const pr=Math.min(1,(now-ma.st)/ma.dur);if(ma.atk){const e=Math.sin(pr*Math.PI);rx=ma.sc+(ma.ec-ma.sc)*e*.65;ry=ma.sr+(ma.er-ma.sr)*e*.65;jump=e*cs*.26;}else{rx=ma.sc+(ma.ec-ma.sc)*pr;ry=ma.sr+(ma.er-ma.sr)*pr;jump=Math.sin(pr*Math.PI)*cs*.32;if(pr>.82){sx=1.18;sy=.84;}}}
   else{const w=Math.sin(now*.004+m.ph);sx=1+w*.05;sy=1-w*.05;}
+  return {rx,ry,jump,sx,sy};
+}
+function drawMob(m,now){
+  const {rx,ry,jump,sx,sy}=mobPose(m,now);
   const cx=(rx+.5)*cs,cy=(ry+.62)*cs-jump;
   // 强化史莱姆仅脚底显示所属阵营光环
   if(m.enh&&S.pl[m.f])drawFootRing((rx+.5)*cs,(ry+.82)*cs,cs*.36,cs*.14,m.f);
   ctx.save();ctx.translate(cx,cy);ctx.scale(sx,sy);
   const slime=m.mk==='slime';
  sprite(slime?m.col:'sheep',0,slime?-cs*.045:-cs*.09,cs*(slime?.45+m.scale*.37:.81));
-  ctx.restore();ctx.font=`800 ${Math.max(8,Math.round(cs*.17))}px sans-serif`;ctx.fillStyle='#475569';ctx.textAlign='right';ctx.fillText('♥'+m.hp,(rx+.94)*cs,(ry+.22)*cs);
+  ctx.restore();ctx.font=`800 ${Math.max(8,Math.round(cs*.17))}px sans-serif`;ctx.fillStyle=healthInk('#475569');ctx.textAlign='right';ctx.fillText('♥'+m.hp,(rx+.94)*cs,(ry+.22)*cs);
 }
 function drawGB(g,now,beam=lAnim){
   const cx=(g.rx+.5)*cs,cy=(g.ry+.5)*cs,s=cs*.42,jaw=beam?.id===g.id?.15+.55*Math.sin(Math.min(1,(now-beam.st)/beam.dur)*Math.PI):.08;
@@ -271,7 +276,7 @@ function installInkTheme(){
  title.nextElementSibling.textContent='14 × 10 格 · 蓝环为黑方，红环为红方';
  title.textContent='小圆网格战棋';
  title.insertAdjacentHTML('beforebegin','<div class="inkCast">'+badge('wink')+badge('circle')+badge('king')+'</div>');
- title.insertAdjacentHTML('afterend','<div class="inkEdition">饰品与命运 · 绘本版 1.6.4</div>');
+ title.insertAdjacentHTML('afterend','<div class="inkEdition">饰品与命运 · 绘本版 1.7.0</div>');
  for(const [id,k] of [['cCircle','circle'],['cKS','king'],['cSans','sans']]){
    document.querySelector('#'+id+' .bico').innerHTML=badge(k);
  }
