@@ -63,16 +63,27 @@ const atlas=(()=>{
    P('M28 16Q9 14 4 40L23 45L35 25Z',metal,5),P('M72 16Q91 14 96 40L77 45L65 25Z','#7795b4',5),
    L('M13 33Q15 25 22 24M31 37L39 41',5,white),O(23,30,4.5,gold,2),O(77,30,4.5,gold,2)
  ];
- // 棋盘穿戴版。肩甲从小圆两侧伸出，胸甲沿中心折线包住下半身。
- const wornPlate='M21 27L50 35L79 27L82 58L50 70L18 58Z';
+ // 棋盘穿戴版：圆润肩甲、弧形领口与略偏右的胸甲折线。
+ const breastplate='M23 31Q17 43 19 54Q23 65 53 76Q72 63 81 46L79 26Q51 54 23 31Z';
+ const nearShoulder='M24 31Q18 28 11 34Q5 39 3 49Q10 55 19 55Q21 42 27 34Z';
+ const farShoulder='M77 27Q88 21 93 28Q98 34 96 43Q89 48 81 47L76 32Z';
  a.iron_armor_worn=[
-   P('M24 27Q8 24 3 48L22 49Z',metal,4),
-   P('M76 27Q92 24 97 48L78 49Z','#819fbc',4),
-   L('M10 40Q12 34 16 33',3,white),
-   P(wornPlate,metal),P('M50 35L79 27L82 58L50 70Z','#7795b4'),
-   P('M21 27L50 35L79 27L50 45Z','#e6f1fa'),
-   L('M21 27L50 45L79 27M50 45V69',3,'#405871'),
-   L('M27 42L36 47',3.5,white),L(wornPlate,4)
+   // 肩甲的厚度沿外缘变化，光从左上方照入。
+   P(nearShoulder,'#8ca5bf'),P('M4 49Q6 37 17 32Q23 31 24 34Q12 37 10 49L18 52Q10 53 4 49Z','#d0e0eb'),
+   L('M9 46Q10 40 16 36',3,white),L(nearShoulder,3.8),
+   P(farShoulder,'#718ba7'),P('M79 28Q89 25 92 32Q97 38 95 43L90 45Q92 35 84 29Z','#b7cddd'),
+   L('M83 30Q88 32 90 37',2.6,'#e6eff7'),L(farShoulder,3.8),
+   // 左胸甲是宽阔的受光面，右胸甲较暗但保留细长的金属反光。
+   P(breastplate,'#a8bfd2'),
+   P('M53 50Q69 41 79 26L81 46Q72 63 53 76Q45 64 53 50Z','#637f9c'),
+   P('M60 53Q72 41 77 34Q73 49 57 65Q54 64 60 53Z','#b3c9dd'),
+   P('M21 44Q27 59 53 70Q69 60 78 45Q73 62 53 76Q26 66 19 54Z','#45617d'),
+   // 双层弧形领口贴住圆形本体。
+   P('M23 31Q50 50 79 26Q72 43 53 50Q34 49 23 31Z','#d8e7f3',2.5,'#455d76'),
+   L('M26 34Q45 46 55 44',2.8,white),
+   L('M53 50Q47 62 53 74',2.8,'#354b64'),
+   L('M27 48Q35 54 43 56',3.2,white),
+   L(breastplate,3.8)
  ];
  a.boots=[P('M20 16H66V53Q94 53 92 84H14Z',wood,7),L('M20 32H65M19 72H86',6),L('M25 23H55',5,gold)];
  a.shield=[P('M50 5L91 21Q91 73 50 95Q9 73 9 21Z',metal,7),P('M50 19L78 30Q75 64 50 79Q25 64 22 30Z','#477ac1',4),...gem(50,47,14,gold)];
@@ -261,7 +272,7 @@ function installInkTheme(){
  title.nextElementSibling.textContent='14 × 10 格 · 蓝环为黑方，红环为红方';
  title.textContent='小圆网格战棋';
  title.insertAdjacentHTML('beforebegin','<div class="inkCast">'+badge('wink')+badge('circle')+badge('king')+'</div>');
- title.insertAdjacentHTML('afterend','<div class="inkEdition">饰品与命运 · 绘本版 1.6.2</div>');
+ title.insertAdjacentHTML('afterend','<div class="inkEdition">饰品与命运 · 绘本版 1.6.3</div>');
  for(const [id,k] of [['cCircle','circle'],['cKS','king'],['cSans','sans']]){
    document.querySelector('#'+id+' .bico').innerHTML=badge(k);
  }

@@ -106,9 +106,9 @@ function renderFrame(now){
     tint(p);if(p.ut==='sans'){if(p.arrival!=null&&now-p.arrival<SANS_INTRO){ctx.globalAlpha=1;if(mono.amount>.2){ctx.shadowColor='#fff';ctx.shadowBlur=cs*.12;}ctx.filter='brightness(0)';sprite('sans',cx,cy-cs*.075,cs*.85);}else drawSans(p,cx,cy,!!dg);}
     else{
       drawFootRing(cx,cy+rad*(p.armor ? 1.04 : .95),rad*1.12,rad*.42,p.f);
-      if(p.boots)for(const side of [-1,1])tile('boots',cx+side*rad*.46,cy+rad*(p.armor ? 1.02 : .77),rad*.83);
+      if(p.boots)for(const side of [-1,1])tile('boots',cx+side*rad*.46,cy+rad*(p.armor ? 1.08 : .77),rad*.83);
       tile('circle',cx,cy-rad*.14,rad*2.44);
-      if(p.armor)tile('iron_armor_worn',cx,cy+rad*.43,rad*3.24);
+      if(p.armor)tile('iron_armor_worn',cx,cy+rad*.27,rad*3.24);
       if(p.helm)tile('helmet',cx,cy-rad*(p.armor ? 1.08 : .72),rad*(p.armor ? 2.17 : 2.43));
       p.hands.forEach((h,idx)=>{if(!h)return;const d=idx===0?-1:1;ctx.save();ctx.translate(cx+d*rad*1.05,cy+rad*.15);ctx.rotate(d*.32);if(h.k==='sword')drawSwd(cs*.42);else if(h.k==='stone_spear'||h.k==='iron_spear')drawSpear(h.k,h.k==='iron_spear'?cs*.52:cs*.45);else if(h.k==='shield')drawShieldIcon(cs*.44);else drawTool(h.k,cs*.34);ctx.restore();});
       if(p.guard){const gp=Math.min(1,(now-p.guard.st)/220),rG=rad*(1.15+.25*gp);ctx.save();ctx.translate(cx,cy);ctx.rotate(p.guard.ang);ctx.strokeStyle='#0f766e';ctx.lineWidth=Math.max(4,cs*.11);ctx.lineCap='round';ctx.beginPath();ctx.arc(0,0,rG,-.95,.95);ctx.stroke();ctx.strokeStyle='#99f6e4';ctx.lineWidth=1.8;ctx.beginPath();ctx.arc(0,0,rG,-.85,.85);ctx.stroke();ctx.restore();}
