@@ -59,7 +59,31 @@ function ensAC(){
   if(ac.state==='suspended')ac.resume().catch(()=>{});
   return ac;
 }
+const onlineSongs={
+  Dog1:{id:1434513698,title:'Scourge of the Universe',slug:'scourge-of-the-universe-2'},
+  Dog2:{id:4026674096,title:'Universal Collapse',slug:'universal-collapse'}
+};
+let previewPanel=null;
+function showOnlineSong(song){
+  stopBGM();
+  const panel=document.createElement('div');
+  panel.style.cssText='margin:0 0 12px;font-size:12px;color:#48556b';
+  const player=document.createElement('iframe');
+  player.title=song.title+' · DM DOKURO';
+  player.style.cssText='display:block;width:100%;height:42px;border:0;margin-bottom:4px';
+  player.src='https://bandcamp.com/EmbeddedPlayer/track='+song.id+'/size=small/bgcol=ffffff/linkcol=196b84/transparent=true/';
+  const link=document.createElement('a');
+  link.href='https://dmdokuro.bandcamp.com/track/'+song.slug;
+  link.target='_blank';
+  link.rel='noopener noreferrer';
+  link.textContent='DM DOKURO · 在 Bandcamp 打开 ↗';
+  panel.append(player,link);
+  $('tracks').parentElement.after(panel);
+  previewPanel=panel;
+  $('listen').textContent='收起';
+}
 function stopBGM(){
+  if(previewPanel){previewPanel.remove();previewPanel=null;}
   if(!S.snd||S.inMenu)stopCues();
   version++;
   music.pause();
@@ -77,7 +101,8 @@ function startTrack(name,preview=false){
   music.pause();
   bgmMode=name;
   ensAC();
-  trackLevel=preview ? .68 : (name==='Explore'||name==='Build' ? .4 : .29);
+  trackLevel=name==='Sans' ? (preview ? .96 : .52)
+    : preview ? .68 : (name==='Explore'||name==='Build' ? .4 : .29);
   applyVolume();
   music.loop=!preview&&(name==='Crown'||name==='Sans');
   music.src=name==='Sans'?'audio/Sans.m4a':'audio/'+name+'.mp3';
@@ -113,10 +138,19 @@ $('bgmTag').textContent='探索';
 if(!$('listen')){
   const menu=document.querySelector('#mainMenu .mcard');
   const tabs=document.querySelector('#mainMenu .mode-tabs');
-  if(menu) (tabs||menu).insertAdjacentHTML(tabs?'beforebegin':'beforeend',`<div style="display:flex;gap:8px;align-items:center;margin:10px 0"><button id="listen" class="hbtn" type="button">▷ 试听</button><select id="tracks" style="min-width:0;flex:1;padding:8px;border:1px solid #bdc6d3;border-radius:9px;background:white;color:#1f2937;font:inherit" aria-label="试听曲目"><option value="Crown">弹跳王冠 · 史莱姆王</option><option value="Explore">风越云脊 · 探索</option><option value="Build">风越云脊 · 建造</option><option value="Sans">Sans · 对决</option></select></div>`);
+  if(menu) (tabs||menu).insertAdjacentHTML(tabs?'beforebegin':'beforeend',`<div style="display:flex;gap:8px;align-items:center;margin:10px 0"><button id="listen" class="hbtn" type="button">▷ 试听</button><select id="tracks" style="min-width:0;flex:1;padding:8px;border:1px solid #bdc6d3;border-radius:9px;background:white;color:#1f2937;font:inherit" aria-label="试听曲目"><option value="Crown">弹跳王冠 · 史莱姆王</option><option value="Explore">风越云脊 · 探索</option><option value="Build">风越云脊 · 建造</option><option value="Sans">Sans · 对决</option><option value="Dog1">神明吞噬者 · 一阶段（在线）</option><option value="Dog2">神明吞噬者 · 二阶段（在线）</option></select></div>`);
 }
-if($('listen'))$('listen').onclick=()=>bgmMode?stopBGM():startTrack($('tracks').value,true);
-if($('tracks'))$('tracks').onchange=()=>{if(S.inMenu&&bgmMode)startTrack($('tracks').value,true);};
+function previewSelection(){
+  const name=$('tracks').value;
+  if(onlineSongs[name])return showOnlineSong(onlineSongs[name]);
+  if(previewPanel)stopBGM();
+  startTrack(name,true);
+}
+if($('listen'))$('listen').onclick=()=>bgmMode||previewPanel?stopBGM():previewSelection();
+if($('tracks'))$('tracks').onchange=()=>{
+  if(!S.inMenu)return;
+  if(onlineSongs[$('tracks').value]||bgmMode||previewPanel)previewSelection();
+};
 function sfx(f1,f2,d,tp='triangle'){if(!ensAC())return;const now=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=tp;o.frequency.setValueAtTime(f1,now);o.frequency.exponentialRampToValueAtTime(f2,now+d);g.gain.setValueAtTime(.08,now);g.gain.exponentialRampToValueAtTime(.001,now+d);o.connect(g);g.connect(effectsBus);o.start(now);o.stop(now+d+.02);}
 
 // 文件、增益、播放速度、延迟秒数。发射声由两条采样错开叠加。
