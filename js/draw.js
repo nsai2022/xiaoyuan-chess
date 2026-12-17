@@ -53,38 +53,6 @@ const atlas=(()=>{
  a.wool=[P('M21 44C10 25 34 15 40 23Q57 3 69 27Q94 23 85 49Q104 70 76 75Q68 94 49 82Q27 95 21 76Q-3 64 21 44Z',white,6),L('M32 46Q52 25 58 46Q59 59 47 55',5,'#cedaea')];
  a.sheep=[L('M29 74V89M66 74V89',11),...a.wool,O(71,53,21,'#494558',5,23),O(64,50,3,white),O(78,50,3,white),O(71,61,4,'#ffa591')];
  a.helmet=[P('M10 62C10 3 90 3 90 62L96 73H4Z','#849eb9',6),P('M61 24Q83 32 86 60H65Z','#49627c'),L('M24 47Q27 36 37 33',7,white),L('M12 60H88',5)];
- // 背包与工作台使用短款铁甲图标。
- const cuirass='M16 22L34 12Q50 37 66 12L84 22L77 51L50 63L23 51Z';
- a.iron_armor=[
-   P(cuirass,metal,6),
-   P('M50 35L67 19L82 28L74 50L50 62Z','#7593af'),
-   L('M25 50L50 61L75 50',3,'#405871'),
-   P('M20 15L33 10Q50 33 67 10L80 15L75 24L66 21Q50 43 34 21L25 24Z',wood,4),
-   P('M28 16Q9 14 4 40L23 45L35 25Z',metal,5),P('M72 16Q91 14 96 40L77 45L65 25Z','#7795b4',5),
-   L('M13 33Q15 25 22 24M31 37L39 41',5,white),O(23,30,4.5,gold,2),O(77,30,4.5,gold,2)
- ];
- // 棋盘穿戴版：圆润肩甲、弧形领口与略偏右的胸甲折线。
- const breastplate='M23 31Q17 43 19 54Q23 65 53 76Q72 63 81 46L79 26Q51 54 23 31Z';
- const nearShoulder='M24 31Q18 28 11 34Q5 39 3 49Q10 55 19 55Q21 42 27 34Z';
- const farShoulder='M77 27Q88 21 93 28Q98 34 96 43Q89 48 81 47L76 32Z';
- a.iron_armor_worn=[
-   // 肩甲的厚度沿外缘变化，光从左上方照入。
-   P(nearShoulder,'#8ca5bf'),P('M4 49Q6 37 17 32Q23 31 24 34Q12 37 10 49L18 52Q10 53 4 49Z','#d0e0eb'),
-   L('M9 46Q10 40 16 36',3,white),L(nearShoulder,3.8),
-   P(farShoulder,'#718ba7'),P('M79 28Q89 25 92 32Q97 38 95 43L90 45Q92 35 84 29Z','#b7cddd'),
-   L('M83 30Q88 32 90 37',2.6,'#e6eff7'),L(farShoulder,3.8),
-   // 左胸甲是宽阔的受光面，右胸甲较暗但保留细长的金属反光。
-   P(breastplate,'#a8bfd2'),
-   P('M53 50Q69 41 79 26L81 46Q72 63 53 76Q45 64 53 50Z','#637f9c'),
-   P('M60 53Q72 41 77 34Q73 49 57 65Q54 64 60 53Z','#b3c9dd'),
-   P('M21 44Q27 59 53 70Q69 60 78 45Q73 62 53 76Q26 66 19 54Z','#45617d'),
-   // 双层弧形领口贴住圆形本体。
-   P('M23 31Q50 50 79 26Q72 43 53 50Q34 49 23 31Z','#d8e7f3',2.5,'#455d76'),
-   L('M26 34Q45 46 55 44',2.8,white),
-   L('M53 50Q47 62 53 74',2.8,'#354b64'),
-   L('M27 48Q35 54 43 56',3.2,white),
-   L(breastplate,3.8)
- ];
  a.boots=[P('M20 16H66V53Q94 53 92 84H14Z',wood,7),L('M20 32H65M19 72H86',6),L('M25 23H55',5,gold)];
  a.shield=[P('M50 5L91 21Q91 73 50 95Q9 73 9 21Z',metal,7),P('M50 19L78 30Q75 64 50 79Q25 64 22 30Z','#477ac1',4),...gem(50,47,14,gold)];
  a.sword=[L('M50 65V91',14),P('M50 4L65 21V69H35V21Z',metal,6),L('M44 24V55',6,white),P('M24 64H76V76H24Z',gold,5),O(50,90,6,gold,4)];
@@ -109,10 +77,41 @@ const atlas=(()=>{
  a.fang=[P('M30 43L59 44L67 32L73 44L90 45L81 59L30 57Z',white,6)];
  return a;
 })();
+// 原图按 1536×574 像素取景。只裁去纸色背景和固定的蓝环，阵营光环由棋盘绘制。
+const armorSheet=document.createElement('img');
+const armorURL='icons/iron-armor.webp';
+armorSheet.src=armorURL;
+const armorIcon='M46 300Q54 208 142 181Q150 178 158 183L278 223L401 181Q408 178 416 182Q500 205 511 299Q512 309 501 312L424 330L418 354Q417 361 409 363L282 421Q278 423 273 420L147 364Q140 362 139 355L133 330L53 311Q46 310 46 300Z';
+const armorSolo='M567 349Q575 291 626 273C633 190 696 126 777 126C862 126 920 191 927 273Q977 287 988 348Q989 358 979 360L904 377L899 393L778 443L657 394L651 377L575 360Q567 358 567 349Z';
+const armorHelm='M1066 351Q1075 295 1119 278L1118 257L1110 257Q1098 256 1103 245L1122 207C1126 124 1185 60 1264 60C1346 60 1403 124 1405 207L1424 245Q1429 256 1418 257L1410 257L1410 278Q1453 291 1463 350Q1464 360 1454 362L1353 379L1351 394L1265 430L1158 392L1153 377L1073 361Q1066 360 1066 351Z';
+const armorFeet='M1158 389L1152 463Q1151 469 1156 469H1250Q1257 434 1220 428V412ZM1289 414L1282 463Q1282 469 1288 469H1382Q1387 432 1352 428V391Z';
+function drawArmoredCircle(p,x,y,size){
+  if(!armorSheet.complete||!armorSheet.naturalWidth)return false;
+  const key='armor:'+Number(!!p.helm)+Number(!!p.boots);
+  let tile=spriteCache.get(key);
+  if(!tile){
+    tile=document.createElement('canvas');tile.width=tile.height=480;
+    const g=tile.getContext('2d');
+    const cut=(left,mask)=>{
+      g.save();g.translate(-left,-34);g.clip(new Path2D(mask));
+      g.drawImage(armorSheet,0,0);g.restore();
+    };
+    if(p.boots)cut(1024,armorFeet);
+    if(p.helm)cut(1024,armorHelm);
+    else cut(537,armorSolo);
+    spriteCache.set(key,tile);
+  }
+  drawFootRing(x,y+size*148/480,size*161/480,size*60/480,p.f);
+  ctx.drawImage(tile,x-size/2,y-size/2,size,size);
+  return true;
+}
+let armorIconId=0;
 function badge(k){
- // 短胸甲在图标中居中，棋盘的穿戴位置单独调整。
- const top=k==='iron_armor'?-13:0;
- return '<svg aria-hidden="true" class="tokenArt" viewBox="0 '+top+' 100 100" stroke-linejoin="round" stroke-linecap="round">'+atlas[k].map(([d,f,w,c])=>`<path d="${d}" fill="${f}" stroke="${w?c:'none'}" stroke-width="${w}"/>`).join('')+'</svg>';
+ if(k==='iron_armor'){
+   const id='armorIcon'+(++armorIconId);
+   return `<svg aria-hidden="true" class="tokenArt" viewBox="38 61 480 480"><defs><clipPath id="${id}"><path d="${armorIcon}"/></clipPath></defs><image href="${armorURL}" width="1536" height="574" clip-path="url(#${id})"/></svg>`;
+ }
+ return '<svg aria-hidden="true" class="tokenArt" viewBox="0 0 100 100" stroke-linejoin="round" stroke-linecap="round">'+atlas[k].map(([d,f,w,c])=>`<path d="${d}" fill="${f}" stroke="${w?c:'none'}" stroke-width="${w}"/>`).join('')+'</svg>';
 }
 const spriteCache=new Map();
 // 兼容旧版 render.js 与新版贴图同时被 PWA 加载。
@@ -272,7 +271,7 @@ function installInkTheme(){
  title.nextElementSibling.textContent='14 × 10 格 · 蓝环为黑方，红环为红方';
  title.textContent='小圆网格战棋';
  title.insertAdjacentHTML('beforebegin','<div class="inkCast">'+badge('wink')+badge('circle')+badge('king')+'</div>');
- title.insertAdjacentHTML('afterend','<div class="inkEdition">饰品与命运 · 绘本版 1.6.3</div>');
+ title.insertAdjacentHTML('afterend','<div class="inkEdition">饰品与命运 · 绘本版 1.6.4</div>');
  for(const [id,k] of [['cCircle','circle'],['cKS','king'],['cSans','sans']]){
    document.querySelector('#'+id+' .bico').innerHTML=badge(k);
  }

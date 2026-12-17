@@ -10,13 +10,13 @@
  *   2. 想强制清空所有旧缓存      → 把 CACHE_VERSION 加 1
  * （只是修改 js/css 内容，不需要动本文件）
  */
-const CACHE_VERSION = 'ink-1.6.3-curved-armor';
+const CACHE_VERSION = 'ink-1.6.4-armor-sheet';
 const CACHE_PREFIX = 'xiaoyuan-chess-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 const NET_TIMEOUT = 4000;
 
 const ASSETS = [
-  './', 'index.html', 'audio/Build.mp3', 'audio/Explore.mp3', 'audio/Sans.mp3', 'audio/Crown.mp3',
+  './', 'index.html', 'icons/iron-armor.webp', 'audio/Build.mp3', 'audio/Explore.mp3', 'audio/Sans.mp3', 'audio/Crown.mp3',
   'audio/sans/mus_rotate.wav',
   'audio/sans/mus_sfx_a_gigatalk.wav',
   'audio/sans/mus_sfx_eyeflash.wav',

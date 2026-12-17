@@ -332,14 +332,24 @@ for(const [k,m] of Object.entries(costs)){
   }
   turnStart(f);if(w.cr||cntIt(f,k)!==1)return false;
 }
-return badge('iron_armor').includes('<path')&&!badge('iron_armor').includes('undefined')`)
+const icon=badge('iron_armor');
+return icon.includes('icons/iron-armor.webp')&&icon.includes('<clipPath')&&icon!==badge('iron_armor')`)
 check(`const [p,e]=S.pcs;
 openEquip(p);document.querySelector('[data-ek=iron_armor]').click();
 if(p.hp!==9||p.mhp!==9||!p.armor||p.helm||!$('eqSlots').html.includes('铁甲'))return false;
 for(const k of ['boots','helmet','iron_spear'])if(!equipTo(p,k))return false;
 if(p.hp!==14||p.mhp!==14||uMoveRng(p)!==2||uDmg(p)!==3||!p.helm)return false;
 renderFrame(performance.now());openInsp(p);
-if(!$('iGrid').html.includes('铁甲')||!spriteCache.has('iron_armor_worn')||failedTiles.has('iron_armor_worn'))return false;
+if(!$('iGrid').html.includes('铁甲')||drawArmoredCircle(p,0,0,40))return false;
+armorSheet.complete=true;armorSheet.naturalWidth=1536;
+renderFrame(performance.now());
+if(!spriteCache.has('armor:11'))return false;
+for(const helm of [false,true])for(const boots of [false,true]){
+  const key='armor:'+Number(helm)+Number(boots);
+  if(!drawArmoredCircle({helm,boots,f:'black'},0,0,40))return false;
+  const tile=spriteCache.get(key);
+  if(!tile||!drawArmoredCircle({helm,boots,f:'red'},0,0,40)||spriteCache.get(key)!==tile)return false;
+}
 addIt(p.f,'iron_armor',1);
 if(equipTo(p,'iron_armor')||equipTo(mkSans(p.f,1,1),'iron_armor')||cntIt(p.f,'iron_armor')!==1)return false;
 dmgEnt(e,'piece',p,9);
