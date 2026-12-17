@@ -9,6 +9,8 @@ const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const critBon=d=>Math.max(1,Math.floor(Math.sqrt(d)));
 const sf=()=>S.mode==='aivai'?S.spd:1;
 const isAI=()=>S.mode==='aivai'||(S.mode==='pve'&&S.turn!==S.pf);
+// 资源和中立生物不组成阵营。炮主退场后仍以炮自身所属方判定。
+const sameTeam=(f,target)=>!!f&&f!=='neutral'&&target?.f===f;
 const opp=f=>f==='black'?'red':'black';
 const getTech=f=>S.wbs.some(w=>w.f===f&&w.tier===2)?2:1;
 const getSans=f=>S.pcs.find(p=>p.f===f&&p.ut==='sans')||null;

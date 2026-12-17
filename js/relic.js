@@ -11,7 +11,7 @@ document.body.appendChild(panel);
 const strip=document.createElement('div');
 strip.id='growth';document.querySelector('header').after(strip);
 const notice=document.createElement('div');
-notice.id='drops';document.body.appendChild(notice);
+notice.id='drops';$('stage').appendChild(notice);
 const styleRelic=document.createElement('style');
 styleRelic.textContent=`
 #growth{display:flex;gap:6px;align-items:center;justify-content:center;font:bold 12px system-ui;background:#fffbec;flex-wrap:wrap;color:#24304b}
@@ -25,7 +25,7 @@ styleRelic.textContent=`
 #choices .spark:before{content:"✦ ⋆ ✧";position:absolute;right:10%;font-size:24px;animation:pulseGold .7s infinite alternate}
 @keyframes glint{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
 @keyframes pulseGold{to{opacity:.25;transform:scale(.7)}}
-#drops{position:fixed;right:8px;bottom:19%;z-index:55;pointer-events:none}
+#drops{position:absolute;right:8px;bottom:4px;z-index:55;pointer-events:none}
 #drops div{margin:4px;padding:7px 11px;border-radius:12px;background:#16213aed;color:white;font:600 13px system-ui;box-shadow:0 3px 8px #0002}
 #drops svg{width:25px;height:25px;vertical-align:middle}#drops b{color:#ffe490}#drops small{margin-left:9px;color:#abe1ff}
 `;
@@ -196,7 +196,7 @@ function rewind(auto){
   function restore(){
     clrT();sid++;clearStorm();
     const spokenBefore=new Map(S.pcs.filter(t=>t.ut==='sans').map(t=>[t.id,t]));
-    Object.assign(S,h.state,{snd:S.snd,spd:S.spd,paused:S.paused});
+    Object.assign(S,h.state,{snd:S.snd,spd:S.spd,paused:S.paused,tbOpen:S.tbOpen});
     for(const t of S.pcs)if(t.ut==='sans'&&spokenBefore.has(t.id)){
       const before=spokenBefore.get(t.id);
       t.spokenSans=[...new Set([...(t.spokenSans||[]),...(before.spokenSans||[])])];

@@ -83,8 +83,6 @@
   </div>
 </header>
 
-<div id="banner" class="banner"><span id="bannerTxt"></span><button id="btnBanCancel" class="b-cancel" type="button">取消</button></div>
-<div id="toasts" class="toasts"></div>
 <dialog id="preferences" aria-labelledby="prefTitle">
   <form method="dialog">
     <h2 id="prefTitle">游戏设置</h2>
@@ -96,11 +94,12 @@
     <button class="pbtn dark">完成</button>
   </form>
 </dialog>
-<main class="stage" id="stage"><canvas id="skyCanvas" aria-hidden="true"></canvas><div class="cframe"><canvas id="gameCanvas"></canvas></div></main>
+<main class="stage" id="stage"><div id="toasts" class="toasts" role="status"></div><canvas id="skyCanvas" aria-hidden="true"></canvas><div class="cframe"><canvas id="gameCanvas"></canvas></div></main>
 
-<footer class="dock">
+<aside id="actionTray" aria-label="操作区">
+  <div id="banner" class="banner"><span id="bannerTxt"></span><button id="btnBanCancel" class="b-cancel" type="button">取消</button></div>
   <div id="circleBar" class="skbar">
-    <button id="btnQuickEq" class="skbtn act" type="button">🎒 穿戴装备 / 双手</button>
+    <button id="btnQuickEq" class="skbtn act" type="button">🎒 穿戴装备</button>
     <button id="btnGuard" class="skbtn gd hidden" type="button">🛡️ 招架(立盾·1🍗)</button>
   </div>
   <div id="sansBar" class="skbar">
@@ -110,28 +109,30 @@
     <button class="skbtn" data-sk="summon_gb" type="button">🐉 龙骨炮(10🔮)</button>
   </div>
   <div id="ksBar" class="skbar">
-    <button class="skbtn act" data-ksk="slam" type="button">👑 跳跃下砸(3格·10🗡)</button>
-    <button class="skbtn" data-ksk="ks_tp" type="button">✨ 皇冠瞬移(20🔮)</button>
-    <button class="skbtn" data-ksk="ks_sum" type="button">💧 召唤3只强化史莱姆(30🔮)</button>
+    <button class="skbtn act" data-ksk="slam" type="button">👑 下砸 · 3格</button>
+    <button class="skbtn" data-ksk="ks_tp" type="button">✨ 瞬移 · 20🔮</button>
+    <button class="skbtn" data-ksk="ks_sum" type="button">💧 召唤 ×3 · 30🔮</button>
   </div>
   <div id="gbBar" class="skbar">
-    <button class="skbtn gb" data-gb="laser" type="button">⚡ 360°激光(无限长)</button>
-    <button class="skbtn" data-gb="dash" type="button">💨 冲刺撞击(7格·50伤)</button>
+    <button class="skbtn gb" data-gb="laser" type="button">⚡ 360° 激光</button>
+    <button class="skbtn" data-gb="dash" type="button">💨 冲刺 · 7格</button>
   </div>
+</aside>
+<footer class="dock">
   <div class="tb-wrap">
     <div id="hotbar" class="hotbar">
-      <div id="sBag" class="hslot" title="仓库">📦<span id="bagBadge" class="sbadge">0</span></div>
-      <div id="sBuild" class="hslot" title="建造建筑">🔨</div>
-      <div id="sInsp" class="hslot" title="查看属性">🔍</div>
-      <div id="sShop" class="hslot" title="商店">¥</div>
+      <button type="button" id="sBag" class="hslot" title="仓库" aria-label="仓库">📦<span id="bagBadge" class="sbadge">0</span></button>
+      <button type="button" id="sBuild" class="hslot" title="建造建筑" aria-label="建造建筑">🔨</button>
+      <button type="button" id="sInsp" class="hslot" title="查看属性" aria-label="查看属性">🔍</button>
+      <button type="button" id="sShop" class="hslot" title="商店" aria-label="商店">¥</button>
     </div>
-    <button id="btnTB" class="tbbtn" type="button"><span style="font-size:18px;line-height:1">🧰</span><span class="tblbl">工具箱</span></button>
+    <button id="btnTB" aria-controls="hotbar" aria-expanded="false" class="tbbtn" type="button"><span style="font-size:18px;line-height:1">🧰</span><span class="tblbl">工具箱</span></button>
   </div>
 </footer>
 
 <div id="mBuild" class="modal"><div class="mcard" style="max-width:360px"><button class="mclose" data-close="mBuild" type="button">✕</button><h3 class="mtitle">🔨 建造与部署建筑</h3><p class="msub">点击后选择棋盘绿色空格放置</p><div id="buildList" class="col"></div></div></div>
-<div id="mCraft" class="modal"><div class="mcard"><button class="mclose" data-close="mCraft" type="button">✕</button><h3 id="craftTitle" class="mtitle">🧱 普通工作台 (🌎1)</h3><p class="msub">耗时 1 回合，完成后自动入库（升级重型工作台将原地替换）</p><div class="tabs"><button class="tab active" data-ctab="weapon" type="button">⚔️武器</button><button class="tab" data-ctab="tool" type="button">⛏️工具</button><button class="tab" data-ctab="armor" type="button">🛡️防具</button><button class="tab" data-ctab="build" type="button">🧱建筑</button><button class="tab" data-ctab="upgrade" type="button">⬆️升级</button></div><div id="craftList" class="col"></div></div></div>
-<div id="mBag" class="modal"><div class="mcard"><button class="mclose" data-close="mBag" type="button">✕</button><h3 id="bagTitle" class="mtitle">📦 仓库 (0/20)</h3><div id="bagGrid" class="wgrid"></div><div id="bagDesc" class="whint">点击格子查看详情或部署墙体；<b>长按己方小圆</b>（或右键/底部按钮）穿戴装备。</div></div></div>
+<div id="mCraft" class="modal"><div class="mcard"><button class="mclose" data-close="mCraft" type="button">✕</button><h3 id="craftTitle" class="mtitle">🧱 普通工作台 (🌎1)</h3><p class="msub">点右侧按钮开始制作，下个己方回合完成</p><div class="tabs"><button class="tab active" data-ctab="weapon" type="button">⚔️武器</button><button class="tab" data-ctab="tool" type="button">⛏️工具</button><button class="tab" data-ctab="armor" type="button">🛡️防具</button><button class="tab" data-ctab="build" type="button">🧱建筑</button><button class="tab" data-ctab="upgrade" type="button">⬆️升级</button></div><div id="craftList" class="col" aria-label="配方"></div></div></div>
+<div id="mBag" class="modal"><div class="mcard"><button class="mclose" data-close="mBag" type="button">✕</button><h3 id="bagTitle" class="mtitle">📦 仓库 (0/20)</h3><div id="bagGrid" class="wgrid"></div><div id="bagDesc" class="whint"></div></div></div>
 <div id="mShop" class="modal"><div class="mcard"><button class="mclose" data-close="mShop" type="button">✕</button><h3 class="mtitle">¥ 阵营商店</h3><p id="shopSub" class="msub">当前经济：💰2</p><div class="col" style="margin-bottom:10px"><div id="cCircle" class="bcard"><div class="bico" style="font-size:22px">⚪</div><div class="binf"><div class="bname"><span>招募小圆</span><span id="cLim">1/10</span></div><div class="bmeta"><span id="cCost">💰15</span> · 队伍人数上限 10</div></div></div><div id="cKS" class="bcard"><div class="bico" style="font-size:22px">👑</div><div class="binf"><div class="bname"><span>史莱姆之王 (2×2 Boss)</span><span id="ksLim">0/1</span></div><div class="bmeta"><span id="ksCost">💰80</span> · ❤️400 🕋50 ⚡️3 🗡10 · 每阵营限1</div></div></div><div id="cSans" class="bcard"><div class="bico" style="font-size:24px">💀</div><div class="binf"><div class="bname"><span>Sans (Boss)</span><span id="sLim">0/1</span></div><div class="bmeta"><span id="sCost">💰100</span> · 闪避/骨墙/360°龙骨炮 · 每阵营限1</div></div></div></div><div id="sellList"></div></div></div>
 <div id="mEquip" class="modal"><div class="mcard"><button class="mclose" data-close="mEquip" type="button">✕</button><h3 class="mtitle">🎒 小圆装备与双手槽位</h3><p class="msub">小圆可装备双手、头部、身体和脚部，Boss 无法穿戴</p><div id="eqSlots"></div><div id="eqList" class="col" style="margin-top:8px"></div></div></div>
 <div id="mInsp" class="modal"><div class="mcard"><button class="mclose" data-close="mInsp" type="button">✕</button><h3 id="iName" class="mtitle">属性</h3><p id="iRole" class="msub"></p><div id="iGrid" class="igrid"></div></div></div>

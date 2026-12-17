@@ -8,10 +8,11 @@ button{touch-action:manipulation;cursor:pointer;font-family:inherit}
 #mainMenu,.modal{position:fixed;inset:0;align-items:center;justify-content:center;padding:12px}
 #mainMenu{z-index:999;background:rgba(247,247,247,.97);display:flex;overflow-y:auto}
 .modal{z-index:200;background:rgba(31,35,40,.42);display:none}.modal.open{display:flex}
-.mcard{background:#fff;border:2.5px solid var(--blk);border-radius:16px;box-shadow:6px 6px 0 rgba(31,35,40,.15);width:100%;max-width:440px;max-height:92dvh;overflow-y:auto;padding:16px;position:relative}
+.mcard{overscroll-behavior:contain;background:#fff;border:2.5px solid var(--blk);border-radius:16px;box-shadow:6px 6px 0 rgba(31,35,40,.15);width:100%;max-width:440px;max-height:92dvh;overflow-y:auto;padding:16px;position:relative}
 .mtitle{margin:0 0 5px;font-size:18px;font-weight:900;text-align:center}
 .msub{margin:0 0 10px;font-size:12px;color:var(--mut);text-align:center;line-height:1.45}
-.mclose{position:absolute;top:10px;right:10px;width:28px;height:28px;border-radius:7px;border:var(--bd);background:#fff;font-size:14px;font-weight:900}
+.modal .mtitle{padding-inline:22px;overflow-wrap:anywhere}
+.mclose{position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:7px;border:var(--bd);background:#fff;font-size:14px;font-weight:900}
 .col{display:flex;flex-direction:column;gap:8px}
 /* Boss 阵容，行号按棋盘由上到下排列 */
 .boss-team{--accent:#a4daff;--label:#164caa;background:#e7f5ff;border:var(--bd);border-radius:14px;padding:8px;display:grid;gap:6px;margin:0 0 8px}
@@ -41,7 +42,19 @@ button{touch-action:manipulation;cursor:pointer;font-family:inherit}
 .mtab.active.boss-t{border-color:#4c1d95;background:linear-gradient(135deg,#1d4ed8,#7c3aed);color:#fff}
 /* HUD */
 .hud{width:100%;max-width:1280px;margin:0 auto;padding:5px 8px 3px;display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;z-index:15;flex-shrink:0}
-.hl,.hr{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.hl,.hr{display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0;max-width:100%}
+#stdHud,#aiHud,.pill{max-width:100%;flex-wrap:wrap;min-width:0}
+#hBoss,#hBossTxt{min-width:0;white-space:normal;overflow-wrap:anywhere}
+#btnPause{min-width:58px}
+#btnSpeed{min-width:52px}
+#turnPill{min-width:80px;justify-content:center}
+#growth>span{white-space:nowrap}
+@media(max-width:420px){
+  .hud{padding:5px 5px 4px}
+  .hl,.hr{gap:4px}
+  .hr .hbtn{padding:5px 6px;min-height:30px}
+  .hl .pill{padding:3px 6px;gap:3px;font-size:11.5px}
+}
 .pill{display:inline-flex;align-items:center;gap:5px;background:#fff;border:var(--bd);border-radius:999px;padding:3px 9px;font-size:12px;font-weight:800;box-shadow:var(--sh);white-space:nowrap}
 .pill.blu{border-color:var(--blu);color:var(--blu)}
 .pill.red{border-color:var(--red);color:var(--red)}
@@ -55,21 +68,32 @@ button{touch-action:manipulation;cursor:pointer;font-family:inherit}
 .hbtn{background:#fff;border:var(--bd);border-radius:8px;padding:4px 8px;font-size:11.5px;font-weight:800;color:var(--blk);box-shadow:var(--sh);display:inline-flex;align-items:center;gap:3px}
 .hbtn.dark{background:var(--blk);color:#fff}.hbtn.ready{background:#16a34a;border-color:#15803d;color:#fff}
 /* 提示条与舞台 */
-.banner{position:fixed;top:52px;left:50%;transform:translateX(-50%);background:var(--blk);color:#fff;padding:5px 12px;border-radius:999px;font-size:12px;font-weight:700;z-index:40;display:none;align-items:center;gap:8px;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.18)}.banner.on{display:inline-flex}
-.b-cancel{background:#fff;color:var(--blk);border:none;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:800}
-.toasts{position:fixed;top:86px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;z-index:60;pointer-events:none}
-.toast{background:rgba(31,35,40,.93);color:#fff;padding:5px 12px;border-radius:9px;font-size:12px;font-weight:700;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.18)}
+/* 提示与技能独占一行，不能盖住状态栏或棋盘底排。 */
+#actionTray{display:flex;flex:none;flex-direction:column;align-items:center;min-width:0;background:var(--paper)}
+.banner{display:none;width:100%;align-items:center;justify-content:center;gap:8px;padding:3px 8px;background:var(--blk);color:#fff;font-size:12px;font-weight:700;text-align:center}
+.banner.on{display:flex}
+.b-cancel{flex:none;background:#fff;color:var(--blk);border:none;border-radius:9px;padding:5px 10px;font-size:12px;font-weight:800}
+.toasts{position:absolute;top:5px;width:calc(100% - 12px);left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;z-index:60;pointer-events:none}
+.toast{background:rgba(31,35,40,.93);color:#fff;padding:5px 12px;border-radius:9px;font-size:12px;font-weight:700;max-width:100%;overflow-wrap:anywhere;text-align:center;box-shadow:0 3px 10px rgba(0,0,0,.18)}
 .stage{flex:1;width:100%;display:flex;align-items:center;justify-content:center;padding:4px 6px;min-height:0;min-width:0;overflow:hidden}
 .cframe{background:var(--bg);border:2.5px solid var(--blk);border-radius:10px;box-shadow:5px 5px 0 rgba(31,35,40,.1);overflow:hidden;flex-shrink:0}
 canvas#gameCanvas{display:block;cursor:pointer;touch-action:none}
 /* 工具栏 */
-.dock{width:100%;padding:4px 8px calc(16px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;justify-content:center;position:relative;z-index:25;flex-shrink:0}
-.skbar{position:absolute;bottom:calc(68px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);display:none;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;max-width:calc(100vw - 14px);background:#fff;border:var(--bd);border-radius:12px;padding:4px 7px;box-shadow:var(--sh);z-index:35}.skbar.show{display:flex}
-.skbtn{border:1.5px solid #d4d4ce;background:#fafafa;color:var(--blk);border-radius:999px;padding:4px 9px;font-size:11px;font-weight:800;white-space:nowrap}
+.dock{width:100%;padding:4px 8px calc(12px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;justify-content:center;position:relative;z-index:25;flex-shrink:0}
+.skbar{display:none;width:min(100%,480px);padding:5px 7px 8px;gap:6px;align-items:stretch;justify-content:center}
+.skbar.show{display:flex}
+.skbtn{min-width:0;min-height:36px;flex:1;border:2px solid var(--blk);background:#fafafa;color:var(--blk);border-radius:12px;padding:3px;font-size:clamp(11px,3.2vw,13px);font-weight:800;line-height:1.2}
+#sansBar.show,#dirPad:not([hidden]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,38px);gap:6px}
+#sansBar.aiming>:not(#dirPad){display:none}
+#dirPad{grid-area:1/1/-1/-1}
+#dirPad .skbtn:not(:nth-child(5)){font-size:19px;background:#e3f3ff}
+#dirPad .skbtn:nth-child(5){background:var(--honey)}
+#stormHint{grid-column:span 2;align-self:center;text-align:center;font-size:12px;color:#334964;font-weight:700}
+#actionTray .skbtn.gb,#actionTray .skbtn.tp,#actionTray .skbtn.ks{background:#a4daff;color:var(--ink)}
 .skbtn.act{background:var(--blk);border-color:var(--blk);color:#fff}.skbtn.tp{background:#7c3aed;border-color:#7c3aed;color:#fff}.skbtn.gb{background:#0284c7;border-color:#0284c7;color:#fff}.skbtn.gd{background:#0f766e;border-color:#0f766e;color:#fff}.skbtn.ks{background:#2563eb;border-color:#1d4ed8;color:#fff}.skbtn.dis{opacity:.42}
-.tb-wrap{display:flex;align-items:center}
+.tb-wrap{display:flex;align-items:center;min-height:52px}
 .hotbar{display:none;align-items:center;background:#fff;border:var(--bd);border-right:none;border-radius:8px 0 0 8px;overflow:hidden;box-shadow:var(--sh)}.hotbar.open{display:flex}
-.hslot{width:50px;height:48px;border-right:2px solid #d8d8d4;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;background:#fff;cursor:pointer;position:relative;transition:opacity .15s}
+.hslot{padding:0;width:50px;height:48px;border:0;border-right:2px solid #d8d8d4;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;background:#fff;cursor:pointer;position:relative;transition:opacity .15s}
 .hslot:last-child{border-right:none}.hslot.act{background:var(--blk);color:#fff}
 .hslot.disabled{opacity:.32;background:#e5e7eb;color:#9ca3af;cursor:not-allowed;filter:grayscale(1)}
 .sbadge{position:absolute;bottom:2px;right:3px;font-size:9.5px;font-weight:800;background:var(--blk);color:#fff;padding:0 3px;border-radius:4px;line-height:1.2}.hslot.act .sbadge{background:#fff;color:var(--blk)}
@@ -93,18 +117,26 @@ canvas#gameCanvas{display:block;cursor:pointer;touch-action:none}
 .igrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}.irow{background:#fafafa;border:1.5px solid #e4e4e0;border-radius:7px;padding:5px 8px;font-size:11.5px;display:flex;justify-content:space-between;gap:5px}
 /* 横屏三栏 */
 @media (min-aspect-ratio:115/100) and (max-height:660px){
-  body{flex-direction:row}
-  .hud{width:154px;max-width:154px;height:100%;margin:0;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:5px;overflow-y:auto;border-right:1.5px dashed var(--grid);background:rgba(247,247,247,.94)}
-  .hl,.hr{flex-direction:column;align-items:stretch;gap:4px;width:100%}
+  body{display:grid;grid-template-areas:"hud growth dock" "hud board dock" "hud actions dock";grid-template-columns:clamp(115px,21vw,154px) minmax(0,1fr) 62px;grid-template-rows:auto minmax(0,1fr) auto}
+  #growth{grid-area:growth}
+  #stage{grid-area:board}
+  #actionTray{grid-area:actions}
+  .dock{grid-area:dock;overflow-y:auto}
+  #sansBar.show,#dirPad:not([hidden]){grid-template-rows:repeat(3,32px);gap:4px}
+  .skbar{padding-block:3px 5px}
+  .skbtn{min-height:30px;font-size:11.5px}
+  .hud{grid-area:hud;flex-wrap:nowrap;width:100%;max-width:154px;height:100%;margin:0;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:5px;overflow-y:auto;border-right:1.5px dashed var(--grid);background:rgba(247,247,247,.94)}
+  .hl,.hr{flex:none;flex-wrap:nowrap;flex-direction:column;align-items:stretch;gap:4px;width:100%}
   .pill{border-radius:9px;padding:4px 6px;font-size:10.5px;flex-wrap:wrap}.sep{display:none}
-  .hbtn{justify-content:center;width:100%;font-size:11px;padding:4px 5px}
+  .hbtn{justify-content:center;flex-wrap:wrap;width:100%;font-size:11px;padding:4px 5px}
   .stage{flex:1;height:100%;padding:3px 5px}
   .dock{width:62px;height:100%;padding:5px 4px;flex-direction:column;border-left:1.5px dashed var(--grid);background:rgba(247,247,247,.94)}
-  .tb-wrap{flex-direction:column-reverse}
+  .tb-wrap{flex-direction:column-reverse;min-width:50px}
   .hotbar{flex-direction:column;border:var(--bd);border-bottom:none;border-radius:8px 8px 0 0}
   .hslot{width:46px;height:40px;font-size:17px;border-right:none;border-bottom:2px solid #d8d8d4}.hslot:last-child{border-bottom:none}
   .tbbtn{width:46px;height:44px}.tbbtn.open{border-radius:0 0 8px 8px}
-  .skbar{position:fixed;bottom:6px;max-width:calc(100vw - 226px)}.banner{top:6px;font-size:11px}
+  .banner{font-size:11px}
+  .pill{white-space:normal;overflow-wrap:anywhere}
 }
 
 /* ===== PWA / 全面屏适配 ===== */
@@ -124,3 +156,28 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area
 #preferences input[type=checkbox]{width:23px;height:23px}
 #preferences button{width:100%;margin-top:18px}
 #menuSettings{justify-content:center;width:100%;padding:7px}
+
+/* 配方信息与制作操作分离，窄屏和横屏内只滚动配方列表。 */
+#mCraft .mcard{display:flex;flex-direction:column;max-height:min(92dvh,600px);padding:15px 12px}
+#mCraft .tabs{grid-template-columns:repeat(5,minmax(0,1fr))}
+#mCraft .tab{min-height:36px;padding:3px 0}
+#craftList{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:3px}
+#craftList .recipe{flex:none;cursor:default;gap:7px;padding:8px}
+.recipe .materials{font-size:11px;line-height:1.5;font-weight:750;margin-top:2px}
+.materials span{white-space:nowrap}
+.materials .ok{color:#126739}
+.materials .lack{color:#b1252a}
+.recipe button{flex:none;padding:4px;width:62px;min-height:40px;border:2px solid var(--ink);border-radius:11px;font-weight:800;font-size:13px;background:var(--honey);color:var(--ink);box-shadow:0 2px var(--ink)}
+.recipe button:disabled{font-size:11px;opacity:1;background:#eceef1;color:#5c6671;border-color:#c5cbd3;box-shadow:none;cursor:default}
+@media(max-height:420px){
+  #mCraft .mcard{padding:10px}
+  #mCraft .msub{margin-bottom:4px}
+  #mCraft .tabs{margin-bottom:5px}
+}
+@media(max-width:340px){
+  .recipe .bico{width:30px;height:30px}
+  #mCraft .tab{font-size:10.5px}
+  .mcard{padding-inline:10px}
+  .wgrid{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .icell{min-width:0}
+}

@@ -85,7 +85,7 @@ function harvest(att,res,lost){
   else addFlt(x,y,'未产出','#64748b');
 }
 function dmgEnt(att,tp,t,raw,crit,srcC,srcR,flank){
-  if(!t||t.hp<=0)return false;
+  if(!t||t.hp<=0||sameTeam(att?.f,t))return false;
   if(tp==='piece'&&t.guard){
     const sh=handShield(t);
     if(sh){
@@ -143,7 +143,12 @@ function afterAct(pid){
   if(chkVic())return;
   if(!isAI()){
     const p=S.pcs.find(x=>x.id===pid);
-    if(p&&canAct(p)){S.selP=p.id;showUnitBar(p);const a=calcActs(p);S.moves=a.m;S.atks=a.a;updSkUI();updToolUI();}
+    if(p&&canAct(p)){
+      // 瞬移后魔力不足时，下一次行动仍可正常移动。
+      if(p.ut==='sans'&&S.sk==='teleport'&&p.mana<5)S.sk='bone_wall';
+      if(p.ut==='king_slime'&&S.ksk==='ks_tp'&&p.mana<20)S.ksk='slam';
+      S.selP=p.id;showUnitBar(p);selectActions(p);updSkUI();updToolUI();
+    }
     else clrSel();
   }
   updHUD();
@@ -173,7 +178,7 @@ function doKSSummon(p,cb){
   sfx(300,720,.22);addFlt((p.c+1)*cs,(p.r+.15)*cs,`💧 召唤${n}只强化史莱姆!`,'#2563eb',true);updHUD();(cb||(()=>afterAct(p.id)))();
 }
 function doKSSlam(p,tp,tid,cb){
-  const t=getE(tp,tid);if(!t){cb?.();return;}
+  const t=getE(tp,tid);if(!t||sameTeam(p.f,t)){cb?.();return false;}
   spendAct(p);S.anim=true;clrSel();updHUD();
   const landC=Math.min(COLS-2,Math.max(0,t.c-(t.c===COLS-1?1:0))),landR=Math.min(ROWS-2,Math.max(0,t.r-(t.r===ROWS-1?1:0)));
   const stay=p.mass>(t.mass||1),crit=Math.random()<.1+(S.pl[p.f]?.boost.crit||0)/100,dmg=crit?10+critBon(10):10;
@@ -190,7 +195,7 @@ function doSummonGB(p,c,r,cb){
 }
 function doAtk(att,tp,tid,cb){
   if(att.ut==='king_slime')return doKSSlam(att,tp,tid,cb);
-  let t=getE(tp,tid);if(!t){cb?.();return;}
+  let t=getE(tp,tid);if(!t||sameTeam(att.f,t)){cb?.();return false;}
   if(att.ut==='sans'){
     if(att.mana<1){cb?.();return;}
     att.mana-=1;spendAct(att);S.anim=true;clrSel();updHUD();onDone=cb||(()=>afterAct(att.id));
@@ -216,11 +221,12 @@ function fireLaser(g,ang,cb){
   lAnim=makeLaser(g,performance.now());
 }
 function fireDash(g,tp,tid,cb){
-  let t=getE(tp,tid);if(!t){g.ex=true;gbOut.push({id:g.id,st:performance.now(),dur:260});cb?.();return;}
+  let t=getE(tp,tid);if(sameTeam(g.f,t))return false;
+  if(!t){g.ex=true;gbOut.push({id:g.id,st:performance.now(),dur:260});cb?.();return;}
   const blk=findBlocker(g.c,g.r,t.c,t.r,g.f);if(blk){tp=blk.tp;t=blk.e;tid=blk.e.id;addFlt((t.c+.5)*cs,(t.r+.15)*cs,'🛡️ 阻挡!','#0284c7',true);}
   g.acted=g.fire=g.ex=true;S.anim=true;clrSel();g.ang=Math.atan2(t.r-g.r,t.c-g.c);skillSound('dash');
   onDone=cb||(()=>{chkVic();updHUD();});
-  dAnim={id:g.id,oid:g.oid,sc:g.c,sr:g.r,ec:t.c,er:t.r,tp,tid,st:performance.now(),dur:Math.max(140,Math.round(360/sf())),hit:false};
+  dAnim={id:g.id,oid:g.oid,f:g.f,sc:g.c,sr:g.r,ec:t.c,er:t.r,tp,tid,st:performance.now(),dur:Math.max(140,Math.round(360/sf())),hit:false};
 }
 
 // 技能坐标使用格子，只有绘制时才换算为像素。

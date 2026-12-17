@@ -2,9 +2,9 @@
 'use strict';
 // ==================== 4. 回合流程与胜负判定 ====================
 const clrT=()=>{clearTimeout(S.aiT);S.aiT=null;};
-const closeM=()=>document.querySelectorAll('.modal').forEach(m=>m.classList.remove('open'));
+const closeM=()=>{curWb=null;document.querySelectorAll('.modal').forEach(m=>m.classList.remove('open'));};
 function goMenu(){strip.innerHTML=notice.innerHTML="";resetBossPresentation();sid++;clearStorm();clrT();stopBGM();S.inMenu=true;S.anim=false;mAnim=aAnim=bAnim=tpAnim=lAnim=dAnim=ksSlam=ksTp=null;gbIn=[];gbOut=[];mobAnims=[];crowns=[];shockwaves=[];onDone=null;closeM();clrSel();setTool(null);$('mainMenu').style.display='flex';}
-function startGame(picks){$('mainMenu').style.display='none';S.inMenu=false;resize();initGame(picks);}
+function startGame(picks){$('mainMenu').style.display='none';S.inMenu=false;initGame(picks);requestBoardResize();}
 function initGame(picks){
   sid++;clearStorm();clrT();stopBGM();nid=1;S.turn='black';S.rnd=1;S.paused=false;S.slimeKills=0;S.wildKsDone=false;
   S.surge={tree:false,ore:false,animal:false};
@@ -33,9 +33,10 @@ function initGame(picks){
   $('stdHud').classList.toggle('hidden',aa);$('aiHud').classList.toggle('hidden',!aa);
   $('bossBadge').classList.toggle('hidden',!isBossMode());
   document.querySelectorAll('.std-only').forEach(el=>el.classList.toggle('hidden',isBossMode()));
-  $('sBag').classList.toggle('disabled',isBossMode());
-  $('sBuild').classList.toggle('disabled',isBossMode());
-  $('sShop').classList.toggle('disabled',isBossMode());
+  for(const id of ['sBag','sBuild','sShop']){
+    $(id).disabled=isBossMode()||aa;
+    $(id).classList.toggle('disabled',$(id).disabled);
+  }
   $('btnEnd').classList.toggle('hidden',aa);$('btnPause').classList.toggle('hidden',!aa);$('btnSpeed').classList.toggle('hidden',!aa);
   $('btnPause').textContent='⏸ 暂停';$('btnSpeed').textContent='⏩ '+S.spd+'x';
   updToolUI();updHUD();syncBGM();schedAI();

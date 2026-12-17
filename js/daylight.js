@@ -5,15 +5,14 @@ let skyWidth=0,skyHeight=0,skyScale=1,skyKey=null,orbit=null,nightInk=false;
 function boardCellSize(w,h){
   const marginX=preferences.lighting?Math.min(78,w*.115):10;
   const marginY=preferences.lighting?Math.min(174,h*.2):10;
-  return Math.max(14,Math.floor(Math.min((w-marginX)/COLS,(h-marginY)/ROWS,72)));
+  return Math.max(1,Math.floor(Math.min((w-marginX)/COLS,(h-marginY)/ROWS,72)));
 }
 function resizeSky(w,h){
   if(!preferences.lighting)orbit=null;
   skyWidth=w;skyHeight=h;skyScale=Math.min(2,dpr);skyKey=null;
   sky.hidden=!preferences.lighting;
-  sky.width=sky.hidden?0:Math.round(w*skyScale);
-  sky.height=sky.hidden?0:Math.round(h*skyScale);
-  objects.width=sky.hidden?0:canvas.width;objects.height=sky.hidden?0:canvas.height;
+  sizeBuffer(sky,sky.hidden?0:Math.round(w*skyScale),sky.hidden?0:Math.round(h*skyScale));
+  sizeBuffer(objects,sky.hidden?0:canvas.width,sky.hidden?0:canvas.height);
 }
 function orbitStep(now){
   const target=S.rnd-1;
@@ -90,16 +89,18 @@ function sceneLight(now,mono){
   if(!preferences.lighting||S.inMenu||!sky.width||!sky.height)return null;
   const step=orbitStep(now),p=solarPosition(step);
   paintSky(step,p);
-  const power=p.power*(1-mono);
+  // 灰阶只改变底色。方向、物体高光、投影仍跟随日月高度。
+  const power=p.power;
   if(!power)return null;
-  nightInk=!p.day&&power>.66;
+  nightInk=!p.day&&power>.66-mono*.25;
   const x=COLS/2+(p.day?p.x:-p.x)/cs;
   const y=ROWS/2-Math.abs(p.y)/cs;
-  return {power,day:p.day,x,y};
+  return {power,day:p.day,x,y,mono};
 }
 function lightGround(light,W,H){
   const {day,power,x,y}=light;
-  ctx.save();ctx.globalAlpha=power;
+  // 灰格本身较暗，月光下少叠一层暗色，保留深浅格对比。
+  ctx.save();ctx.globalAlpha=power*(1-light.mono*(day?.12:.32));
   const gradient=ctx.createRadialGradient(x*cs,y*cs,0,x*cs,y*cs,Math.hypot(W*.6,H-y*cs));
   gradient.addColorStop(0,day?'#ffcf624f':'#294762b5');
   gradient.addColorStop(.62,day?'#ffcd642b':'#122a42cf');

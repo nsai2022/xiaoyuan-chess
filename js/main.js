@@ -32,6 +32,64 @@ function chooseBoss(e){
   const selector=count?`[data-count="${count}"]`:`[data-slot="${slot}"][data-pick="${pick}"]`;
   $('bossChoices').querySelector(`[data-team="${team}"]${selector}`)?.focus?.({preventScroll:true});
 }
+// 棋盘的普通操作只在浏览器完成本次 click 时执行。按下时打开浮层会让
+// 同一次触摸生成的兼容点击落在新出现的配方、技能或装备按钮上。
+function bindBoardInput(){
+  function reset(){clearTimeout(hold?.timer);hold=null;}
+  function canEquip(p){
+    return p?.ut==='xiaoyuan'&&p.f===S.turn&&!S.tool&&!specialAim()&&!S.guardAim&&
+      S.selG===null&&!S.anim&&!S.inMenu&&!S.over&&!isAI()&&!choosing&&!bossIntroBusy();
+  }
+  function point(e){
+    const rc=canvas.getBoundingClientRect(),px=e.clientX-rc.left,py=e.clientY-rc.top;
+    return {px,py,c:Math.floor(px/cs),r:Math.floor(py/cs)};
+  }
+  function current(h){
+    return h&&h.game===sid&&h.turn===S.turn&&h.round===S.rnd&&h.tool===S.tool&&
+      h.piece===S.selP&&h.skill===S.sk&&h.focus===gravityFocus&&!choosing&&!S.inMenu;
+  }
+  canvas.addEventListener('pointerdown',e=>{
+    reset();
+    if(e.button!==0||e.isPrimary===false||S.inMenu||choosing)return;
+    if(S.tool!=='inspect'&&(S.anim||S.over||isAI()||bossIntroBusy()))return;
+    const pos=point(e);
+    if(!inB(pos.c,pos.r))return;
+    canvas.setPointerCapture?.(e.pointerId);
+    const h=hold={...pos,id:e.pointerId,x:e.clientX,y:e.clientY,game:sid,turn:S.turn,
+      round:S.rnd,tool:S.tool,piece:S.selP,skill:S.sk,focus:gravityFocus};
+    const p=pAt(h.c,h.r);
+    if(canEquip(p))h.timer=setTimeout(()=>{
+      if(hold!==h||!current(h)||!canEquip(p)||pAt(h.c,h.r)!==p)return;
+      h.consumed=true;openEquip(p);
+    },400);
+  });
+  canvas.addEventListener('pointermove',e=>{
+    if(e.isPrimary===false)return;
+    const {px,py}=point(e);aimPt={x:px,y:py};
+    if(hold&&!hold.consumed&&Math.hypot(e.clientX-hold.x,e.clientY-hold.y)>12)reset();
+  });
+  canvas.addEventListener('pointerup',e=>{
+    if(!hold||hold.id!==e.pointerId)return;
+    clearTimeout(hold.timer);
+    const {c,r}=point(e);
+    hold.released=c===hold.c&&r===hold.r;
+  });
+  canvas.addEventListener('click',()=>{
+    const h=hold;reset();
+    if(current(h)&&h.released&&!h.consumed)tapBoard(h.c,h.r,h.px,h.py);
+  });
+  canvas.addEventListener('touchend',e=>{
+    if(hold?.consumed&&e.cancelable)e.preventDefault();
+  },{passive:false});
+  canvas.addEventListener('pointercancel',reset);
+  window.addEventListener('blur',reset);
+  canvas.addEventListener('contextmenu',e=>{
+    e.preventDefault();
+    if(e.pointerType==='touch'||hold?.consumed)return;
+    const {c,r}=point(e),p=pAt(c,r);
+    if(canEquip(p)){reset();openEquip(p);}
+  });
+}
 function boot(){
   renderBossChoices();
   $('bossChoices').onclick=chooseBoss;
@@ -53,7 +111,7 @@ function boot(){
   $('btnBanCancel').onclick=()=>{S.guardAim=false;setTool(null);clrSel();};
   $('btnAgain').onclick=()=>{$('mVic').classList.remove('open');prepareGame();};
   $('btnBack').onclick=()=>{$('mVic').classList.remove('open');goMenu();};
-  $('btnTB').onclick=()=>{S.tbOpen=!S.tbOpen;$('hotbar').classList.toggle('open',S.tbOpen);$('btnTB').classList.toggle('open',S.tbOpen);if(!S.tbOpen)setTool(null);};
+  $('btnTB').onclick=()=>{S.tbOpen=!S.tbOpen;$('hotbar').classList.toggle('open',S.tbOpen);$('btnTB').classList.toggle('open',S.tbOpen);$('btnTB').setAttribute('aria-expanded',String(S.tbOpen));if(!S.tbOpen)setTool(null);};
   $('sBag').onclick=()=>{if(!S.anim&&!S.over&&!isAI()&&!bossIntroBusy())openBag();};
   $('sBuild').onclick=()=>{if(!S.anim&&!S.over&&!isAI()&&!bossIntroBusy())openBuild();};
   $('sInsp').onclick=()=>setTool(S.tool==='inspect'?null:'inspect');
@@ -64,28 +122,19 @@ function boot(){
   $('btnQuickEq').onclick=()=>{const p=S.pcs.find(x=>x.id===S.selP);if(p)openEquip(p);};
   $('btnGuard').onclick=()=>{const p=S.pcs.find(x=>x.id===S.selP);if(!p||!handShield(p)||p.stam<1||p.guard)return toast('无法立盾招架');S.guardAim=true;updToolUI();};
   document.querySelectorAll('[data-ctab]').forEach(b=>b.onclick=()=>{craftTab=b.dataset.ctab;document.querySelectorAll('[data-ctab]').forEach(x=>x.classList.toggle('active',x===b));if(curWb)renderCraft(curWb);});
-  document.querySelectorAll('[data-sk]').forEach(b=>b.onclick=()=>{const p=S.pcs.find(x=>x.id===S.selP);if(p?.ut!=='sans')return;const k=b.dataset.sk,c=k==='teleport'?5:k==='summon_gb'?10:1;if(p.mana<c)return toast('🔮 魔力不足');gravityFocus=null;S.sk=k;const a=calcActs(p);S.moves=a.m;S.atks=a.a;updSkUI();updToolUI();});
-  document.querySelectorAll('[data-ksk]').forEach(b=>b.onclick=()=>{const p=S.pcs.find(x=>x.id===S.selP);if(p?.ut!=='king_slime'||bossIntroBusy())return;const k=b.dataset.ksk;if(k==='ks_sum'){if(p.mana<30)return toast('🔮 魔力不足(需30)');return doKSSummon(p);}if(k==='ks_tp'&&p.mana<20)return toast('🔮 魔力不足(需20)');S.ksk=k;const a=calcActs(p);S.moves=a.m;S.atks=a.a;updSkUI();updToolUI();});
+  document.querySelectorAll('[data-sk]').forEach(b=>b.onclick=()=>{const p=S.pcs.find(x=>x.id===S.selP);if(p?.ut!=='sans')return;const k=b.dataset.sk,c=k==='teleport'?5:k==='summon_gb'?10:1;if(p.mana<c)return toast('🔮 魔力不足');gravityFocus=null;S.sk=k;selectActions(p);updSkUI();updToolUI();});
+  document.querySelectorAll('[data-ksk]').forEach(b=>b.onclick=()=>{const p=S.pcs.find(x=>x.id===S.selP);if(p?.ut!=='king_slime'||bossIntroBusy())return;const k=b.dataset.ksk;if(k==='ks_sum'){if(p.mana<30)return toast('🔮 魔力不足(需30)');return doKSSummon(p);}if(k==='ks_tp'&&p.mana<20)return toast('🔮 魔力不足(需20)');S.ksk=k;selectActions(p);updSkUI();updToolUI();});
   document.querySelectorAll('[data-gb]').forEach(b=>b.onclick=()=>{S.gcmd=b.dataset.gb;updSkUI();updToolUI();});
-  document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$(b.dataset.close).classList.remove('open'));
-  document.querySelectorAll('.modal').forEach(m=>m.onclick=e=>{if(e.target===m)m.classList.remove('open');});
+  function closePanel(id){
+    if(id==='mCraft')curWb=null;
+    $(id).classList.remove('open');
+  }
+  document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>closePanel(b.dataset.close));
+  document.querySelectorAll('.modal').forEach(m=>m.onclick=e=>{if(e.target===m&&m.id!=='mVic')closePanel(m.id);});
 
-  const clrH=()=>{clearTimeout(hold?.t);hold=null;};
-  canvas.addEventListener('pointerdown',e=>{
-    if(e.button===2)return;
-    const rc=canvas.getBoundingClientRect(),px=e.clientX-rc.left,py=e.clientY-rc.top,c=Math.floor(px/cs),r=Math.floor(py/cs);
-    if(!inB(c,r))return;
-    const p=pAt(c,r);
-    if(!specialAim()&&p?.f===S.turn&&p.ut==='xiaoyuan'&&!S.tool&&!S.guardAim&&S.selG===null&&!S.anim&&!S.over&&!isAI()&&!bossIntroBusy()){
-      clrH();hold={id:p.id,c,r,px,py,x:e.clientX,y:e.clientY,tr:false,t:setTimeout(()=>{if(!hold)return;hold.tr=true;const q=S.pcs.find(z=>z.id===hold.id);hold=null;if(q)openEquip(q);},400)};
-    }else tapBoard(c,r,px,py);
-  });
-  canvas.addEventListener('pointermove',e=>{const rc=canvas.getBoundingClientRect();aimPt={x:e.clientX-rc.left,y:e.clientY-rc.top};if(hold&&Math.hypot(e.clientX-hold.x,e.clientY-hold.y)>12)clrH();});
-  canvas.addEventListener('pointerup',()=>{if(hold){const{c,r,px,py,tr}=hold;clrH();if(!tr)tapBoard(c,r,px,py);}});
-  canvas.addEventListener('pointercancel',clrH);
-  canvas.addEventListener('contextmenu',e=>{e.preventDefault();if(S.inMenu||S.anim||S.over||isAI())return;const rc=canvas.getBoundingClientRect(),p=pAt(Math.floor((e.clientX-rc.left)/cs),Math.floor((e.clientY-rc.top)/cs));if(!specialAim()&&p?.f===S.turn&&p.ut==='xiaoyuan')openEquip(p);});
-  resize();window.addEventListener('resize',resize);
-  if(typeof ResizeObserver!=='undefined')new ResizeObserver(resize).observe($('stage'));
+  bindBoardInput();
+  requestBoardResize();window.addEventListener('resize',requestBoardResize);
+  if(typeof ResizeObserver!=='undefined')new ResizeObserver(requestBoardResize).observe($('stage'));
   requestAnimationFrame(render);
 }
 document.readyState==='loading'?document.addEventListener('DOMContentLoaded',boot):boot();

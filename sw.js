@@ -10,7 +10,7 @@
  *   2. 想强制清空所有旧缓存      → 把 CACHE_VERSION 加 1
  * （只是修改 js/css 内容，不需要动本文件）
  */
-const CACHE_VERSION = 'ink-1.7.0-daylight';
+const CACHE_VERSION = 'ink-1.7.1-controls';
 const CACHE_PREFIX = 'xiaoyuan-chess-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 const NET_TIMEOUT = 4000;

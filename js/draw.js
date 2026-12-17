@@ -1,12 +1,25 @@
 /* js/draw.js — 绘制：画布缩放与各角色/建筑/怪物的绘制函数 */
 'use strict';
 // ==================== 8. 绘制：所有角色本体纯中性描边，仅脚底光环显示阵营颜色 ====================
+// ResizeObserver 在一帧绘制后也可能触发。清空画布和重画必须在同一帧内完成。
+let resizePending=true;
+function requestBoardResize(){resizePending=true;}
+function sizeBuffer(surface,w,h){
+  if(surface.width!==w)surface.width=w;
+  if(surface.height!==h)surface.height=h;
+}
 function resize(){
-  const rc=$('stage').getBoundingClientRect();
-  cs=boardCellSize(rc.width,rc.height);
-  dpr=window.devicePixelRatio||1;canvas.style.width=cs*COLS+'px';canvas.style.height=cs*ROWS+'px';
-  canvas.width=Math.round(cs*COLS*dpr);canvas.height=Math.round(cs*ROWS*dpr);
-  resizeSky(rc.width,rc.height);
+  const {width,height}=$('stage').getBoundingClientRect();
+  if(!width||!height)return;
+  resizePending=false;
+  const cell=boardCellSize(width,height),ratio=window.devicePixelRatio||1;
+  if(cell!==cs||ratio!==dpr)aimPt=null;
+  cs=cell;dpr=ratio;
+  const w=cs*COLS,h=cs*ROWS;
+  if(canvas.style.width!==w+'px')canvas.style.width=w+'px';
+  if(canvas.style.height!==h+'px')canvas.style.height=h+'px';
+  sizeBuffer(canvas,Math.round(w*dpr),Math.round(h*dpr));
+  resizeSky(width,height);
 }
 
 // 统一脚底阵营光环（黑方=蓝色 #2563eb，红方=红色 #d9383a，野生敌对=紫色 #9333ea）
@@ -276,7 +289,7 @@ function installInkTheme(){
  title.nextElementSibling.textContent='14 × 10 格 · 蓝环为黑方，红环为红方';
  title.textContent='小圆网格战棋';
  title.insertAdjacentHTML('beforebegin','<div class="inkCast">'+badge('wink')+badge('circle')+badge('king')+'</div>');
- title.insertAdjacentHTML('afterend','<div class="inkEdition">饰品与命运 · 绘本版 1.7.0</div>');
+ title.insertAdjacentHTML('afterend','<div class="inkEdition">饰品与命运 · 绘本版 1.7.1</div>');
  for(const [id,k] of [['cCircle','circle'],['cKS','king'],['cSans','sans']]){
    document.querySelector('#'+id+' .bico').innerHTML=badge(k);
  }

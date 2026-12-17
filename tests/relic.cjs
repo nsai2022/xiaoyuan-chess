@@ -430,11 +430,13 @@ check("const ok=S.over&&!frameFailed&&new Set(S.pcs.map(p=>p.f)).size<=1;goMenu(
 console.log('Mixed 2v2 AI match passed')
 
 // 昼夜时钟以 R 为准，不因换边、帧率或设置改变。
-check(`S.mode='pvp';S.gameType='standard';startGame([0,1]);
+check(`S.mode='pvp';S.gameType='standard';startGame([0,1]);resize();
 for(let i=0;i<=20;i++){
   const t=1000*i;S.rnd=i+1;
   if(orbitStep(t)!==Math.max(0,i-1)||orbitStep(t+480)!==i)return false;
   const p=solarPosition(i),l=sceneLight(t+500,0);
+  const gray=sceneLight(t+500,1);
+  if(gray?.power!==l?.power||gray?.day!==l?.day||gray?.x!==l?.x)return false;
   if((i%10===5)!==!l||!!l&&l.day!==(i<5||i>15))return false;
   if(i%10===0&&p.power!==1)return false;
   if(i%10===5&&(p.power||p.y))return false;
@@ -442,7 +444,7 @@ for(let i=0;i<=20;i++){
   if(l&&litBodies(l,t).some(b=>Math.sign(b.angle)!==Math.sign(b.x-l.x)))return false;
   renderFrame(t+500);
 }
-return sceneLight(21000,1)===null&&solarPosition(0).x===solarPosition(20).x`)
+return sceneLight(21000,1)?.power===1&&solarPosition(0).x===solarPosition(20).x`)
 check(`for(const [w,h] of [[355,544],[320,346],[563,375],[850,500]]){
   cs=boardCellSize(w,h);resizeSky(w,h);
   for(let i=0;i<=400;i++){
@@ -458,11 +460,11 @@ change('effectsLevel',35);change('musicLevel',0);startTrack('Explore');
 if(!music.muted||effectsBus.gain.value!==.35)return false;
 change('musicLevel',50);change('effectsLevel',0);
 if(music.muted||musicBus.gain.value!==.2||effectsBus.gain.value!==0)return false;
-$('lighting').checked=false;$('lighting').onchange();
+$('lighting').checked=false;$('lighting').onchange();renderFrame(0);
 if(sceneLight(0,0)||!sky.hidden)return false;
 Object.assign(preferences,{music:100,effects:100,lighting:true});loadPreferences();
 if(preferences.music!==50||preferences.effects!==0||preferences.lighting)return false;
-$('lighting').checked=true;$('lighting').onchange();S.rnd=11;
+$('lighting').checked=true;$('lighting').onchange();S.rnd=11;renderFrame(1);
 return !sky.hidden&&!sceneLight(1,0).day&&sceneLight(1,0).power===1`)
 console.log('Day/night cycle, directional shadows, screen fit, audio mix and saved preferences passed')
 check(`S.anim=false;S.selG=999;S.gcmd='laser';
@@ -470,3 +472,129 @@ const gun={id:999,f:'black',rx:3,ry:3,c:3,r:3,ang:0,sc:1,al:1};
 S.gbs=[gun];aimPt={x:3.5*cs,y:7*cs};renderFrame(30000);
 return Math.abs(gun.ang-Math.PI/2)<1e-6`)
 console.log('Aim overlay on moonlit board passed')
+
+// UI 变化不应在两次绘制之间擦除棋盘或天空。
+check(`goMenu();S.mode='aivai';S.gameType='standard';startGame([1,1]);S.rnd=11;
+let w=355,h=504;
+const stage=$('stage'),bounds=stage.getBoundingClientRect;
+stage.getBoundingClientRect=()=>({width:w,height:h});renderFrame(0);
+const surfaces=[canvas,sky,objects];let clears=0;
+for(const surface of surfaces)for(const k of ['width','height']){
+  let v=surface[k];
+  Object.defineProperty(surface,k,{configurable:true,get:()=>v,set:n=>{v=n;clears++}});
+}
+for(let i=1;i<=40;i++){
+  $('btnTB').click();$('btnPause').click();
+  requestBoardResize();requestBoardResize();renderFrame(i*16);
+  if(clears||!nightInk)return false;
+}
+w=320;h=352;requestBoardResize();
+if(clears)return false;
+renderFrame(1000);
+const ok=clears>0&&!resizePending&&sky.width===640&&canvas.width===objects.width&&cs===boardCellSize(w,h);
+stage.getBoundingClientRect=bounds;goMenu();return ok`)
+console.log('40 repeated toolbox and pause switches, coalesced canvas resizing passed')
+
+// 用和触屏一样的事件顺序操作棋盘，特别检查放手后生成的兼容点击。
+box.finishHold=id=>q.find(t=>t.id===id).fn();
+check(`S.mode='pvp';startGame([1,1]);resize();S.res=[];S.mobs=[];
+const listeners={};
+canvas.addEventListener=(k,fn)=>listeners[k]=fn;
+canvas.getBoundingClientRect=()=>({width:COLS*cs,height:ROWS*cs,left:0,top:0});
+bindBoardInput();
+const send=(k,c,r)=>listeners[k]({button:0,pointerId:1,isPrimary:true,clientX:(c+.5)*cs,clientY:(r+.5)*cs});
+const tap=(c,r)=>['pointerdown','pointerup','click'].forEach(k=>send(k,c,r));
+const circle=mkCircle('black',0,5);
+S.pcs=[circle,mkCircle('red',12,5)];
+let opened=0,suppressed=false;
+$('mEquip').classList.add=()=>opened++;
+send('pointerdown',0,5);
+window.finishHold(hold.timer);
+send('pointermove',1,5);send('pointerup',1,5);
+listeners.touchend({cancelable:true,preventDefault:()=>suppressed=true});
+send('click',0,5);
+if(!opened||!suppressed||S.selP!==null||hold)return false;
+closeM();
+const f='black',p=mkSans(f,2,5),target=mkCircle('red',6,5);
+p.arrival=-10000;S.pcs=[p,target];
+const w={id:nid++,type:'wb',f,c:4,r:5,tier:1,hp:10,cr:null};
+S.wbs=[w];craftTab='weapon';addIt(f,'wood',4);addIt(f,'stone',2);
+const wood=cntIt(f,'wood'),stone=cntIt(f,'stone');
+send('pointerdown',4,5);send('pointercancel',4,5);send('click',4,5);
+send('pointerdown',4,5);send('pointermove',5,5);send('pointerup',4,5);send('click',4,5);
+if(curWb)return false;
+for(let i=0;i<20;i++){
+  send('pointerdown',4,5);send('pointerup',4,5);
+  if(curWb||w.cr)return false;
+  send('click',4,5);send('click',4,5);
+  if(curWb!==w||w.cr||cntIt(f,'wood')!==wood||cntIt(f,'stone')!==stone)return false;
+  if(i<19)closeM();
+}
+const craft=document.querySelector('[data-cr=stone_spear]');
+craft.click();craft.click();
+if(w.cr?.k!=='stone_spear'||cntIt(f,'wood')!==wood-2||cntIt(f,'stone')!==stone-1)return false;
+tap(2,5);gravityBtn.click();
+for(let i=0;i<20;i++){
+  send('pointerdown',6,5);send('pointerup',6,5);
+  if(gravityFocus||!dirPad.hidden)return false;
+  send('click',6,5);send('click',6,5);
+  if(gravityFocus!==target||dirPad.hidden||S.sk!=='gravity'||p.mana!==100)return false;
+  if(i<19)resetGravityTarget();
+}
+fling(1,0);
+const ok=spell?.type==='gravity'&&spell.dx===1&&p.mana===90&&p.acts===1;
+goMenu();return ok`)
+delete box.finishHold;
+console.log('Long press, drag/cancel, 20 workbench opens, one explicit order, 20 gravity selections and cast passed')
+
+check(`startGame([1,1]);S.res=[];S.mobs=[];const victim=mkKS('red',6,4);
+for(const p of [mkSans('black',4,4),mkKS('black',3,4)]){
+  S.pcs=[p,victim];p.mana=0;p.acts=1;S.pl.black.ap=1;S.sk='teleport';S.ksk='ks_tp';
+  afterAct(p.id);
+  if(!S.moves.length||S.moves.some(m=>m.tp||m.kstp))return false;
+}
+const hero=mkCircle('black',5,5);S.pcs=[hero,victim];clrSel();tapBoard(5,5);
+if(S.atks.filter(a=>a.id===victim.id).length!==4||calcActs(hero).a.length!==1)return false;
+tapBoard(7,4);const ok=aAnim?.tid===victim.id;goMenu();return ok`)
+console.log('Movement after mana exhaustion and multi-cell boss hit areas passed')
+
+// 两个阵营，普通炮与炮主已离场的炮，均不能误伤或穿透己方墙体。
+check(`startGame([1,1]);resize();S.res=[];
+for(const f of ['black','red'])for(const ownerPresent of [true,false]){
+  const p=mkSans(f,0,3),ally=mkCircle(f,2,3),foe=mkKS(opp(f),9,3);
+  ally.hands[0]={k:'shield',hp:8};ally.guard={ang:Math.PI};
+  const slime=mkSlime(3,3,f,true),wild=mkSlime(7,3);
+  S.pcs=ownerPresent?[p,ally,foe]:[ally,foe];S.mobs=[slime,wild];
+  const gun={id:nid++,oid:p.id,f,c:1,r:3,ang:0};
+  const bench={id:nid++,type:'wb',f,c:4,r:3,hp:10};S.wbs=[bench];
+  if(dmgEnt(p,'piece',ally,5,false,0,3,false)||fireDash(gun,'piece',ally.id)!==false)return false;
+  for(const type of ['wall','bw']){
+    const wall={type,id:nid++,f,c:5,r:3,hp:10,mass:5};
+    S.walls=type==='wall'?[wall]:[];S.bws=type==='bw'?[wall]:[];
+    const beam=makeLaser(gun,0);
+    for(let t=60;t<beam.dur;t+=60)advanceLaser(beam,null,t);
+    if(wall.hp!==10||wild.hp!==2||foe.hp!==400||slime.hp!==3||ally.hp!==1||handShield(ally)?.hp!==8||bench.hp!==10)return false;
+    wall.f=opp(f);advanceLaser(makeLaser(gun,0),null,120);
+    if(wall.hp!==9||wild.hp!==2)return false;
+  }
+  S.walls=[];S.bws=[];
+  const beam=makeLaser(gun,0);advanceLaser(beam,null,beam.dur/2);
+  if(wild.hp!==1||foe.hp!==399||slime.hp!==3||bench.hp!==10||handShield(ally)?.hp!==8)return false;
+}
+goMenu();return true`)
+console.log('Friendly fire, shield durability, summons, workbenches, walls and enemy damage passed')
+check(`startGame([1,1]);resize();S.res=[];S.mobs=[];
+const f='black',hero=mkCircle(f,2,3),enemy=mkCircle('red',4,3);
+hero.hands[0]={k:'stone_spear'};
+const wall={type:'wall',wk:'wood',id:nid++,f,c:3,r:3,hp:10,mhp:10,mass:5};
+S.pcs=[hero,enemy];S.walls=[wall];
+doAtk(hero,'piece',enemy.id,()=>{});
+if(aAnim?.tid!==wall.id)return false;
+renderFrame(aAnim.st+aAnim.dur);
+const g={id:nid++,oid:hero.id,c:1,r:3,f};
+fireDash(g,'piece',enemy.id,()=>{});
+if(dAnim?.tid!==wall.id)return false;
+renderFrame(dAnim.st+dAnim.dur);
+const ok=wall.hp===10&&wall.c===3&&enemy.hp===1&&!S.anim;
+goMenu();return ok`)
+console.log('Allied walls intercept spears and dashes without damage or knockback passed')

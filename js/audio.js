@@ -38,7 +38,7 @@ function setupPreferences(){
     if(key==='effects')input.onchange=()=>sfx(520,780,.1);
   }
   $('lighting').checked=preferences.lighting;
-  $('lighting').onchange=()=>{preferences.lighting=$('lighting').checked;save();resize();};
+  $('lighting').onchange=()=>{preferences.lighting=$('lighting').checked;save();requestBoardResize();};
 }
 let ac,bgmMode=null,normalTrack='Explore',resumeAt=0,version=0;
 function ensAC(){
