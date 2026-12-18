@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover"/>
+<meta name="author" content="nsai2022"/>
+<link rel="canonical" href="https://nsai2022.github.io/xiaoyuan-chess/"/>
 <title>小圆网格战棋 · 策略升级版</title>
-
-<!-- PWA：安装到桌面所需 -->
 <link rel="manifest" href="manifest.webmanifest"/>
 <meta name="theme-color" content="#f7f7f7"/>
 <meta name="mobile-web-app-capable" content="yes"/>
@@ -14,13 +14,22 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default"/>
 <link rel="icon" type="image/png" href="icons/icon-192.png"/>
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png"/>
-
 <link rel="stylesheet" href="css/style.css"/>
 </head>
 <body>
+<main id="unofficial" hidden>
+  <section>
+    <small>小圆网格战棋 · nsai2022</small>
+    <h1>请从官方页面免费游玩</h1>
+    <p>当前页面来自其他网址，或被嵌入了其他网页。游戏完全免费，无需购买或支付解锁费用。</p>
+    <a href="https://nsai2022.github.io/xiaoyuan-chess/" target="_blank" rel="noopener noreferrer">打开官方游戏 ↗</a>
+    <p>nsai2022.github.io/xiaoyuan-chess/</p>
+  </section>
+</main>
 <div id="mainMenu">
   <div class="mcard">
     <h1 class="mtitle" style="font-size:20px">小圆网格战棋 · 策略升级版</h1>
+    <a class="officialCredit" href="https://nsai2022.github.io/xiaoyuan-chess/" target="_blank" rel="noopener noreferrer">nsai2022 制作 · 免费游玩 · 禁止商用与倒卖</a>
     <p class="msub">14×10 网格 · 脚底阵营光环 · Sans 挤压闪避免疫 · 史莱姆之王 ❤️400 · 👑 Boss之战 · 重工/城墙/招架</p>
     <button type="button" class="hbtn" id="menuSettings">⚙ 游戏设置</button>
     <div class="mode-tabs">
@@ -52,7 +61,6 @@
     </div>
   </div>
 </div>
-
 <header class="hud">
   <div class="hl">
     <div id="turnPill" class="pill blu"><span id="turnDot" class="dot"></span><span id="turnTxt">黑方回合</span></div>
@@ -82,7 +90,6 @@
     <button id="btnSound" class="hbtn" type="button"><span id="sndLbl">🔊 32-bit</span><span id="bgmTag" class="tag bgm-tag">🌿 Theme</span></button>
   </div>
 </header>
-
 <dialog id="preferences" aria-labelledby="prefTitle">
   <form method="dialog">
     <h2 id="prefTitle">游戏设置</h2>
@@ -112,7 +119,6 @@
   </form>
 </dialog>
 <main class="stage" id="stage"><div id="toasts" class="toasts" role="status"></div><canvas id="skyCanvas" aria-hidden="true"></canvas><div class="cframe"><canvas id="gameCanvas"></canvas></div></main>
-
 <aside id="actionTray" aria-label="操作区">
 <div id="riftBar" class="skbar"></div>
   <div id="banner" class="banner"><span id="bannerTxt"></span><button id="btnBanCancel" class="b-cancel" type="button">取消</button></div>
@@ -149,33 +155,13 @@
     <button id="btnTB" aria-controls="hotbar" aria-expanded="false" class="tbbtn" type="button"><span style="font-size:18px;line-height:1">🧰</span><span class="tblbl">工具箱</span></button>
   </div>
 </footer>
-
 <div id="mBuild" class="modal"><div class="mcard" style="max-width:360px"><button class="mclose" data-close="mBuild" type="button">✕</button><h3 class="mtitle">🔨 建造与部署建筑</h3><p class="msub">点击后选择棋盘绿色空格放置</p><div id="buildList" class="col"></div></div></div>
 <div id="mCraft" class="modal"><div class="mcard"><button class="mclose" data-close="mCraft" type="button">✕</button><h3 id="craftTitle" class="mtitle">🧱 普通工作台 (🌎1)</h3><p class="msub">点右侧按钮开始制作，下个己方回合完成</p><div class="tabs"><button class="tab active" data-ctab="weapon" type="button">⚔️武器</button><button class="tab" data-ctab="tool" type="button">⛏️工具</button><button class="tab" data-ctab="armor" type="button">🛡️防具</button><button class="tab" data-ctab="build" type="button">🧱建筑</button><button class="tab" data-ctab="upgrade" type="button">⬆️升级</button></div><div id="craftList" class="col" aria-label="配方"></div></div></div>
 <div id="mBag" class="modal"><div class="mcard"><button class="mclose" data-close="mBag" type="button">✕</button><h3 id="bagTitle" class="mtitle">📦 仓库 (0/20)</h3><div id="bagGrid" class="wgrid"></div><div id="bagDesc" class="whint"></div></div></div>
 <div id="mShop" class="modal"><div class="mcard"><button class="mclose" data-close="mShop" type="button">✕</button><h3 class="mtitle">¥ 阵营商店</h3><p id="shopSub" class="msub">当前经济：💰2</p><div class="col" style="margin-bottom:10px"><div id="cCircle" class="bcard"><div class="bico" style="font-size:22px">⚪</div><div class="binf"><div class="bname"><span>招募小圆</span><span id="cLim">1/10</span></div><div class="bmeta"><span id="cCost">💰15</span> · 队伍人数上限 10</div></div></div><div id="cKS" class="bcard"><div class="bico" style="font-size:22px">👑</div><div class="binf"><div class="bname"><span>史莱姆之王 (2×2 Boss)</span><span id="ksLim">0/1</span></div><div class="bmeta"><span id="ksCost">💰80</span> · ❤️400 🕋50 ⚡️3 🗡10 · 每阵营限1</div></div></div><div id="cSans" class="bcard"><div class="bico" style="font-size:24px">💀</div><div class="binf"><div class="bname"><span>Sans (Boss)</span><span id="sLim">0/1</span></div><div class="bmeta"><span id="sCost">💰100</span> · 闪避/骨墙/360°龙骨炮 · 每阵营限1</div></div></div></div><div id="sellList"></div></div></div>
 <div id="mEquip" class="modal"><div class="mcard"><button class="mclose" data-close="mEquip" type="button">✕</button><h3 class="mtitle">🎒 小圆装备与双手槽位</h3><p class="msub">小圆可装备双手、头部、身体和脚部，Boss 无法穿戴</p><div id="eqSlots"></div><div id="eqList" class="col" style="margin-top:8px"></div></div></div>
 <div id="mInsp" class="modal"><div class="mcard"><button class="mclose" data-close="mInsp" type="button">✕</button><h3 id="iName" class="mtitle">属性</h3><p id="iRole" class="msub"></p><div id="iGrid" class="igrid"></div></div></div>
-<div id="mVic" class="modal"><div class="mcard" style="max-width:340px"><h2 id="vTitle" class="mtitle">胜利!</h2><p id="vSub" class="msub"></p><div class="col"><button id="btnAgain" class="pbtn dark" type="button">再来一局</button><button id="btnBack" class="pbtn" type="button">返回主页</button></div></div></div>
-
-<!-- 脚本按依赖顺序加载（经典脚本，共享全局作用域），新增文件请按顺序插入，并同步加入 sw.js 的 ASSETS -->
-<script src="js/config.js"></script>
-<script src="js/state.js"></script>
-<script src="js/core.js"></script>
-<script src="js/audio.js"></script>
-<script src="js/entities.js"></script>
-<script src="js/turn.js"></script>
-<script src="js/combat.js"></script>
-<script src="js/ai.js"></script>
-<script src="js/ui.js"></script>
-<script src="js/draw.js"></script>
-<script src="js/daylight.js"></script>
-<script src="js/render.js"></script>
-<script src="js/relic.js"></script>
+<div id="mVic" class="modal"><div class="mcard" style="max-width:340px"><h2 id="vTitle" class="mtitle">胜利!</h2><a class="officialCredit" href="https://nsai2022.github.io/xiaoyuan-chess/" target="_blank" rel="noopener noreferrer">nsai2022 制作 · 免费游玩 · 禁止商用与倒卖</a><p id="vSub" class="msub"></p><div class="col"><button id="btnAgain" class="pbtn dark" type="button">再来一局</button><button id="btnBack" class="pbtn" type="button">返回主页</button></div></div></div>
 <dialog id="devPanel" aria-labelledby="devTitle"><header style="display:flex;align-items:center;justify-content:space-between"><strong id="devTitle"></strong><button id="devClose" class="hbtn" type="button">关闭</button></header><div id="devBody"></div></dialog>
-<script src="js/developer.js"></script>
-<script src="js/abyss.js"></script>
-<script src="js/main.js"></script>
-<script src="js/pwa.js"></script>
-</body>
+<script src="play-a55fa4332760ae42.js" integrity="sha384-Sk320zS6KJ8cgZWnQromfrZVsqxY8Z7iL2qigCpPqzKs8CkZWRjLKGH6pHI6hRg8"></script></body>
 </html>
