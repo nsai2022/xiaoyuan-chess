@@ -234,3 +234,9 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area
 .bossMeter small{font:inherit;font-size:10px}
 .bossMeter i{display:block;overflow:hidden;border:1.6px solid #22202b;border-radius:7px;background:#352d47;height:11px}
 .bossMeter i:after{content:"";display:block;width:var(--amount);height:100%;transition:width .25s ease-out;background:linear-gradient(#ffffffa6 0 24%,transparent 24% 73%,#32061c40 73%),var(--fill);border-radius:4px}
+
+#boardScroll{position:relative;display:flex;overflow:auto;width:100%;height:100%;overscroll-behavior:contain;scrollbar-width:thin}
+#boardScroll .cframe{margin:auto;flex:none}
+#boardScroll canvas#gameCanvas{touch-action:pan-x pan-y}
+.riftFlash{position:fixed;inset:0;pointer-events:none;z-index:10001;background:#fffaff;animation:riftFade 1.38s linear forwards}
+@keyframes riftFade{0%{opacity:0}38%{opacity:.96}45%{opacity:.92}75%{opacity:.22}100%{opacity:0}}
