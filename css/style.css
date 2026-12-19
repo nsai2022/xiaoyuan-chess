@@ -196,8 +196,8 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area
 #devPanel .devApply{position:sticky;bottom:0;width:100%;background:#513997;color:white;font-weight:bold}
 @media(max-width:480px),(max-height:490px){#hotbar.open:has(.devSlot:not([hidden])){display:grid;grid-template-columns:repeat(3,1fr)}}
 .worm-intro{position:fixed;inset:0;z-index:10000;pointer-events:auto;display:grid;place-items:center;overflow:hidden}
-.worm-void{position:absolute;inset:0;background:#000;clip-path:circle(0% at 50% 50%);animation:wormVoid 2.6s linear both}
-.worm-caption{position:relative;text-align:center;color:#a6faff;opacity:0;animation:wormCaption 2.6s linear both;font-family:system-ui,sans-serif;font-weight:900;letter-spacing:.11em}
+.worm-void{position:absolute;inset:0;background:#000;clip-path:circle(0% at 50% 50%);animation:wormVoid 2.6s linear both;will-change:clip-path;transform:translateZ(0)}
+.worm-caption{position:relative;text-align:center;color:#a6faff;opacity:0;animation:wormCaption 2.6s linear both;font-family:system-ui,sans-serif;font-weight:900;letter-spacing:.11em;will-change:transform,opacity;transform:translateZ(0)}
 .worm-caption small,.worm-caption strong{display:block;font-weight:900}
 .worm-caption small{font-size:clamp(16px,4vw,34px);margin-bottom:.27em}
 .worm-caption strong{font-size:clamp(30px,8vw,76px)}
