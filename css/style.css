@@ -242,4 +242,4 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area
 #boardScroll::after{content:"";display:block;height:max(7px,calc(100% - var(--scroll-base)))}
 #boardScroll .cframe{width:max-content;margin:var(--board-gap,5px) auto 0}
 #boardScroll canvas#gameCanvas{touch-action:pan-x pan-y}
-.riftFlash{position:fixed;inset:0;pointer-events:none;z-index:10001;background:#fffaff;opacity:0}
+.riftFlash{position:fixed;inset:0;pointer-events:none;z-index:10001;background:#fffaff;opacity:0;will-change:opacity;transform:translateZ(0);contain:strict}
