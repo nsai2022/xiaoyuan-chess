@@ -457,7 +457,7 @@ if ("xiaoyuan" !== t.ut) return null;
 let e = null;
 for (const n of t.hands) n && "tool" === h[n.k].kind && (!e || h[n.k].dmg > h[e.k].dmg) && (e = n);
 return e;
-}, kt = t => t.rifle ? Math.max(Civ.values.rifle.damage,t.dmg||0) : Number.isFinite(t.dmg) ? t.dmg : "sans" === t.ut ? 1 : "king_slime" === t.ut ? 10 : yt(t) ? h[yt(t).k].dmg : 1, vt = t => t.rifle ? Math.max(Civ.values.rifle.range+Civ.radarBonus(t.f), Number.isFinite(t.rng) ? t.rng : 0) : Number.isFinite(t.rng) ? t.rng : "sans" === t.ut || "king_slime" === t.ut ? 3 : yt(t) ? h[yt(t).k].rng : 1, wt = t => (t.exo ? Civ.values.exo.bonusMove : 0) + (Number.isFinite(t.move) ? t.move : "king_slime" === t.ut ? 3 : "xiaoyuan" === t.ut && t.boots ? 2 : 1);
+}, kt = t => held(t,'rifle') ? Math.max(Civ.values.rifle.damage,t.dmg||0) : Number.isFinite(t.dmg) ? t.dmg : "sans" === t.ut ? 1 : "king_slime" === t.ut ? 10 : yt(t) ? h[yt(t).k].dmg : 1, vt = t => held(t,'rifle') ? Math.max(Civ.values.rifle.range+Civ.radarBonus(t.f), Number.isFinite(t.rng) ? t.rng : 0) : Number.isFinite(t.rng) ? t.rng : "sans" === t.ut || "king_slime" === t.ut ? 3 : yt(t) ? h[yt(t).k].rng : 1, wt = t => (t.exo ? Civ.values.exo.bonusMove : 0) + (Number.isFinite(t.move) ? t.move : "king_slime" === t.ut ? 3 : "xiaoyuan" === t.ut && t.boots ? 2 : 1);
 function St(t) {
 let e = 0, n = 0;
 for (const o of P.pcs) o.f === t && (e++, "xiaoyuan" === o.ut && n++);
@@ -735,7 +735,7 @@ r.connect(s), s.connect(Vt), r.start(a), r.stop(a + n + .02);
 g("listen") && (g("listen").onclick = () => Jt || oe ? ce() : ue()), g("tracks") && (g("tracks").onchange = () => {
 P.inMenu && (ne[g("tracks").value] || Jt || oe) && ue();
 });
-const me = [ "rift", "voidBeam", "voidHit", "voidEnd" ], pe = t => "audio/" + (me.includes(t) ? "" : "sans/") + t + ".wav", ge = {
+const me = [ "rift", "voidBeam", "voidHit", "voidEnd" ], pe = t => t==="detonation"?"audio/impact.mp3":"audio/" + (me.includes(t) ? "" : "sans/") + t + ".wav", ge = {
 voidHit: [ [ "voidHit", .48 ] ],
 voidBeam: [ [ "voidBeam", .84 ] ],
 voidEnd: [ [ "voidEnd", .96 ] ],
@@ -1163,7 +1163,7 @@ for (const {tp: n, e: o} of e) Xe(o) || (Qt((o.c + .5) * v, (o.r + .15) * v, "�
 tn(t, n, o, kt(t), !1, t.c, t.r, !1));
 }
 function qe() {
-Civ.watch();
+Civ.restoreOre();Civ.watch();
 de();
 const t = V() ? P.pcs.filter(t => "black" === t.f && ("sans" === t.ut || "king_slime" === t.ut || "devourer" === t.ut)).length : Civ.alive("black"), e = V() ? P.pcs.filter(t => "red" === t.f && ("sans" === t.ut || "king_slime" === t.ut || "devourer" === t.ut)).length : Civ.alive("red");
 if (t && e) return !1;
@@ -1206,6 +1206,7 @@ for (const t of P.pcs) t.f === P.turn && (t.gold = !1);
 delete P.pl[P.turn].ban, Pa = Ta, Ta = null, Pa && (Pa.prev = null);
 }(), Civ.wrap(P.turn), P.pl[P.turn].saved = P.pl[P.turn].ap, Jn(), Fn(null), je(), qe()) return;
 const t = () => {
+if(Civ.launch(P.turn,t))return;
 Ge = !1, qe() || (Ea.clear(), function(t) {
 Ve = 0;
 Civ.turn(t);
@@ -1959,12 +1960,15 @@ dg: !1
 }
 en(t), P.anim = !0, Jn(), zn();
 let s = e, i = r;
-const l = yt(t), c = xt(t), f = t.rifle && e!=="res"?"rifle":l ? l.k : null, d = c ? c.k : null, u = f==="rifle" || "stone_spear" === f || "iron_spear" === f;
+const l=yt(t), c=xt(t), resource=e==="res";
+const item=resource?(c||(l?.k==="rifle"?null:l)):
+ t.hands?.find(i=>i?.k==="rifle") || (c&&(!l||it(t,r)<=1&&h[c.k].dmg>h[l.k].dmg)?c:l);
+const f=item?.k,d=h[f]?.kind==="tool"?f:null,u=f==="rifle"||f==="stone_spear"||f==="iron_spear";
 if (u && it(t, r) >= 2) {
 const e = Je(t.c, t.r, r.c, r.r, t.f);
 e && (s = e.tp, i = e.e, Qt((i.c + .5) * v, (i.r + .15) * v, "阻挡!", "#0284c7", !0, 0, "shield"));
 }
-const m = "piece" === s && P.pcs.filter(e => e.f === t.f && it(e, i) <= 1).length >= 2, p = d ? h[d].dmg : 0, g = kt(t), b = "res" === s ? p || (t.rifle?1:g) : Math.max(g, p), M = m || Math.random() < .1 + P.pl[t.f].boost.crit / 100, y = M ? b + U(b) : b;
+const m = "piece" === s && P.pcs.filter(e => e.f === t.f && it(e, i) <= 1).length >= 2, p = d ? h[d].dmg : 0, g = kt(t), b = resource ? (item?h[f].dmg:1) : f==="rifle"?rangedDamage(g,it(t,i),vt(t)):Math.max(g,p), M = m || Math.random() < .1 + P.pl[t.f].boost.crit / 100, y = M ? b + U(b) : b;
 N = o || (() => nn(t.id));
 const x = st("piece" === i.type ? i : {
 c: i.c,
@@ -1978,8 +1982,8 @@ r: i.r,
 part: i.part
 },
 aid: t.id,
-wp: "res" === s && d ? null : f,
-tk: "res" === s ? d : null,
+hand:item?t.hands.indexOf(item):-1,
+wp:d?null:f,tk:d,
 tp: s,
 tid: i.id,
 ang: Math.atan2(x.y - (t.r + .5), x.x - (t.c + .5)),
@@ -2321,7 +2325,7 @@ if(pos)Bt(t,boss||"circle",pos.c,pos.r);
 const i = P.pcs.filter(e => e.f === t && "xiaoyuan" === e.ut);
 [ "rifle", "exo", "boots", "helmet", "iron_armor", "iron_spear", "sword", "shield", "stone_spear", "drill", "iron_pick", "stone_pick" ].forEach(e => {
 for (;Pt(t, e) > 0; ) {
-const t = i.find(t => [ "rifle", "exo" ].includes(e) ? !t[e] : qn(t, e));
+const t = i.find(t => [ "rifle", "exo" ].includes(e) ? !held(t,e) : qn(t, e));
 if (!t || !no(t, e)) break;
 }
 });
@@ -2369,13 +2373,13 @@ n && (e = Rt(t, n.c, n.r));
 if (!e || e.cr || P.pl[t].ap < 1) return;
 const n = P.pcs.filter(e => e.f === t && "xiaoyuan" === e.ut);
 for(const item of ["rifle","exo"]) {
-const unit=n.find(u=>!u[item]);if(unit&&Pt(t,item)>0) no(unit,item);
+const unit=n.find(u=>!held(u,item));if(unit&&Pt(t,item)>0) no(unit,item);
 }
 const modern=e.tier===3?["rifle","exo"]:e.tier===2?["upgrade_iwb"]:[];
 const o = 1 === e.tier ? [ "upgrade_hwb", "boots", "stone_spear", "stone_pick" ] : [...modern,"iron_spear", "iron_armor", "helmet", "shield", "sword", "boots", "iron_pick", "drill" ];
 for (const a of o) {
 const o = m.find(t => t.k === a && t.tier <= e.tier && (!t.onlyT1 || 1 === e.tier) && (!t.onlyTier||t.onlyTier===e.tier));
-if (o && Civ.craft(t,o) && !(e.tier===2 && a!=="upgrade_iwb" && (Pt(t,"iron_ore")<(Civ.has(t,"refine")?2:4)+(o.m.iron_ore||0)||Pt(t,"wood")<(Civ.has(t,"refine")?4:6)+(o.m.wood||0))) && !(h[a]?.slot && n.filter(t => qn(t, a)).length <= Pt(t, a)) && !(1 === e.tier && "upgrade_hwb" !== a && o.m.wood && Pt(t, "wood") < Hn.wood + o.m.wood) && (!["rifle","exo"].includes(a)||n.some(u=>!u[a])&&!Pt(t,a)) && Civ.pay(t, o.m)) {
+if (o && Civ.craft(t,o) && !(e.tier===2 && a!=="upgrade_iwb" && (Pt(t,"iron_ore")<(Civ.has(t,"refine")?2:4)+(o.m.iron_ore||0)||Pt(t,"wood")<(Civ.has(t,"refine")?4:6)+(o.m.wood||0))) && !(a!=="rifle" && h[a]?.slot && n.filter(t => qn(t, a)).length <= Pt(t, a)) && !(1 === e.tier && "upgrade_hwb" !== a && o.m.wood && Pt(t, "wood") < Hn.wood + o.m.wood) && (!["rifle","exo"].includes(a)||n.some(u=>!held(u,a))&&!Pt(t,a)) && Civ.pay(t, o.m)) {
 P.pl[t].ap--, e.cr = {
 k: a,
 paid: {...o.m},
@@ -2404,7 +2408,7 @@ args: r
 });
 }
 function w(e, n) {
-const o = n.guard && !Ue(n, e.c, e.r), a = "sans" === e.ut ? 20 : Math.max(kt(e), h[xt(e)?.k]?.dmg || 0), r = "sans" === n.ut && n.stam >= 2;
+const o = n.guard && !Ue(n, e.c, e.r), a = "sans" === e.ut ? 20 : held(e,'rifle')?rangedDamage(kt(e),it(e,n),vt(e)):Math.max(kt(e), h[xt(e)?.k]?.dmg || 0), r = "sans" === n.ut && n.stam >= 2;
 return !o && !r && n.hp <= a && n.f === tt(t) ? 1 === l.length ? 1e4 : 400 + 4 * kt(n) : "hostile" === n.f ? 27 : o ? 54 : r ? 115 : 140 + Math.min(a, n.hp) + 30 * (1 - n.hp / n.mhp);
 }
 for (const e of a) {
@@ -2431,7 +2435,7 @@ copper: 53
 }[n.k], 2 === c.relic && h[p[n.k].drop]?.p && (o += 9), u <= 3 && (o *= .46); else if ("mob" === e.t) {
 if ("slime" === n.mk && !n.enh && "xiaoyuan" === a.ut && a.hp <= n.dmg && 1 === Lt(a) && 1 === it(a, n) && n.hp > Math.max(kt(a), h[xt(a)?.k]?.dmg || 0)) continue;
 o = "sheep" === n.mk ? 43 : n.enh ? 59 : 69;
-} else o = n.fac==="core"?155:n.fac?85:"wb" === e.t ? 38 : 15;
+} else o = n.fac==="silo"&&Civ.state(n.f)?.pending?540:n.fac==="core"?155:n.fac==="turret"?144:n.fac?85:"wb" === e.t ? 38 : 15;
 "devourer" === a.ut ? v(o, "doAtk", a, e.t, e.id, e) : v(o, i ? "doKSSlam" : "doAtk", a, e.t, e.id);
 }
 if (f) {
@@ -2477,7 +2481,7 @@ y(t.k) && e < it(a, t) ? r = Math.max(r, 85 - 7 * e) : 1 === e && g && (r = Math
 }
 const c = Qn(t, e.c, e.r);
 r += Math.min(24, .65 * d) - Math.min(42, c * (n ? .85 : .35)), S(a, e) && (r -= 42),
-v(r, "doMove", a, e.c, e.r);
+v(r+Civ.risk(a)-Civ.risk(o), "doMove", a, e.c, e.r);
 }
 if (i && !cs(a) && u > 6 && a.mana >= 20 && g) for (const t of l) for (let e = -2; e <= 2; e++) for (let n = -2; n <= 2; n++) gt(t.c + e, t.r + n, a.id) && v(100, "doKSTP", a, t.c + e, t.r + n);
 }
@@ -2547,6 +2551,7 @@ P.tool = t, (!t || !t.startsWith("civ:")) && Civ.clearAim(), t && Jn(), Un();
 function Un() {
 V() && Vn(), g("sInsp").classList.toggle("act", "inspect" === P.tool), g("sBuild").classList.toggle("act", P.tool?.startsWith("build")),
 g("sShop").classList.toggle("act", "devourer" === P.tool || "sans" === P.tool || "circle" === P.tool || "ks" === P.tool);
+Civ.switchLabel();
 const t = Civ.banner() || ("devEdit" === P.tool ? "点选棋子、建筑或资源修改数值" : "devSpawn" === P.tool ? (wr.facility ? (["mine","uranium"].includes(wr.facility) ? "点击矿石放置 " : "点击空位放置 ") : "点击空位召唤 ") + wr.name : "") || (P.guardAim ? "🛡️ 移动指针选择立盾朝向，点击确认招架" : "inspect" === P.tool ? "🔍 点击任意实体查看属性" : "build_wb" === P.tool ? "🔨 点击绿色空格放置普通工作台(材料见建设面板)" : P.tool?.startsWith("build_wall_") ? `🧱 点击绿色空格放置【${h[P.tool.slice(11)].n}】` : Object.hasOwn(recruits,P.tool) ? `点击绿色${P.tool==="ks"?" 2×2 ":""}空格部署${recruits[P.tool].name} (💰${recruits[P.tool].price})` : null !== P.selG ? "laser" === P.gcmd ? "⚡ 点击任意方向发射 360° 无限长激光" : "💨 点击7格内目标冲刺(50伤)" : "");
 StI(g("bannerTxt"), t), g("banner").classList.toggle("on", !!t);
 }
@@ -2609,7 +2614,7 @@ const o = h[e].hp;
 return !!$t(t.f, e, 1, n < o ? n : void 0) || (It("仓库已满，无法卸下装备"), !1);
 }
 function no(t, e) {
-if(["rifle","exo"].includes(e)){
+if(e==="exo"){
 if(!Civ.gear(t,e,true))return false;
 Na(); he(420, 760, .1); Qt((t.c + .5) * v, (t.r + .25) * v, h[e].n, "#16a34a", !1, 0, e);
 if(P.selP===t.id){Nn(t);ao(t)} zn(); return true;
@@ -2625,7 +2630,8 @@ for (let t = n.length - 1; t >= 0; t--) if (n[t]?.k === e) return n[t];
 if (!a) return !1;
 const r = a.damaged?.length === a.n ? a.damaged[a.n - 1] : void 0;
 if ("hand" === n.slot) {
-const o = Math.max(0, t.hands.findIndex(t => !t)), s = t.hands[o];
+if(e==="rifle"&&held(t,e))return false;
+const empty=t.hands.findIndex(i=>!i), o=empty>=0?empty:e==="rifle"&&t.hands[0]?.k==="shield"?1:0,s=t.hands[o];
 if (s && a.n > 1 && s.k !== e && !P.pl[t.f].bag.some(t => !t || t.k === s.k && t.n < h[s.k].s)) return It("仓库已满，无法换装"),
 !1;
 if (s?.k === e) return !1;
@@ -2656,9 +2662,9 @@ const e = (t, e, n) => `<div class="erow"><span>${t}　${e || "空"}</span>${n ?
 const s = t[o], i = h[a], l = i.hp ? `❤️ +${s?.hp}/${i.hp}` : "走 2 格";
 return e(r, s && `${Eo(a)} ${i.n}（${l}）`, s && n);
 });
-g("eqSlots").innerHTML = EtH(n.concat(o,["rifle","exo"].map(key=>e(key==="rifle"?"步枪":"外骨骼",t[key]?h[key].n:"",t[key]?key:null))).join("")), g("eqSlots").querySelectorAll("[data-uq]").forEach(e => e.onclick = () => {
+g("eqSlots").innerHTML = EtH(n.concat(o,["exo"].map(key=>e("外骨骼",t[key]?h[key].n:"",t[key]?key:null))).join("")), g("eqSlots").querySelectorAll("[data-uq]").forEach(e => e.onclick = () => {
 const n = e.dataset.uq;
-if (["rifle","exo"].includes(n) && !Civ.gear(t,n,false)) return It("仓库已满，无法卸下装备");
+if (n==="exo" && !Civ.gear(t,n,false)) return It("仓库已满，无法卸下装备");
 if ("h0" === n && t.hands[0] && eo(t, t.hands[0].k, t.hands[0].hp) && ("shield" === t.hands[0].k && (t.guard = null),
 t.hands[0] = null), "h1" === n && t.hands[1] && eo(t, t.hands[1].k, t.hands[1].hp) && ("shield" === t.hands[1].k && (t.guard = null),
 t.hands[1] = null), u[n]) {
@@ -2668,7 +2674,7 @@ h[o].hp && (t.mhp -= h[o].hp, t.hp -= a.hp), t[e] = !1;
 }
 P.selP === t.id && (Nn(t), ao(t)), Na(), zn(), oo(t);
 });
-const a = [ "iron_spear", "stone_spear", "sword", "shield", "helmet", "iron_armor", "boots", "drill", "iron_pick", "stone_pick", "rifle", "exo" ].filter(e => Pt(t.f, e) > 0);
+const a = Object.keys(h).filter(key=>h[key].slot||key==="exo").filter(e => Pt(t.f, e) > 0);
 g("eqList").innerHTML = a.length ? a.map(e => `<button class="pbtn" data-ek="${e}" type="button">${Eo(e)} 穿戴${h[e].n} (${Pt(t.f, e)})</button>`).join("") : '<div class="msub">仓库暂无可穿戴物品</div>',
 g("eqList").querySelectorAll("[data-ek]").forEach(e => e.onclick = () => {
 no(t, e.dataset.ek), oo(t);
@@ -2731,7 +2737,7 @@ if(Civ.state(t.f)){
 const reward=Civ.bounty(P.turn,t);
 if(reward)e.push(["击毁可获得","科研 +"+reward]);
 if(t.fac)e.push(["设施", t.off?"停机 "+t.off+" 回合":Civ.on(t)?"运行中":"缺电"],["文明等级",Civ.grade(t)]);
-if(t.ut==="xiaoyuan")e.push(["技术等级",Civ.grade(t)],["现代改装",[t.rifle?"步枪":"",t.exo?"外骨骼":""].filter(Boolean).join(" · ")||"无"]);
+if(t.ut==="xiaoyuan")e.push(["技术等级",Civ.grade(t)],["现代改装",[held(t,'rifle')?"步枪":"",t.exo?"外骨骼":""].filter(Boolean).join(" · ")||"无"]);
 }
 if (t.gold && e.push([ "金雕像", "禁锢至本次行动回合结束" ]), "piece" === t.type && P.pl[t.f]) {
 const n = P.pl[t.f];
@@ -3447,7 +3453,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 绘本版 2.0.4</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 绘本版 2.1.0</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -4013,7 +4019,7 @@ M.strokeStyle = br(d, [ 51, 70, 91 ], c && !c.day ? c.power : 0), M.lineWidth = 
 M.beginPath();
 for (let t = 1; t < n; t++) M.moveTo(t * v + .5, 0), M.lineTo(t * v + .5, s);
 for (let t = 1; t < o; t++) M.moveTo(0, t * v + .5), M.lineTo(a, t * v + .5);
-if (M.stroke(), function(t) {
+M.stroke(), function(t) {
 const e = ps.find(t => "fire" === t.kind && t.entry);
 if (e && (M.save(), M.fillStyle = "#020106", M.globalAlpha = Math.min(1, Math.max(0, (e.st + 820 - t) / 465)),
 M.fillRect(0, 0, n * v, o * v), M.restore()), !Nt.lighting || !ss().length && !us.some(e => t - e.st < zs)) return;
@@ -4256,21 +4262,18 @@ a.portals = a.portals.filter(e => null == e.end || t - e.end < 350), M.restore()
 }
 }(t);
 for (const e of P.mobs) M.save(), Mr(e), Fo(e, t), M.restore();
-for (const e of P.pcs.filter(t => "xiaoyuan" === t.ut)) {
+for (const e of P.pcs.filter(t => "xiaoyuan" === t.ut).sort((a,b)=>a.ry-b.ry)) {
 const n = (e.rx + .5) * v, o = (e.ry + .52) * v, r = .28 * v, s = e.f === P.turn ? Lt(e) : 0;
 if (M.save(), e.f !== P.turn || 0 !== s || P.over || (M.globalAlpha = .55), Mr(e),
-!e.armor || !Ao(e, n, o - .02 * v, .98 * v)) {
+e.exo){
+vo(n,o+.34*v,.47*v,.14*v,e.f);Civ.sprite(11,n,o+.025*v,1.15*v);
+a("circle",n,o-.265*v,.56*v);if(e.helm)a("helmet",n,o-.392*v,.56*v);
+}else if(!e.armor || !Ao(e, n, o - .02 * v, .98 * v)) {
 if (vo(n, o + .95 * r, 1.12 * r, .42 * r, e.f), e.boots) for (const t of [ -1, 1 ]) a("boots", n + t * r * .46, o + .77 * r, .83 * r);
 a("circle", n, o - .14 * r, 2.44 * r), e.helm && a("helmet", n, o - .72 * r, 2.43 * r);
 }
-if(e.exo)Civ.sprite(11,n,o+.09*v,.77*v);
-if(e.rifle)Civ.sprite(16,n+.21*v,o+.12*v,.58*v);
-if (e.hands.forEach((t, e) => {
-if (!t) return;
-const a = 0 === e ? -1 : 1;
-M.save(), M.translate(n + a * r * 1.05, o + .15 * r), M.rotate(.32 * a), "sword" === t.k ? No(.42 * v) : "stone_spear" === t.k || "iron_spear" === t.k ? Zo(t.k, "iron_spear" === t.k ? .52 * v : .45 * v) : "shield" === t.k ? Bo("shield", 0, 0, 1.04 * (.44 * v)) : Vo(t.k, .34 * v),
-M.restore();
-}), e.guard) {
+Civ.hands(e,n,o,t);
+if(e.guard){
 const a = Math.min(1, Math.max(0, (t - e.guard.st) / 220)), s = r * (1.15 + .25 * a);
 M.save(), M.translate(n, o), M.rotate(e.guard.ang), M.strokeStyle = "#0f766e", M.lineWidth = Math.max(4, .11 * v),
 M.lineCap = "round", M.beginPath(), M.arc(0, 0, s, -.95, .95), M.stroke(), M.strokeStyle = "#99f6e4",
@@ -4398,24 +4401,7 @@ function e([t, e, n, o], a, r) {
 M.beginPath(), M.moveTo(t, e), M.lineTo(n, o), M.strokeStyle = a, M.lineWidth = r,
 M.stroke();
 }
-}(t), A) {
-const e = P.pcs.find(t => t.id === A.aid);
-if (e) {
-const n = (t - A.st) / A.dur, o = Math.sin(n * Math.PI);
-if (M.save(), M.translate((e.rx + .5) * v, (e.ry + .52) * v), M.rotate(A.ang), A.tk) M.translate(v * (.25 + .3 * o), 0),
-M.rotate(Math.PI / 2), Vo(A.tk, .45 * v); else if(A.wp==="rifle"){
-M.strokeStyle="#ff9e20";M.lineWidth=.085*v;M.beginPath();M.moveTo(.25*v,0);M.lineTo(Math.max(.3,A.reach*Math.min(1,2*n))*v,0);M.stroke();
-}else if ("sword" === A.wp) M.translate(.22 * v, 0),
-M.rotate(2.2 * n - .8 + Math.PI / 2), No(.5 * v); else if ("stone_spear" === A.wp || "iron_spear" === A.wp) {
-const t = o * Math.max(.85, A.reach - .25) * v;
-o > .3 && (M.strokeStyle = "rgba(56,189,248,.65)", M.lineWidth = 2.5, M.beginPath(),
-M.moveTo(.2 * v, 0), M.lineTo(t + .25 * v, 0), M.stroke()), M.translate(t, 0), M.rotate(Math.PI / 2),
-Zo(A.wp, .68 * v);
-} else M.beginPath(), M.arc(v * (.3 + .42 * o), 0, .12 * v, 0, 2 * Math.PI), M.fillStyle = "#f7f7f7",
-M.fill(), M.strokeStyle = r, M.lineWidth = 2.4, M.stroke();
-M.restore();
-}
-}
+}(t);
 if (_) {
 const e = (t - _.st) / _.dur;
 if ("wall" === _.mode) for (let t = 0; t < 4; t++) M.save(), M.translate(_.tc * v + v * (.18 + .21 * t), (_.tr + .55) * v),
@@ -4605,7 +4591,7 @@ us = us.filter(e => t < e.st + e.life);
 de();
 }
 }
-}(t), M.restore();
+}(t), Civ.overlay(t), M.restore();
 }(t), function(t = performance.now()) {
 if(Civ.watch(true))qe();
 Ne(t), Ge || P.inMenu || P.over || (De || Y() || P.anim || $a || hr(t) || !function(t) {
@@ -5202,7 +5188,7 @@ ageHp:"每级文明增加生命", rebuild:"重建期限",rebuildPct:"重建后�
 ironEvery:"铁产出间隔",stoneOut:"每次石头产量",stoneEvery:"石头产出间隔",population:"人口上限",range:"射程或范围",
 age:"所需文明等级",cost:"材料消耗",cap:"建造数量上限",powerOut:"每座供电量",demand:"每座耗电量",bombsOut:"每回合炸药产量",
 output:"每回合产量",ironIn:"每份合金耗铁",stock:"低库存阈值",reserve:"保留铁数量",damage:"每次伤害",
-rangeBonus:"射程增益",globalLock:"全图瞄准（0关 1开）",radius:"影响半径",cooldown:"冷却回合",duration:"停机回合",
+rangeBonus:"射程增益",globalLock:"全图瞄准（0关 1开）",delay:"发射准备回合",width:"覆盖边长",fallout:"辐射伤害",linger:"辐射回合",radius:"影响半径",cooldown:"冷却回合",duration:"停机回合",
 bonusHp:"增加生命",bonusMove:"增加移动",stack:"仓库堆叠上限",armsOut:"军备产量",steelOut:"合金产量",
 armsCap:"军备生产上限",bombsCap:"炸药生产上限",arms:"军备",steel:"合金",uranium:"铀",bombs:"炸药",gold:"禁锢 / 金币",
 p: "售价",
@@ -5257,7 +5243,7 @@ cr: "制作",
 wheelCD: "大风车冷却",
 damaged: "剩余耐久",
 m: "材料"
-}, Ar = new Set("id oid inside deposit civ c r rx ry ang spin sc al ph arrival st trail route portals gate phase leftAt departing away coilAt jaw jawAt aggroId fleeId relic hurtUntil hurtAt hurtT hurtStart".split(" "));
+}, Ar = new Set("id oid aim inside deposit civ c r rx ry ang spin sc al ph arrival st trail route portals gate phase leftAt departing away coilAt jaw jawAt aggroId fleeId relic hurtUntil hurtAt hurtT hurtStart".split(" "));
 function _r(t, e, n = {}, o = !1, after = null, schema = null) {
 const a = [];
 !function t(e, n = "") {
@@ -5278,13 +5264,14 @@ k: t,
 v: o,
 name: $r[t]
 });
+const maxTier=e.fac?5:3;
 Cr(t, '<form id="devForm">' + a.map(({k: t, v: e, name: n}) => {
-const o = (schema?.[t]?.[0] ?? ([ "hp", "mhp", "level", "tier", "s", "n", "rnd", "dice", "age", "stack", "ironEvery", "stoneEvery", "rebuild" ].includes(t) ? 1 : 0)), a = schema?.[t]?.[1] ?? ({
+const o = (schema?.[t]?.[0] ?? ([ "hp", "mhp", "level", "tier", "s", "n", "rnd", "dice", "age", "width", "delay", "stack", "ironEvery", "stoneEvery", "rebuild" ].includes(t) ? 1 : 0)), a = schema?.[t]?.[1] ?? ({
 spd: 14,
 move: 14,
 rng: 14,
 limit: 99,
-tier: 3,
+tier: maxTier,
 age: 5,
 dice: 99,
 level: 999,
@@ -5332,7 +5319,7 @@ Lr("已更新文明与工业数值");
 function devEquipPanel(t) {
 Cr(Er(t)+" · 工业装备",'<p>直接穿戴或卸下，不消耗军备和行动点。</p><form id="devGear"><label><input type="checkbox" name="rifle">步枪</label><label><input type="checkbox" name="exo">外骨骼</label><button class="devApply">应用修改</button></form>');
 const form=g("devGear");
-for (const key of ["rifle","exo"]) form.elements[key].checked=!!t[key];
+for (const key of ["rifle","exo"]) form.elements[key].checked=held(t,key);
 form.onsubmit=event=>{
 event.preventDefault();
 if (!Sr() || !P.pcs.includes(t)) return;
@@ -5395,7 +5382,7 @@ for (const f of ["black","red"]) if (Civ.state(f)) e.push([
 if(Civ.state(P.turn))for(const [key,name] of Civ.dev.groups)e.push([
 "全局数值 · "+name,key+" 同类 道具 建筑",()=>{
 const [data,apply]=Civ.dev.edit(key);
-_r("全局数值 · "+name,data,{},false,apply,{globalLock:[0,1],bonusMove:[0,14],range:[0,30],radius:[0,14],rebuildPct:[1,100],stack:[1,999],age:[1,5],population:[1,10]});
+_r("全局数值 · "+name,data,{},false,apply,{globalLock:[0,1],bonusMove:[0,14],range:[0,30],delay:[1,99],width:[1,14],linger:[0,99],radius:[0,14],rebuildPct:[1,100],stack:[1,999],age:[1,5],population:[1,10]});
 }
 ]);
 e.push(["回合测试 · 快速跳转","回合结算 生产 冷却",devTurnPanel]);
@@ -6520,6 +6507,7 @@ t._rdy = !1;
 !function() {
 if (Ut && "function" == typeof fetch && Ut.decodeAudioData) {
 if (ni.clear(), P.snd) for (const t of Xs) for (const e of Ys.get(t).sounds || []) for (const [t] of ge[e]) ni.add(t);
+if(P.snd&&P.walls?.some(w=>w.fac==="silo"))ni.add("detonation");
 for (const t of be.keys()) ni.has(t) || be.delete(t);
 for (const [t, e] of Me) ni.has(t) || e.abort();
 ai();
@@ -6556,6 +6544,10 @@ for (const t of Xs) for (const [e] of Ys.get(t).images || []) e.complete && !e.n
 e.onload = null, e.removeAttribute("src"));
 oi.clear(), ei();
 });
+function held(u,key){return key==='rifle'?u.hands?.some(i=>i?.k===key):!!u[key]}
+function rangedDamage(base,d,range){
+return Math.round(base*(1-.3*Math.max(0,Math.min(1,(d-1)/Math.max(1,range-1)))));
+}
 const recruits = {
 circle: {price:15,age:1,make:Pe,card:"cCircle",cost:"cCost",limit:"cLim",name:"小圆"},
 ks: {price:120,age:4,make:Ae,card:"cKS",cost:"ksCost",limit:"ksLim",name:"史莱姆之王",ut:"king_slime"},
@@ -6573,17 +6565,18 @@ bench:['普通工作台',0,1,0,{wood:4},'点工作台制作，科研满 60 进�
 steam:['蒸汽工坊',0,3,18,{wood:4,iron_ore:2},'供电 6 点，每回合产 1 份炸药，最多储存 3 份'],
 mine:['自动采矿机',4,3,12,{wood:2,stone:2},'放在矿石上，每回合开采 1 份同类矿，不消耗矿脉'],
 refine:['精炼采矿站',5,3,15,{wood:2,iron_ore:2},'每回合将 1 铁炼成 1 合金，合金达到 4 后保留 2 铁'],
-turret:['连发机枪塔',7,3,14,{steel:2},'敌军进入 3 格射程立即射击，己方回合开始再打最近敌军，每次 3 伤害，不耗行动点'],
+turret:['连发机枪塔',7,3,14,{steel:2},'敌军进入 3 格射程立即射击，己方回合开始再打最近敌军，近距 10 伤害，不耗行动点'],
 blast:['投放炸药',0,3,0,{},'消耗 1 炸药，己方小圆 2 格内，对单体造成 5 点伤害'],
 factory:['现代兵工厂',1,4,24,{steel:4},'每回合生产 1 件军备，最多储存 6 件'],
 uranium:['铀矿开采站',6,4,14,{steel:2},'部署在矿石上，每回合提取 1 铀'],
 radar:['战术雷达',8,4,14,{steel:2},'全队机枪塔和步枪射程 +1，导弹可锁定全图'],
 silo:['制导导弹井',9,4,20,{steel:3},'解锁导弹，射程 7 格，冷却 3 回合'],
 alloy:['合金墙',15,4,32,{steel:1},'坚固掩体，拦截敌方远程攻击'],
-rifle:['步枪',16,4,0,{arms:1},'改装己方小圆，攻击至少 6，射程 4 格'],
-exo:['外骨骼（机甲）',11,4,0,{arms:2},'改装己方小圆，生命 +12、移动 +1，可叠加铁甲'],
+rifle:['步枪',16,4,0,{arms:2},'改装己方小圆，攻击近距 10，射程 4 格'],
+exo:['外骨骼（机甲）',11,4,0,{arms:3,steel:2},'改装己方小圆，生命 +50、移动 +1，可叠加铁甲'],
 emp:['EMP 脉冲弹',10,4,0,{arms:1},'使敌方工业区 1 格半径内的用电设施停机 2 个敌方回合'],
-missile:['发射制导导弹',9,4,0,{arms:1,uranium:1},'对目标及周围 1 格敌军造成 10 点伤害，每个目标只结算一次'],
+missile:['制导导弹',9,4,0,{arms:2,uranium:1},'锁定落点'],
+nuke:['战术核弹',13,5,0,{arms:5,uranium:3,steel:6},'锁定落点'],
 quantum:['量子中枢',2,5,30,{steel:4,uranium:2},'全队每回合额外生产 1 军备、1 合金']
 };
 labels.arms='军备';
@@ -6596,15 +6589,16 @@ workshop:{hp:18,mass:15,age:3,cost:{wood:4,steel:2}},
 steam:{powerOut:6,bombsOut:1},
 mine:{output:1},
 refine:{ironIn:1,output:1,stock:4,reserve:2},
-turret:{damage:3,range:3},
+turret:{damage:10,range:3},
 factory:{output:1},
 uranium:{output:1},
 radar:{rangeBonus:1,globalLock:1},
-missile:{damage:10,range:7,radius:1,cooldown:3},
+missile:{damage:120,range:7,radius:2,cooldown:3,delay:1},
+nuke:{damage:500,range:7,width:8,cooldown:5,delay:3,fallout:12,linger:2},
 emp:{radius:1,duration:2},
 blast:{damage:5,range:2},
-rifle:{damage:6,range:4,stack:1},
-exo:{bonusHp:12,bonusMove:1,stack:1},
+rifle:{damage:10,range:4,stack:1},
+exo:{bonusHp:50,bonusMove:1,stack:1},
 quantum:{armsOut:1,steelOut:1},
 reserves:{armsCap:6,bombsCap:3}
 };
@@ -6615,13 +6609,13 @@ v.age=d[2];
 if(d[3]>0){v.hp=d[3];v.mass=d[3];if(key in cap)v.cap=cap[key]}
 }
 Object.assign(h,{
-rifle:{n:'步枪',i:'🎯',s:1,kind:'modern',d:'在三级工作台制作，长按小圆装备'},
-exo:{n:'外骨骼（机甲）',i:'🦾',s:1,kind:'modern',d:'在三级工作台制作，长按小圆装备'}
+rifle:{n:'步枪',i:'🎯',s:1,kind:'weapon',slot:'hand',get dmg(){return values.rifle.damage},get rng(){return values.rifle.range},get d(){return '占用一只手 · 近距伤害 '+values.rifle.damage+' · 射程 '+values.rifle.range+' · 远端保留七成'}},
+exo:{n:'外骨骼（机甲）',i:'🦾',s:1,kind:'modern',get d(){return '生命 +'+values.exo.bonusHp+' · 移动 +'+values.exo.bonusMove+' · 卸下保留损耗'}}
 });
 m.push(
 {k:'upgrade_iwb',cat:'upgrade',tier:2,onlyTier:2,n:'工业工作台（Lv.3）',m:values.workshop.cost,t:'材料 · 原地升为三级工作台'},
-{k:'rifle',cat:'weapon',tier:3,n:h.rifle.n,m:values.rifle.cost,t:'军备 · 完成后入库，长按小圆装备'},
-{k:'exo',cat:'armor',tier:3,n:h.exo.n,m:values.exo.cost,t:'军备 · 完成后入库，长按小圆装备'}
+{k:'rifle',cat:'weapon',tier:3,n:h.rifle.n,m:values.rifle.cost,get t(){return '军备 · '+h[this.k].d+' · 长按小圆装备'}},
+{k:'exo',cat:'armor',tier:3,n:h.exo.n,m:values.exo.cost,get t(){return '军备 · '+h[this.k].d+' · 长按小圆装备'}}
 );
 for(const key of ['mine','refine','turret','factory','uranium','radar','silo','quantum'])values[key].demand=1;
 const defaults=structuredClone(values);
@@ -6653,17 +6647,17 @@ const art=new Image();art.decoding='async';
 function load(){if(!art.src||art.complete&&!art.naturalWidth)art.src='icons/industry.webp'}
 window.addEventListener('online',()=>{if(!P.inMenu&&!V())load()});
 const status=g('civil'),panel=g('civPanel');
-const hint=id=>['rifle','exo'].includes(id)?'选择己方小圆':id==='recruit'?'选择基地附近空格':id==='mine'||id==='uranium'?'选择己方半场内的矿石':id==='emp'?'选择敌方用电设施':id==='blast'||id==='missile'?'选择高亮敌人':'选择己方半场内的空格';
+const hint=id=>['rifle','exo'].includes(id)?'选择己方小圆':id==='recruit'?'选择基地附近空格':id==='mine'||id==='uranium'?'选择己方半场内的矿石':id==='emp'?'选择敌方用电设施':id==='blast'||ammo(id)?'选择高亮敌人':'选择己方半场内的空格';
 function notice(f,msg){
 const s=state(f);s.log.unshift('R'+P.rnd+'　'+msg);s.log.length=Math.min(8,s.log.length);
 if(wa(f))It((f==='black'?'蓝方 · ':'红方 · ')+msg);
 }
 function build(f,key,col,row){
 const [name]=defs[key],{age: tier,hp,mass}=values[key],obj={id:k++,f,c:col,r:row,type:'wall',fac:key,wk:key,n:name,hp,mhp:hp,mass,kills:0,tier};
-P.walls.push(obj);return obj;
+P.walls.push(obj);if(key==='silo')ei();return obj;
 }
 function clearAim(){aimSilo=null;guideKey=null;guideCells=null}
-function clear(){shots.length=0;clearAim();scanPending=true}
+function clear(){flight=null;shots.length=0;clearAim();scanPending=true}
 function start(){
 clear();resetRules();
 panel.classList.remove('open');status.hidden=V();
@@ -6693,9 +6687,9 @@ if(u.fac)return u.fac==='core'?state(u.f).age:u.tier;
 if(u.type==='wb')return u.tier;
 if(u.type==='wall')return u.wk==='iron'?2:1;
 if(u.ut!=='xiaoyuan')return 0;
-if(u.rifle||u.exo)return 4;
 const keys=u.hands.map(t=>t?.k);
-return keys.includes('drill')?3:u.helm||u.armor||keys.some(key=>['iron_pick','iron_spear','sword','shield'].includes(key))?2:1;
+const base=keys.includes('drill')?values.steam.age:u.helm||u.armor||keys.some(key=>['iron_pick','iron_spear','sword','shield'].includes(key))?2:1;
+return Math.max(base,held(u,'rifle')?values.rifle.age:0,u.exo?values.exo.age:0);
 }
 function bounty(f,target){
 const ours=state(f),theirs=state(target.f);
@@ -6708,7 +6702,8 @@ if(target.fac==='core'){
 s.left=values.core.rebuild;s.skipEnd=P.turn===target.f&&!Ge;
 notice(target.f,'基地被毁！还剩 '+s.left+' 个己方回合重建');
 }
-if(target.deposit)P.res.push(target.deposit);
+if(target.deposit)(s.buried??=[]).push(target.deposit);
+if(s.pending?.id===target.id){s.pending=null;notice(target.f,'导弹井被毁，发射中止')}
 const f=att?.f,ours=state(f);
 const pts=bounty(f,target);
 if(!pts)return;
@@ -6716,6 +6711,15 @@ target.salvaged=true;
 ours.loot+=pts;advance(f,pts);
 notice(f,'逆向研究 +'+pts+' · '+(target.n|| (target.type==='wb'?'工作台':'城墙')));
 Qt((target.c+.5)*v,(target.r+.8)*v,'科研 +'+pts,'#8052de',true);
+}
+function restoreOre(){
+for(const f of ['black','red']){
+const s=state(f);if(!s?.buried?.length)continue;
+s.buried=s.buried.filter(ore=>{
+if(!pt(ore.c,ore.r))return true;
+P.res.push(ore);return false;
+});
+}
 }
 function end(f){
 const s=state(f);if(!s||!s.left)return;
@@ -6750,12 +6754,17 @@ if(best)dst=best;
 }
 const blk=K(w.c,w.r,dst.c,dst.r)>=2?Je(w.c,w.r,dst.c,dst.r,w.f):null;
 const hit=blk?blk.e:u,end=blk?blk.e:dst;
-shots.push({x:w.c+.5,y:w.r+.5,tx:end.c+.5,ty:end.r+.5,at:performance.now()});
+const angle=Math.atan2(end.r-w.r,end.c-w.c),now=performance.now();
+const start=Math.max(now,w.aim?.end??0),from=w.aim?.to??(w.f==='red'?Math.PI:0);
+const pose={start,end:start+145,from,to:angle,prev:start>now?w.aim:null};
+w.aim=pose;
+shots.push({x:w.c+.5+.37*Math.cos(angle),y:w.r+.4+.37*Math.sin(angle),tx:end.c+.5,ty:end.r+.5,at:pose.end});
 if(blk)Qt((end.c+.5)*v,(end.r+.15)*v,'阻挡!','#0284c7',true,0,'shield');
-strike(w,hit,values.turret.damage,blk?null:u.ut==='devourer'?dst:null);
+strike(w,hit,rangedDamage(values.turret.damage,K(w.c,w.r,end.c,end.r),values.turret.range+radarBonus(w.f)),blk?null:u.ut==='devourer'?dst:null);
 }
 let scanPending=true;
 function watch(frame=false){
+if(!frame&&!Ge&&!P.inMenu&&!P.over&&!V())radiate(P.turn,true);
 if(frame){
 if(P.anim||Ge){scanPending=true;return false}
 if(!scanPending)return false;
@@ -6812,13 +6821,14 @@ advance(f,rate(f));
 }
 function description(id){
 const v=values[id];
+if(ammo(id))return v.delay+' 回合后发射 · '+(id==='nuke'?v.width+'×'+v.width+' · 辐射 '+v.linger+' 回合，每次 '+v.fallout:'圆形半径 '+v.radius)+' · 中心 '+v.damage+'，向外衰减 · 冷却 '+v.cooldown;
 return ({
 core:`己方半场重建，恢复 ${v.rebuildPct??values.core.rebuildPct}% 生命，保留科研`,
 recruit:`基地周围 ${v.range} 格内训练，最多 ${v.population} 个单位`,
 steam:`供电 ${v.powerOut} 点，每回合产 ${v.bombsOut} 炸药`,
 mine:`放在矿石上，每回合开采 ${v.output} 份，不消耗矿脉`,
 refine:`每回合用 ${v.ironIn} 铁炼出 ${v.output} 合金`,
-turret:`自动攻击，伤害 ${v.damage}、射程 ${v.range}（受墙/立盾阻挡），不耗行动点`,
+turret:`自动攻击，远端保留七成，近距伤害 ${v.damage}、射程 ${v.range}（受墙/立盾阻挡），不耗行动点`,
 blast:`伤害 ${v.damage}，己方小圆 ${v.range} 格内`,
 factory:`每回合生产 ${v.output} 军备`,
 uranium:`部署在矿石上，每回合提取 ${v.output} 铀`,
@@ -6842,7 +6852,8 @@ if(key==='recruit'&&P.pcs.filter(t=>t.f===f).length>=values.recruit.population)r
 if(owned(f,key).length>=(values[key].cap??Infinity))return '已达上限';
 if(powerKeys.includes(key)&&used(f)+values[key].demand>supply(f))return '需增加供电';
 if(key==='emp'&&!has(f,'factory'))return '需要运转的兵工厂';
-if(key==='missile'&&(s.cd||!(origin?owned(f,'silo').includes(origin)&&on(origin):has(f,'silo'))))return s.cd?'冷却 '+s.cd+' 回合':'需要通电且未停机的导弹井';
+if(ammo(key)&&s.pending)return '已锁定，等待发射';
+if(ammo(key)&&(s.cd||!(origin?owned(f,'silo').includes(origin)&&on(origin):has(f,'silo'))))return s.cd?'冷却 '+s.cd+' 回合':'需要通电且未停机的导弹井';
 const missing=Object.entries(values[key].cost).filter(([k,n])=>count(f,k)<n).map(([k,n])=>labels[k]+(n-count(f,k)));
 return missing.length?'缺'+missing.join('、'):'';
 }
@@ -6851,10 +6862,10 @@ const u=mt(x,y);
 if(key==='recruit')return core(f)&&pt(x,y)&&K(core(f).c,core(f).r,x,y)<=values.recruit.range;
 if(key==='mine'||key==='uranium')return town(f,x,y)&&u?.type==='res'&&u.k!=='tree';
 if(key==='emp')return u?.f===tt(f)&&powerKeys.includes(u.fac);
-if(key==='missile'||key==='blast'){
+if(ammo(key)||key==='blast'){
 const target=u||Wr(x,y);
-if(target?.f!==tt(f)||!['mob','piece','wall','wb'].includes(target.type))return false;
-return key==='blast'?circs(f).some(a=>!a.gold&&K(a.c,a.r,x,y)<=values.blast.range):(origin?[origin]:owned(f,'silo')).some(w=>on(w)&&(values.radar.globalLock&&has(f,'radar')||K(w.c,w.r,x,y)<=values.missile.range));
+if(!target||target.f!==tt(f)&&target.f!=='hostile'||!['mob','piece','wall','wb'].includes(target.type))return false;
+return key==='blast'?circs(f).some(a=>!a.gold&&K(a.c,a.r,x,y)<=values.blast.range):(origin?[origin]:owned(f,'silo')).some(w=>on(w)&&(values.radar.globalLock&&has(f,'radar')||K(w.c,w.r,x,y)<=values[key].range));
 }
 return town(f,x,y)&&pt(x,y);
 }
@@ -6871,10 +6882,10 @@ if(key==='recruit')P.pcs.push(Pe(f,x,y));
 else if(key==='emp'){
 for(const w of users(tt(f)))if(K(w.c,w.r,x,y)<=values.emp.radius)w.off=values.emp.duration;
 }else if(key==='blast'){strike(circs(f).find(a=>!a.gold&&K(a.c,a.r,x,y)<=values.blast.range),u,values.blast.damage,u.ut==='devourer'?{c:x,r:y}:null)}
-else if(key==='missile'){
-s.cd=values.missile.cooldown;
-const silo=origin||owned(f,'silo').find(w=>on(w)&&(values.radar.globalLock&&has(f,'radar')||it(w,{c:x,r:y})<=values.missile.range));
-for(const target of units(f))if(it({c:x,r:y},target)<=values.missile.radius)strike(silo,target,values.missile.damage,target.ut==='devourer'?qr(target,{c:x,r:y}):null);
+else if(ammo(key)){
+const silo=origin||owned(f,'silo').find(w=>on(w)&&valid(f,key,x,y,w));
+s.pending=plan(key,x,y,silo);
+notice(f,defs[key][0]+'已锁定 · R'+s.pending.due+' 发射');
 }else{
 const w=build(f,key,x,y);
 if(key==='core'){s.left=0;s.lost=false;w.mhp=values.core.hp+values.core.ageHp*(s.age-1);w.hp=Math.max(1,Math.ceil(w.mhp*values.core.rebuildPct/100))}
@@ -6890,18 +6901,349 @@ const list=[];
 for(let x=0;x<14;x++)for(let y=0;y<10;y++)if(valid(f,key,x,y,origin))list.push({c:x,r:y});
 return list;
 }
+function towerScore(f,q){
+ const enemies=units(f).filter(u=>u.type==='piece');
+ return enemies.reduce((n,u)=>n+Math.max(0,6-it(q,u)),0)-Math.abs(q.c-6.5)-Math.abs(q.r-4.5)*.4-owned(f,'turret').filter(w=>it(q,w)<=1).length*4;
+}
 function ai(f){
 const s=state(f);if(!s||s.played===P.rnd)return;
 s.played=P.rnd;
-const priorities=!core(f)?['core']:['steam','mine','refine','factory','missile','radar','uranium','silo','quantum','turret','blast'];
+if(core(f)){
+ for(const weapon of ['nuke','missile']){
+  if(blocked(f,weapon))continue;
+  const q=bestLock(f,weapon);
+  if(q&&!act(f,weapon,q.c,q.r))return;
+ }
+ if(state(tt(f)).pending&&!blocked(f,'emp')){
+  const w=owned(tt(f),'silo').find(w=>w.id===state(tt(f)).pending.id&&!w.off);
+  if(w&&!act(f,'emp',w.c,w.r))return;
+ }
+}
+const danger=core(f)&&units(f).some(u=>u.type==='piece'&&it(u,core(f))<=4);
+const priorities=!core(f)?['core']:['steam',...(danger?['turret']:[]),'mine','refine','factory','uranium','silo','radar','quantum','turret','blast'];
 for(const key of priorities){
 if(blocked(f,key)||key==='steam'&&supply(f)>used(f)||key!=='steam'&&key!=='turret'&&owned(f,key).length)continue;
-if(key==='turret'&&owned(f,key).length&&!owned(f,'factory').length)continue;
+if(key==='turret'&&!owned(f,'factory').length&&(owned(f,key).length||!has(f,'refine')))continue;
 if(key==='mine'&&!has(f,'refine')&&Pt(f,'wood')<4)continue;
-const q=targets(f,key).sort((a,b)=>key==='mine'?Number(mt(b.c,b.r).k==='iron')-Number(mt(a.c,a.r).k==='iron'):key==='turret'?Math.abs(a.c-6.5)-Math.abs(b.c-6.5):it(a,core(f)||{c:f==='red'?13:0,r:c})-it(b,core(f)||{c:f==='red'?13:0,r:c}))[0];
+if(key==='turret'&&owned(f,key).length&&!danger&&s.age>=5&&s.steel<values.nuke.cost.steel)continue;
+if(key==='blast'&&s.arms<2&&s.age>=4&&lab(f,3)&&P.pl[f].ap===1)continue;
+const q=targets(f,key).sort((a,b)=>key==='mine'?Number(mt(b.c,b.r).k==='iron')-Number(mt(a.c,a.r).k==='iron'):key==='turret'?towerScore(f,b)-towerScore(f,a):it(a,core(f)||{c:f==='red'?13:0,r:c})-it(b,core(f)||{c:f==='red'?13:0,r:c}))[0];
 if(q&&!act(f,key,q.c,q.r))break;
 }
 }
+// Executed inside Civ. Coordinates in tiles, times in animation milliseconds.
+const ammo=k=>k==='missile'||k==='nuke', clamp=q=>Math.max(0,Math.min(1,q));
+const ease=q=>clamp(q)**2*(3-2*clamp(q));
+const delta=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
+let flight=null;
+function dot(x,y,r,fill,stroke='',lw=.045,ry=r){
+ M.beginPath();M.ellipse(x,y,r,ry,0,0,Math.PI*2);
+ M.fillStyle=fill;M.fill();
+ if(stroke){M.lineWidth=lw;M.strokeStyle=stroke;M.stroke()}
+}
+function hands(unit,x,y,now){
+ const action=A?.aid===unit.id?A:null;
+ const phase=action?clamp((now-action.st)/action.dur):0;
+ unit.hands.forEach((item,index)=>{
+  const active=action?.hand===index,side=index?1:-1;
+  if(!item)return;
+  const amt=active?ease(phase/.4)*ease((1-phase)/.43):0;
+  const k=item?.k,gun=k==='rifle',spear=k?.endsWith('_spear');
+  const start=side===1?.2:Math.PI-.2;
+  const dir=start+(active?delta(start,action.ang)*amt:0);
+  const reach=unit.exo?.36:.275;
+  const ext=gun?.04:spear?Math.max(.17,(action?.reach||1)-.88):.235;
+  const rest=gun?start-.48*side:-Math.PI/2+side*.32;
+  const swing=gun||spear?0:side*(phase-.42)*2.9;
+  M.save();M.translate(x,y);M.scale(v,v);
+  M.translate(Math.cos(dir)*(reach+amt*ext),Math.sin(dir)*(reach+amt*ext)+(unit.exo?.09:0)*(1-amt));
+  M.rotate(rest+(active?delta(rest,action.ang)*amt+swing*amt:0));
+  if(gun){
+   if(active&&phase>.39&&phase<.65){
+    M.save();M.globalAlpha*=clamp((.65-phase)*6);
+    M.beginPath();M.moveTo(.38,0);M.lineTo(Math.max(.39,action.reach-reach-ext),0);
+    M.lineWidth=.073;M.strokeStyle='#ef7622';M.stroke();M.lineWidth=.032;M.strokeStyle='#fff7a6';M.stroke();
+    dot(.42,0,.09,'#ffeb76');M.restore();
+   }
+   if(Math.cos(rest+(active?delta(rest,action.ang)*amt:0))<0)M.scale(1,-1);
+   M.rotate(.35);sprite(16,.125,-.073,.72);
+  }else if(item){
+   M.rotate(Math.PI/2);
+   if(k==='shield')Bo(k,0,0,.46);
+   else if(spear)Zo(k,.56);
+   else if(k==='sword')No(.48);
+   else Vo(k,.425);
+  }
+  dot(0,0,.095,'#e4ebf0','#242433',.035);dot(-.014,-.016,.067,'#fffef6');
+  M.restore();
+ });
+ if(action?.hand===-1){
+  M.save();M.translate(x,y);M.scale(v,v);M.rotate(action.ang);
+  dot(.29+.36*Math.sin(phase*Math.PI),0,.106,'#fffef6','#202235',.038);M.restore();
+ }
+}
+function rocket(nuke,x,y,scale){
+ if(!art.naturalWidth)return;
+ if(nuke)M.drawImage(art,334,599,236,251,x-.34*scale,y-.37*scale,.68*scale,.74*scale);
+ else M.drawImage(art,998,326,75,159,x-.155*scale,y-.335*scale,.31*scale,.67*scale);
+}
+function hardware(w,x,y){
+ if(!art.naturalWidth||!['silo','turret'].includes(w.fac))return false;
+ M.save();M.translate(x,y);M.scale(v,v);
+ const now=performance.now();
+ if(w.fac==='turret'){
+  M.drawImage(art,342,477,224,70,-.364,.045,.728,.252);
+  let a=w.aim;
+  while(a?.prev&&now<a.start)a=a.prev;
+  if(a&&now>=a.start)a.prev=null;
+  const dir=a?a.from+delta(a.from,a.to)*ease((now-a.start)/145):w.f==='black'?0:Math.PI;
+  M.translate(0,-.1);M.rotate(dir);if(Math.cos(dir)<0)M.scale(1,-1);
+  const recoil=a?clamp(1-(now-a.end)/120)*Number(now>=a.end):0;
+  M.rotate(.12);M.drawImage(art,324,366,264,112,-.42-.063*recoil,-.178,.88,.374);
+  if(recoil)dot(.49,-.05,.11*recoil,'#ffe063','#de6630');
+ }else{
+  const s=state(w.f),pending=s.pending?.id===w.id?s.pending:null;
+  const loading=pending?clamp(1-(pending.due-P.rnd)/pending.delay):0;
+  const hot=!!pending||s.cd>0;
+  dot(0,.12,.31,'#181827','#46445d',.06,.116);
+  M.drawImage(art,898,395,99,91,-.46,-.18,.33,.31);
+  M.drawImage(art,1077,395,92,91,.14,-.18,.307,.31);
+  if(!s.cd&&flight?.id!==w.id)rocket((pending?.key||(aimSilo===w?selected():null))==='nuke',0,-.132-loading*.084,.92);
+  M.drawImage(art,900,484,272,70,-.45,.102,.9,.242);
+  if(hot){
+   const a=.52+.36*Math.sin(now*.012);
+   M.fillStyle='rgba(255,68,18,'+a+')';M.fillRect(-.22,.22,.44,.06);
+   for(let j=0;j<6;j++){
+    const t=(now/720+j*.367)%1;
+    dot((j%2?1:-1)*(.31+.035*Math.sin(t*6+j)),.05-.48*t,.018+.034*t,'rgba(255,126,42,'+(1-t)+')');
+   }
+  }
+ }
+ M.restore();return true;
+}
+// Snapshot the footprint at lock time. Damage, AI, fallout and warning share it.
+function plan(key,c,r,w){
+ const cfg=values[key],nuke=key==='nuke',size=cfg.width||1;
+ const left=Math.floor((size-1)/2),right=size-left-1;
+ const radius=nuke?Math.SQRT2*right:cfg.radius+.5;
+ const cells={};
+ for(let i=0;i<14;i++)for(let j=0;j<10;j++){
+  const dx=i-c,dy=j-r,d=Math.hypot(dx,dy);
+  if(nuke?dx< -left||dy< -left||dx>right||dy>right:d>radius)continue;
+  cells[i+14*j]=Math.round(cfg.damage*(1-.75*d/Math.max(1,radius)));
+ }
+ return {key,c,r,cells,id:w?.id,f:w?.f,due:P.rnd+cfg.delay,delay:cfg.delay,cooldown:cfg.cooldown,fallout:cfg.fallout,linger:cfg.linger};
+}
+function contact(p,u){
+ let best=null;
+ function check(cell){
+  if(!z(cell.c,cell.r))return;
+  const dmg=p.cells[cell.c+14*cell.r];
+  if(dmg!==undefined&&(!best||dmg>best.dmg))best={cell,dmg};
+ }
+ if(u.ut==='devourer')Or(u).forEach(check);
+ else if(at(u)>1){for(let i=0;i<at(u);i++)for(let j=0;j<at(u);j++)check({c:u.c+i,r:u.r+j})}
+ else check(u);
+ return best;
+}
+function victims(f){
+ return [...P.pcs,...P.mobs,...P.wbs,...P.walls].filter(u=>u.f!==f&&!u.away&&u.hp>0);
+}
+function risk(u){
+ const other=state(tt(u.f));if(!other)return 0;
+ let danger=other.pending&&contact(other.pending,u)?(other.pending.due-P.rnd<=1?480:125):0;
+ if(other.zone&&contact(other.zone,u))danger+=130;
+ for(const w of owned(tt(u.f),'turret'))if(it(w,u)<=values.turret.range+radarBonus(w.f)&&on(w))danger+=u.hp<=values.turret.damage?85:20;
+ return danger;
+}
+function impact(p,w){
+ const big=p.key==='nuke';
+ if(big&&p.linger)state(p.f).zone={...p,left:p.linger,seen:[]};
+ Sh.add(big?15:6,big?920:320,1);
+ if(P.snd&&ee()){
+  ye(big?[['detonation',.87,.73],['detonation',.43,.46,.21]]:[['detonation',.86,1.14]],1);
+  he(big?125:185,31,big?1.3:.43,'sine');
+ }
+ if(big){
+  const flash=document.createElement('div');
+  flash.style.cssText='position:fixed;inset:0;z-index:99999;background:white;pointer-events:none';
+  document.body.append(flash);
+  flash.animate([{opacity:.88},{opacity:0}],{duration:380,easing:'ease-out'}).finished.then(()=>flash.remove(),()=>flash.remove());
+ }
+ for(const u of victims(w.f)){
+  const hit=contact(p,u);
+  if(hit)strike(w,u,hit.dmg,u.ut==='devourer'?hit.cell:null);
+ }
+}
+function radiate(f,entry=false){
+ const s=state(tt(f)),p=s?.zone;
+ if(!p)return;
+ for(const u of [...P.pcs,...P.mobs]){
+  if(u.away||u.f===p.f||u.hp<=0||p.seen.includes(u.id))continue;
+  const hit=contact(p,u);
+  if(hit){
+   p.seen.push(u.id);
+   strike({id:p.id,c:p.c,r:p.r,kills:0,f:p.f},u,p.fallout,u.ut==='devourer'?hit.cell:null);
+  }
+ }
+ if(!entry){p.seen=[];if(--p.left<=0)s.zone=null}
+}
+function launch(f,done){
+ const s=state(f),p=s?.pending;
+ if(!p||p.due>P.rnd)return false;
+ const w=owned(f,'silo').find(w=>w.id===p.id);
+ if(!w){s.pending=null;return false}
+ if(!on(w)){notice(f,'发射暂停 · 请恢复供电');return false}
+ s.pending=null;s.cd=p.cooldown+1;P.anim=true;
+ const big=p.key==='nuke',speed=Math.min(J(),2.5);
+ const seq=flight={...p,start:performance.now(),speed,sc:w.c,sr:w.r,hit:false,duration:big?2100:970};
+ ei();he(74,540,.72/speed,'sawtooth');
+ if(P.snd&&ee())ye([['detonation',.26,1.52,0,.15]],1);
+ function step(t){
+  if(flight!==seq||P.inMenu)return;
+  const age=(t-seq.start)*speed;
+  if(!seq.hit&&age>=1260){seq.hit=true;impact(p,w)}
+  if(age<1260+seq.duration)return requestAnimationFrame(step);
+  flight=null;P.anim=false;done();
+ }
+ requestAnimationFrame(step);return true;
+}
+function hazards(now){
+ for(const f of ['black','red']){
+  const s=state(f);if(!s)continue;
+  for(const zone of [s.zone,s.pending]){
+   if(!zone)continue;
+   const toxic=zone.left!=null;
+   M.save();M.scale(v,v);
+   M.fillStyle=toxic?'#9ddd274d':zone.key==='nuke'?'#fc5c2145':'#ff343448';
+   for(const i in zone.cells){
+    const x=i%14,y=Math.floor(i/14);
+    M.fillRect(x,y,1,1);
+    if(toxic){
+     const q=(now/1550+i*.133)%1;
+     if((+i+y)%3===0){M.globalAlpha=.79;sprite(17,x+.49,y+.57,.88);M.globalAlpha=1}
+     dot(x+.6,y+.74-.5*q,.064*(1-q),'#caff50','#639425',.019);
+    }else{
+     M.strokeStyle='#bd302da6';M.lineWidth=.042;M.strokeRect(x+.05,y+.05,.9,.9);
+    }
+   }
+   M.restore();
+  }
+ }
+}
+function onSilo(f,id){return owned(f,'silo').some(w=>w.id===id&&on(w))}
+function overlay(now){
+ if(V())return;
+ M.save();M.scale(v,v);
+ for(const f of ['black','red']){
+  const s=state(f);
+  for(const p of [s?.pending,s?.zone]){
+   if(!p)continue;
+   const txt=p.left?'辐射 '+p.left:(p.key==='nuke'?'核弹':'导弹')+(p.due<=P.rnd&&!onSilo(f,p.id)?' 暂停':' R'+p.due);
+   M.save();M.translate(Math.min(12.96,Math.max(1.04,p.c+.5)),p.r<1?1.18:p.r-.05);
+   M.fillStyle=p.left?'#3c5a20':'#9d2835';M.beginPath();M.roundRect(-1,-.26,2,.52,.17);M.fill();
+   M.textAlign='center';M.textBaseline='middle';M.scale(.01,.01);M.font='bold 34px sans-serif';M.fillStyle='#fffbe2';M.fillText(txt,0,1,185);M.restore();
+  }
+ }
+ if(flight){
+  const p=flight,age=Math.max(0,(now-p.start)*p.speed),big=p.key==='nuke';
+  if(age<1260){
+   const up=age<660,q=up?age/660:(age-660)/600;
+   const y=up?p.sr+.37-(p.sr+2)*q*q:-1+(p.r+1.5)*q*q;
+   M.translate((up?p.sc:p.c)+.5,y);if(!up)M.rotate(Math.PI);
+   for(let j=0;j<13;j++){
+    const t=(age/510+j/13)%1;
+    const a=clamp((up?age:age-660)/270)*(1-t);
+    dot(Math.sin(j*9)*t*.46,.23+2.2*t,.09+.29*t,'rgba(118,111,122,'+a*.75+')');
+    dot(Math.sin(j*9)*t*.46-.065,.21+2.2*t,.066+.21*t,'rgba(255,245,214,'+a+')');
+   }
+   const len=.96+.17*Math.sin(age*.068);
+   for(const [r,l,color] of [[.174,len,'#f65824'],[.11,len*.8,'#ffcd44'],[.066,len*.59,'#fffceb']]){
+    M.fillStyle=color;M.beginPath();M.moveTo(-r,.22);M.quadraticCurveTo(-r,.55,0,l);M.quadraticCurveTo(r,.55,r,.22);M.fill();
+   }
+   rocket(big,0,0,1.12);
+  }else{
+   const t=clamp((age-1260)/p.duration);
+   M.translate(p.c+.5,p.r+.5);
+   M.globalAlpha=1-ease((t-.6)/.4);
+   const r=(big?6:2.7)*(1-(1-t)**4);
+   const glow=M.createRadialGradient(0,0,0,0,0,Math.max(.01,r));
+   glow.addColorStop(0,'#fffddb');glow.addColorStop(.48,'#ffad3077');glow.addColorStop(1,'#ff702200');
+   dot(0,0,r,glow,'#ffda6a',.074);
+   dot(0,0,r*.92,'transparent','#fff7c3',.042);
+   for(let i=0;i<25;i++){
+    const a=i*2.4,d=r*(.48+.51*(i%6)/5);
+    dot(Math.sin(a)*d,Math.cos(a)*d+t*t*1.1,.042+(i%4)*.017,'#fff398','#ef782c',.026);
+   }
+   const scale=big?Math.min(1,.65+.073*p.r):.62;
+   const grow=ease(t*2.25);
+   const rise=(big?3.98:1.6)*grow;
+   const lift=Math.max(0,scale*(big?6.72:4.25)-p.r-.5)*grow;
+   const shift=clamp((2.94*scale-p.c-.5)/3)*3-clamp((2.94*scale-13.5+p.c)/3)*3;
+   M.translate(shift*grow,lift);M.scale(scale,scale);
+   const spread=.28+ease(t*3);
+   function puff(x,y,r,smoke){
+    const dark=smoke||t>.66;
+    dot(x,y,r,dark?'#695468':'#e85c31','#372937',.064);
+    dot(x-.04*r,y-.175*r,r*.84,dark?'#a88784':'#ffae32');
+    dot(x-.22*r,y-.4*r,r*.5,dark?'#dec1a8':'#fff58c');
+    dot(x-.41*r,y-.58*r,r*.16,'#fff5d9');
+   }
+   if(big){
+    M.save();M.lineJoin='round';
+    M.beginPath();M.moveTo(-1.38,0);M.bezierCurveTo(-.28,-.66,-.52,-rise+.5,-1.22,-rise);
+    M.lineTo(1.22,-rise);M.bezierCurveTo(.52,-rise+.5,.28,-.66,1.38,0);
+    const stem=M.createLinearGradient(0,-rise,0,.1);
+    stem.addColorStop(0,'#ff7c2b');stem.addColorStop(.55,'#ffcf5b');stem.addColorStop(1,'#914a47');
+    M.fillStyle=stem;M.fill();M.strokeStyle='#4f3040';M.lineWidth=.1;M.stroke();M.restore();
+    for(let j=0;j<6;j++)puff((j%2?1:-1)*(.66-.048*j),-.32-j*.205,(.61-.05*j)*spread,true);
+    dot(0,-rise*.55,1.43*spread,'#ffaf4222','#ffeca7',.088,.168);
+   }
+   for(let j=-4;j<=4;j++)puff(j*.49*spread,.05+.13*Math.cos(j*4+t*6),(.34+.09*Math.sin(j*2))*spread,true);
+   for(let j=-3;j<=3;j++)puff(j*.55*spread,-rise+.16*Math.cos(j),(.56+.12*Math.cos(j*2))*spread,true);
+   for(const j of [-2,2,1,-1,0])puff(j*.77*spread,-rise-(.94-.17*j*j)*spread,(1-.13*Math.abs(j))*spread,false);
+   if(big){
+    for(let i=0;i<8;i++){
+     const a=i*.78+2*t;
+     dot(Math.cos(a)*spread*1.2,-rise+Math.sin(a)*.22-.42,.09,'#fff5b5');
+    }
+   }
+  }
+ }
+ M.restore();
+}
+function bestLock(f,key){
+ const enemies=victims(f).filter(u=>u.f===tt(f)||u.f==='hostile');
+ let best,score=0;
+ for(const q of targets(f,key)){
+  const p=plan(key,q.c,q.r);
+  let sum=0;
+  for(const u of enemies){
+   const hit=contact(p,u);if(!hit)continue;
+   const weight=u.fac==='core'?3:u.fac==='silo'?2.4:u.ut==='king_slime'||u.ut==='devourer'?1.7:u.type==='piece'?1.25:.65;
+   sum+=weight*(Math.min(u.hp,hit.dmg)+Math.min(25,hit.dmg/6));
+  }
+  if(sum>score){score=sum;best=q}
+ }
+ return score>=(key==='nuke'?155:28)?best:null;
+}
+function switchAmmo(){
+ const id=selected(),other=id==='missile'?'nuke':'missile';
+ if(!ammo(id)||P.anim||Ge||Y())return;
+ const error=blocked(P.turn,other,aimSilo);
+ if(error)return It(error);
+ if(!targets(P.turn,other,aimSilo).length)return It('射程内没有目标');
+ guideKey=null;Fn('civ:'+other);
+}
+const toggle=document.createElement('button');
+toggle.type='button';toggle.id='ammoSwitch';toggle.className='b-cancel';toggle.hidden=true;
+toggle.onclick=switchAmmo;g('btnBanCancel').before(toggle);
+function switchLabel(){
+ const key=selected();
+ toggle.hidden=!ammo(key)||et(P.turn)<values.nuke.age;
+ toggle.textContent=key==='missile'?'换核弹':'换导弹';
+}
+
 const atlasY=[0,307,577,887];
 function rect(index){
 const x=[0,310,600,886,1180,1480,1774],col=index%6,row=Math.floor(index/6);
@@ -6916,7 +7258,7 @@ const x=(w.c+.5)*v,y=(w.r+.5)*v,active=on(w);
 M.save();
 vo(x,y+.3*v,.42*v,.12*v,w.f);
 if(!active)M.globalAlpha=.52;
-sprite(defs[w.fac][1],x,y-.04*v,.9*v);
+if(!hardware(w,x,y))sprite(defs[w.fac][1],x,y-.04*v,.9*v);
 M.globalAlpha=1;
 M.fillStyle='#252734';M.fillRect(x-.38*v,y+.35*v,.76*v,.11*v);
 M.fillStyle=active?'#62e6a9':'#fbbf24';M.fillRect(x-.34*v,y+.375*v,.68*v*w.hp/w.mhp,.06*v);
@@ -6937,8 +7279,8 @@ if(selected()){Fn(null);return}
 const f=P.turn,s=state(f),age=s.age,b=core(f),readonly=Y()||P.anim||Ge||pr();
 if(readonly&&Y()&&!P.paused)return It('请等待你的回合，观战时可暂停查看');
 const extras={bench:'工作台',blast:'炸药',recruit:'小圆'};
-const avail=Object.keys(defs).filter(id=>!['rifle','exo','missile'].includes(id)&&(id!=='core'||!b));
-const sections=[['基地与建设',['core','recruit','bench']],['工业生产',['steam','mine','refine','turret','blast']],['现代装备',['factory','rifle','exo','alloy','radar','uranium','silo','missile','emp']],['未来科技',['quantum']]];
+const avail=Object.keys(defs).filter(id=>!['rifle','exo'].includes(id)&&(id!=='core'||!b));
+const sections=[['基地与建设',['core','recruit','bench']],['工业生产',['steam','mine','refine','turret','blast']],['现代装备',['factory','rifle','exo','alloy','radar','uranium','silo','missile','emp']],['未来科技',['quantum','nuke']]];
 const icon=id=>{
 if(extras[id])return Eo({bench:'bench',blast:'boom',recruit:'circle'}[id]);
 const [x,y,w,h]=rect(defs[id][1]);
@@ -6976,10 +7318,12 @@ status.onclick=show;
 function selected(){return P.tool?.startsWith('civ:')?P.tool.slice(4):null}
 let guideKey,guideCells;
 function guides(now){
+if(V())return;hazards(now);
 if(shots.length){
 M.save();M.lineCap='round';
 for(let i=shots.length-1;i>=0;i--){
 const s=shots[i],age=now-s.at;
+if(age<0)continue;if(!s.fired){s.fired=true;if(age<180)he(260,56,.07,"square")}
 if(age>180){shots.splice(i,1);continue}
 M.globalAlpha=Math.max(0,Math.min(1,1-age/180));
 M.beginPath();M.moveTo(s.x*v,s.y*v);M.lineTo(s.tx*v,s.ty*v);
@@ -6989,30 +7333,29 @@ M.lineWidth=v*.056;M.strokeStyle='#fff8ad';M.stroke();
 M.restore();
 }
 const key=selected();if(!key)return;
-M.save();M.fillStyle=['missile','emp','blast'].includes(key)?'#ff5b5480':'#15c8884d';
-if(guideKey!==key){guideCells=targets(P.turn,key,key==='missile'?aimSilo:null);guideKey=key}
+M.save();M.fillStyle=['missile','nuke','emp','blast'].includes(key)?'#ff5b5480':'#15c8884d';
+if(guideKey!==key){guideCells=targets(P.turn,key,ammo(key)?aimSilo:null);guideKey=key}
 for(const cell of guideCells)M.fillRect(cell.c*v,cell.r*v,v,v);
 M.restore();
 }
 function click(x,y){
 const id=selected(),w=dt(x,y);
 if(id){
-if(id==='missile'&&w===aimSilo){aimSilo=null;Fn(null);return true}
-const msg=act(P.turn,id,x,y,id==='missile'?aimSilo:null);
+if(ammo(id)&&w===aimSilo&&w){aimSilo=null;Fn(null);return true}
+const msg=act(P.turn,id,x,y,ammo(id)?aimSilo:null);
 if(msg)It(msg);else aimSilo=null;
 return true;
 }
 if(!P.tool&&!P.guardAim&&!ms&&P.selG==null&&w?.f===P.turn){
 if(w.fac==='silo'){
-const error=blocked(P.turn,'missile',w);
-if(error){It(error);return true}
-if(!targets(P.turn,'missile',w).length){It('射程内没有可选目标');return true}
-aimSilo=w;guideKey=null;Fn('civ:missile');return true;
+const kind=['missile','nuke'].find(k=>!blocked(P.turn,k,w)&&targets(P.turn,k,w).length);
+if(!kind){It(blocked(P.turn,'missile',w)||'射程内没有可选目标');return true}
+aimSilo=w;guideKey=null;Fn('civ:'+kind);return true;
 }
 }
 return false;
 }
-function wrap(f){end(f);for(const w of owned(f))if(w.off)w.off--}
+function wrap(f){radiate(f);end(f);for(const w of owned(f))if(w.off)w.off--}
 const devFacilities=Object.keys(defs).filter(key=>defs[key][3]>0);
 function devEligible(f,key,x,y){
 if(!state(f)||!devFacilities.includes(key)||!z(x,y))return false;
@@ -7043,7 +7386,12 @@ if(b&&delta){b.mhp=Math.max(1,b.mhp+delta);b.hp=Math.min(b.mhp,Math.max(1,b.hp+d
 scanPending=true;
 }
 function devEquip(u,key,enabled){
-if(!state(u?.f)||u.ut!=='xiaoyuan'||!['rifle','exo'].includes(key)||Boolean(u[key])===enabled)return;
+if(!state(u?.f)||u.ut!=='xiaoyuan'||!['rifle','exo'].includes(key)||held(u,key)===enabled)return;
+if(key==='rifle'){
+const i=u.hands.findIndex(it=>enabled?!it:it?.k==='rifle');
+if(i<0)return It('请先腾出一只手');
+u.hands[i]=enabled?{k:key}:null;return;
+}
 u[key]=enabled;
 if(key==='exo'){
 const delta=enabled?values.exo.bonusHp:-values.exo.bonusHp;
@@ -7107,13 +7455,25 @@ if(!blocked(f,key)&&targets(f,key).length)return true;
 return P.wbs.some(w=>w.f===f&&!w.cr&&m.some(r=>r.tier<=w.tier&&(!r.onlyT1||w.tier===1)&&(!r.onlyTier||r.onlyTier===w.tier)&&craft(f,r)&&canPay(f,r.m)));
 }
 function gear(u,key,enabled){
-if(u?.ut!=='xiaoyuan'||!['rifle','exo'].includes(key)||Boolean(u[key])===enabled)return false;
-if(enabled?!At(u.f,key,1):!$t(u.f,key,1))return false;
-devEquip(u,key,enabled);
+if(u?.ut!=='xiaoyuan'||key!=='exo'||held(u,key)===enabled)return false;
+const hp=values.exo.bonusHp;
+if(enabled){
+const slot=P.pl[u.f].bag.findLast(t=>t?.k===key);
+if(!slot)return false;
+const remaining=slot.damaged?.length===slot.n?Math.min(hp,slot.damaged.at(-1)):hp;
+if(!At(u.f,key,1,true))return false;
+u.mhp+=hp;u.hp+=remaining;
+}else{
+const worn=[u.armor,u.helm].reduce((sum,a,i)=>sum+(a?h[i?'helmet':'iron_armor'].hp-a.hp:0),0);
+const remaining=Math.min(hp,Math.max(0,u.hp-(u.mhp-hp-worn)));
+if(!$t(u.f,key,1,remaining<hp?remaining:undefined))return false;
+u.hp-=remaining;u.mhp-=hp;
+}
+u.exo=enabled;
 return true;
 }
-return {dev,values,radarBonus,gear,count,canPay,pay,refund,clear,clearAim,canAct,watch,bounty,craft,start,turn,wrap,alive,death,ai,advance,draw,hud,click,show,guides,state,grade,has,act,core,targets,rate,blocked,users,on,sprite,
-banner:()=>selected()?defs[selected()][0]+' · '+hint(selected())+(selected()==='missile'?' · 再点本井取消':' · 点科研条取消'):''};
+return {switchLabel,hands,launch,overlay,restoreOre,risk,dev,values,radarBonus,gear,count,canPay,pay,refund,clear,clearAim,canAct,watch,bounty,craft,start,turn,wrap,alive,death,ai,advance,draw,hud,click,show,guides,state,grade,has,act,core,targets,rate,blocked,users,on,sprite,
+banner:()=>selected()?defs[selected()][0]+' · '+hint(selected())+(ammo(selected())?' · '+values[selected()].delay+'回合':' · 点科研条取消'):''};
 })();
 let ri = "black", si = "normal", ii = "normal", li = "hard";
 const ci = (t, e) => document.querySelectorAll(`[data-${t}]`).forEach(n => n.onclick = () => {
