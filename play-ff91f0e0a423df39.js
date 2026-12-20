@@ -2600,7 +2600,7 @@ const AiExchange=(()=>{
   if(before>=u.hp&&after<before)return 175+Math.min(70,9*(before-after));
   return after>0?Math.min(95,after/Math.max(.01,next.hp)*85):0;
  }
- return {attack,move};
+ return {enabled,attack,move};
 })();
 const AiTurn=(()=>{
  let lane=null, epoch=-1, recent=new Map;
@@ -2651,7 +2651,7 @@ const AiTurn=(()=>{
   const survival=AiExchange.move(u,next,opponents);
   if(survival==null)return null;
   const beforeEscape=survival>=175;
-  if(u.ut==='xiaoyuan'&&P.ad[u.f]==='hard'&&!yt(u)&&!xt(u))opponents=opponents.filter(t=>t.type!=='wall'||
+  if(AiExchange.enabled(u)&&!yt(u)&&!xt(u))opponents=opponents.filter(t=>t.type!=='wall'||
    usefulStructureStrike(structureStrike(u,standardStrike(u,'wall',t))||{damage:0}));
   const known=World.active(),size=at(u),map=P.chart,radius=u.scout?2:1;
   let fog=0;
@@ -2879,7 +2879,7 @@ if(!V()&&n.f===tt(t)){
  if(n.fac&&Civ.bounty(t,n)>0)o+=45;
  if(held(a,'rifle')&&isBoss(n))o+=55;
 }
-if(!V()&&a.ut==="xiaoyuan"&&e.t!=="res"){
+if(AiExchange.enabled(a)&&e.t!=="res"){
  const strike=standardStrike(a,e.t,n),hit=structureStrike(a,strike);
  if(hit){
   const w=hit.target;
