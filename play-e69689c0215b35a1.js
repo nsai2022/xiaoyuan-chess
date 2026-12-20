@@ -461,9 +461,9 @@ let e = null;
 for (const n of t.hands) n && "tool" === h[n.k].kind && (!e || h[n.k].dmg > h[e.k].dmg) && (e = n);
 return e;
 }, kt = t => held(t,'rifle') ? Math.max(Civ.values.rifle.damage,t.dmg||0) : Number.isFinite(t.dmg) ? t.dmg : "sans" === t.ut ? 1 : "king_slime" === t.ut ? 10 : yt(t) ? h[yt(t).k].dmg : 1, vt = t => held(t,'rifle') ? Math.max(Civ.values.rifle.range+Civ.radarBonus(t.f), Number.isFinite(t.rng) ? t.rng : 0) : Number.isFinite(t.rng) ? t.rng : "sans" === t.ut || "king_slime" === t.ut ? 3 : yt(t) ? h[yt(t).k].rng : 1, wt = t => World.speed(t,(t.exo ? Civ.values.exo.bonusMove : 0) + (Number.isFinite(t.move) ? t.move : "king_slime" === t.ut ? 3 : "xiaoyuan" === t.ut && t.boots ? 2 : 1));
-function St(t) {
+function St(t,units=P.pcs) {
 let e = 0, n = 0;
-for (const o of P.pcs) o.f === t && Tank.counted(o) && (e++, Tank.infantry(o) && n++);
+for (const o of units) o.f === t && Tank.counted(o) && (e++, Tank.infantry(o) && n++);
 const o = V() || 1 !== n ? 0 : 1;
 const relief=V()?0:(P.pl[t]?.civ?.relief||0)+World.ap(et(t));
 return {
@@ -472,7 +472,7 @@ max: 2 * e + o + relief,
 bonus: o
 };
 }
-const Ct = t => Number.isFinite(t.limit) ? t.limit : 2 + (Tank.infantry(t) ? St(t.f).bonus+((t.pilot??t).reserveUnit&&P.pl[t.f]?.civ?.relief?1:0) : 0), Lt = t => t.gold || t.away || Tank.is(t)&&(!t.pilot||t.off) ? 0 : Math.max(0, Math.min(Ct(t) - t.acts, P.pl[t.f].ap)), Tt = t => t && t.f === P.turn && Lt(t) > 0, Pt = (t, e) => P.pl[t].bag.reduce((t, n) => t + (n && n.k === e ? n.n : 0), 0);
+const Ct = (t,bonus) => Number.isFinite(t.limit) ? t.limit : 2 + (Tank.infantry(t) ? (bonus??St(t.f).bonus)+((t.pilot??t).reserveUnit&&P.pl[t.f]?.civ?.relief?1:0) : 0), Lt = t => t.gold || t.away || Tank.is(t)&&(!t.pilot||t.off) ? 0 : Math.max(0, Math.min(Ct(t) - t.acts, P.pl[t.f].ap)), Tt = t => t && t.f === P.turn && Lt(t) > 0, Pt = (t, e) => P.pl[t].bag.reduce((t, n) => t + (n && n.k === e ? n.n : 0), 0);
 function $t(t, e, n, o) {
 const a = t => {
 null != o && (t.damaged || (t.damaged = [])).push(o);
@@ -2026,6 +2026,34 @@ P.anim = !1, o ? o(s) : nn(t.id);
 }
 });
 }
+// Resolve ordinary weapon choice and line of fire once, for both combat and AI.
+function standardStrike(t,type,target){
+ const heldItem=yt(t),toolItem=xt(t),resource=type==="res";
+ const item=resource?(toolItem||(heldItem?.k==="rifle"?null:heldItem)):
+  t.hands?.find(i=>i?.k==="rifle") || (toolItem&&(!heldItem||it(t,target)<=1&&h[toolItem.k].dmg>h[heldItem.k].dmg)?toolItem:heldItem);
+ const weapon=item?.k,tool=h[weapon]?.kind==="tool"?weapon:null;
+ const ranged=weapon==="rifle"||weapon==="stone_spear"||weapon==="iron_spear";
+ const block=ranged&&it(t,target)>=2?Je(t.c,t.r,target.c,target.r,t.f):null;
+ if(block){type=block.tp;target=block.e;}
+ const base=kt(t);
+ const damage=resource?(item?h[weapon].dmg:1):weapon==="rifle"?rangedDamage(base,it(t,target),vt(t)):Math.max(base,tool?h[tool].dmg:0);
+ return {item,weapon,tool,ranged,block,type,target,damage};
+}
+// Even when Fe offers a sheltered occupant, tn() directs the strike at its shell.
+function structureStrike(t,strike){
+ const {type,target,weapon,damage}=strike;
+ const building=containingBuilding(target);
+ const site=building&&building!==containingBuilding(t)&&!X(t.f,building)?building:
+  type==="wall"||type==="wb"?target:null;
+ if(!site)return null;
+ const hit=Math.round(damage*World.armor(t,site.type,weapon)*100)/100;
+ return {target:site,weapon,damage:hit,finish:hit>=site.hp};
+}
+function usefulStructureStrike(hit){
+ // Finish reliably; otherwise fists must remove a meaningful fraction, not
+ // trade repeated actions for tenths of a hit point. Big innate attacks still count.
+ return hit.damage>0&&(hit.finish||(hit.weapon?hit.damage>=.5:hit.damage>=1&&hit.damage>=.10*hit.target.hp));
+}
 function hn(t, e, n, o, a) {
 if(Tank.is(t))return Tank.fire(t,e,n,o,a);
 if ("devourer" === t.ut) {
@@ -2071,16 +2099,9 @@ dg: !1
 });
 }
 en(t), P.anim = !0, Jn(), zn();
-let s = e, i = r;
-const l=yt(t), c=xt(t), resource=e==="res";
-const item=resource?(c||(l?.k==="rifle"?null:l)):
- t.hands?.find(i=>i?.k==="rifle") || (c&&(!l||it(t,r)<=1&&h[c.k].dmg>h[l.k].dmg)?c:l);
-const f=item?.k,d=h[f]?.kind==="tool"?f:null,u=f==="rifle"||f==="stone_spear"||f==="iron_spear";
-if (u && it(t, r) >= 2) {
-const e = Je(t.c, t.r, r.c, r.r, t.f);
-e && (s = e.tp, i = e.e, Qt((i.c + .5) * v, (i.r + .15) * v, "阻挡!", "#0284c7", !0, 0, "shield"));
-}
-const m = "piece" === s && P.pcs.filter(e => e.f === t.f && it(e, i) <= 1).length >= 2, p = d ? h[d].dmg : 0, g = kt(t), b = resource ? (item?h[f].dmg:1) : f==="rifle"?rangedDamage(g,it(t,i),vt(t)):Math.max(g,p), M = m || Math.random() < .1 + P.pl[t.f].boost.crit / 100, y = M ? b + U(b) : b;
+const {item,weapon:f,tool:d,ranged:u,block,type:s,target:i,damage:b}=standardStrike(t,e,r);
+if(block)Qt((i.c+.5)*v,(i.r+.15)*v,"阻挡!", "#0284c7", !0, 0, "shield");
+const m = "piece" === s && P.pcs.filter(e => e.f === t.f && it(e, i) <= 1).length >= 2, M = m || Math.random() < .1 + P.pl[t.f].boost.crit / 100, y = M ? b + U(b) : b;
 N = o || (() => nn(t.id));
 const x = st("piece" === i.type ? i : {
 c: s===e&&at(i)>1&&a?.c!=null?a.c:i.c,
@@ -2511,6 +2532,76 @@ const Strategy=(()=>{
  }
  return {assess,invest,rank};
 })();
+// Hard infantry plans compare affordable attacks to the next known enemy reply.
+// This changes offers, never damage or the human game rules.
+const AiExchange=(()=>{
+ const enabled=u=>!V()&&u.ut==='xiaoyuan'&&P.ad[u.f]==='hard';
+ function hit(src,dst,known=P.pcs){
+  if(src.hp<=0||src.away||src.gold||dst.hp<=0||!World.canHit(src.f,dst))return 0;
+  const d=it(src,dst);
+  if(d<=0||d>vt(src))return 0;
+  if(src.ut!=='xiaoyuan'){
+   // Other units keep their own AI and mechanics; this is only the known
+   // counterfire available to an ordinary soldier.
+   if(src.ut==='sans'&&src.mana<1)return 0;
+   return containingBuilding(dst)&&containingBuilding(dst)!==containingBuilding(src)?0:kt(src);
+  }
+  const strike=standardStrike(src,'piece',dst);
+  if(strike.target?.id!==dst.id)return 0;
+  if(dst.reserveGuard||dst.guard&&!Ue(dst,src.c,src.r)||dst.ut==='sans'&&dst.stam>=2)return 0;
+  const cover=containingBuilding(dst),shell=structureStrike(src,strike);
+  // hn() guarantees a critical when the target is flanked. Use projected
+  // source coordinates (not both its old and new squares) for this check.
+  const flank=(d<=1?1:0)+known.filter(q=>q.id!==src.id&&q.f===src.f&&it(q,dst)<=1).length>=2;
+  const damage=strike.damage+(flank?U(strike.damage):0);
+  const exposed=cover&&containingBuilding(src)!==cover;
+  const coverFactor=exposed&&(strike.ranged||d>1)?Civ.values.interior.coverPct/100:1;
+  if(!shell)return damage*coverFactor;
+  if(shell.damage<=0)return 0;
+  return Math.max(0,damage-strike.damage*shell.target.hp/shell.damage)*coverFactor;
+ }
+ function replies(u,enemies,omit=null){
+  const known=enemies.filter(q=>q.type==='piece'&&q.hp>0&&!q.away&&!q.gold&&World.canHit(u.f,q));
+  const hits=[];
+  for(const q of known){
+   if(q===omit)continue;
+   const damage=Tank.is(q)?(!Je(Math.round(q.c+.5),Math.round(q.r+.5),u.c,u.r,q.f)?Tank.threat(q,u):0):hit(q,u,known);
+   if(damage>0)hits.push({q,damage});
+  }
+  // Estimate only the AP and flank support of detected opponents.
+  const side=tt(u.f),stats=St(side,known);
+  let budget=Math.max(1,stats.base),sum=0;
+  hits.sort((a,b)=>b.damage-a.damage);
+  for(const h of hits){const cost=Math.min(budget,h.q.f===side?Ct(h.q,stats.bonus):1);sum+=h.damage*cost;budget-=cost;if(budget<=0)break;}
+  return sum;
+ }
+ function finish(u,target,actions){
+  // Do not promise a kill based on nominal HP for specialized hit geometry.
+  if(Tank.is(target)||isBoss(target))return false;
+  const per=hit(u,target);
+  return per>0&&actions>0&&per*actions>=target.hp;
+ }
+ function attack(u,strike,shell,enemies){
+  if(!enabled(u))return 0;
+  const target=strike.target;
+  const canFinish=!shell&&target.type==='piece'&&finish(u,target,Lt(u));
+  const reply=replies(u,enemies,canFinish?target:null);
+  if(reply>=u.hp)return null;
+  // Even a successful hit should not be valued like an uncontested attack.
+  return reply>0?Math.min(100,reply/Math.max(.01,u.hp)*90):0;
+ }
+ function move(u,next,enemies,actions=Lt(u)-1){
+  if(!enabled(u))return 0;
+  const before=replies(u,enemies);
+  const victims=enemies.filter(q=>q.type==='piece'&&q.f===tt(u.f)&&finish(next,q,actions));
+  let after=replies(next,enemies);
+  for(const foe of victims)after=Math.min(after,replies(next,enemies,foe));
+  if(after>=next.hp&&after>=before)return null;
+  if(before>=u.hp&&after<before)return 175+Math.min(70,9*(before-after));
+  return after>0?Math.min(95,after/Math.max(.01,next.hp)*85):0;
+ }
+ return {attack,move};
+})();
 const AiTurn=(()=>{
  let lane=null, epoch=-1, recent=new Map;
  const paused=()=>P.mode==="aivai"&&P.paused;
@@ -2557,6 +2648,11 @@ const AiTurn=(()=>{
  }
  function motionScore(u,q,opponents,goals=[]){
   const next={...u,c:q.c,r:q.r,ut:u.ut==='devourer'?"":u.ut},f=u.f;
+  const survival=AiExchange.move(u,next,opponents);
+  if(survival==null)return null;
+  const beforeEscape=survival>=175;
+  if(u.ut==='xiaoyuan'&&P.ad[u.f]==='hard'&&!yt(u)&&!xt(u))opponents=opponents.filter(t=>t.type!=='wall'||
+   usefulStructureStrike(structureStrike(u,standardStrike(u,'wall',t))||{damage:0}));
   const known=World.active(),size=at(u),map=P.chart,radius=u.scout?2:1;
   let fog=0;
   if(known){
@@ -2584,11 +2680,11 @@ const AiTurn=(()=>{
   const advance=Number.isFinite(baseline)&&baseline>range&&after<baseline;
   const goalGain=goals.some(t=>oldRange(t)>1&&nextRange(t)<oldRange(t));
   const goalReady=goals.some(t=>oldRange(t)>1&&nextRange(t)===1);
-  const decisive=!!loot||fog>0||gainsAttack||riskGain>=3||goalReady;
+  const decisive=beforeEscape||!!loot||fog>0||gainsAttack||riskGain>=3||goalReady;
   const shelter=World.insideBuilding(u);
   if(!decisive&&(visited(u,q)||shelter&&World.insideBuilding(next)===shelter))return null;
   if(!decisive&&!advance&&!goalGain)return null;
-  return 10+Math.min(56,fog*5)+(loot?70:0)+(gainsAttack?35:0)+(advance?12:0)+(goalGain?13:0)+Math.max(-24,Math.min(38,riskGain));
+  return 10+Math.min(56,fog*5)+(loot?70:0)+(gainsAttack?35:0)+(advance?12:0)+(goalGain?13:0)+Math.max(-24,Math.min(38,riskGain))+(beforeEscape?survival:-survival);
  }
  function execute(f,offered){
   const s=current(f);if(!live(s)||paused()||s.pending)return false;
@@ -2782,6 +2878,28 @@ if(!V()&&n.f===tt(t)){
  if(n.fac==='factory'||n.fac==='steam'||n.fac==='quantum')o+=52;
  if(n.fac&&Civ.bounty(t,n)>0)o+=45;
  if(held(a,'rifle')&&isBoss(n))o+=55;
+}
+if(!V()&&a.ut==="xiaoyuan"&&e.t!=="res"){
+ const strike=standardStrike(a,e.t,n),hit=structureStrike(a,strike);
+ if(hit){
+  const w=hit.target;
+  if(X(a.f,w)||!World.canHit(a.f,w)||!usefulStructureStrike(hit))continue;
+  const pending=w.fac==="silo"&&Civ.state(w.f)?.pending?.id===w.id;
+  const critical=w.fac==="core"||w.fac==="turret"||pending;
+  const base=pending?425:w.fac==="core"?155:w.fac==="turret"?144:w.fac?85:w.type==="wb"?38:15;
+  const home=Civ.core(t);
+  const strategy=(home&&it(w,home)<=4?72:0)+
+   (["factory","steam","quantum"].includes(w.fac)?52:0)+(w.fac&&Civ.bounty(t,w)>0?45:0);
+  // Use the actual shell's status; a pawn protected by that shell is not
+  // an immediate kill. Near-zero damage can't inherit strategic urgency.
+  const impact=Math.min(1,hit.damage/3);
+  o=hit.finish?base+strategy+(critical?110:48):(base+strategy)*(.2+.8*impact);
+ }
+ if(hit||strike.type==="piece"){
+  const penalty=AiExchange.attack(a,strike,hit,opponents);
+  if(penalty==null)continue;
+  o-=penalty;
+ }
 }
 v(o,i?"doKSSlam":"doAtk",a,e.t,e.id,e);
 }
@@ -5901,7 +6019,7 @@ const Tank=(()=>{
     .sort((a,b)=>a.path.length-b.path.length)[0];
    if(!crew||!Tt(crew.u)||crew.path.length<2)continue;
    const {u,path}=crew,q=path[Math.min(wt(u),path.length-1)];
-   if(q&&Fe(u).m.some(p=>p.c===q.c&&p.r===q.r))
+   if(q&&Fe(u).m.some(p=>p.c===q.c&&p.r===q.r)&&AiExchange.move(u,{...u,c:q.c,r:q.r},enemies)!=null)
     options(1100,'doMove',u,[q.c,q.r],done=>Va.doMove(u,q.c,q.r,done));
   }
  }
