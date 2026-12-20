@@ -2049,11 +2049,47 @@ function structureStrike(t,strike){
  const hit=Math.round(damage*World.armor(t,site.type,weapon)*100)/100;
  return {target:site,weapon,damage:hit,finish:hit>=site.hp};
 }
-function usefulStructureStrike(hit){
- // Finish reliably; otherwise fists must remove a meaningful fraction, not
- // trade repeated actions for tenths of a hit point. Big innate attacks still count.
- return hit.damage>0&&(hit.finish||(hit.weapon?hit.damage>=.5:hit.damage>=1&&hit.damage>=.10*hit.target.hp));
-}
+// Hard AI only: value a breach against expected usable turns and shared AP,
+// not the attacker's equipment name or an arbitrary absolute damage threshold.
+const AiSiege=(()=>{
+ const horizon=3;
+ function contribution(u,site){
+  if(u.ut!=="xiaoyuan"||u.hp<=0||u.away||u.gold||it(u,site)>vt(u))return 0;
+  const shell=structureStrike(u,standardStrike(u,site.type,site));
+  return shell?.target===site?shell.damage:0;
+ }
+ function support(f,site){
+  return P.pcs.filter(u=>u.f===f).map(u=>({u,damage:contribution(u,site)})).filter(s=>s.damage>0);
+ }
+ function plan(u,hit,supports,setup=0){
+  const {target:site,damage}=hit;
+  if(!(damage>0))return null;
+  if(hit.finish)return {finish:true,turns:1,share:1};
+  const team=P.pl[u.f],current=Math.max(0,team.ap-setup),flow=St(u.f);
+  const entries=[...supports.filter(s=>s.u.id!==u.id),{u,damage}].sort((a,b)=>b.damage-a.damage);
+  const strongest=entries[0].damage;
+  // Don't have an ineffective attacker take AP from much stronger guns
+  // already ready to hit this target.
+  if(damage<strongest*.25)return null;
+  const round=(budget,opening)=>{
+   let sum=0;
+   for(const s of entries){
+    const cap=Math.max(0,Ct(s.u,flow.bonus)-(opening?s.u.acts+(s.u.id===u.id?setup:0):0));
+    const used=Math.min(cap,budget);
+    sum+=used*s.damage;budget-=used;
+    if(budget<=0)break;
+   }
+   return sum;
+  };
+  // Require a kill within budget, not a nominal DPS fraction. The future
+  // rounds use repeatable income, not one-time carried action points.
+  const first=round(current,true),later=round(flow.base,false);
+  const turns=first>=site.hp?1:later>0?1+(site.hp-first)/later:Infinity;
+  if(turns>horizon)return null;
+  return {finish:false,turns,share:damage/strongest};
+ }
+ return {contribution,support,plan};
+})();
 function hn(t, e, n, o, a) {
 if(Tank.is(t))return Tank.fire(t,e,n,o,a);
 if ("devourer" === t.ut) {
@@ -2536,9 +2572,44 @@ const Strategy=(()=>{
 // This changes offers, never damage or the human game rules.
 const AiExchange=(()=>{
  const enabled=u=>!V()&&u.ut==='xiaoyuan'&&P.ad[u.f]==='hard';
+ let plan;
+ function begin(f){plan={f,known:null,routes:new Map,evaluations:new Map,squares:new Map,units:new Map(P.pcs.map(u=>[u.id,u]))};}
+ function end(){plan=null;}
+ function routes(q,u,block=null){
+  const key=q.id+":"+u.id;
+  if(!block&&plan?.routes.has(key))return plan.routes.get(key);
+  const stride=Math.min(n*rows(),Math.floor(wt(q)));
+  const visited=new Set([q.r*n+q.c]), queue=[{c:q.c,r:q.r,steps:0,from:-1}];
+  const walker={...q,id:u.id};
+  const stand=(c,r,index)=>{
+   const original=plan?.units.get(u.id);
+   const k=at(q)!==1||at(u)!==1||original&&rt(original,c,r)?key+":"+index:u.f+":"+index;
+   if(plan?.squares.has(k))return plan.squares.get(k);
+   const result=World.here(u.f,c,r)&&World.canStand(walker,c,r);
+   plan?.squares.set(k,result);
+   return result;
+  };
+  for(let i=0;i<queue.length;i++){
+   const from=queue[i];
+   if(from.steps>=stride)continue;
+   for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){
+    if(!dx&&!dy)continue;
+    const c=from.c+dx,r=from.r+dy,k=r*n+c;
+    if(!z(c,r)||visited.has(k)||block&&rt(block,c,r)||!stand(c,r,k))continue;
+    visited.add(k);queue.push({c,r,steps:from.steps+1,from:i});
+   }
+  }
+  if(!block)plan?.routes.set(key,queue);
+  return queue;
+ }
+ function crosses(queue,i,u){
+  for(;i>0;i=queue[i].from)if(rt(u,queue[i].c,queue[i].r))return true;
+  return false;
+ }
  function hit(src,dst,known=P.pcs){
   if(src.hp<=0||src.away||src.gold||dst.hp<=0||!World.canHit(src.f,dst))return 0;
   const d=it(src,dst);
+  if(src.f===dst.f)return 0;
   if(d<=0||d>vt(src))return 0;
   if(src.ut!=='xiaoyuan'){
    // Other units keep their own AI and mechanics; this is only the known
@@ -2553,54 +2624,109 @@ const AiExchange=(()=>{
   // hn() guarantees a critical when the target is flanked. Use projected
   // source coordinates (not both its old and new squares) for this check.
   const flank=(d<=1?1:0)+known.filter(q=>q.id!==src.id&&q.f===src.f&&it(q,dst)<=1).length>=2;
-  const damage=strike.damage+(flank?U(strike.damage):0);
+  let damage=strike.damage+(flank?U(strike.damage):0);
+  // Honor the same hit converter used after the board animation.
+  if(Tank.is(dst))damage=Math.round(damage*Tank.damageScale(src,dst,src.c,src.r,strike.weapon)*100)/100;
+  if(dst.ut==='devourer'){
+   const cell=qr(dst,src),part=cell?.part;
+   const mult=part==='head'?dst.headMult:part==='tail'?dst.tailMult:dst.bodyMult;
+   // Aim can change by selected cell; never claim more than the least favorable segment.
+   damage=Math.round(damage*Math.min(mult,dst.headMult,dst.bodyMult,dst.tailMult)*100)/100;
+  }
   const exposed=cover&&containingBuilding(src)!==cover;
   const coverFactor=exposed&&(strike.ranged||d>1)?Civ.values.interior.coverPct/100:1;
   if(!shell)return damage*coverFactor;
   if(shell.damage<=0)return 0;
   return Math.max(0,damage-strike.damage*shell.target.hp/shell.damage)*coverFactor;
  }
- function replies(u,enemies,omit=null){
-  const known=enemies.filter(q=>q.type==='piece'&&q.hp>0&&!q.away&&!q.gold&&World.canHit(u.f,q));
+ function replyOptions(u,enemies,pursue){
+  const key=[u.id,u.c,u.r,pursue].join(":");
+  if(plan?.evaluations.has(key))return plan.evaluations.get(key);
+  const known=plan?.known??enemies.filter(q=>q.type==='piece'&&q.hp>0&&!q.away&&!q.gold&&World.canHit(u.f,q));
+  if(plan)plan.known=known;
   const hits=[];
-  for(const q of known){
-   if(q===omit)continue;
-   const damage=Tank.is(q)?(!Je(Math.round(q.c+.5),Math.round(q.r+.5),u.c,u.r,q.f)?Tank.threat(q,u):0):hit(q,u,known);
-   if(damage>0)hits.push({q,damage});
-  }
-  // Estimate only the AP and flank support of detected opponents.
   const side=tt(u.f),stats=St(side,known);
-  let budget=Math.max(1,stats.base),sum=0;
-  hits.sort((a,b)=>b.damage-a.damage);
-  for(const h of hits){const cost=Math.min(budget,h.q.f===side?Ct(h.q,stats.bonus):1);sum+=h.damage*cost;budget-=cost;if(budget<=0)break;}
+  const shot=q=>Tank.is(q)?(!Je(Math.round(q.c+.5),Math.round(q.r+.5),u.c,u.r,q.f)?Tank.threat(q,u):0):hit(q,u,known);
+  for(const q of known){
+   const limit=q.f===side?Ct(q,stats.bonus):1,direct=shot(q);
+   if(direct>0&&limit>0)hits.push({q,damage:direct,limit,cost:0});
+   const stride=Math.floor(wt(q)),range=vt(q);
+   if(!pursue||q.f!==side||q.ut!=="xiaoyuan"||limit<2||stride<1||cs(q)||it(q,u)>range+stride)continue;
+   const supports=known.some(v=>v!==q&&v.f===q.f&&it(v,u)<=1);
+   const ceiling=Math.max(kt(q),h[xt(q)?.k]?.dmg??0);
+   const upper=ceiling+(supports?U(ceiling):0);
+   if(direct>=upper)continue;
+   let follow=0,blocked=0;
+   const cache=[];
+   function find(queue,check){
+    // Nearer firing positions are strongest for a rifle. An unarmed or
+    // melee pursuit can stop immediately at the first full-strength hit.
+    const options=[];
+    for(let i=1;i<queue.length;i++){
+     const pos=queue[i],distance=K(pos.c,pos.r,u.c,u.r);
+     if(distance>0&&distance<=range)options.push({pos,i,distance});
+    }
+    options.sort((a,b)=>a.distance-b.distance);
+    for(const {pos,i} of options){
+     const cell=pos.r*n+pos.c;
+     const damage=cache[cell]??(cache[cell]=shot({...q,c:pos.c,r:pos.r}));
+     if(damage<=follow)continue;
+     if(check&&crosses(queue,i,u)){blocked=Math.max(blocked,damage);continue;}
+     follow=damage;
+     if(follow>=upper)break;
+    }
+   }
+   find(routes(q,u),true);
+   // Only recompute with a blocked hypothetical tile if a stronger shot
+   // depends on crossing it; often another shortest route exists.
+   if(blocked>Math.max(follow,direct))find(routes(q,u,u),false);
+   if(follow>direct)hits.push({q,damage:follow,limit:limit-1,cost:1});
+  }
+  hits.sort((a,b)=>b.damage*b.limit-a.damage*a.limit);
+  const result={hits,base:stats.base};
+  plan?.evaluations.set(key,result);
+  return result;
+ }
+ function replies(u,enemies,omit=null,pursue=false){
+  const {hits,base}=replyOptions(u,enemies,pursue);
+  let budget=Math.max(1,base),sum=0;
+  const used=new Set();
+  for(const h of hits){
+   if(h.q.id===omit?.id||used.has(h.q.id)||budget<=h.cost)continue;
+   const cost=Math.min(budget-h.cost,h.limit);
+   if(cost<=0)continue;
+   used.add(h.q.id);sum+=h.damage*cost;budget-=cost+h.cost;
+  }
   return sum;
  }
  function finish(u,target,actions){
-  // Do not promise a kill based on nominal HP for specialized hit geometry.
-  if(Tank.is(target)||isBoss(target))return false;
+  // A boss dodge, shield, armor direction, or segment multiplier must not
+  // promise a kill merely because the target displays low hit points.
+  if(target.ut==="devourer"&&!World.canHit(u.f,target))return false;
   const per=hit(u,target);
   return per>0&&actions>0&&per*actions>=target.hp;
  }
  function attack(u,strike,shell,enemies){
-  if(!enabled(u))return 0;
+  if(!enabled(u))return {penalty:0,priority:0};
   const target=strike.target;
   const canFinish=!shell&&target.type==='piece'&&finish(u,target,Lt(u));
-  const reply=replies(u,enemies,canFinish?target:null);
+  const reply=replies(u,enemies,canFinish?target:null,true);
   if(reply>=u.hp)return null;
   // Even a successful hit should not be valued like an uncontested attack.
-  return reply>0?Math.min(100,reply/Math.max(.01,u.hp)*90):0;
+  const safeStop=canFinish&&target.f===tt(u.f)&&replies(u,enemies,null,true)>=u.hp;
+  return {penalty:reply>0?Math.min(100,reply/Math.max(.01,u.hp)*90):0,priority:safeStop?(finish(u,target,1)?16000:15500):0};
  }
  function move(u,next,enemies,actions=Lt(u)-1){
   if(!enabled(u))return 0;
-  const before=replies(u,enemies);
+  const before=replies(u,enemies,null,true);
   const victims=enemies.filter(q=>q.type==='piece'&&q.f===tt(u.f)&&finish(next,q,actions));
-  let after=replies(next,enemies);
-  for(const foe of victims)after=Math.min(after,replies(next,enemies,foe));
+  let after=replies(next,enemies,null,true);
+  for(const foe of victims)after=Math.min(after,replies(next,enemies,foe,true));
   if(after>=next.hp&&after>=before)return null;
   if(before>=u.hp&&after<before)return 175+Math.min(70,9*(before-after));
   return after>0?Math.min(95,after/Math.max(.01,next.hp)*85):0;
  }
- return {enabled,attack,move};
+ return {enabled,attack,move,replies,begin,end};
 })();
 const AiTurn=(()=>{
  let lane=null, epoch=-1, recent=new Map;
@@ -2646,13 +2772,26 @@ const AiTurn=(()=>{
   const h=recent.get(u.f+":"+u.id)||[];
   return h.some(p=>p.round>=P.rnd-4&&p.c===q.c&&p.r===q.r);
  }
- function motionScore(u,q,opponents,goals=[]){
+ function motionScore(u,q,opponents,goals=[],siegeSupport=new Map){
   const next={...u,c:q.c,r:q.r,ut:u.ut==='devourer'?"":u.ut},f=u.f;
   const survival=AiExchange.move(u,next,opponents);
   if(survival==null)return null;
   const beforeEscape=survival>=175;
-  if(AiExchange.enabled(u)&&!yt(u)&&!xt(u))opponents=opponents.filter(t=>t.type!=='wall'||
-   usefulStructureStrike(structureStrike(u,standardStrike(u,'wall',t))||{damage:0}));
+  if(AiExchange.enabled(u))opponents=opponents.filter(t=>{
+   const site=t.type==='wall'||t.type==='wb'?t:containingBuilding(t);
+   if(!site||X(u.f,site)||containingBuilding(u)===site||containingBuilding(next)===site)return true;
+   if(!siegeSupport.has(site.id))siegeSupport.set(site.id,AiSiege.support(u.f,site));
+   const supports=siegeSupport.get(site.id);
+   // Forecast from an adjacent firing cell without inventing extra range
+   // or AP. For an initially distant target this is a progress estimate,
+   // not a firing offer; actual firing always uses standardStrike.
+   const closest=(c,z)=>Math.max(z,Math.min(z+at(site)-1,c));
+   const probe=it(next,site)<=vt(next)?next:{...next,
+    c:closest(next.c,site.c)+Math.sign(next.c-closest(next.c,site.c)),
+    r:closest(next.r,site.r)+Math.sign(next.r-closest(next.r,site.r))};
+   const damage=AiSiege.contribution(probe,site);
+   return !!AiSiege.plan(next,{target:site,damage,finish:damage>=site.hp},supports,1);
+  });
   const known=World.active(),size=at(u),map=P.chart,radius=u.scout?2:1;
   let fog=0;
   if(known){
@@ -2839,9 +2978,12 @@ function v(score,name,p,...args){
   :Va[name](p,...args,done);
  offer(score+Math.random()*policy.jitter,name,p,args,run);
 }
+const siegeSupport=new Map;
 Tank.aiPlan(t,offer,opponents);
 for(const worm of o.filter(a=>a.ut==="devourer"))for(const skill of bossAiSkills(worm))
  offer(9000,skill.name,worm,skill.args,skill.run);
+if(n)AiExchange.begin(t);
+try{
 function w(e, n) {
 const o = n.guard && !Ue(n, e.c, e.r), a = "sans" === e.ut ? 20 : held(e,'rifle')?rangedDamage(kt(e),it(e,n),vt(e)):Math.max(kt(e), h[xt(e)?.k]?.dmg || 0), r = "sans" === n.ut && n.stam >= 2;
 return !o && !r && n.hp <= a && n.f === tt(t) ? 1 === l.length ? 1e4 : 400 + 4 * kt(n) : "hostile" === n.f ? 27 : o ? 54 : r ? 115 : 140 + Math.min(a, n.hp) + 30 * (1 - n.hp / n.mhp);
@@ -2883,7 +3025,10 @@ if(AiExchange.enabled(a)&&e.t!=="res"){
  const strike=standardStrike(a,e.t,n),hit=structureStrike(a,strike);
  if(hit){
   const w=hit.target;
-  if(X(a.f,w)||!World.canHit(a.f,w)||!usefulStructureStrike(hit))continue;
+  if(X(a.f,w)||!World.canHit(a.f,w))continue;
+  if(!siegeSupport.has(w.id))siegeSupport.set(w.id,AiSiege.support(t,w));
+  const plan=AiSiege.plan(a,hit,siegeSupport.get(w.id));
+  if(!plan)continue;
   const pending=w.fac==="silo"&&Civ.state(w.f)?.pending?.id===w.id;
   const critical=w.fac==="core"||w.fac==="turret"||pending;
   const base=pending?425:w.fac==="core"?155:w.fac==="turret"?144:w.fac?85:w.type==="wb"?38:15;
@@ -2892,13 +3037,13 @@ if(AiExchange.enabled(a)&&e.t!=="res"){
    (["factory","steam","quantum"].includes(w.fac)?52:0)+(w.fac&&Civ.bounty(t,w)>0?45:0);
   // Use the actual shell's status; a pawn protected by that shell is not
   // an immediate kill. Near-zero damage can't inherit strategic urgency.
-  const impact=Math.min(1,hit.damage/3);
-  o=hit.finish?base+strategy+(critical?110:48):(base+strategy)*(.2+.8*impact);
+  o=plan.finish?base+strategy+(critical?110:48):
+   (base+strategy)*(plan.turns<=1?.9:1/(plan.turns+.25))*(.45+.55*plan.share);
  }
  if(hit||strike.type==="piece"){
   const penalty=AiExchange.attack(a,strike,hit,opponents);
   if(penalty==null)continue;
-  o-=penalty;
+  o+=penalty.priority-penalty.penalty;
  }
 }
 v(o,i?"doKSSlam":"doAtk",a,e.t,e.id,e);
@@ -2927,7 +3072,7 @@ const goals=(u>3&&a.ut==="xiaoyuan"?P.res.filter(p=>p!==vein&&y(p.k)&&World.here
  .concat(P.chart?.loot?.filter(p=>World.here(a.f,p.c,p.r))||[]);
 for (const e of o) {
 if (e.bw) continue;
-const purpose=AiTurn.motionScore(a,e,opponents,goals);
+const purpose=AiTurn.motionScore(a,e,opponents,goals,siegeSupport);
 if(purpose==null)continue;
 const o = {
 ...a,
@@ -2965,6 +3110,7 @@ if(i&&!cs(a)&&u>6&&a.mana>=20&&g)for(const t of l)for(let e=-2;e<=2;e++)for(let 
  if(bossTeleportTarget(a,q.c,q.r)&&AiTurn.motionScore(a,q,opponents)!=null)v(100,"doKSTP",a,q.c,q.r);
 }
 }
+}finally{if(n)AiExchange.end();}
 if(!AiTurn.execute(t,k.sort((a,b)=>b.score-a.score)))ze();
 }
 function Nn(t) {
