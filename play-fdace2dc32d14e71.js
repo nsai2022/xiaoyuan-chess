@@ -575,7 +575,7 @@ if(!World.spawn(f,col,row,key==='ks'))return false;
 Na();if(key==='devourer')Civ.state(f).uranium-=3;
 const b=recruits[key],unit=b.make(f,col,row);
 P.pcs.push(unit);P.pl[f].g-=b.price;zn();
-World.arrive(unit);if(b.ut){Camera.event(unit,2000);de()}
+World.arrive(unit);if(b.ut)de()
 return true;
 }
 const Ht = new Audio, jt = {
@@ -1210,7 +1210,7 @@ const t = () => {
 if(Civ.launch(P.turn,t))return;
 Ge = !1, qe() || (Ea.clear(), function(t) {
 Ve = 0;
-Civ.turn(t);Camera.turn(t);
+Civ.turn(t);
 const e = P.pl[t], n = P.pcs.filter(e => e.f === t), {base: o, max: a} = St(t);
 e.carried = Math.min(e.saved, Math.max(0, a - o)), e.ap = Math.min(a, e.carried + o),
 e.saved = 0, e.carried > 0 && !Y() && It(`⚡ 结转 +${e.carried} 行动点，本回合共 ${e.ap} 点`);
@@ -1609,7 +1609,6 @@ dur: Math.max(240, Math.round(420 / J()))
 function tn(t, e, n, o, a, r, i, l, c,weapon) {
 if(n&&!World.canHit(t?.f,n))return false;
 if(e==='wall'||e==='wb')o=Math.round(o*World.armor(t,e,weapon)*100)/100;
-if(t?.f&&P.pl[n?.f]&&t.f!==n.f)Camera.hit(n);
 if (!n || n.away || n.hp <= 0 || X(t?.f, n) || Xe(n)) return !1;
 if(n.reserveGuard&&o>0){
  delete n.reserveGuard;
@@ -2069,7 +2068,6 @@ list: [],
 x: 0,
 y: 0,
 on: !1,
-_bs: null,
 _bm: null,
 add(a, d, m = 0, ang = NaN) {
 if (P.inMenu || a <= 0 || d <= 0) return;
@@ -2085,7 +2083,7 @@ p2: 6.283 * Math.random()
 });
 },
 clear() {
-this.list.length = 0, this.x = this.y = 0, this.on && (this.on = !1, this._bs && (this._bs.style.transform = ""),
+this.list.length = 0, this.x = this.y = 0, this.on && (this.on = !1,
 this._bm && (this._bm.style.transform = ""));
 },
 step(t) {
@@ -2116,8 +2114,7 @@ if (mg > 18) {
 const k = 18 / mg;
 sx *= k, sy *= k;
 }
-this.x = sx, this.y = sy, this._bs || (this._bs = g("boardScroll")), this._bm || (this._bm = g("bossMeters")),
-this._bs && (this._bs.style.transform = `translate3d(${sx.toFixed(2)}px,${sy.toFixed(2)}px,0)`),
+this.x = sx, this.y = sy, this._bm || (this._bm = g("bossMeters")),
 this._bm && (this._bm.style.transform = `translate3d(${(.35 * sx).toFixed(2)}px,${(.35 * sy).toFixed(2)}px,0)`),
 this.on = !0;
 }
@@ -2924,7 +2921,7 @@ t && t.p === o && t.team === o.f && t.phase === o.phase && t.hp === o.hp && t.ma
 if (!n && e === po.size) return;
 ei();
 const o = g("bossMeters");
-!!po.size != !!e && yo(), g("stage").classList.toggle("withBoss", !!e);
+g("stage").classList.toggle("withBoss", !!e);
 const a = new Map, r = new Set;
 if (e) for (const e of t) {
 if (e.hp <= 0 || !f.includes(e.ut) && !Ys.has(e.ut)) continue;
@@ -2970,14 +2967,18 @@ bo = !0;
 function xo(t, e, n) {
 t.width !== e && (t.width = e), t.height !== n && (t.height = n);
 }
-function ko(t) {
-if (!Mo) return;
-const e = g("boardScroll"), n = Math.max(5, Mo.y - t);
-e.style.setProperty("--board-gap", n + "px");
-const a = e.clientHeight, r = n + Mo.cell * o + 6;
-a > 0 && (Mo.travel = Math.max(Mo.travel || 0, r + 7 - a)), e.style.setProperty("--scroll-base", r - (Mo.travel || 0) + "px"),
-ea.style.height = Mo.height + "px", ea.style.top = Mo.top - t + "px";
-riftGlow.style.top=ea.style.top;
+function ko(rect=g("stage").getBoundingClientRect()) {
+ // HUD changes may clip more or less of the board, but the scroll frame is
+ // always anchored to the same screen-space rectangle for this viewport.
+ if(!Mo)return;
+ const e=g("boardScroll"),gap=Math.max(5,Mo.y-Mo.top), total=gap+Mo.cell*o+6;
+ const vars={"--map-x":Mo.left-rect.left,"--map-y":Mo.top-rect.top,
+  "--map-width":Mo.width,"--map-height":Mo.height,"--board-gap":gap,
+  "--scroll-base":total-(Mo.travel=Math.max(Mo.travel||0,total+7-Mo.height))};
+ for(const [key,val] of Object.entries(vars)){
+  const px=val+"px";if(e.style.getPropertyValue(key)!==px)e.style.setProperty(key,px);
+ }
+ fitSky(rect);
 }
 function vo(t, e, n, o, a) {
 if (!(n > 0 && o > 0 && Number.isFinite(t + e + n + o))) return;
@@ -3478,7 +3479,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.2.3</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.2.4</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -3544,16 +3545,30 @@ return a(n.sc + (n.ec - n.sc) * r, n.sr + (n.er - n.sr) * r, 1);
 const ea = g("skyCanvas"), na = document.createElement("canvas");
 const riftGlow=document.createElement("canvas");
 riftGlow.id="riftGlow";ea.after(riftGlow);riftGlow.hidden=true;
+const skyStage=g("stage");
+let oa = 0, aa = 0, ra = 1, sa = null, ia = null, la = !1, skyRift=false;
 function skyLayers(rift){
  const k=rift?Math.min(1,ra):ra;
  xo(ea,ea.hidden?0:Math.round(oa*k),ea.hidden?0:Math.round(aa*k));
- if(!rift||ea.hidden){
-  riftGlow.hidden=true;
-  return k;
- }
  return k;
 }
-let oa = 0, aa = 0, ra = 1, sa = null, ia = null, la = !1;
+function fitSky(rect=skyStage.getBoundingClientRect()){
+ const scale=w||1,hidden=!Nt.lighting;
+ if(oa!==rect.width||aa!==rect.height||ra!==scale||ea.hidden!==hidden){
+  oa=rect.width;aa=rect.height;ra=scale;sa=null;ea.hidden=hidden;
+  skyLayers(skyRift);
+  if(skyRift)ea.classList.remove("rift-ready");
+  if(hidden){ia=null;xo(na,0,0);riftGlow.hidden=true;}
+ }
+}
+function syncSkyScene(now){
+ const next=P.pcs.some(p=>p.ut==="devourer")||us.some(e=>now-e.st<zs);
+ if(next===skyRift)return;
+ skyRift=next;sa=null;
+ skyStage.classList.toggle("riftScene",next);
+ ea.classList.remove("rift-ready");riftGlow.hidden=true;
+ skyLayers(next);
+}
 const shineStamps=[];
 const bandCanvases=[];
 function paintRiftBand(pattern,slot,blend,x,y,width,height,bw,bh,ang,shift,span,sx,period){
@@ -3689,38 +3704,32 @@ const t = a.line[r - 1];
 }
 }(t, o);
 }(t), function(t) {
-const resizing=bo||Mo?.dpr!==(window.devicePixelRatio||1);
-go(), (resizing||bo) && function() {
-const {width: t, height: e, top: a = 0} = g("stage").getBoundingClientRect();
-if (!t || !e) return;
-bo = !1;
-const r = [ window.innerWidth, window.innerHeight, Nt.lighting,Camera.level(),o ].join("/"), s = g("boardScroll");
-if (Mo?.key !== r) {
-const i = e + (g("actionTray").offsetHeight || 0), l = function(t, e) {
-const a = Nt.lighting ? Math.min(78, .115 * t) : 10, r = Nt.lighting ? Math.min(174, .2 * e) : 10;
-return V()?Math.max(1, Math.floor(Math.min((t - a) / n, (e - r) / o, 72))):Camera.size(t,e);
-}(t, i);
-Mo = {
-key: r,
-cell: l,
-width: t,
-height: i,
-top: a,
-y: a + Math.max(5, Math.floor((i - l * o - 6) / 2))
-}, s.scrollTop = s.scrollLeft = 0;
+go(), syncSkyScene(t);
+const screenKey=window.innerWidth+"/"+window.innerHeight+"/"+o;
+if(bo||Mo?.screenKey!==screenKey||Mo?.dpr!==(window.devicePixelRatio||1)){
+ const rect=g("stage").getBoundingClientRect();
+ if(!rect.width||!rect.height)return;
+ bo=false;
+ const fresh=Mo?.screenKey!==screenKey, old=Mo;
+ if(fresh){
+  Mo={screenKey,width:rect.width,height:rect.height+g("actionTray").offsetHeight,top:rect.top,left:rect.left};
+ }
+ const dpr=window.devicePixelRatio||1,{width,height}=Mo;
+ // Visual preferences do not take part in the camera scale.
+ const cell=V()?Math.max(1,Math.floor(Math.min((width-Math.min(78,.115*width))/n,
+  (height-Math.min(174,.2*height))/o,72))):Camera.size(width,height);
+ Mo.cell=cell;Mo.dpr=dpr;
+ Mo.y=Mo.top+Math.max(5,Math.floor((height-cell*o-6)/2));
+ const scroll=g("boardScroll");
+ if(fresh&&!old)scroll.scrollTo(0,0);
+ if(v!==cell)L=null;
+ v=cell;w=Math.min(dpr,4096/(o*cell));
+ const cw=cell*n,ch=cell*o;
+ if(b.style.width!==cw+"px")b.style.width=cw+"px";
+ if(b.style.height!==ch+"px")b.style.height=ch+"px";
+ xo(b,Math.round(cw*w),Math.round(ch*w));
+ ko(rect);Camera.layout(Mo);
 }
-ko(a);
-Mo.dpr=window.devicePixelRatio||1;
-const i = Mo.cell, l = Math.min(window.devicePixelRatio || 1,4096/(o*i));
-i !== v && (L = null), v = i, w = l;
-const c = v * n, f = v * o;
-b.style.width !== c + "px" && (b.style.width = c + "px"), b.style.height !== f + "px" && (b.style.height = f + "px"),
-xo(b, Math.round(c * w), Math.round(f * w)), function(t, e) {
-Nt.lighting || (ia = null), oa = t, aa = e, ra = w, sa = null, ea.hidden = !Nt.lighting,
-xo(ea, ea.hidden ? 0 : Math.round(t * ra), ea.hidden ? 0 : Math.round(e * ra));
-if(ea.hidden){xo(na,0,0);riftGlow.hidden=true;}
-}(Mo.width, Mo.height);Camera.layout(Mo);
-}();
 const e = Bo, a = v * n, s = v * o;
 if (function(t) {
 const e = bn;
@@ -3924,7 +3933,7 @@ flash: a
 }(t);
 const c = function(t, e) {
 if (la = e > .45, !Nt.lighting || P.inMenu || !ea.width || !ea.height) return null;
-if (us.some(e => t - e.st < zs) || P.pcs.some(t => "devourer" === t.ut)) return function(t) {
+if (skyRift) return function(t) {
 
 if(us.length && sa==="rift" && !Sh.x && !Sh.y && t-Is.lastSky<64)return;
 Is.lastSky=t;
@@ -3996,7 +4005,7 @@ if(As._c){
  riftGlow.style.opacity=.74+.12*Math.sin(2.4*sec);
  riftGlow.hidden=false;
 }
-l.restore(), did || Ns._warm?.();
+l.restore();ea.classList.add("rift-ready");did || Ns._warm?.();
 }(t), la = !0, {
 power: .92,
 day: !1,
@@ -6837,12 +6846,12 @@ const Camera=(()=>{
  const stage=g('stage'),scroll=g('boardScroll'),frame=b.parentElement;
  const panel=document.createElement('div');
  panel.id='atlasTools';
- panel.innerHTML='<button id="atlasToggle" aria-label="收起或展开地图">地图 ▴</button><canvas width="140" height="220" id="atlas" aria-label="点击定位"></canvas><div id="atlasZoom"><button aria-label="缩小">−</button><button aria-label="放大">＋</button></div><button id="overview">全图</button><button id="focusBase">基地</button><button id="tracking">跟随</button>';
+ panel.innerHTML='<button id="atlasToggle" aria-label="收起或展开地图">地图 ▴</button><canvas width="140" height="220" id="atlas" aria-label="点击定位"></canvas><div id="atlasZoom"><button aria-label="缩小">−</button><button aria-label="放大">＋</button></div><button id="overview">全图</button><button id="focusBase">基地</button><button id="tracking">定位棋子</button>';
  stage.append(panel);
  const mini=g('atlas'),ctx=mini.getContext('2d'),banner=document.createElement('div');
  banner.id='meeting';stage.append(banner);
- let level=8.5,focus=null,follow=false,manual=0,restore=null,til=0,timer,prior=8.5;
- let mask,grid,outline,prev=null,stamp=0,flashes=[],updated=0,last=0;
+ let level=8.5,focus=null,timer,prior=8.5;
+ let mask,grid,outline,prev=null,stamp=0,flashes=[],updated=0;
  const points=new Map();
  const size=(t,e)=>Math.max(10,Math.floor(level===0?Math.min((t-16)/14,(e-56)/22):Math.min(80,(t-12)/level)));
  const center=()=>{
@@ -6856,21 +6865,12 @@ const Camera=(()=>{
  }
  function layout(base){
   if(!World.active())return;
-  scroll.style.setProperty('--survey-height',base.height+'px');
   frame.style.marginTop=level?Math.round(base.height*.28)+'px':'var(--board-gap,5px)';
   if(focus?.screen){
    const r=b.getBoundingClientRect();
    scroll.scrollBy(r.left+(focus.c+.5)*v-focus.screen.x,r.top+(focus.r+.5)*v-focus.screen.y);
    focus=null;
   }else if(focus){go(focus);focus=null}
- }
- function track(value){
-  follow=value;g('tracking').textContent=follow?'跟随中':'自由';
-  g('tracking').classList.toggle('on',follow);
- }
- function manualMode(){
-  manual=performance.now()+3500;restore=null;
-  if(follow)track(false);
  }
  function zoom(l,q=center()){
   if(!World.active())return;
@@ -6882,28 +6882,12 @@ const Camera=(()=>{
   hide();if(!World.active())return;
   stage.classList.add('survey');panel.hidden=false;panel.classList.remove('fold');
   g('atlasToggle').textContent='地图 ▴';g('tracking').hidden=P.mode!=='aivai';
-  track(P.mode==='aivai');manual=0;prior=8.5;
+  prior=8.5;
   zoom(8.5,World.home(P.mode==='pve'?P.pf:'black'));
  }
  function hide(){
   panel.hidden=true;stage.classList.remove('survey');banner.classList.remove('show');
-  frame.style.marginTop='';restore=focus=prev=null;flashes=[];resetGesture();clearTimeout(timer);
- }
- function turn(f){
-  if(!World.active()||restore||!level)return;
-  if(P.mode==='pvp'||follow)go(P.pcs.find(u=>u.f===f&&!u.away)||World.home(f));
- }
- function event(q,duration){
-  if(!World.active()||P.mode==='aivai'&&!follow||!level||performance.now()<manual)return;
-  if(!restore)restore={at:center(),level};
-  til=performance.now()+duration;zoom(Math.max(11,level),q);
- }
- function hit(q){
-  if(!World.active()||restore||!level||performance.now()<manual||q.f===P.turn||!World.seen(q.c,q.r))return;
-  if(follow||P.mode==='pve'&&q.f===P.pf){
-   const p=center();
-   if(Math.abs(p.c-q.c)*v>scroll.clientWidth*.44||Math.abs(p.r-q.r)*v>scroll.clientHeight*.44)go(q);
-  }
+  frame.style.marginTop='';focus=prev=null;flashes=[];resetGesture();clearTimeout(timer);
  }
  function message(txt){
   banner.textContent=txt;banner.classList.add('show');clearTimeout(timer);
@@ -6912,12 +6896,16 @@ const Camera=(()=>{
  g('atlasToggle').onclick=()=>{
   g('atlasToggle').textContent=panel.classList.toggle('fold')?'地图 ▾':'地图 ▴';
  };
- g('overview').onclick=()=>{manualMode();zoom(level?0:prior)};
- g('focusBase').onclick=()=>{manualMode();const f=P.mode==='pve'?P.pf:P.turn;zoom(8.5,Civ.core(f)||World.home(f))};
- g('tracking').onclick=()=>{track(!follow);if(follow){manual=0;turn(P.turn)}};
- g('atlasZoom').onclick=e=>{if(e.target.tagName==='BUTTON'){manualMode();zoom((level||14)+(e.target===g('atlasZoom').firstChild?1.5:-1.5))}};
+ g('overview').onclick=()=>{zoom(level?0:prior)};
+ g('focusBase').onclick=()=>{const f=P.mode==='pve'?P.pf:P.turn;zoom(8.5,Civ.core(f)||World.home(f))};
+ g('tracking').onclick=()=>{
+  const u=P.pcs.find(u=>u.id===($?.id??A?.aid??R?.id))||
+   P.pcs.find(u=>u.f===P.turn&&!u.away);
+  if(u&&World.seen(u.c,u.r))go(u);
+ };
+ g('atlasZoom').onclick=e=>{if(e.target.tagName==='BUTTON'){zoom((level||14)+(e.target===g('atlasZoom').firstChild?1.5:-1.5))}};
  mini.onclick=e=>{
-  manualMode();const a=mini.getBoundingClientRect(),q={c:(e.clientX-a.left)/a.width*14-.5,r:(e.clientY-a.top)/a.height*22-.5};
+  const a=mini.getBoundingClientRect(),q={c:(e.clientX-a.left)/a.width*14-.5,r:(e.clientY-a.top)/a.height*22-.5};
   if(!level)zoom(prior,q);else go(q);
  };
  let pinch=null,dx=0,dy=0,raf=0;
@@ -6926,12 +6914,13 @@ const Camera=(()=>{
  function viewport(width,height){
   if(!World.active())return [0,0,width,height];
   const board=b.getBoundingClientRect(), box=scroll.getBoundingClientRect();
+  const clip=stage.getBoundingClientRect();
   if(!board.width||!board.height)return [0,0,width,height];
-  const sx=width/board.width,sy=height/board.height,overscan=Math.min(v,24)+Math.max(Math.abs(Sh.x),Math.abs(Sh.y));
-  return [Math.max(0,(box.left-board.left)*sx-overscan),
-   Math.max(0,(box.top-board.top)*sy-overscan),
-   Math.min(width,(box.right-board.left)*sx+overscan),
-   Math.min(height,(box.bottom-board.top)*sy+overscan)];
+  const sx=width/board.width,sy=height/board.height,overscan=Math.min(v,24);
+  return [Math.max(0,(Math.max(box.left,clip.left)-board.left)*sx-overscan),
+   Math.max(0,(Math.max(box.top,clip.top)-board.top)*sy-overscan),
+   Math.min(width,(Math.min(box.right,clip.right)-board.left)*sx+overscan),
+   Math.min(height,(Math.min(box.bottom,clip.bottom)-board.top)*sy+overscan)];
  }
  function beforePaint(){if(raf)flush()}
  function resetGesture(){
@@ -6955,7 +6944,7 @@ const Camera=(()=>{
   points.set(e.pointerId,{x:e.clientX,y:e.clientY});
   e.target.setPointerCapture?.(e.pointerId);
   if(points.size===2){
-   manualMode();clearTimeout(Z?.timer);Z=null;flush();
+   clearTimeout(Z?.timer);Z=null;flush();
    const [a,d]=points.values(),r=b.getBoundingClientRect(),x=(a.x+d.x)/2,y=(a.y+d.y)/2;
    a.drag=d.drag=true;
    pinch={x,y,v,width:scroll.clientWidth,dist:Math.max(1,Math.hypot(a.x-d.x,a.y-d.y)),c:(x-r.x)/v-.5,r:(y-r.y)/v-.5};
@@ -6967,7 +6956,7 @@ const Camera=(()=>{
   const mx=p.x-e.clientX,my=p.y-e.clientY;
   if(!p.drag&&Math.hypot(mx,my)<7)return;
   p.drag=true;p.x=e.clientX;p.y=e.clientY;
-  manualMode();clearTimeout(Z?.timer);Z=null;
+  clearTimeout(Z?.timer);Z=null;
   if(!pinch){dx+=mx;dy+=my}
   if(!raf)raf=requestAnimationFrame(flush);
  });
@@ -6982,7 +6971,7 @@ const Camera=(()=>{
  window.addEventListener('blur',resetGesture);
  scroll.addEventListener('wheel',e=>{
   if(!World.active())return;
-  manualMode();if(e.ctrlKey){e.preventDefault();zoom((level||14)+Math.sign(e.deltaY))}
+  if(e.ctrlKey){e.preventDefault();zoom((level||14)+Math.sign(e.deltaY))}
  },{passive:false});
  function atlas(t){
   if(t-updated<115||panel.classList.contains('fold'))return;
@@ -7030,11 +7019,6 @@ const Camera=(()=>{
  }
  function draw(t){
   if(!World.active()||P.inMenu)return;
-  if(restore&&t>=til){const r=restore;restore=null;zoom(r.level,r.at)}
-  if(follow&&level&&!restore&&t-last>280){
-   const u=P.pcs.find(u=>u.id===($?.id??A?.aid??R?.id));
-   if(u&&World.seen(u.c,u.r)){last=t;go(u)}
-  }
   const m=P.chart;
   if(prev!==m||stamp!==m.version){
    prev=m;stamp=m.version;outline=new Path2D();grid=new Path2D();
@@ -7088,7 +7072,7 @@ const Camera=(()=>{
   M.restore();atlas(t);
  }
  hide();
- return {clip,moving,atlas,viewport,beforePaint,level:()=>level,start,hide,layout,turn,event,hit,message,draw,size,go,zoom,pulse:(x,y,r)=>flashes.push({x,y,r,st:performance.now()})};
+ return {clip,moving,atlas,viewport,beforePaint,level:()=>level,start,hide,layout,message,draw,size,go,zoom,pulse:(x,y,r)=>flashes.push({x,y,r,st:performance.now()})};
 })();
 
 function held(u,key){return key==='rifle'?u.hands?.some(i=>i?.k===key):!!u[key]}
@@ -7721,7 +7705,7 @@ function launch(f,done){
  if(!on(w)){notice(f,'发射暂停 · 请恢复供电');return false}
  s.pending=null;s.cd=p.cooldown+1;P.anim=true;
  const big=p.key==='nuke',speed=Math.min(J(),2.5);
- Camera.event(p,3400/Math.min(J(),2.5));const seq=flight={...p,start:performance.now(),speed,sc:w.c,sr:w.r,hit:false,duration:big?2100:970};
+ const seq=flight={...p,start:performance.now(),speed,sc:w.c,sr:w.r,hit:false,duration:big?2100:970};
  ei();he(74,540,.72/speed,'sawtooth');
  if(P.snd&&ee())ye([['detonation',.26,1.52,0,.15]],1);
  function step(t){
@@ -8424,11 +8408,12 @@ if (o.preventDefault(), "touch" === o.pointerType || Z?.consumed) return;
 const {c: a, r: r} = n(o), s = lt(a, r);
 e(s) && (t(), oo(s));
 });
-}(), yo(), window.addEventListener("resize", yo), "undefined" != typeof ResizeObserver && new ResizeObserver(() => {
-const r=g("stage").getBoundingClientRect();
-if(World.active()&&Mo&&r.width===Mo.width&&r.top===Mo.top)return;
-ko(r.top);yo();
-}).observe(g("stage"));
+}(), yo(), window.addEventListener("resize", yo);
+if(typeof ResizeObserver!=="undefined"){
+ const refresh=new ResizeObserver(()=>{if(!P.inMenu)ko()});
+ for(const element of [g("stage"),document.querySelector(".hud"),g("growth"),g("actionTray"),document.querySelector(".dock")])
+  if(element)refresh.observe(element);
+}
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function() {
