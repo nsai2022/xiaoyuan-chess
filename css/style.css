@@ -243,3 +243,30 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area
 #boardScroll .cframe{width:max-content;margin:var(--board-gap,5px) auto 0}
 #boardScroll canvas#gameCanvas{touch-action:pan-x pan-y}
 .riftFlash{position:fixed;inset:0;pointer-events:none;z-index:10001;background:#fffaff;opacity:0;will-change:opacity;transform:translateZ(0);contain:strict}
+
+#civil:not([hidden]){display:flex;align-items:center;gap:8px;width:100%;background:#e4f3ff;border:var(--bd);border-radius:11px;padding:4px 9px;color:#163e79;font-size:12px;font-weight:700}
+#civil.redSide{background:#ffebe6;color:#9b3531}
+.civTrack{flex:1;border:1px solid currentColor;border-radius:6px;height:8px;background:white;overflow:hidden}
+.civTrack i{display:block;height:100%;background:currentColor}
+#civCard{background:#fffdf6;padding:10px;max-width:510px;font-size:12px}
+#civCard .mclose{position:sticky;top:0;float:right;z-index:2}
+#civBody .mtitle{padding:4px 32px;margin-left:32px}
+.epochs,.inventory{display:flex;gap:4px;clear:both}
+.epochs span{flex:1;text-align:center;background:#ebe9e2;padding:6px 0;font-weight:800;border-radius:7px;color:#686667}
+.epochs .past{background:#caefdf;color:#19533c}
+.epochs .now{background:#29304a;color:white}
+.science{margin:8px 0;padding:9px;border:var(--bd);border-radius:10px;background:#d8edff;line-height:1.6}
+.science progress{display:block;width:100%;accent-color:#385ed2}
+.inventory{flex-wrap:wrap}
+.inventory span{background:#f5ebda;border-radius:7px;padding:4px 7px}
+#civBody details{line-height:1.65;padding-top:6px}
+#civBody summary{color:#3f4b9b;cursor:pointer;font-weight:700}
+#civBody h4{margin:13px 0 6px;font-size:15px}
+#civBody button{display:grid;width:100%;grid-template-columns:36px 1fr minmax(46px,22%);align-items:center;gap:7px;text-align:left;padding:8px 6px;margin:6px 0;border:var(--bd);border-radius:11px;background:white;color:var(--blk);font-size:13px;box-shadow:var(--sh)}
+#civBody button:disabled{background:#f5f4f0;border-color:#cdccc8;box-shadow:none;cursor:default}
+#civBody strong{text-align:center;color:#1845af;font-size:11px}
+#civBody button:disabled strong{color:#85604b}
+#civBody small{display:block;color:#515363;font-size:11px;margin-top:3px}
+#civBody em{font-size:11px;font-style:normal;color:#805412;white-space:nowrap}
+.civIcon,#civBody svg{display:block;width:36px;height:36px}
+.civIcon{background-image:url(../icons/industry.webp);background-repeat:no-repeat}
