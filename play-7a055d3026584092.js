@@ -2977,6 +2977,7 @@ e.style.setProperty("--board-gap", n + "px");
 const a = e.clientHeight, r = n + Mo.cell * o + 6;
 a > 0 && (Mo.travel = Math.max(Mo.travel || 0, r + 7 - a)), e.style.setProperty("--scroll-base", r - (Mo.travel || 0) + "px"),
 ea.style.height = Mo.height + "px", ea.style.top = Mo.top - t + "px";
+riftGlow.style.top=ea.style.top;
 }
 function vo(t, e, n, o, a) {
 if (!(n > 0 && o > 0 && Number.isFinite(t + e + n + o))) return;
@@ -3477,7 +3478,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.2.2</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.2.3</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -3541,7 +3542,51 @@ return a(n.sc + (n.ec - n.sc) * r, n.sr + (n.er - n.sr) * r, 1);
 }(t, e)), 0, -1, 1, 2), M.restore(), HpD(t.hp, (t.c + .95) * v, (t.r + .18) * v, Math.max(6, Math.round(.25 * v)), "#42342b", "#fffbed", !0);
 }
 const ea = g("skyCanvas"), na = document.createElement("canvas");
+const riftGlow=document.createElement("canvas");
+riftGlow.id="riftGlow";ea.after(riftGlow);riftGlow.hidden=true;
+function skyLayers(rift){
+ const k=rift?Math.min(1,ra):ra;
+ xo(ea,ea.hidden?0:Math.round(oa*k),ea.hidden?0:Math.round(aa*k));
+ if(!rift||ea.hidden){
+  riftGlow.hidden=true;
+  return k;
+ }
+ return k;
+}
 let oa = 0, aa = 0, ra = 1, sa = null, ia = null, la = !1;
+const shineStamps=[];
+const bandCanvases=[];
+function paintRiftBand(pattern,slot,blend,x,y,width,height,bw,bh,ang,shift,span,sx,period){
+ if(!pattern)return;
+ const tile=bandCanvases[slot]??=(document.createElement("canvas"));
+ // The band has a smooth wavelength hundreds of CSS pixels wide. Rasterize
+ // only the light field, at one sample per two CSS pixels, not the sprites.
+ const sw=Math.ceil(width/2),sh=Math.ceil(height/2);
+ if(sw<1||sh<1)return;
+ xo(tile,Math.max(tile.width,sw),Math.max(tile.height,sh));
+ const ctx=tile.getContext("2d"),rx=sw/width,ry=sh/height;
+ ctx.save();
+ ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,sw,sh);
+ ctx.beginPath();ctx.rect(0,0,sw,sh);ctx.clip();
+ ctx.setTransform(rx,0,0,ry,-x*rx,-y*ry);
+ ctx.translate(bw/2,bh/2);ctx.rotate(ang);
+ ctx.translate(-span/2-shift,-span/2);ctx.scale(sx,1);
+ ctx.fillStyle=pattern;ctx.fillRect(0,0,(span+period)/sx,span);
+ ctx.restore();
+ M.globalCompositeOperation=blend;
+ M.drawImage(tile,0,0,sw,sh,x,y,width,height);
+}
+function shineStamp(day){
+const key=Number(day);
+if(!shineStamps[key]){
+ const stamp=document.createElement("canvas");
+ stamp.width=stamp.height=192;
+ ca(stamp.getContext("2d"),96,96,96,[[0,day?"#ffe38b":"#d1f1ff"],[1,day?"#fff39600":"#c3eaff00"]]);
+ stamp.addEventListener("contextlost",()=>{shineStamps[key]=null});
+ shineStamps[key]=stamp;
+}
+return shineStamps[key];
+}
 function ca(t, e, n, o, a) {
 const r = t.createRadialGradient(e, n, 0, e, n, o);
 for (const [t, e] of a) r.addColorStop(t, e);
@@ -3559,7 +3604,12 @@ t.restore();
 function da(t) {
 return la ? "#f0f7ff" : t;
 }
-let paintedAt=-Infinity,paintedSelection,paintedChart,paintedVersion;
+// Device-pixel viewport. All world coordinates and native DPR are preserved.
+function paintBounds(width,height){
+const q=Camera.viewport(width,height), l=Math.max(0,Math.floor(q[0]*w)), t=Math.max(0,Math.floor(q[1]*w));
+const r=Math.min(b.width,Math.ceil(q[2]*w)), d=Math.min(b.height,Math.ceil(q[3]*w));
+return r<=l||d<=t ? [0,0,1,1] : [l,t,r-l,d-t];
+}
 let ua = !1, ha = !1, ma = -1 / 0, pa = null, ga = !1;
 function ba() {
 P.inMenu || ha || (ha = !0, requestAnimationFrame(Ma));
@@ -3667,8 +3717,8 @@ const c = v * n, f = v * o;
 b.style.width !== c + "px" && (b.style.width = c + "px"), b.style.height !== f + "px" && (b.style.height = f + "px"),
 xo(b, Math.round(c * w), Math.round(f * w)), function(t, e) {
 Nt.lighting || (ia = null), oa = t, aa = e, ra = w, sa = null, ea.hidden = !Nt.lighting,
-xo(ea, ea.hidden ? 0 : Math.round(t * ra), ea.hidden ? 0 : Math.round(e * ra)),
-xo(na, ea.hidden ? 0 : b.width, ea.hidden ? 0 : b.height);
+xo(ea, ea.hidden ? 0 : Math.round(t * ra), ea.hidden ? 0 : Math.round(e * ra));
+if(ea.hidden){xo(na,0,0);riftGlow.hidden=true;}
 }(Mo.width, Mo.height);Camera.layout(Mo);
 }();
 const e = Bo, a = v * n, s = v * o;
@@ -3926,14 +3976,25 @@ const g1 = Math.round(56 + 126 * pm), g2 = Math.round(214 - 156 * pm), g3 = Math
 p.addColorStop(0, "rgba(2,2,8,.56)"), p.addColorStop(.28, "rgba(2,2,8,0)"), p.addColorStop(.5, `rgba(${g1},${g2},${g3},${(.1 + .05 * u).toFixed(3)})`),
 p.addColorStop(.72, "rgba(2,2,8,0)"), p.addColorStop(1, "rgba(2,2,8,.6)");
 s.fillStyle = p, s.fillRect(0, 0, n, a), s.restore();
-const l = ea.getContext("2d");
+const k=skyLayers(true),l = ea.getContext("2d");
 if (!l) return;
-l.save(), l.setTransform(ra, 0, 0, ra, 0, 0), (Sh.x || Sh.y) && (l.fillStyle = "#040812",
+l.save(), l.setTransform(k, 0, 0, k, 0, 0), (Sh.x || Sh.y) && (l.fillStyle = "#040812",
 l.fillRect(0, 0, n, a), l.translate(.6 * Sh.x, .6 * Sh.y)), l.drawImage(Is, 0, 0, n, a);
 const rr = .112 * Math.min(n, a), rx = .68 * n, ry = Math.max(12, .28 * (a - o * v));
-if (As._c) {
-const hs = 1.7 * rr;
-l.globalAlpha = .74 + .12 * Math.sin(2.4 * sec), l.drawImage(As._c, rx - hs, ry - hs, 2 * hs, 2 * hs);
+if(As._c){
+ const size=3.4*rr;
+ if(!riftGlow._source || riftGlow._source!==As._c || riftGlow._key!==As._k){
+  xo(riftGlow,As._c.width,As._c.height);
+  const ctx=riftGlow.getContext("2d");
+  ctx.clearRect(0,0,riftGlow.width,riftGlow.height);ctx.drawImage(As._c,0,0);
+  riftGlow._source=As._c;riftGlow._key=As._k;
+ }
+ const width=size+"px";
+ if(riftGlow.style.width!==width)riftGlow.style.width=riftGlow.style.height=width;
+ const shift=`translate3d(${rx-size/2+.6*Sh.x}px,${ry-size/2+.6*Sh.y}px,0)`;
+ if(riftGlow.style.transform!==shift)riftGlow.style.transform=shift;
+ riftGlow.style.opacity=.74+.12*Math.sin(2.4*sec);
+ riftGlow.hidden=false;
 }
 l.restore(), did || Ns._warm?.();
 }(t), la = !0, {
@@ -3970,7 +4031,7 @@ power: m ? 0 : Math.abs(r)
 }(a);
 !function(t, e) {
 if (sa === t) return;
-sa = t;
+sa = t;skyLayers(false);
 const n = ea.getContext("2d"), o = oa, a = aa;
 n.setTransform(ra, 0, 0, ra, 0, 0);
 const r = n.createLinearGradient(0, 0, 0, a);
@@ -3994,14 +4055,19 @@ y: l,
 mono: e
 };
 }(t, l.amount);
-// Keep simulation and turn timers running. Reuse the sharp board during camera gestures.
-if(World.active()&&!resizing&&!P.anim&&!P.over&&!ts&&!bn&&!us.length&&!Sh.list.length&&!j.length&&!A&&!R&&!B&&!E&&!Q&&!$&&!_&&!I&&!H.length&&!q.length&&paintedChart===P.chart&&paintedVersion===P.chart.version&&paintedSelection===P.selP){
- if(Camera.moving()){Camera.atlas(t);return}
- if(!ss().length&&!O.length&&!W.length&&!D.length&&!G.length&&t-paintedAt<31)return;
-}
-paintedAt=t;paintedChart=P.chart;paintedVersion=P.chart?.version;paintedSelection=P.selP;
-M.save(), M.scale(w, w);
-if(World.active())M.clearRect(0,0,a,s);
+// Apply input before calculating the visible area, never skip a board frame
+// just because a finger is down. Sky, lighting, sprites and effects share t.
+Camera.beforePaint();
+const paint=paintBounds(a,s), [px,py,pw,ph]=paint;
+const visible=(col,row,pad=1.25)=>{
+ const z=v*w;
+ return (col+pad+1)*z>=px&&(col-pad)*z<=px+pw&&
+        (row+pad+1)*z>=py&&(row-pad)*z<=py+ph;
+};
+M.save();
+M.beginPath();M.rect(px,py,pw,ph);M.clip();
+if(World.active())M.clearRect(px,py,pw,ph);
+M.scale(w,w);
 M.save();Camera.clip(M);
 M.fillStyle = br([ 255, 252, 241 ], [ 37, 39, 48 ], l.amount), M.fillRect(0, 0, a, s),
 M.fillStyle = br([ 242, 243, 230 ], [ 4, 5, 9 ], l.amount);
@@ -4084,16 +4150,19 @@ b._wk = wk;
 }
 }
 const bw = n * v, bh = o * v, ang = Math.atan2(8.47, 14), per = Math.hypot(bw, bh) / 2.465, sx = per / 128, sh = (54e-5 * t / (2 * Math.PI) % 1 + 1) % 1 * per, sp = Math.hypot(bw, bh) + 2 * per;
-M.beginPath(), M.rect(0, 0, bw, bh), M.clip(), M.translate(bw / 2, bh / 2), M.rotate(ang),
-M.translate(-sp / 2 - sh, -sp / 2), M.scale(sx, 1), b._pwd && (M.fillStyle = b._pwd,
-M.fillRect(0, 0, (sp + per) / sx, sp)), b._pwl && (M.globalCompositeOperation = "lighter",
-M.fillStyle = b._pwl, M.fillRect(0, 0, (sp + per) / sx, sp)), M.restore();
+M.beginPath();M.rect(0,0,bw,bh);M.clip();
+paintRiftBand(b._pwd,0,"source-over",px/w,py/w,pw/w,ph/w,bw,bh,ang,sh,sp,sx,per);
+paintRiftBand(b._pwl,1,"lighter",px/w,py/w,pw/w,ph/w,bw,bh,ang,sh,sp,sx,per);
+M.restore();
 }(t), function(t, e, a) {
 if (!t) return a();
 const r = function(t, e) {
 const n = [];
 function o(e, o = 1, a = !1, r = 0) {
-const s = (e.rx ?? e.c) + o / 2, i = (e.ry ?? e.r) + .82 * o, l = Math.atan2(s - t.x, Math.max(.5, i - t.y));
+const s = (e.rx ?? e.c) + o / 2, i = (e.ry ?? e.r) + .82 * o;
+const m=(a ? 3.2 : 2.0)*o+Math.abs(r), z=v*w;
+if((s+m)*z<px||(s-m)*z>px+pw||(i+m)*z<py||(i-m)*z>py+ph)return;
+const l = Math.atan2(s - t.x, Math.max(.5, i - t.y));
 n.push({
 x: s,
 y: i,
@@ -4125,32 +4194,43 @@ M.fillRect(-1, -1, 2, 2), M.restore();
 M.restore();
 }(t, r);
 const s = M;
+// The scratch surface only needs pixels we can display. Grow in blocks rather
+// than reallocating on every drag or while a pinch is scaling the board.
+const cap=(needed,previous,limit)=>Math.min(limit,Math.max(previous,Math.ceil(needed/128)*128));
+xo(na,cap(pw,na.width,b.width),cap(ph,na.height,b.height));
 M = na.getContext("2d"), M.save();
 try {
-M.clearRect(0, 0, na.width, na.height), M.scale(w, w), Camera.clip(M), a(), M.globalCompositeOperation = "source-atop",
+M.setTransform(1,0,0,1,0,0);
+M.clearRect(0,0,pw,ph);
+M.beginPath();M.rect(0,0,pw,ph);M.clip();
+M.setTransform(w,0,0,w,-px,-py), Camera.clip(M), a(), M.globalCompositeOperation = "source-atop",
 t.day || (M.globalAlpha = .28 * t.power, M.fillStyle = "#0c1a33", M.fillRect(0, 0, v * n, v * o)),
 M.scale(v, v), M.globalAlpha = t.power * (t.day ? .55 : .35);
+const stamp=shineStamp(t.day);
 for (const e of r) {
 const n = e.x - .26 * Math.sin(e.angle) * e.size, o = e.y - e.jump - (e.tree ? 1.35 : .34 * e.size) - .26 * Math.cos(e.angle) * e.size;
-ca(M, n, o, e.size * (e.tree ? .55 : .39), [ [ 0, t.day ? "#ffe38b" : "#d1f1ff" ], [ 1, t.day ? "#fff39600" : "#c3eaff00" ] ]);
+const radius=e.size*(e.tree ? .55 : .39);
+M.drawImage(stamp,n-radius,o-radius,2*radius,2*radius);
 }
 } finally {
 M.restore(), M = s;
 }
-M.drawImage(na, 0, 0, v * n, v * o);
+M.drawImage(na,0,0,pw,ph,px/w,py/w,pw/w,ph/w);
 }(c, t, () => function(t, e, a, r) {
 for (const t of P.res) {
-if ("tree" === t.k || !World.seen(t.c,t.r)) continue;
+if ("tree" === t.k || !visible(t.c,t.r) || !World.seen(t.c,t.r)) continue;
 const e = (t.c + .5) * v, n = (t.r + .52) * v;
 a("rock" === t.k ? "stone" : t.k + "_ore", e, n, .82 * v), HpD(t.hp, (t.c + .94) * v, (t.r + .22) * v, Math.max(8, Math.round(.18 * v)), da("#555"));
 }
-for (const t of P.walls) zo(t);
+for (const t of P.walls) if(visible(t.c,t.r))zo(t);
 for (const t of P.bws) {
+if(!visible(t.c,t.r))continue;
 const e = i(t.f);
 for (let n = 0; n < 4; n++) M.save(), M.translate(t.c * v + v * (.18 + .21 * n), (t.r + .55) * v),
 M.rotate(Math.PI / 2), Go(.66 * v, .11 * v, e), M.restore();
 }
 for (const t of P.wbs) {
+if(!visible(t.c,t.r))continue;
 const e = (t.c + .5) * v, n = (t.r + .5) * v;
 i(t.f), vo(e, n + .31 * v, .4 * v, .13 * v, t.f), a(t.tier>=2 ? "upgrade_hwb" : "bench", e, n - .03 * v, .86 * v),
 t.cr && Bo("hourglass", e, n - .05 * v + Math.sin(.005 * ma) * .03 * v, .46 * v);
@@ -4236,7 +4316,7 @@ l(g, i[p - 1]) ? M.moveTo(g.x, g.y) : M.lineTo(g.x, g.y);
 M.lineWidth = .76, M.lineJoin = "round", M.lineCap = a.burst ? "butt" : "round",
 M.strokeStyle = r ? "#1b122c" : "#424565", a.dying || M.stroke();
 for (let b = Br.length - 1; b >= 0; b--) {
-if (a.motion?.exit && i[Br[b]] === a.motion.path.at(-1)) continue;
+if (!visible(i[Br[b]].x,i[Br[b]].y,2.6)||a.motion?.exit && i[Br[b]] === a.motion.path.at(-1)) continue;
 if (a.away && !a.motion && Br[b] < Math.floor(.16 * Math.max(0, t - a.leftAt - 180))) continue;
 if (a.burst && b > 0 && Br[b] >= a.gate?.shown) continue;
 const y = Br[b], x = i[y], k = i[Math.max(0, y - 4)], w = i[y + 4], S = l(k, x) ? x : k, C = l(w, x) ? x : w, L = .5 + .5 * Math.sin(t * (r ? .004 : .0028) - .77 * b);
@@ -4297,7 +4377,7 @@ F.d ??= pd(F), c(F, Math.min(1, Math.max(0, (t - F.st) / 260)) * Math.max(0, 1 -
 a.portals = a.portals.filter(e => null == e.end || t - e.end < 350), M.restore();
 }
 }(t);
-for (const e of P.mobs) M.save(), Mr(e), Fo(e, t), M.restore();
+for (const e of P.mobs) if(visible(e.rx,e.ry,2.0))M.save(), Mr(e), Fo(e, t), M.restore();
 for (const e of P.pcs.filter(t => "xiaoyuan" === t.ut).sort((a,b)=>a.ry-b.ry)) {
 const n = (e.rx + .5) * v, o = (e.ry + .52) * v, r = .28 * v, s = e.f === P.turn ? Lt(e) : 0;
 if (M.save(), e.f !== P.turn || 0 !== s || P.over || (M.globalAlpha = .55), Mr(e),
@@ -4388,7 +4468,7 @@ for (const n of t.guns) n.beam && !n.done && ka(n.beam, e);
 for (const n of t.guns) n.shown && !n.done && Uo(n, e, n.beam);
 }(bn, t);
 for (const e of P.gbs) Uo(e, t);
-for (const e of P.res.filter(t => "tree" === t.k && World.seen(t.c,t.r)).sort((t, e) => t.r - e.r)) ta(e, t);
+for (const e of P.res.filter(t => "tree" === t.k && visible(t.c,t.r,2.1) && World.seen(t.c,t.r)).sort((t, e) => t.r - e.r)) ta(e, t);
 }(t), function(t) {
 if (ps.length || ms?.preview || P.pcs.some(t => t.charge || t.ring || t.nets?.length)) {
 M.save(), M.scale(v, v), M.translate(.5, .5);
@@ -6842,6 +6922,18 @@ const Camera=(()=>{
  };
  let pinch=null,dx=0,dy=0,raf=0;
  function moving(){return !!pinch||[...points.values()].some(p=>p.drag)}
+ // Convert the CSS clip into board-space, including a live pinch transform.
+ function viewport(width,height){
+  if(!World.active())return [0,0,width,height];
+  const board=b.getBoundingClientRect(), box=scroll.getBoundingClientRect();
+  if(!board.width||!board.height)return [0,0,width,height];
+  const sx=width/board.width,sy=height/board.height,overscan=Math.min(v,24)+Math.max(Math.abs(Sh.x),Math.abs(Sh.y));
+  return [Math.max(0,(box.left-board.left)*sx-overscan),
+   Math.max(0,(box.top-board.top)*sy-overscan),
+   Math.min(width,(box.right-board.left)*sx+overscan),
+   Math.min(height,(box.bottom-board.top)*sy+overscan)];
+ }
+ function beforePaint(){if(raf)flush()}
  function resetGesture(){
   cancelAnimationFrame(raf);raf=dx=dy=0;points.clear();pinch=null;
   frame.style.transform=frame.style.transformOrigin='';
@@ -6917,11 +7009,21 @@ const Camera=(()=>{
   const m=P.chart;
   if(spanChart!==m||spanVersion!==m.version){
    spans=new Path2D();spanChart=m;spanVersion=m.version;
-   for(let y=0;y<22;y++)for(let x=0;x<14;){
-    if(!World.seen(x,y)){x++;continue}
-    const start=x++;
-    while(x<14&&World.seen(x,y))x++;
-    spans.rect(start,y,x-start,1);
+   // Merge equal runs across adjacent rows; a fully explored map is one
+   // rectangular clip rather than a complex path with 22 coincident seams.
+   let open=new Map();
+   for(let y=0;y<=22;y++){
+    const next=new Map();
+    if(y<22)for(let i=0;i<14;){
+     if(!World.seen(i,y)){i++;continue}
+     const start=i++;
+     while(i<14&&World.seen(i,y))i++;
+     const key=start*15+i;
+     next.set(key,open.get(key)||{x:start,y,width:i-start});
+    }
+    for(const [key,run] of open)
+     if(!next.has(key))spans.rect(run.x,run.y,run.width,y-run.y);
+    open=next;
    }
   }
   ctx.scale(v,v);ctx.clip(spans);ctx.scale(1/v,1/v);
@@ -6986,7 +7088,7 @@ const Camera=(()=>{
   M.restore();atlas(t);
  }
  hide();
- return {clip,moving,atlas,level:()=>level,start,hide,layout,turn,event,hit,message,draw,size,go,zoom,pulse:(x,y,r)=>flashes.push({x,y,r,st:performance.now()})};
+ return {clip,moving,atlas,viewport,beforePaint,level:()=>level,start,hide,layout,turn,event,hit,message,draw,size,go,zoom,pulse:(x,y,r)=>flashes.push({x,y,r,st:performance.now()})};
 })();
 
 function held(u,key){return key==='rifle'?u.hands?.some(i=>i?.k===key):!!u[key]}
