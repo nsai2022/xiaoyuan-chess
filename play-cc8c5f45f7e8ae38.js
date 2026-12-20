@@ -1254,6 +1254,7 @@ return !(!e.length && !n.length) || ("sans" === t.ut ? !!(t.mana >= 10 && is(t).
 }
 let Ve = 0;
 function ze() {
+Civ.clearRange();
 if (Ge || P.inMenu || P.over) return;
 if ($a) return;
 if (hr()) return De = {
@@ -1706,16 +1707,6 @@ return zn(), !1;
 }
 Qt((n.c + .5) * v, (n.r + .08) * v, "背击!", "#dc2626", !0, 0, "warn");
 } else n.guard = null;
-}
-// Scale by the actual hit, preserving distance, aim, multi-tile deduplication and cover.
-if(!V()&&P.pl[t?.f]&&P.pl[n.f]&&t.f!==n.f&&(n.ut==='king_slime'||n.ut==='devourer')){
- const heavy=weapon==='tankShell',rocket=weapon==='missile'||weapon==='nuke';
- if(heavy||rocket||weapon==='rifle'){
-  const rated=heavy?Tank.value(t,'damage'):Civ.values[weapon].damage;
-  const guided=n.ut==='devourer'&&Civ.has(t.f,'radar');
-  const fraction=heavy?(guided?.11:.065):weapon==='rifle'?.01:weapon==='missile'?.15:.32;
-  if(rated>0&&o>0)o+=Math.round(n.mhp*fraction*Math.min(1,o/rated));
- }
 }
 let dm = 1;
 "devourer" === n.ut && (!c && Number.isFinite(r) && (c = qr(n, {
@@ -2421,6 +2412,39 @@ sc: i
 }
 /* AI action guard: private, transient bookkeeping; not part of undo snapshots. */
 // Re-evaluate from public board state. The plan never holds entity references in a save.
+const AiDifficulty=(()=>{
+ const levels=Object.freeze({
+  easy:Object.freeze({reserveIron:false,craftEconomy:false,holdNuke:false,holdIndustry:false,macroLimit:1,buildChance:.7,empChance:0,lockTop:5,riskWeight:.2,jitter:38}),
+  normal:Object.freeze({reserveIron:true,craftEconomy:true,holdNuke:false,holdIndustry:true,macroLimit:Infinity,buildChance:1,empChance:.5,lockTop:3,riskWeight:.5,jitter:9}),
+  hard:Object.freeze({reserveIron:true,craftEconomy:true,holdNuke:true,holdIndustry:true,macroLimit:Infinity,buildChance:1,empChance:1,lockTop:1,riskWeight:1,jitter:1})
+ });
+ const profile=f=>levels[P.ad[f]]||levels.normal;
+ const turns={};
+ function turn(f){
+  const last=turns[f];
+  if(last?.epoch===x&&last.round===P.rnd)return last;
+  return turns[f]={epoch:x,round:P.rnd,orders:0};
+ }
+ function canOrder(f){return turn(f).orders<profile(f).macroLimit;}
+ function ordered(f){if(Number.isFinite(profile(f).macroLimit))turn(f).orders++;}
+ function canBuild(f,key){
+  if(!canOrder(f))return false;
+  const {buildChance}=profile(f);
+  if(key==='core'||buildChance===1)return true;
+  const current=turn(f);
+  return current.build??=(Math.random()<buildChance);
+ }
+ const counterRolls={};
+ function counter(f,incoming){
+  const p=profile(f).empChance;
+  if(p===0||p===1)return p===1;
+  const key=[x,incoming.id,incoming.due,incoming.key].join(':');
+  const last=counterRolls[f];
+  if(last?.key===key)return last.use;
+  return (counterRolls[f]={key,use:Math.random()<p}).use;
+ }
+ return {profile,canOrder,ordered,canBuild,counter};
+})();
 const Strategy=(()=>{
  function assess(f){
   const team=P.pl[f],age=et(f),base=Civ.core(f)||World.home(f),s=Civ.state(f);
@@ -2447,13 +2471,13 @@ const Strategy=(()=>{
  }
  function invest(f){
   const p=assess(f),{team,workers,crew,enemies}=p;
-  if(!Civ.core(f)||P.over)return;
-  const choices=[],offer=(score,run)=>choices.push({score,run});
+  if(!Civ.core(f)||P.over||!AiDifficulty.canOrder(f))return;
+  const choices=[],offer=(score,run,purchase=true)=>choices.push({score,run,purchase});
   const surplus=team.g-p.reserve;
   const needsCrew=P.pcs.some(u=>u.f===f&&Tank.is(u)&&!u.pilot)&&!crew.length;
   const want=2+p.demand+(p.siege?1:0)+(p.age>=4&&p.armor?1:0);
   const gap=want-workers.length;
-  offer(p.siege?10:p.reserve>team.g?65:32,()=>true);
+  offer(p.siege?10:p.reserve>team.g?65:32,()=>true,false);
   if(p.canTank&&team.g+p.income>=Civ.values.tank.price)
    offer(82+(p.heavy?45:0)+(p.siege?22:0)-(p.savingBoss?38:0),()=>Tank.aiBuy(f));
   for(const key of ['devourer','sans','ks']){
@@ -2474,7 +2498,10 @@ const Strategy=(()=>{
     return spare?!Civ.act(f,'recruit',q.c,q.r):Bt(f,'circle',q.c,q.r);
    });
   }
-  for(const option of choices.sort((a,b)=>b.score-a.score))if(option.run())break;
+  for(const option of choices.sort((a,b)=>b.score-a.score))if(option.run()){
+   if(option.purchase)AiDifficulty.ordered(f);
+   break;
+  }
  }
  function rank(f,units){
   const targets=P.pcs.filter(u=>u.f===tt(f)&&!u.away&&World.canHit(f,u));
@@ -2548,7 +2575,8 @@ const AiTurn=(()=>{
    return opponents.reduce((total,t)=>total+(t.type!=="piece"||shelter&&World.insideBuilding(t)!==shelter?0:
     Tank.is(t)?Tank.threat(t,u):it(t,u)<=vt(t)?Math.max(1,kt(t)):0),0);
   };
-  const riskGain=threat(u)-threat(next)+(Civ.risk(u)-Civ.risk(next))*.25;
+  const riskGain=(threat(u)-threat(next))*(AiDifficulty.profile(f).riskWeight)+
+   (Civ.risk(u,AiDifficulty.profile(f).riskWeight)-Civ.risk(next,AiDifficulty.profile(f).riskWeight))*.25;
   const baseline=opponents.length?Math.min(...opponents.map(oldRange)):Infinity;
   const after=opponents.length?Math.min(...opponents.map(nextRange)):Infinity;
   // Closing on a live, visible target can create an attack; lateral shuffling
@@ -2642,7 +2670,7 @@ for (const e of [ "copper_ore", "gold_ore", "iron_ore" ]) {
 const n = Pt(t, e) - ("iron_ore" === e ? Math.max(s,et(t)<3?5:8) : 0);
 n > 0 && Xn(t, e, n);
 }
-Strategy.invest(t);
+if(AiDifficulty.canOrder(t))Strategy.invest(t);
 const i=Strategy.rank(t,P.pcs.filter(e=>e.f===t&&e.ut==='xiaoyuan'));
 const gatherers=i.slice().reverse();
 [ "rifle", "exo", "boots", "helmet", "iron_armor", "iron_spear", "sword", "shield", "stone_spear", "drill", "iron_pick", "stone_pick" ].forEach(e => {
@@ -2676,9 +2704,9 @@ if(P.anim||pr())return AiTurn.defer(turn,()=>Gn(t),120);
 qa(t);
 if (V() || function(t) {
 let e = P.wbs.find(e => e.f === t);
-if (!e && P.pl[t].ap > 0 && Civ.canPay(t,Civ.values.bench.cost)) {
-const n = World.spot(t,false,true);
-n && (e = Rt(t, n.c, n.r));
+if(!e&&P.pl[t].ap>0&&Civ.canPay(t,Civ.values.bench.cost)){
+ const site=World.spot(t,false,true);
+ if(site&&AiDifficulty.canBuild(t,'bench')&&(e=Rt(t,site.c,site.r)))AiDifficulty.ordered(t);
 }
 if (!e || e.cr) return;
 const n=Strategy.rank(t,P.pcs.filter(e=>e.f===t&&e.ut==="xiaoyuan"));
@@ -2690,16 +2718,16 @@ const o = 1 === e.tier ? [ "upgrade_hwb", "boots", "stone_spear", "stone_pick" ]
 for (const a of o) {
 const o = m.find(t => t.k === a && workshopRecipe(e,t));
 if (o && !workshopOrderError(e,o) && Civ.craftBudget(t,o) && !(e.tier===2 && a!=="upgrade_iwb" && (Pt(t,"iron_ore")<(Civ.has(t,"refine")?2:4)+(o.m.iron_ore||0)||Pt(t,"wood")<(Civ.has(t,"refine")?4:6)+(o.m.wood||0))) && !(a!=="rifle" && h[a]?.slot && n.filter(t => qn(t, a)).length <= Pt(t, a)) && !(1 === e.tier && "upgrade_hwb" !== a && o.m.wood && Pt(t, "wood") < Hn.wood + o.m.wood) && (!["rifle","exo"].includes(a)||n.some(u=>Gear.allowed(u,a)&&!held(u,a))&&!Pt(t,a))) {
-if (!queueWorkshop(e,o)) break;
+if(AiDifficulty.canOrder(t)&&!queueWorkshop(e,o)){AiDifficulty.ordered(t);break;}
 }
 }
 }(t), P.pl[t].ap <= 0) return ze();
-const e = P.ad[t], n = "hard" === e, o = P.pcs.filter(e => e.f === t && Tt(e)), a = P.gbs.filter(e => e.f === t && !e.acted && !e.ex), r = P.pcs.filter(e => !e.away && e.f !== t&&World.canHit(t,e));
+const e = P.ad[t], policy=AiDifficulty.profile(t), n=e==="hard", o = P.pcs.filter(e => e.f === t && Tt(e)), a = P.gbs.filter(e => e.f === t && !e.acted && !e.ex), r = P.pcs.filter(e => !e.away && e.f !== t&&World.canHit(t,e));
 if (!o.length && !a.length || !r.length && !Civ.core(tt(t))) return ze();
 P.sk = "bone_wall", P.ksk = "slam";
 const l = r.filter(e => e.f === tt(t)), c = P.pl[t], f = P.wbs.find(e => e.f === t), d = !V() && (f?.tier||0)<2 && "upgrade_hwb" !== f?.cr?.k, u = f && !d && "iron_spear" !== f.cr?.k && !Pt(t, "iron_spear") && P.pcs.some(e => e.f === t && "xiaoyuan" === e.ut && !yt(e)), g = d ? Hn : u ? jn : null, b = g && Pt(t, "wood") < g.wood + (f ? 0 : 4), M = g && Pt(t, "iron_ore") < g.iron_ore, y = t => "tree" === t && b || "iron" === t && M, k = [];
 // Keep one iron vein available for automation once the first workbench can advance.
-const reserveIron=!V()&&!P.walls.some(w=>w.f===t&&w.fac==='mine'&&w.deposit?.k==='iron')&&
+const reserveIron=policy.reserveIron&&!V()&&!P.walls.some(w=>w.f===t&&w.fac==='mine'&&w.deposit?.k==='iron')&&
  (!d||Pt(t,'iron_ore')>=Hn.iron_ore||P.rnd>=9);
 const vein=reserveIron&&P.res.filter(q=>q.k==='iron'&&World.here(t,q.c,q.r))
  .sort((a,b)=>it(a,Civ.core(t)||World.home(t))-it(b,Civ.core(t)||World.home(t)))[0];
@@ -2713,7 +2741,7 @@ function v(score,name,p,...args){
  const run=done=>name==="doAtk"||name==="doKSSlam"
   ?Va[name](p,args[0],args[1],done,args[2])
   :Va[name](p,...args,done);
- offer(score+Math.random()*(n?1:e==="easy"?38:9),name,p,args,run);
+ offer(score+Math.random()*policy.jitter,name,p,args,run);
 }
 Tank.aiPlan(t,offer,opponents);
 for(const worm of o.filter(a=>a.ut==="devourer"))for(const skill of bossAiSkills(worm))
@@ -2812,7 +2840,7 @@ if(!V()&&a.ut==='xiaoyuan'&&Number.isFinite(r)){
  if(!fighters&&c>=a.hp*8&&u>2)r-=24;
 }
 r += Math.min(24,.65*d)-Math.min(42,c*(n?.85:.35));
-v(Math.max(1,r+World.exploreScore(a,e)+Civ.risk(a)-Civ.risk(o))+purpose,"doMove",a,e.c,e.r);
+v(Math.max(1,r+World.exploreScore(a,e)+Civ.risk(a,policy.riskWeight)-Civ.risk(o,policy.riskWeight))+purpose,"doMove",a,e.c,e.r);
 }
 if(i&&!cs(a)&&u>6&&a.mana>=20&&g)for(const t of l)for(let e=-2;e<=2;e++)for(let n=-2;n<=2;n++){
  const q={c:t.c+e,r:t.r+n};
@@ -2872,7 +2900,8 @@ e.className = "skbtn" + (t.mana < o ? " dis" : "") + (P.ksk === n ? "ks_tp" === 
 }), document.querySelectorAll("[data-gb]").forEach(t => t.className = "skbtn" + (P.gcmd === t.dataset.gb ? " gb" : ""));
 }
 function Fn(t) {
-P.tool = t, (!t || !t.startsWith("civ:")) && Civ.clearAim(), t && Jn(), Un();
+Civ.clearRange();
+P.tool = t, !Civ.isAmmoTool(t) && Civ.clearAim(), t && Jn(), Un();
 }
 function Un() {
 V() && Vn(), g("sInsp").classList.toggle("act", "inspect" === P.tool), g("sBuild").classList.toggle("act", P.tool?.startsWith("build")),
@@ -3182,6 +3211,7 @@ r: a
 }
 }
 function ro(t, e, n, o) {
+Civ.clearRange();
 if (P.inMenu || !z(t, e)) return;
 if(World.active()&&!P.guardAim&&P.selG==null&&!P.tool?.startsWith('dev')&&!World.here(P.turn,t,e)&&!P.moves.some(q=>q.c===t&&q.r===e&&q.unknown))return It('尚未探索 · 先移动小圆');
 if (function(t, e) {
@@ -3244,6 +3274,7 @@ return;
 if (P.anim || P.over || Y() || pr()) return;
 if(Tank.handle(t,e))return;
 if(Civ.click(t,e))return;
+if(Civ.inspectRange(t,e))return;
 if (ms) return function(t, e) {
 const {p: n, key: o, sel: a} = ms;
 if ("charge" === o) {
@@ -4598,9 +4629,16 @@ const t = at(f);
 M.save(), M.strokeStyle = "#38bdf8", M.lineWidth = 2, M.setLineDash([ 4, 3 ]), M.strokeRect(f.c * v + 2, f.r * v + 2, v * t - 4, v * t - 4),
 M.restore();
 }
+Civ.paintRange();
+const dangerMoves=Civ.moveDanger();
 P.moves.forEach(t => {
 M.fillStyle = t.tp || t.kstp ? "rgba(139,92,246,.16)" : t.gb ? "rgba(14,165,233,.16)" : t.bw ? "rgba(100,116,139,.15)" : "rgba(56,189,248,.13)",
 M.fillRect(t.c * v, t.r * v, v, v);
+if(dangerMoves(t)){
+ M.fillStyle='rgba(56,189,248,.17)';M.fillRect(t.c*v,t.r*v,v,v);
+ M.strokeStyle='#da383a';M.lineWidth=Math.max(2,.057*v);
+ M.strokeRect(t.c*v+2,t.r*v+2,v-4,v-4);
+}
 }), P.atks.forEach(t => {
 M.fillStyle = "rgba(217,56,58,.14)", M.fillRect(t.c * v, t.r * v, v, v), M.strokeStyle = "rgba(217,56,58,.8)",
 M.lineWidth = 2, M.strokeRect(t.c * v + 1, t.r * v + 1, v - 2, v - 2);
@@ -5207,7 +5245,7 @@ us = us.filter(e => t < e.st + e.life);
 de();
 }
 }
-}(t), Civ.overlay(t), Tank.drawEffects(t), M.restore(),Camera.draw(t), M.restore();
+}(t), Civ.overlay(t), Tank.drawEffects(t), M.restore(),Camera.draw(t),Civ.drawAim(), M.restore();
 }(t), function(t = performance.now()) {
 if(Civ.watch(true))qe();
 Ne(t), Ge || P.inMenu || P.over || (De || Y() || P.anim || $a || hr(t) || !function(t) {
@@ -5855,7 +5893,7 @@ const Tank=(()=>{
     options(310-it(t,q),'tankTurn',t,[q.c,q.r],()=>Va.tankTurn(t,q.c,q.r));
    for(const q of reachable(t)){
     const value=AiTurn.motionScore(t,q,enemies);
-    if(value!=null)options(110+value+Civ.risk(t)-Civ.risk({...t,c:q.c,r:q.r}),'doMove',t,[q.c,q.r],done=>Va.doMove(t,q.c,q.r,done));
+    if(value!=null)options(110+value+Civ.risk(t,AiDifficulty.profile(f).riskWeight)-Civ.risk({...t,c:q.c,r:q.r},AiDifficulty.profile(f).riskWeight),'doMove',t,[q.c,q.r],done=>Va.doMove(t,q.c,q.r,done));
    }
   }
   for(const t of P.pcs.filter(t=>is(t)&&!t.pilot&&World.canHit(f,t))){
@@ -8606,8 +8644,8 @@ function build(f,key,col,row){
 const [name]=defs[key],{age: tier,mass}=values[key],hp=key==='core'?World.baseHp(et(f)):values[key].hp,obj={id:k++,f,c:col,r:row,size:World.structureSize(key),type:'wall',fac:key,wk:key,n:name,hp,mhp:hp,mass,kills:0,tier};
 P.walls.push(obj);if(key==='silo')ei();return obj;
 }
-function clearAim(){aimSilo=null;guideKey=null;guideCells=null}
-function clear(){flight=null;shots.length=0;clearAim();scanPending=true}
+function clearAim(){aimSilo=null;aimLocked=null;aimHover=null;guideKey=null;guideCells=null}
+function clear(){flight=null;shots.length=0;clearAim();clearRange();scanPending=true}
 function start(){
 clear();
 panel.classList.remove('open');status.hidden=V();
@@ -8725,7 +8763,7 @@ scanPending=false;
 let fired=false;
 for(const w of P.walls){
 if(w.fac!=='turret'||!on(w))continue;
-const range=values.turret.range+radarBonus(w.f),inside=w.inside??=[];
+const range=rangeOf(w),inside=w.inside??=[];
 for(const list of [P.pcs,P.mobs])for(const u of list){
 if(!hostile(w.f,u)||inside.includes(u.id)||it(w,u)>range)continue;
 inside.push(u.id);shoot(w,u);fired=true;
@@ -8772,7 +8810,7 @@ if(w.fac==='factory'||w.fac==='quantum')s.arms=Math.min(values.reserves.armsCap,
 if(w.fac==='quantum')s.steel+=values.quantum.steelOut;
 if(w.fac==='turret'||w.fac==='core'){
 const tierRules=progress(s.age);
-const range=w.fac==='core'?tierRules.baseShotRange:values.turret.range+radarBonus(f);
+const range=rangeOf(w);
 if(w.fac==='core'&&(!range||!tierRules.baseShotDamage))continue;
 const target=[...P.pcs,...P.mobs].filter(u=>hostile(f,u)&&it(w,u)<=range).sort((a,b)=>it(a,w)-it(b,w))[0];
 if(target){
@@ -8805,7 +8843,7 @@ quantum:`每回合生产 ${v.armsOut} 军备、${v.steelOut} 合金`
 })[id]||defs[id][5];
 }
 const count=(f,k)=>k==='gold'?P.pl[f].g:state(f)?.[k]??Pt(f,k);
-let aimSilo=null;
+let aimSilo=null,aimLocked=null,aimHover=null;
 function blocked(f,key,origin=null){
 const s=state(f),d=defs[key];
 if(!d||!s||P.turn!==f||P.over)return '不可用';
@@ -8890,8 +8928,8 @@ function towerScore(f,q){
  return enemies.reduce((n,u)=>n+Math.max(0,6-it(q,u)),0)-Math.abs(q.r-10.5)-Math.abs(q.c-6.5)*.4-owned(f,'turret').filter(w=>it(q,w)<=1).length*4;
 }
 function craftBudget(f,recipe){
- const s=state(f),key=recipe.k;
- if(!s||s.age<3)return true;
+ const s=state(f),key=recipe.k,policy=AiDifficulty.profile(f);
+ if(!s||s.age<3||!policy.craftEconomy)return true;
  if(!has(f,'steam')||!has(f,'refine')){
   if(recipe.m.wood||recipe.m.iron_ore)return false;
  }
@@ -8904,7 +8942,7 @@ function craftBudget(f,recipe){
  if(!mechs&&key==='exo'&&(!s.suited||!owned(f,'silo').length||s.pending||s.cd))return true;
  if(!mechs&&!Pt(f,'exo')&&key!=='exo')return false;
  if(key==='exo'&&mechs&&s.age>=4&&!owned(f,'silo').length)return false;
- if(s.age===5&&!s.pending&&!s.cd&&owned(f,'silo').length){
+ if(policy.holdNuke&&s.age===5&&!s.pending&&!s.cd&&owned(f,'silo').length){
   const cost=values.nuke.cost;
   if(s.arms-(recipe.m.arms||0)<cost.arms||s.steel-(recipe.m.steel||0)<cost.steel)return false;
  }
@@ -8914,10 +8952,11 @@ function craftBudget(f,recipe){
 function ai(f){
  const s=state(f);if(!s||s.played===P.rnd)return;
  s.played=P.rnd;
+ const policy=AiDifficulty.profile(f);
  const base=core(f),siege=base&&units(f).some(u=>u.type==='piece'&&it(u,base)<=4);
  const owns=k=>owned(f,k).length>0;
  if(base){
-  const preparing=s.age>=values.nuke.age&&owns('uranium')&&values.reserves.armsCap>=values.nuke.cost.arms;
+  const preparing=policy.holdNuke&&s.age>=values.nuke.age&&owns('uranium')&&values.reserves.armsCap>=values.nuke.cost.arms;
   for(const weapon of ['nuke','missile']){
    if(blocked(f,weapon))continue;
    if(weapon==='missile'&&preparing&&!canPay(f,values.nuke.cost))continue;
@@ -8925,13 +8964,14 @@ function ai(f){
    if(q&&!act(f,weapon,q.c,q.r))return;
   }
   const incoming=state(tt(f)).pending;
-  if(incoming&&s.jammedId!==incoming.id+'-'+incoming.due&&incoming.due<=P.rnd+1&&!blocked(f,'emp')){
+  if(policy.empChance>0&&incoming&&s.jammedId!==incoming.id+'-'+incoming.due&&incoming.due<=P.rnd+1&&!blocked(f,'emp')){
    const w=owned(tt(f),'silo').find(w=>w.id===incoming.id&&!w.off);
-   if(w&&!act(f,'emp',w.c,w.r)){s.jammedId=incoming.id+'-'+incoming.due;return}
+   if(w&&AiDifficulty.counter(f,incoming)&&!act(f,'emp',w.c,w.r)){s.jammedId=incoming.id+'-'+incoming.due;return}
   }
  }
  const needPower=supply(f)<=used(f);
  const industrial=owned(f,'mine').filter(w=>w.deposit?.k==='iron').length;
+ if(!AiDifficulty.canOrder(f))return;
  const {mode}=Strategy.assess(f);
  const priorities=!base?['core']:['steam','refine','mine',...(siege&&!owns('turret')?['turret']:[]),'factory','uranium','silo','quantum','radar','turret','blast'];
  if(base){
@@ -8953,11 +8993,11 @@ function ai(f){
   if(key==='turret'&&owns(key)&&!siege&&!owns('silo'))continue;
   if(key==='quantum'&&!owns('uranium'))continue;
   if(key==='turret'&&(!owns('refine')||owns('turret')&&!owns('factory')))continue;
-  if(key==='turret'&&owns(key)&&s.age>=5&&!s.pending&&!s.cd&&s.steel<values.nuke.cost.steel+values.turret.cost.steel)continue;
-  if(key==='blast'&&s.age>=4&&lab(f,3)&&P.pl[f].ap===1)continue;
+  if(policy.holdNuke&&key==='turret'&&owns(key)&&s.age>=5&&!s.pending&&!s.cd&&s.steel<values.nuke.cost.steel+values.turret.cost.steel)continue;
+  if(policy.craftEconomy&&key==='blast'&&s.age>=4&&lab(f,3)&&P.pl[f].ap===1)continue;
   // Hold alloy for the next production bottleneck instead of buying a cheaper building.
   if(blocked(f,key)){
-   if(['factory','silo','quantum'].includes(key)&&s.age>=values[key].age&&s.steel<values[key].cost.steel&&owns('refine')&&(key!=='quantum'||owns('uranium')))break;
+   if(policy.holdIndustry&&['factory','silo','quantum'].includes(key)&&s.age>=values[key].age&&s.steel<values[key].cost.steel&&owns('refine')&&(key!=='quantum'||owns('uranium')))break;
    continue;
   }
   const rank=q=>{
@@ -8970,7 +9010,9 @@ function ai(f){
    return -d-Qn(f,q.c,q.r);
   };
   const q=targets(f,key).map(q=>({q,score:rank(q)})).sort((a,b)=>b.score-a.score)[0]?.q;
-  if(q&&!act(f,key,q.c,q.r))break;
+  if(!q)continue;
+  if(key!=='blast'&&!AiDifficulty.canBuild(f,key))continue;
+  if(!act(f,key,q.c,q.r)){if(key!=='blast')AiDifficulty.ordered(f);break;}
  }
 }
 // Executed inside Civ. Coordinates in tiles, times in animation milliseconds.
@@ -9091,12 +9133,12 @@ function contact(p,u){
 function victims(f){
  return [...P.pcs,...P.mobs,...P.wbs,...P.walls].filter(u=>u.f!==f&&!u.away&&u.hp>0);
 }
-function risk(u){
+function risk(u,weight=1){
  const other=state(tt(u.f));if(!other)return 0;
  let danger=other.pending&&contact(other.pending,u)?(other.pending.due-P.rnd<=1?480:125):0;
  if(other.zone&&contact(other.zone,u))danger+=130;
- for(const w of owned(tt(u.f),'turret'))if(it(w,u)<=values.turret.range+radarBonus(w.f)&&on(w))danger+=u.hp<=values.turret.damage?85:20;
- return danger;
+ for(const w of owned(tt(u.f),'turret'))if(it(w,u)<=rangeOf(w)&&on(w))danger+=u.hp<=values.turret.damage?85:20;
+ return danger*weight;
 }
 function impact(p,w){
  const big=p.key==='nuke';
@@ -9257,7 +9299,7 @@ function overlay(now){
 }
 function bestLock(f,key){
  const enemies=victims(f).filter(u=>u.f===tt(f)||u.f==='hostile');
- let best,score=0;
+ const choices=[],threshold=key==='nuke'?90:28;
  for(const q of targets(f,key)){
   const p=plan(key,q.c,q.r);
   let sum=0;
@@ -9267,24 +9309,62 @@ function bestLock(f,key){
    const mobility=u.type==='piece'&&!u.gold&&!cs(u)?(isBoss(u)?.78:.58):1;
    sum+=mobility*weight*(Math.min(u.hp,hit.dmg)+Math.min(25,hit.dmg/6));
   }
-  if(sum>score){score=sum;best=q}
+  if(sum>=threshold)choices.push({q,score:sum});
  }
- return score>=(key==='nuke'?90:28)?best:null;
+ choices.sort((a,b)=>b.score-a.score);
+ const count=Math.min(choices.length,AiDifficulty.profile(f).lockTop);
+ return count?choices[count===1?0:Math.floor(Math.random()*count)].q:null;
+}
+function manualAim(){
+ const key=selected();
+ return ammo(key)&&playerAid();
+}
+const isAmmoTool=tool=>tool==='civ:missile'||tool==='civ:nuke';
+function aimScope(p){
+ return p&&p.match===x&&p.f===P.turn&&p.origin===aimSilo&&p.key===selected();
+}
+function aimCandidate(key,c,r){
+ if(!z(c,r)||!valid(P.turn,key,c,r,aimSilo))return null;
+ return {...plan(key,c,r,aimSilo),match:x,f:P.turn,origin:aimSilo};
+}
+function hoverAim(c,r){
+ if(!manualAim()||aimScope(aimLocked))return;
+ const key=selected();
+ if(aimScope(aimHover)&&aimHover.c===c&&aimHover.r===r)return;
+ aimHover=aimCandidate(key,c,r);
+}
+function clearHover(){aimHover=null}
+function confirmAim(){
+ if(!manualAim()||!aimScope(aimLocked)||P.anim||Ge||pr()||hr())return;
+ const {key,c,r}=aimLocked;
+ // Never spend from the preview. The authoritative rule revalidates the
+ // current target, player resources, power and origin before committing.
+ const error=act(P.turn,key,c,r,aimSilo);
+ if(error){aimLocked=null;aimHover=null;guideKey=null;Un();It(error);}
 }
 function switchAmmo(){
  const id=selected(),other=id==='missile'?'nuke':'missile';
- if(!ammo(id)||P.anim||Ge||Y())return;
+ if(!manualAim()||P.anim||Ge||pr()||hr())return;
  const error=blocked(P.turn,other,aimSilo);
  if(error)return It(error);
  if(!targets(P.turn,other,aimSilo).length)return It('射程内没有目标');
+ const chosen=aimScope(aimLocked)?aimLocked:aimScope(aimHover)?aimHover:null;
+ const wasLocked=chosen&&chosen===aimLocked,target=chosen&&aimCandidate(other,chosen.c,chosen.r);
+ aimLocked=wasLocked?target:null;aimHover=wasLocked?null:target;
  guideKey=null;Fn('civ:'+other);
+ if(wasLocked&&!target)It('原目标不在新弹种的可选范围，请重新选择');
+
 }
 const toggle=document.createElement('button');
 toggle.type='button';toggle.id='ammoSwitch';toggle.className='b-cancel';toggle.hidden=true;
 toggle.onclick=switchAmmo;g('btnBanCancel').before(toggle);
+const confirm=document.createElement('button');
+confirm.type='button';confirm.id='ammoConfirm';confirm.className='b-cancel';confirm.hidden=true;
+confirm.textContent='确认发射';confirm.onclick=confirmAim;toggle.before(confirm);
 function switchLabel(){
  const key=selected();
- toggle.hidden=!ammo(key)||et(P.turn)<values.nuke.age;
+ toggle.hidden=!manualAim()||et(P.turn)<values.nuke.age;
+ confirm.hidden=!manualAim()||!aimScope(aimLocked);
  toggle.textContent=key==='missile'?'换核弹':'换导弹';
 }
 
@@ -9308,14 +9388,64 @@ M.fillStyle='#252734';M.fillRect(x-.38*v,y+.35*v,.76*v,.11*v);
 M.fillStyle=active?'#62e6a9':'#fbbf24';M.fillRect(x-.34*v,y+.375*v,.68*v*w.hp/w.mhp,.06*v);
 M.restore();
 }
+const playerAid=()=>!V()&&!Y()&&!P.inMenu&&!P.over;
+const rangeOf=w=>w.fac==='core'?progress(state(w.f).age).baseShotRange:values.turret.range+radarBonus(w.f);
+const knownDefender=w=>w.hp>0&&w.f===tt(P.turn)&&World.cells(w).some(q=>World.here(P.turn,q.c,q.r));
+const activeDefense=w=>on(w)&&(w.fac!=='core'||progress(state(w.f).age).baseShotDamage>0);
+let visibleRange=null;
+function clearRange(){visibleRange=null}
+function inspectRange(c,r){
+ if(!playerAid()||P.tool||P.guardAim||ms||P.selP!=null||P.selG!=null||!World.here(P.turn,c,r))return false;
+ const w=dt(c,r);
+ if(!w||!['core','turret'].includes(w.fac)||!knownDefender(w))return false;
+ visibleRange=w;
+ if(!activeDefense(w))It(w.n+' · 已停机');
+ return true;
+}
+function paintRange(){
+ const w=visibleRange;
+ if(!w||!playerAid()||P.tool||P.selP!=null||P.selG!=null||!P.walls.includes(w)||!knownDefender(w))return;
+ const radius=rangeOf(w),size=at(w),active=activeDefense(w);
+ if(radius<=0)return;
+ M.save();M.strokeStyle=active?'#db6b20':'#6e7784';M.fillStyle=active?'#ffae542d':'#8795a029';
+ M.lineWidth=Math.max(1.3,.034*v);if(!active)M.setLineDash([.15*v,.10*v]);
+ for(let r=Math.max(0,Math.ceil(w.r-radius));r<=Math.min(rows()-1,Math.floor(w.r+size-1+radius));r++){
+  for(let c=Math.max(0,Math.ceil(w.c-radius));c<=Math.min(n-1,Math.floor(w.c+size-1+radius));c++){
+   if(!World.here(P.turn,c,r)||it(w,{c,r,size:1})>radius)continue;
+   M.fillRect(c*v,r*v,v,v);M.strokeRect(c*v+2,r*v+2,v-4,v-4);
+  }
+ }
+ M.restore();
+}
+const safeMove=()=>false;
+function moveDanger(){
+ if(!playerAid()||!P.chart?.joined||!P.moves.length||P.selP==null)return safeMove;
+ const unit=P.pcs.find(u=>u.id===P.selP&&u.f===P.turn);
+ if(!unit)return safeMove;
+ const defenses=owned(tt(P.turn),'turret').filter(w=>knownDefender(w)&&on(w)).map(w=>[w,rangeOf(w)]);
+ return q=>!q.unknown&&World.here(P.turn,q.c,q.r)&&defenses.some(([w,range])=>it(w,{c:q.c,r:q.r,size:at(unit)})<=range);
+}
+function statusHint(f,s,b){
+ if(!playerAid())return '';
+ if(!b&&s.left>0)return '基地已毁 · 剩 '+s.left+' 回合重建';
+ const age=s.age,threshold=progress(age).research;
+ if(age<5&&s.rp>=threshold&&![false,lab(f),lab(f,2),has(f,'steam'),has(f,'factory')][age])return '科研已满 · 建'+gates[age].replace('通电的','')+'升级';
+ if(P.chart?.joined&&owned(f,'silo').some(w=>on(w)&&['missile','nuke'].some(k=>!blocked(f,k,w))))return '发射井已就绪';
+ const portable=['rifle','exo'].filter(k=>Pt(f,k)>0&&circs(f).some(u=>u.hp>0&&!u.away&&Gear.allowed(u,k)&&!held(u,k)&&
+  (k!=='rifle'||u.hands.some(i=>!i))));
+ if(portable.length)return '仓库有可穿戴的'+portable.map(k=>k==='rifle'?'步枪':'机甲').join('/');
+ if(users(f).some(w=>!w.off&&!on(w)))return '电力不足 · 需建蒸汽工坊';
+ return '';
+}
 function hud(){
 scanPending=true;
 const f=P.turn,s=state(f);
 status.hidden=P.inMenu||!s;
 if(status.hidden){panel.classList.remove('open');return}
 const b=core(f),d=s.age,cost=progress(d).research;
+const aid=statusHint(f,s,b);
 status.classList.toggle('redSide',f==='red');
-status.innerHTML='<b>'+roman[d]+' '+names[d]+'</b><span>'+(d<5?'科研 '+s.rp+'/'+cost:'科研完成')+'</span><span class="civTrack"><i style="width:'+(d===5||cost===0?100:Math.min(100,100*s.rp/cost))+'%"></i></span><strong>'+(b?'基地 '+b.hp:'重建 '+s.left+' 回合')+' ›</strong>';
+status.innerHTML='<b>'+roman[d]+' '+names[d]+'</b><span>'+(d<5?'科研 '+s.rp+'/'+cost:'科研完成')+'</span><span class="civTrack"><i style="width:'+(d===5||cost===0?100:Math.min(100,100*s.rp/cost))+'%"></i></span><strong>'+(b?'基地 '+b.hp:'重建 '+s.left+' 回合')+' ›</strong>'+(aid?'<small class="civAid" title="'+aid+'">'+aid+'</small>':'');
 }
 function show(){
 if(P.inMenu||V()||P.over||$a)return;
@@ -9376,18 +9506,42 @@ M.lineWidth=v*.056;M.strokeStyle='#fff8ad';M.stroke();
 }
 M.restore();
 }
-const key=selected();if(!key)return;
+const key=selected();if(!key||ammo(key)&&!manualAim())return;
 M.save();M.fillStyle=['missile','nuke','emp','blast'].includes(key)?'#ff5b5480':'#15c8884d';
 if(guideKey!==key){guideCells=targets(P.turn,key,ammo(key)?aimSilo:null);guideKey=key}
 for(const cell of guideCells)M.fillRect(cell.c*v,cell.r*v,v,v);
 M.restore();
 }
+function drawAim(){
+ // Geometry only, painted after the fog mask; no entity or terrain details
+ // are queried by the overlay, including affected cells beyond known terrain.
+ if(!manualAim())return;
+ const preview=[aimLocked,aimHover].find(aimScope);
+ if(!preview)return;
+ M.save();
+ M.fillStyle='#ff9d375b';M.strokeStyle='#ffe0a3';M.lineWidth=Math.max(1,v*.045);
+ for(const i of Object.keys(preview.cells)){
+  const c=+i%n,r=Math.floor(+i/n);
+  M.fillRect(c*v,r*v,v,v);M.strokeRect(c*v+1,r*v+1,v-2,v-2);
+ }
+ M.fillStyle='#ff553cca';M.strokeStyle='#fff5b9';M.lineWidth=Math.max(2,v*.08);
+ M.fillRect(preview.c*v,preview.r*v,v,v);
+ M.strokeRect(preview.c*v+2,preview.r*v+2,v-4,v-4);
+ M.restore();
+}
 function click(x,y){
 const id=selected(),w=dt(x,y);
 if(id){
-if(ammo(id)&&w===aimSilo&&w){aimSilo=null;Fn(null);return true}
-const msg=act(P.turn,id,x,y,ammo(id)?aimSilo:null);
-if(msg)It(msg);else aimSilo=null;
+if(ammo(id)){
+ if(!manualAim())return true;
+ if(w&&w===aimSilo){Fn(null);return true}
+ if(aimScope(aimLocked)&&x===aimLocked.c&&y===aimLocked.r){confirmAim();return true}
+ const error=blocked(P.turn,id,aimSilo),candidate=!error&&aimCandidate(id,x,y);
+ if(!candidate){It(error||hint(id));return true}
+ aimLocked=candidate;aimHover=null;Un();return true;
+}
+const msg=act(P.turn,id,x,y);
+if(msg)It(msg);
 return true;
 }
 if(!P.tool&&!P.guardAim&&!ms&&P.selG==null&&w?.f===P.turn){
@@ -9501,8 +9655,10 @@ function gear(unit,key,enabled){
  if(!state(unit?.f)||key!=='exo'||held(unit,key)===enabled)return false;
  return enabled?Gear.equip(unit,key):Gear.remove(unit,Gear.records(unit).find(row=>row.key===key));
 }
-return {progress,resetRules,craftBudget,switchLabel,hands,launch,overlay,restoreOre,risk,dev,values,radarBonus,gear,count,canPay,pay,refund,clear,clearAim,canAct,watch,bounty,craft,start,turn,wrap,alive,death,ai,advance,draw,hud,click,show,guides,state,grade,has,act,core,targets,rate,blocked,users,on,sprite,
-banner:()=>selected()?defs[selected()][0]+' · '+hint(selected())+(ammo(selected())?' · '+values[selected()].delay+'回合':' · 点科研条取消'):''};
+return {progress,resetRules,craftBudget,switchLabel,isAmmoTool,hoverAim,clearHover,drawAim,hands,launch,overlay,restoreOre,risk,dev,values,radarBonus,gear,count,canPay,pay,refund,clear,clearAim,canAct,watch,bounty,craft,start,turn,wrap,alive,death,ai,advance,draw,hud,clearRange,inspectRange,paintRange,moveDanger,click,show,guides,state,grade,has,act,core,targets,rate,blocked,users,on,sprite,
+banner:()=>ammo(selected())?
+ (!manualAim()?'':aimScope(aimLocked)?'再次点击该格确认发射（或点其他格调整）':defs[selected()][0]+' · 点目标预览 · '+values[selected()].delay+'回合'):
+ selected()?defs[selected()][0]+' · '+hint(selected())+' · 点科研条取消':''};
 })();
 let ri = "black", si = "normal", ii = "normal", li = "hard";
 const ci = (t, e) => document.querySelectorAll(`[data-${t}]`).forEach(n => n.onclick = () => {
@@ -9808,7 +9964,8 @@ Z === s && o(s) && e(i) && lt(s.c, s.r) === i && (s.consumed = !0, oo(i));
 }, 400));
 }), b.addEventListener("pointermove", e => {
 if (!1 === e.isPrimary || e.pointerType==="touch" && World.active()) return;
-const {px: o, py: a} = n(e);
+const {px: o, py: a,c,r} = n(e);
+if(e.pointerType!=="touch")Civ.hoverAim(c,r);
 L = {
 x: o,
 y: a
@@ -9825,7 +9982,7 @@ t(), o(e) && e.released && !e.consumed && ro(e.c, e.r, e.px, e.py);
 Z?.consumed && t.cancelable && t.preventDefault();
 }, {
 passive: !1
-}), b.addEventListener("pointercancel", t), window.addEventListener("blur", t),
+}), b.addEventListener("pointerleave",Civ.clearHover), b.addEventListener("pointercancel", t), window.addEventListener("blur", t),
 b.addEventListener("contextmenu", o => {
 if (o.preventDefault(), "touch" === o.pointerType || Z?.consumed) return;
 const {c: a, r: r} = n(o), s = lt(a, r);

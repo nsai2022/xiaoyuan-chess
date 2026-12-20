@@ -72,6 +72,8 @@ button{touch-action:manipulation;cursor:pointer;font-family:inherit}
 #actionTray{display:flex;flex:none;flex-direction:column;align-items:center;min-width:0;background:var(--paper)}
 .banner{display:none;width:100%;align-items:center;justify-content:center;gap:8px;padding:3px 8px;background:var(--blk);color:#fff;font-size:12px;font-weight:700;text-align:center}
 .banner.on{display:flex}
+#bannerTxt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ammoConfirm{background:#ffd158;color:#24242a}
 .b-cancel{flex:none;background:#fff;color:var(--blk);border:none;border-radius:9px;padding:5px 10px;font-size:12px;font-weight:800}
 .toasts{position:absolute;top:5px;width:calc(100% - 12px);left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;z-index:60;pointer-events:none}
 .toast{background:rgba(31,35,40,.93);color:#fff;padding:5px 12px;border-radius:9px;font-size:12px;font-weight:700;max-width:100%;overflow-wrap:anywhere;text-align:center;box-shadow:0 3px 10px rgba(0,0,0,.18)}
@@ -290,3 +292,9 @@ body #stage.survey #boardScroll .cframe{background:transparent!important;box-sha
 @media(max-height:540px){#atlasTools{width:60px}#atlasTools #atlas{width:60px;height:92px}#atlasTools button{min-height:21px;padding:1px}}
 /* Keep the scroll range independent of the action tray. The stage clips the covered area. */
 #stage.survey #boardScroll::after{display:none}
+
+/* One fixed-height hint, sharing the existing civil strip instead of adding a row. */
+#civil:not([hidden]){box-sizing:border-box;min-width:0;white-space:nowrap}
+#civil>.civTrack{min-width:10px}
+#civil>.civAid{flex:0 1 39%;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:.84em;line-height:1;color:inherit}
+@media(max-width:440px){#civil:not([hidden]){gap:4px}#civil>.civAid{flex-basis:35%}}
