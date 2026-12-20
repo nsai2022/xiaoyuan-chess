@@ -270,3 +270,4 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area
 #civBody em{font-size:11px;font-style:normal;color:#805412;white-space:nowrap}
 .civIcon,#civBody svg{display:block;width:36px;height:36px}
 .civIcon{background-image:url(../icons/industry.webp);background-repeat:no-repeat}
+#devPanel #devCivForm label,#devPanel #devRoundForm label,#devPanel #devGear label{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0}
