@@ -1707,6 +1707,16 @@ return zn(), !1;
 Qt((n.c + .5) * v, (n.r + .08) * v, "背击!", "#dc2626", !0, 0, "warn");
 } else n.guard = null;
 }
+// Scale by the actual hit, preserving distance, aim, multi-tile deduplication and cover.
+if(!V()&&P.pl[t?.f]&&P.pl[n.f]&&t.f!==n.f&&(n.ut==='king_slime'||n.ut==='devourer')){
+ const heavy=weapon==='tankShell',rocket=weapon==='missile'||weapon==='nuke';
+ if(heavy||rocket||weapon==='rifle'){
+  const rated=heavy?Tank.value(t,'damage'):Civ.values[weapon].damage;
+  const guided=n.ut==='devourer'&&Civ.has(t.f,'radar');
+  const fraction=heavy?(guided?.11:.065):weapon==='rifle'?.01:weapon==='missile'?.15:.32;
+  if(rated>0&&o>0)o+=Math.round(n.mhp*fraction*Math.min(1,o/rated));
+ }
+}
 let dm = 1;
 "devourer" === n.ut && (!c && Number.isFinite(r) && (c = qr(n, {
 c: r,
@@ -2410,6 +2420,70 @@ sc: i
 };
 }
 /* AI action guard: private, transient bookkeeping; not part of undo snapshots. */
+// Re-evaluate from public board state. The plan never holds entity references in a save.
+const Strategy=(()=>{
+ function assess(f){
+  const team=P.pl[f],age=et(f),base=Civ.core(f)||World.home(f),s=Civ.state(f);
+  const own=P.pcs.filter(u=>u.f===f&&Tank.counted(u)),workers=own.filter(u=>u.ut==='xiaoyuan');
+  const enemies=P.pcs.filter(u=>u.f===tt(f)&&!u.away&&World.canHit(f,u));
+  const pressure=enemies.filter(u=>it(u,base)<=Math.max(4,vt(u)+1));
+  const deposits=P.res.filter(u=>World.here(f,u.c,u.r)&&['iron','copper','gold'].includes(u.k));
+  const siege=pressure.length>0,heavy=enemies.some(u=>isBoss(u)||Tank.is(u));
+  const factory=Civ.has(f,'factory'),armor=own.some(Tank.is),ready=Civ.has(f,'quantum');
+  const crew=workers.filter(u=>!u.exo&&!u.gold&&!u.away&&!cs(u));
+  const canTank=!armor&&crew.length>0&&age>=Civ.values.tank.age&&factory;
+  const income=Math.max(0,Pt(f,'iron_ore')-2)*Sa(f,'iron_ore');
+  const target=age>=5&&ready&&s.uranium>=3&&team.g>=265?'devourer':
+    ready&&team.g>=160&&enemies.length>=3?'sans':'ks';
+  const savingBoss=factory&&!own.some(isBoss)&&!siege&&team.g>=recruits[target].price*.8&&(!heavy||armor);
+  const reserve=savingBoss?recruits[target].price:
+    !armor&&crew.length&&age>=3&&(factory||Civ.has(f,'refine'))?Civ.values.tank.price:0;
+  const gap=age<5?Civ.progress(age).research-s.rp:Infinity;
+  const soon=gap<=3*Civ.rate(f);
+  const mode=!Civ.core(f)?'recover':siege?'defend':heavy&&!armor?'counter':
+    soon&&age<5?'research':deposits.length>=workers.length*2?'expand':'attack';
+  return {mode,workers,age,heavy,siege,crew,armor,canTank,income,reserve,savingBoss,target,team,
+   demand:Math.min(3,Math.floor(deposits.length/2)),enemies};
+ }
+ function invest(f){
+  const p=assess(f),{team,workers,crew,enemies}=p;
+  if(!Civ.core(f)||P.over)return;
+  const choices=[],offer=(score,run)=>choices.push({score,run});
+  const surplus=team.g-p.reserve;
+  const needsCrew=P.pcs.some(u=>u.f===f&&Tank.is(u)&&!u.pilot)&&!crew.length;
+  const want=2+p.demand+(p.siege?1:0)+(p.age>=4&&p.armor?1:0);
+  const gap=want-workers.length;
+  offer(p.siege?10:p.reserve>team.g?65:32,()=>true);
+  if(p.canTank&&team.g+p.income>=Civ.values.tank.price)
+   offer(82+(p.heavy?45:0)+(p.siege?22:0)-(p.savingBoss?38:0),()=>Tank.aiBuy(f));
+  for(const key of ['devourer','sans','ks']){
+   if(recruitError(f,key))continue;
+   const score=key==='devourer'?148:key==='sans'?88+Math.min(40,enemies.length*10):85+(p.siege?22:0);
+   offer(score+(key===p.target?14:0),()=>{
+    const q=World.spot(f,key==='ks');return q&&Bt(f,key,q.c,q.r);
+   });
+  }
+  const train=Civ.values.recruit.cost.gold,price=recruits.circle.price;
+  const spare=team.ap>(p.siege?3:1)&&!Civ.blocked(f,'recruit')&&train<price;
+  const cost=spare?train:price;
+  if(team.g>=cost&&(gap>0||needsCrew)&&Tank.population(f)<Civ.values.recruit.population){
+   const score=workers.length<2||needsCrew?105:
+    31+gap*10+(p.siege?26:0)+(surplus<cost&&!p.siege?-46:0);
+   offer(score,()=>{
+    const q=World.spot(f);if(!q||Civ.risk({...q,type:'piece',ut:'xiaoyuan',hp:1,f})>=125)return false;
+    return spare?!Civ.act(f,'recruit',q.c,q.r):Bt(f,'circle',q.c,q.r);
+   });
+  }
+  for(const option of choices.sort((a,b)=>b.score-a.score))if(option.run())break;
+ }
+ function rank(f,units){
+  const targets=P.pcs.filter(u=>u.f===tt(f)&&!u.away&&World.canHit(f,u));
+  const distance=u=>Math.min(22,...targets.map(t=>it(t,u)));
+  const score=u=>(u.exo?8:0)+(held(u,'rifle')?5:0)-distance(u)+Math.min(3,u.hp/5);
+  return units.slice().sort((a,b)=>score(b)-score(a));
+ }
+ return {assess,invest,rank};
+})();
 const AiTurn=(()=>{
  let lane=null, epoch=-1, recent=new Map;
  const paused=()=>P.mode==="aivai"&&P.paused;
@@ -2562,25 +2636,18 @@ if (!(t!==x||f!==P.turn||round!==P.rnd||P.inMenu||P.over||!Y()||"aivai"===P.mode
 if (pr()) return Bn();
 if (!za(!0)) {
 if (qa(t), !V()) {
-if(!V())Tank.aiBuy(t);
 Civ.ai(t);if(P.over)return;
-const e = "hard" === P.ad[t], n = P.pl[t], o = P.pcs.filter(e => e.f === t), r = e => o.filter(t => "xiaoyuan" === t.ut && qn(t, e)).length > Pt(t, e), s = et(t) < 2 ? Hn.iron_ore : r("iron_armor") && Pt(t, "leather") >= On.leather ? On.iron_ore : r("helmet") ? Wn.iron_ore : 2;
+const o = P.pcs.filter(e => e.f === t), r = e => o.filter(t => "xiaoyuan" === t.ut && qn(t, e)).length > Pt(t, e), s = et(t) < 2 ? Hn.iron_ore : r("iron_armor") && Pt(t, "leather") >= On.leather ? On.iron_ore : r("helmet") ? Wn.iron_ore : 2;
 for (const e of [ "copper_ore", "gold_ore", "iron_ore" ]) {
 const n = Pt(t, e) - ("iron_ore" === e ? Math.max(s,et(t)<3?5:8) : 0);
 n > 0 && Xn(t, e, n);
 }
-Tank.aiBuy(t);
-const boss=Civ.readyBoss(t)?["devourer","sans","ks"].find(key=>!recruitError(t,key)):null;
-if(boss==="ks"){
- const pos=World.spot(t,true);if(pos)Bt(t,boss,pos.c,pos.r);
-}else if(boss||n.g>=15&&(!Tank.saving(t)||o.length<2||n.g>=Civ.values.tank.price+15)&&o.length<(e?8:6)&&(et(t)<3||o.length<3)){
-const pos=Dn(t);
-if(pos)Bt(t,boss||"circle",pos.c,pos.r);
-}
-const i = P.pcs.filter(e => e.f === t && "xiaoyuan" === e.ut);
+Strategy.invest(t);
+const i=Strategy.rank(t,P.pcs.filter(e=>e.f===t&&e.ut==='xiaoyuan'));
+const gatherers=i.slice().reverse();
 [ "rifle", "exo", "boots", "helmet", "iron_armor", "iron_spear", "sword", "shield", "stone_spear", "drill", "iron_pick", "stone_pick" ].forEach(e => {
 for (;Pt(t, e) > 0; ) {
-const t = i.find(t => Gear.allowed(t,e)&&!(e==="exo"&&Tank.reservePilot(t))&&([ "rifle", "exo" ].includes(e) ? !held(t,e) : qn(t, e)));
+const t = (h[e].kind==='tool'?gatherers:i).find(t => Gear.allowed(t,e)&&!(e==="exo"&&Tank.reservePilot(t))&&([ "rifle", "exo" ].includes(e) ? !held(t,e) : qn(t, e)));
 if (!t || !no(t, e)) break;
 }
 });
@@ -2614,7 +2681,7 @@ const n = World.spot(t,false,true);
 n && (e = Rt(t, n.c, n.r));
 }
 if (!e || e.cr) return;
-const n = P.pcs.filter(e => e.f === t && "xiaoyuan" === e.ut);
+const n=Strategy.rank(t,P.pcs.filter(e=>e.f===t&&e.ut==="xiaoyuan"));
 for(const item of ["rifle","exo"]) {
 const unit=n.find(u=>Gear.allowed(u,item)&&!(item==="exo"&&Tank.reservePilot(u))&&!held(u,item));if(unit&&Pt(t,item)>0) no(unit,item);
 }
@@ -2681,6 +2748,13 @@ copper: 53
 if ("slime" === n.mk && !n.enh && "xiaoyuan" === a.ut && a.hp <= n.dmg && 1 === Lt(a) && 1 === it(a, n) && n.hp > Math.max(kt(a), h[xt(a)?.k]?.dmg || 0)) continue;
 o = "sheep" === n.mk ? 43 : n.enh ? 59 : 69;
 } else o = n.fac==="silo"&&Civ.state(n.f)?.pending?540:n.fac==="core"?155:n.fac==="turret"?144:n.fac?85:"wb" === e.t ? 38 : 15;
+if(!V()&&n.f===tt(t)){
+ const home=Civ.core(t);
+ if(home&&it(n,home)<=4)o+=72;
+ if(n.fac==='factory'||n.fac==='steam'||n.fac==='quantum')o+=52;
+ if(n.fac&&Civ.bounty(t,n)>0)o+=45;
+ if(held(a,'rifle')&&isBoss(n))o+=55;
+}
 v(o,i?"doKSSlam":"doAtk",a,e.t,e.id,e);
 }
 if (f) {
@@ -2730,6 +2804,13 @@ const e = it(o, t);
 y(t.k) && e < it(a, t) ? r = Math.max(r, 85 - 7 * e) : 1 === e && g && (r = Math.max(r, "gold" === t.k ? 66 : 41));
 }
 const c = Qn(t, e.c, e.r);
+if(!V()&&a.ut==='xiaoyuan'&&Number.isFinite(r)){
+ const fighters=a.exo||held(a,'rifle');
+ const home=Civ.core(t);
+ if(home&&l.some(q=>it(q,home)<=4))r+=Math.max(-24,Math.min(24,12*(it(a,home)-it(o,home))));
+ if(fighters&&l.some(q=>it(q,o)<=s&&it(q,o)>vt(q)))r+=30;
+ if(!fighters&&c>=a.hp*8&&u>2)r-=24;
+}
 r += Math.min(24,.65*d)-Math.min(42,c*(n?.85:.35));
 v(Math.max(1,r+World.exploreScore(a,e)+Civ.risk(a)-Civ.risk(o))+purpose,"doMove",a,e.c,e.r);
 }
@@ -3874,7 +3955,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.2.9</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.2.10</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -5630,7 +5711,7 @@ const Tank=(()=>{
  }
  function damageScale(src,t,x,y,weapon,context){
   if(!is(t)||!src||context?.area&&!context.directional||['blast','missile','nuke','radiation','tankCrush','gravity'].includes(weapon)||
-   ['sans','devourer'].includes(src.ut)||['gb','bw'].includes(src.type))return 1;
+   (src.ut==='sans'||src.ut==='devourer'&&!P.pl[src.f])||['gb','bw'].includes(src.type))return 1;
   const c=Number.isFinite(x)?x:src.c,r=Number.isFinite(y)?y:src.r;
   if(!Number.isFinite(c+r))return 1;
   const angle=angleGap(turnAngle(c-t.c-.5,r-t.r-.5),t.hullAng);
@@ -5718,12 +5799,7 @@ const Tank=(()=>{
   return !u.exo&&P.pcs.some(t=>is(t)&&t.f===u.f&&!t.pilot)&&
    candidates(u.f).length===1;
  }
- function saving(f){
-  return et(f)>=Math.max(3,cfg().age-1)&&!P.pcs.some(q=>is(q)&&q.f===f)&&
-   candidates(f).length>0&&(Civ.has(f,'factory')||Civ.has(f,'refine'))&&
-   !P.pcs.some(u=>u.f===tt(f)&&World.canHit(f,u)&&it(u,Civ.core(f)||World.home(f))<=3);
- }
- // The final approach must end outside the building, next to a track.
+  // The final approach must end outside the building, next to a track.
  function approach(u,site){
   if(it(u,site)===1&&!World.insideBuilding(u))return [{c:u.c,r:u.r}];
   return World.routes(u,8).find(q=>it(q,site)===1&&!World.buildingAt(q.c,q.r)&&
@@ -5761,12 +5837,25 @@ const Tank=(()=>{
   }
   for(const t of P.pcs)if(is(t)&&t.f===f&&Tt(t)){
    const choices=targets(t).sort((a,b)=>it(t,a)-it(t,b)),now=choices.filter(q=>q.legal);
-   for(const q of now)options((['piece','wall','wb','bw'].includes(q.t)?17000:q.t==='mob'?180:25)-it(t,q),'doAtk',t,[q.t,q.id,q],done=>Va.doAtk(t,q.t,q.id,done,q));
+   for(const q of now){
+     const target=q.t==='bw'?P.bws.find(b=>b.id===q.id):bt(q.t,q.id);
+     if(!target)continue;
+     const block=Je(Math.round(t.c+.5),Math.round(t.r+.5),q.c,q.r,t.f)?.e;
+     if(block?.f===f)continue;
+     const objective=block||target;
+     const score=objective.fac==='silo'&&Civ.state(objective.f)?.pending?980:
+       objective.fac==='core'?680:isBoss(objective)?820:is(objective)?730:
+       objective.type==='piece'?460:objective.fac?350:q.t==='mob'?105:25;
+     const aim=objective.ut==='devourer'?Or(objective).find(p=>p.c===q.c&&p.r===q.r)?.part:null;
+     const weak=aim==='tail'?65:aim==='head'?35:0;
+     const finish=objective.hp<=value(t,'damage')&&score>=350?110:0;
+     options(score+weak+finish-it(t,q),'doAtk',t,[q.t,q.id,q],done=>Va.doAtk(t,q.t,q.id,done,q));
+    }
    if(!now.some(q=>q.t!=='res')&&Lt(t)>=2)for(const q of choices.filter(q=>!q.legal&&q.t!=='res'))
-    options(16000-it(t,q),'tankTurn',t,[q.c,q.r],()=>Va.tankTurn(t,q.c,q.r));
+    options(310-it(t,q),'tankTurn',t,[q.c,q.r],()=>Va.tankTurn(t,q.c,q.r));
    for(const q of reachable(t)){
     const value=AiTurn.motionScore(t,q,enemies);
-    if(value!=null)options(110+value,'doMove',t,[q.c,q.r],done=>Va.doMove(t,q.c,q.r,done));
+    if(value!=null)options(110+value+Civ.risk(t)-Civ.risk({...t,c:q.c,r:q.r}),'doMove',t,[q.c,q.r],done=>Va.doMove(t,q.c,q.r,done));
    }
   }
   for(const t of P.pcs.filter(t=>is(t)&&!t.pilot&&World.canHit(f,t))){
@@ -5833,7 +5922,7 @@ const Tank=(()=>{
    ['炮塔方向',Math.round(t.turretAng*180/Math.PI)+'°'],['射程',Math.max(2,value(t,'minRange'))+'–'+value(t,'range')+' 格'],
    ['移动',value(t,'move')+' 格'],['质量',t.mass],['停机',t.off||0],['已行动',t.acts||0]];
  }
- return {advance,resetShots,flying:()=>!!flight,defaults,make,is,counted,population,infantry,value,orderError,deployable,buy,canBoard,board,exit,destroy,reachable,move,step,turnTo,fire,damageScale,preview,manualPreview,humanTurn,ui,update,clearUI,refreshAccess,hint,handle,tick,resetPilot,clearReserve,emp,updateGlobal,reservePilot,saving,aiBuy,aiPlan,threat,shotSerial:()=>fireCounter,drawEffects,inspect,canFree,developerPanel};
+ return {advance,resetShots,flying:()=>!!flight,defaults,make,is,counted,population,infantry,value,orderError,deployable,buy,canBoard,board,exit,destroy,reachable,move,step,turnTo,fire,damageScale,preview,manualPreview,humanTurn,ui,update,clearUI,refreshAccess,hint,handle,tick,resetPilot,clearReserve,emp,updateGlobal,reservePilot,aiBuy,aiPlan,threat,shotSerial:()=>fireCounter,drawEffects,inspect,canFree,developerPanel};
 })();
 
 const Va = {
@@ -8530,7 +8619,7 @@ const site=World.coreSite(f);build(f,'core',site.c,site.r).size=World.structureS
 }
 }
 function rate(f){
-const sum=P.pcs.filter(u=>u.f===f&&Tank.counted(u)).reduce((v,u)=>v+Math.max(0,+(u.pilot??u).int||0),0);
+const sum=P.pcs.filter(u=>u.f===f&&Tank.counted(u)&&Tank.infantry(u)).reduce((v,u)=>v+Math.max(0,+(u.pilot??u).int||0),0);
 return 8+Math.min(15,Math.round(.78*Math.sqrt(sum)))+(lab(f)?1:0)+(lab(f,2)?3:0)+(has(f,'steam')?5:0)+(has(f,'factory')?6:0);
 }
 const gates=['','普通工作台','重型工作台','蒸汽工坊','通电的兵工厂'];
@@ -8800,13 +8889,6 @@ function towerScore(f,q){
  const enemies=units(f).filter(u=>u.type==='piece');
  return enemies.reduce((n,u)=>n+Math.max(0,6-it(q,u)),0)-Math.abs(q.r-10.5)-Math.abs(q.c-6.5)*.4-owned(f,'turret').filter(w=>it(q,w)<=1).length*4;
 }
-function readyBoss(f){
- const s=state(f);
- if(!s)return false;
- const force=circs(f).filter(u=>u.exo).length;
- return s.launched||P.rnd>=50||force>=2&&!!s.pending||
-  (force>0&&units(f).some(u=>u.ut&&u.ut!=='xiaoyuan'));
-}
 function craftBudget(f,recipe){
  const s=state(f),key=recipe.k;
  if(!s||s.age<3)return true;
@@ -8818,6 +8900,7 @@ function craftBudget(f,recipe){
  if(!owned(f,'factory').length)return false;
  if(key==='upgrade_iwb')return true;
  const mechs=circs(f).filter(u=>u.exo).length;
+ if(key==='exo'&&circs(f).every(u=>u.exo||Tank.reservePilot(u)))return false;
  if(!mechs&&key==='exo'&&(!s.suited||!owned(f,'silo').length||s.pending||s.cd))return true;
  if(!mechs&&!Pt(f,'exo')&&key!=='exo')return false;
  if(key==='exo'&&mechs&&s.age>=4&&!owned(f,'silo').length)return false;
@@ -8849,7 +8932,14 @@ function ai(f){
  }
  const needPower=supply(f)<=used(f);
  const industrial=owned(f,'mine').filter(w=>w.deposit?.k==='iron').length;
+ const {mode}=Strategy.assess(f);
  const priorities=!base?['core']:['steam','refine','mine',...(siege&&!owns('turret')?['turret']:[]),'factory','uranium','silo','quantum','radar','turret','blast'];
+ if(base){
+  const order=mode==='defend'?['turret','steam','refine','factory']:
+   mode==='counter'?['steam','refine','factory','radar','silo']:
+   mode==='research'?['steam','refine','factory']:mode==='expand'?['steam','refine','mine']:['steam','refine','factory','silo'];
+  priorities.splice(0,priorities.length,...new Set([...order,...priorities]));
+ }
  for(const key of priorities){
   if(key==='steam'&&!needPower)continue;
   if(owns(key)&&!['steam','turret'].includes(key)){
@@ -8860,7 +8950,7 @@ function ai(f){
   if(key==='mine'&&owns(key)&&!targets(f,key).some(q=>mt(q.c,q.r).k==='iron'))continue;
   if(key==='mine'&&!owns('refine')&&Pt(f,'wood')<4)continue;
   if(key==='mine'&&industrial>=1&&s.age>=4&&!owns('factory'))continue;
-  if(key==='turret'&&owns(key)&&!owns('silo'))continue;
+  if(key==='turret'&&owns(key)&&!siege&&!owns('silo'))continue;
   if(key==='quantum'&&!owns('uranium'))continue;
   if(key==='turret'&&(!owns('refine')||owns('turret')&&!owns('factory')))continue;
   if(key==='turret'&&owns(key)&&s.age>=5&&!s.pending&&!s.cd&&s.steel<values.nuke.cost.steel+values.turret.cost.steel)continue;
@@ -9173,8 +9263,9 @@ function bestLock(f,key){
   let sum=0;
   for(const u of enemies){
    const hit=contact(p,u);if(!hit)continue;
-   const weight=u.fac==='core'?3:u.fac==='silo'?2.4:u.ut==='king_slime'||u.ut==='devourer'?1.7:u.type==='piece'?1.25:.65;
-   sum+=weight*(Math.min(u.hp,hit.dmg)+Math.min(25,hit.dmg/6));
+   const weight=u.fac==='silo'&&state(u.f)?.pending?8:u.fac==='core'?3:u.fac==='silo'?2.4:u.ut==='king_slime'||u.ut==='devourer'?1.7:u.type==='piece'?1.25:.65;
+   const mobility=u.type==='piece'&&!u.gold&&!cs(u)?(isBoss(u)?.78:.58):1;
+   sum+=mobility*weight*(Math.min(u.hp,hit.dmg)+Math.min(25,hit.dmg/6));
   }
   if(sum>score){score=sum;best=q}
  }
@@ -9253,8 +9344,8 @@ g('civBody').innerHTML=`<h3 class="mtitle">${f==='black'?'蓝':'红'}方 · ${na
 <div>${home}　用电 ${used(f)}/${supply(f)}　行动 ${P.pl[f].ap}</div></div>
 <div class="inventory">${Object.keys(labels).map(k=>'<span>'+labels[k]+' <b>'+count(f,k)+'</b></span>').join('')}</div>
 <details><summary>发展路线与逆向研究 · 累计 +${s.loot}</summary>
-科研自动累积，升级保留余量。${gates.slice(1).map((gate,i)=>progress(i+1).research+' 点＋'+gate+' → '+names[i+2]).join('；')}。智力提高科研速度。<br>
-选中小圆显示虚线地图。蓝色未知格需要 2 行动，遇阻仍会探明该格。拖动平移，双指缩放，点小地图定位。<br>在小圆周围 8 格建设。侦察兵探索 5×5，通电雷达探索 7×7。双方领地相接才能交战。走到掉落处可拾取装备。点普通工作台的升级分类，用木4、铁3升级。从第2回合起，基地每回合提供木1，每2回合铁1，每3回合石1。小圆全灭时有基地可免费补员。若本方已无任何棋子，补员当回合额外获得 2 点行动（不能结转），新兵最多行动 4 次，至下个己方回合前可抵挡一次伤害。无基地且无单位立即战败，否则有 ${values.core.rebuild} 个己方回合重建。枪和外骨骼在三级工作台制作；点击通电的己方导弹井，在棋盘上直接选目标。<br>
+科研由小圆（含驾驶员）和设施贡献，Boss 不参与科研。升级保留余量。${gates.slice(1).map((gate,i)=>progress(i+1).research+' 点＋'+gate+' → '+names[i+2]).join('；')}。智力提高科研速度。<br>
+对敌方阵营的史莱姆王和神明吞噬者，步枪、坦克、导弹、核弹满伤时依次追加目标最大生命的 1%、6.5%、15%、32%，随伤害衰减并计算部位倍率。雷达通电时，坦克对神明吞噬者的追加比例升至 11%。<br>选中小圆显示虚线地图。蓝色未知格需要 2 行动，遇阻仍会探明该格。拖动平移，双指缩放，点小地图定位。<br>在小圆周围 8 格建设。侦察兵探索 5×5，通电雷达探索 7×7。双方领地相接才能交战。走到掉落处可拾取装备。点普通工作台的升级分类，用木4、铁3升级。从第2回合起，基地每回合提供木1，每2回合铁1，每3回合石1。小圆全灭时有基地可免费补员。若本方已无任何棋子，补员当回合额外获得 2 点行动（不能结转），新兵最多行动 4 次，至下个己方回合前可抵挡一次伤害。无基地且无单位立即战败，否则有 ${values.core.rebuild} 个己方回合重建。枪和外骨骼在三级工作台制作；点击通电的己方导弹井，在棋盘上直接选目标。<br>
 基地每回合自动射击一次，本级伤害 ${rules.baseShotDamage}，射程 ${rules.baseShotRange}。本级小圆生命 +${rules.circleHp}，全队行动 +${rules.teamAp}（下次结算生效）。现代起可在三级工作台制作机甲。<br>两面夹击可限制小圆移动，最低留 1 格。炸药对建筑伤害为 ${values.structureDamage.blast} 倍。<br>落后时，击杀敌方高科技小圆或摧毁先进建筑，每跨一级得12科研点，以目标实际装备或设施等级为准。普通小圆、野怪和友军不提供科研。停电优先保障早建的设施。</details>
 ${s.log.length?'<details><summary>'+s.log[0]+'</summary>'+s.log.slice(1).join('<br>')+'</details>':''}
 ${sections.map(([title,ids],i)=>'<section><h4>'+title+'</h4>'+ids.filter(id=>avail.includes(id)).map(row).join('')+'</section>').join('')}`;
@@ -9410,7 +9501,7 @@ function gear(unit,key,enabled){
  if(!state(unit?.f)||key!=='exo'||held(unit,key)===enabled)return false;
  return enabled?Gear.equip(unit,key):Gear.remove(unit,Gear.records(unit).find(row=>row.key===key));
 }
-return {progress,resetRules,readyBoss,craftBudget,switchLabel,hands,launch,overlay,restoreOre,risk,dev,values,radarBonus,gear,count,canPay,pay,refund,clear,clearAim,canAct,watch,bounty,craft,start,turn,wrap,alive,death,ai,advance,draw,hud,click,show,guides,state,grade,has,act,core,targets,rate,blocked,users,on,sprite,
+return {progress,resetRules,craftBudget,switchLabel,hands,launch,overlay,restoreOre,risk,dev,values,radarBonus,gear,count,canPay,pay,refund,clear,clearAim,canAct,watch,bounty,craft,start,turn,wrap,alive,death,ai,advance,draw,hud,click,show,guides,state,grade,has,act,core,targets,rate,blocked,users,on,sprite,
 banner:()=>selected()?defs[selected()][0]+' · '+hint(selected())+(ammo(selected())?' · '+values[selected()].delay+'回合':' · 点科研条取消'):''};
 })();
 let ri = "black", si = "normal", ii = "normal", li = "hard";
