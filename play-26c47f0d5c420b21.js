@@ -462,13 +462,14 @@ function St(t) {
 let e = 0, n = 0;
 for (const o of P.pcs) o.f === t && (e++, "xiaoyuan" === o.ut && n++);
 const o = V() || 1 !== n ? 0 : 1;
+const relief=V()?0:P.pl[t]?.civ?.relief||0;
 return {
-base: V() ? 2 * e : e + o,
-max: 2 * e + o,
+base: V() ? 2 * e : e + o + relief,
+max: 2 * e + o + relief,
 bonus: o
 };
 }
-const Ct = t => Number.isFinite(t.limit) ? t.limit : 2 + ("xiaoyuan" === t.ut ? St(t.f).bonus : 0), Lt = t => t.gold || t.away ? 0 : Math.max(0, Math.min(Ct(t) - t.acts, P.pl[t.f].ap)), Tt = t => t && t.f === P.turn && Lt(t) > 0, Pt = (t, e) => P.pl[t].bag.reduce((t, n) => t + (n && n.k === e ? n.n : 0), 0);
+const Ct = t => Number.isFinite(t.limit) ? t.limit : 2 + ("xiaoyuan" === t.ut ? St(t.f).bonus+(t.reserveUnit&&P.pl[t.f]?.civ?.relief?1:0) : 0), Lt = t => t.gold || t.away ? 0 : Math.max(0, Math.min(Ct(t) - t.acts, P.pl[t.f].ap)), Tt = t => t && t.f === P.turn && Lt(t) > 0, Pt = (t, e) => P.pl[t].bag.reduce((t, n) => t + (n && n.k === e ? n.n : 0), 0);
 function $t(t, e, n, o) {
 const a = t => {
 null != o && (t.damaged || (t.damaged = [])).push(o);
@@ -1602,6 +1603,11 @@ dur: Math.max(240, Math.round(420 / J()))
 }
 function tn(t, e, n, o, a, r, i, l, c) {
 if (!n || n.away || n.hp <= 0 || X(t?.f, n) || Xe(n)) return !1;
+if(n.reserveGuard&&o>0){
+ delete n.reserveGuard;
+ Qt((n.c+.5)*v,(n.r+.15)*v,'增援保护','#0284c7',true,0,'shield');
+ return false;
+}
 if ("piece" === e && n.guard) {
 const t = Mt(n);
 if (t) {
@@ -2312,10 +2318,10 @@ if (qa(t), !V()) {
 Civ.ai(t);if(P.over)return;
 const e = "hard" === P.ad[t], n = P.pl[t], o = P.pcs.filter(e => e.f === t), r = e => o.filter(t => "xiaoyuan" === t.ut && qn(t, e)).length > Pt(t, e), s = et(t) < 2 ? Hn.iron_ore : r("iron_armor") && Pt(t, "leather") >= On.leather ? On.iron_ore : r("helmet") ? Wn.iron_ore : 2;
 for (const e of [ "copper_ore", "gold_ore", "iron_ore" ]) {
-const n = Pt(t, e) - ("iron_ore" === e ? Math.max(s,et(t)<3?5:4) : 0);
+const n = Pt(t, e) - ("iron_ore" === e ? Math.max(s,et(t)<3?5:8) : 0);
 n > 0 && Xn(t, e, n);
 }
-const boss=["devourer","sans","ks"].find(key=>!recruitError(t,key));
+const boss=Civ.readyBoss(t)?["devourer","sans","ks"].find(key=>!recruitError(t,key)):null;
 if(boss==="ks"){
 t: for(const col of t==="black"?[0,1]:[12,11])for(let row=2;row<7;row++)if(Bt(t,boss,col,row))break t;
 }else if(boss||n.g>=15&&o.length<(e?8:6)&&(et(t)<3||o.length<3)){
@@ -2375,11 +2381,11 @@ const n = P.pcs.filter(e => e.f === t && "xiaoyuan" === e.ut);
 for(const item of ["rifle","exo"]) {
 const unit=n.find(u=>!held(u,item));if(unit&&Pt(t,item)>0) no(unit,item);
 }
-const modern=e.tier===3?["rifle","exo"]:e.tier===2?["upgrade_iwb"]:[];
+const modern=e.tier===3?["exo","rifle"]:e.tier===2?["upgrade_iwb"]:[];
 const o = 1 === e.tier ? [ "upgrade_hwb", "boots", "stone_spear", "stone_pick" ] : [...modern,"iron_spear", "iron_armor", "helmet", "shield", "sword", "boots", "iron_pick", "drill" ];
 for (const a of o) {
 const o = m.find(t => t.k === a && t.tier <= e.tier && (!t.onlyT1 || 1 === e.tier) && (!t.onlyTier||t.onlyTier===e.tier));
-if (o && Civ.craft(t,o) && !(e.tier===2 && a!=="upgrade_iwb" && (Pt(t,"iron_ore")<(Civ.has(t,"refine")?2:4)+(o.m.iron_ore||0)||Pt(t,"wood")<(Civ.has(t,"refine")?4:6)+(o.m.wood||0))) && !(a!=="rifle" && h[a]?.slot && n.filter(t => qn(t, a)).length <= Pt(t, a)) && !(1 === e.tier && "upgrade_hwb" !== a && o.m.wood && Pt(t, "wood") < Hn.wood + o.m.wood) && (!["rifle","exo"].includes(a)||n.some(u=>!held(u,a))&&!Pt(t,a)) && Civ.pay(t, o.m)) {
+if (o && Civ.craft(t,o) && Civ.craftBudget(t,o) && !(e.tier===2 && a!=="upgrade_iwb" && (Pt(t,"iron_ore")<(Civ.has(t,"refine")?2:4)+(o.m.iron_ore||0)||Pt(t,"wood")<(Civ.has(t,"refine")?4:6)+(o.m.wood||0))) && !(a!=="rifle" && h[a]?.slot && n.filter(t => qn(t, a)).length <= Pt(t, a)) && !(1 === e.tier && "upgrade_hwb" !== a && o.m.wood && Pt(t, "wood") < Hn.wood + o.m.wood) && (!["rifle","exo"].includes(a)||n.some(u=>!held(u,a))&&!Pt(t,a)) && Civ.pay(t, o.m)) {
 P.pl[t].ap--, e.cr = {
 k: a,
 paid: {...o.m},
@@ -2399,6 +2405,11 @@ s !== x || P.anim || Gn(t);
 for (const t of o) if ("devourer" === t.ut && Ps(t, i)) return;
 P.sk = "bone_wall", P.ksk = "slam";
 const l = r.filter(e => e.f === tt(t)), c = P.pl[t], f = P.wbs.find(e => e.f === t), d = !V() && (f?.tier||0)<2 && "upgrade_hwb" !== f?.cr?.k, u = f && !d && "iron_spear" !== f.cr?.k && !Pt(t, "iron_spear") && P.pcs.some(e => e.f === t && "xiaoyuan" === e.ut && !yt(e)), g = d ? Hn : u ? jn : null, b = g && Pt(t, "wood") < g.wood + (f ? 0 : 4), M = g && Pt(t, "iron_ore") < g.iron_ore, y = t => "tree" === t && b || "iron" === t && M, k = [];
+// Keep one iron vein available for automation once the first workbench can advance.
+const reserveIron=!V()&&!P.walls.some(w=>w.f===t&&w.fac==='mine'&&w.deposit?.k==='iron')&&
+ (!d||Pt(t,'iron_ore')>=Hn.iron_ore||P.rnd>=9);
+const vein=reserveIron&&P.res.filter(q=>q.k==='iron'&&(t==='black'?q.c<7:q.c>=7))
+ .sort((a,b)=>it(a,Civ.core(t)||{c:t==='black'?0:13,r:5})-it(b,Civ.core(t)||{c:t==='black'?0:13,r:5}))[0];
 function v(t, o, a, ...r) {
 Za(o, a, r) !== c.ban && k.push({
 score: t + Math.random() * (n ? 1 : "easy" === e ? 38 : 9),
@@ -2419,7 +2430,7 @@ for (const a of o) {
 const {m: o, a: r} = Fe(a), s = vt(a), i = "king_slime" === a.ut, f = "sans" === a.ut, d = Qn(t, a.c, a.r), u = Math.min(...l.map(t => it(a, t)));
 for (const e of r) {
 const n = bt(e.t, e.id);
-if (!n || "bw" === e.t) continue;
+if (!n || n===vein || "bw" === e.t) continue;
 let o = 0;
 if ("piece" === e.t) {
 if (o = w(a, n), !i && !f && it(a, n) > 1) {
@@ -2476,6 +2487,7 @@ e <= s && g && it(a, t) > s ? n = Math.max(n, .77 * w(o, t)) : e <= vt(t) && !t.
 r = Math.max(r, n);
 }
 if (!i && !f && u > 3) for (const t of P.res) {
+if(t===vein)continue;
 const e = it(o, t);
 y(t.k) && e < it(a, t) ? r = Math.max(r, 85 - 7 * e) : 1 === e && g && (r = Math.max(r, "gold" === t.k ? 66 : 41));
 }
@@ -3453,7 +3465,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 绘本版 2.1.0</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 绘本版 2.1.1</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -4273,6 +4285,11 @@ if (vo(n, o + .95 * r, 1.12 * r, .42 * r, e.f), e.boots) for (const t of [ -1, 1
 a("circle", n, o - .14 * r, 2.44 * r), e.helm && a("helmet", n, o - .72 * r, 2.43 * r);
 }
 Civ.hands(e,n,o,t);
+if(e.reserveGuard){
+ M.save();M.beginPath();M.arc(n,o-.05*v,.45*v,0,Math.PI*2);
+ M.fillStyle='#79e9ff30';M.fill();M.strokeStyle='#1394bd';M.lineWidth=.052*v;M.stroke();
+ M.strokeStyle='#e6ffff';M.lineWidth=.021*v;M.stroke();M.restore();
+}
 if(e.guard){
 const a = Math.min(1, Math.max(0, (t - e.guard.st) / 220)), s = r * (1.15 + .25 * a);
 M.save(), M.translate(n, o), M.rotate(e.guard.ang), M.strokeStyle = "#0f766e", M.lineWidth = Math.max(4, .11 * v),
@@ -6732,7 +6749,7 @@ function town(f,x,y){return z(x,y)&&(f==='black'?x<7:x>=7)}
 function free(f,ref=core(f)){
 let best=null,dist=Infinity;
 for(let x=0;x<14;x++)for(let y=0;y<10;y++)if(town(f,x,y)&&pt(x,y)){
-const d=K(x,y,ref?.c??(f==='black'?0:13),ref?.r??c);
+const d=K(x,y,ref.c,ref.r)*5+Qn(f,x,y)+risk({c:x,r:y,f,type:'piece',ut:'xiaoyuan',hp:1});
 if(d<dist){dist=d;best={c:x,r:y}}
 }
 return best;
@@ -6788,8 +6805,18 @@ return fired;
 }
 function turn(f){
 const s=state(f);if(!s)return;
+for(const u of circs(f)){delete u.reserveGuard;delete u.reserveUnit}
 if(!circs(f).length&&core(f)&&P.pcs.filter(u=>u.f===f).length<values.recruit.population){
-const q=free(f);if(q){P.pcs.push(Pe(f,q.c,q.r));notice(f,'基地已补充一名小圆')}
+const q=free(f);
+if(q){
+ const empty=!P.pcs.some(u=>u.f===f),u=Pe(f,q.c,q.r);
+ P.pcs.push(u);
+ if(empty){
+  s.relief=2;u.reserveUnit=u.reserveGuard=true;
+  Qt((u.c+.5)*v,(u.r+.25)*v,'增援 +2⚡','#0284c7',true);
+ }
+ notice(f,empty?'全军补员 · 本回合 +2 行动，抵挡一次伤害':'基地已补充一名小圆');
+}
 }
 if(P.rnd===1)return;
 const give=(k0,n0)=>{if(n0<=0)return;const got=$t(f,k0,n0);got?Da(f,k0,got):Da(f,'full',1)};
@@ -6905,31 +6932,88 @@ function towerScore(f,q){
  const enemies=units(f).filter(u=>u.type==='piece');
  return enemies.reduce((n,u)=>n+Math.max(0,6-it(q,u)),0)-Math.abs(q.c-6.5)-Math.abs(q.r-4.5)*.4-owned(f,'turret').filter(w=>it(q,w)<=1).length*4;
 }
+function readyBoss(f){
+ const s=state(f);
+ if(!s)return false;
+ const force=circs(f).filter(u=>u.exo).length;
+ return s.launched||P.rnd>=50||force>=2&&!!s.pending||
+  (force>0&&units(f).some(u=>u.ut&&u.ut!=='xiaoyuan'));
+}
+function craftBudget(f,recipe){
+ const s=state(f),key=recipe.k;
+ if(!s||s.age<3)return true;
+ if(!has(f,'steam')||!has(f,'refine')){
+  if(recipe.m.wood||recipe.m.iron_ore)return false;
+ }
+ if(recipe.m.iron_ore&&Pt(f,'iron_ore')<recipe.m.iron_ore+3)return false;
+ if(!recipe.m.steel&&!recipe.m.arms)return true;
+ if(!owned(f,'factory').length)return false;
+ if(key==='upgrade_iwb')return true;
+ const mechs=circs(f).filter(u=>u.exo).length;
+ if(!mechs&&key==='exo'&&(!s.suited||!owned(f,'silo').length||s.pending||s.cd))return true;
+ if(!mechs&&!Pt(f,'exo')&&key!=='exo')return false;
+ if(key==='exo'&&mechs&&s.age>=4&&!owned(f,'silo').length)return false;
+ if(s.age===5&&!s.pending&&!s.cd&&owned(f,'silo').length){
+  const cost=values.nuke.cost;
+  if(s.arms-(recipe.m.arms||0)<cost.arms||s.steel-(recipe.m.steel||0)<cost.steel)return false;
+ }
+ if(key==='exo'&&mechs>=2&&!s.cd&&!s.pending)return false;
+ return true;
+}
 function ai(f){
-const s=state(f);if(!s||s.played===P.rnd)return;
-s.played=P.rnd;
-if(core(f)){
- for(const weapon of ['nuke','missile']){
-  if(blocked(f,weapon))continue;
-  const q=bestLock(f,weapon);
-  if(q&&!act(f,weapon,q.c,q.r))return;
+ const s=state(f);if(!s||s.played===P.rnd)return;
+ s.played=P.rnd;
+ const base=core(f),siege=base&&units(f).some(u=>u.type==='piece'&&it(u,base)<=4);
+ const owns=k=>owned(f,k).length>0;
+ if(base){
+  const preparing=s.age>=values.nuke.age&&owns('uranium')&&values.reserves.armsCap>=values.nuke.cost.arms;
+  for(const weapon of ['nuke','missile']){
+   if(blocked(f,weapon))continue;
+   if(weapon==='missile'&&preparing&&!canPay(f,values.nuke.cost))continue;
+   const q=bestLock(f,weapon);
+   if(q&&!act(f,weapon,q.c,q.r))return;
+  }
+  const incoming=state(tt(f)).pending;
+  if(incoming&&s.jammedId!==incoming.id+'-'+incoming.due&&incoming.due<=P.rnd+1&&!blocked(f,'emp')){
+   const w=owned(tt(f),'silo').find(w=>w.id===incoming.id&&!w.off);
+   if(w&&!act(f,'emp',w.c,w.r)){s.jammedId=incoming.id+'-'+incoming.due;return}
+  }
  }
- if(state(tt(f)).pending&&!blocked(f,'emp')){
-  const w=owned(tt(f),'silo').find(w=>w.id===state(tt(f)).pending.id&&!w.off);
-  if(w&&!act(f,'emp',w.c,w.r))return;
+ const needPower=supply(f)<=used(f);
+ const industrial=owned(f,'mine').filter(w=>w.deposit?.k==='iron').length;
+ const priorities=!base?['core']:['steam','refine','mine',...(siege&&!owns('turret')?['turret']:[]),'factory','uranium','silo','quantum','radar','turret','blast'];
+ for(const key of priorities){
+  if(key==='steam'&&!needPower)continue;
+  if(owns(key)&&!['steam','turret'].includes(key)){
+   if(key==='mine'){if(industrial>=2||!owns('refine'))continue}
+   else if(key==='refine'){if(owned(f,key).length>=2||!industrial||Pt(f,'iron_ore')<(industrial>1?2:4))continue}
+   else continue;
+  }
+  if(key==='mine'&&owns(key)&&!targets(f,key).some(q=>mt(q.c,q.r).k==='iron'))continue;
+  if(key==='mine'&&!owns('refine')&&Pt(f,'wood')<4)continue;
+  if(key==='mine'&&industrial>=1&&s.age>=4&&!owns('factory'))continue;
+  if(key==='turret'&&owns(key)&&!owns('silo'))continue;
+  if(key==='quantum'&&!owns('uranium'))continue;
+  if(key==='turret'&&(!owns('refine')||owns('turret')&&!owns('factory')))continue;
+  if(key==='turret'&&owns(key)&&s.age>=5&&!s.pending&&!s.cd&&s.steel<values.nuke.cost.steel+values.turret.cost.steel)continue;
+  if(key==='blast'&&s.age>=4&&lab(f,3)&&P.pl[f].ap===1)continue;
+  // Hold alloy for the next production bottleneck instead of buying a cheaper building.
+  if(blocked(f,key)){
+   if(['factory','silo','quantum'].includes(key)&&s.age>=values[key].age&&s.steel<values[key].cost.steel&&owns('refine')&&(key!=='quantum'||owns('uranium')))break;
+   continue;
+  }
+  const rank=q=>{
+   const d=it(q,base||{c:f==='red'?13:0,r:c});
+   if(key==='mine')return (mt(q.c,q.r).k==='iron'?100:0)-d;
+   if(key==='uranium')return (mt(q.c,q.r).k==='iron'?-20:0)-d;
+   if(key==='turret')return towerScore(f,q);
+   if(key==='silo')return -Math.abs(d-5)-Qn(f,q.c,q.r)-Math.abs(q.c-6.5)*.75;
+   if(key==='factory'||key==='quantum')return -Math.abs(d-4)-Qn(f,q.c,q.r)-Math.abs(q.c-base.c);
+   return -d-Qn(f,q.c,q.r);
+  };
+  const q=targets(f,key).map(q=>({q,score:rank(q)})).sort((a,b)=>b.score-a.score)[0]?.q;
+  if(q&&!act(f,key,q.c,q.r))break;
  }
-}
-const danger=core(f)&&units(f).some(u=>u.type==='piece'&&it(u,core(f))<=4);
-const priorities=!core(f)?['core']:['steam',...(danger?['turret']:[]),'mine','refine','factory','uranium','silo','radar','quantum','turret','blast'];
-for(const key of priorities){
-if(blocked(f,key)||key==='steam'&&supply(f)>used(f)||key!=='steam'&&key!=='turret'&&owned(f,key).length)continue;
-if(key==='turret'&&!owned(f,'factory').length&&(owned(f,key).length||!has(f,'refine')))continue;
-if(key==='mine'&&!has(f,'refine')&&Pt(f,'wood')<4)continue;
-if(key==='turret'&&owned(f,key).length&&!danger&&s.age>=5&&s.steel<values.nuke.cost.steel)continue;
-if(key==='blast'&&s.arms<2&&s.age>=4&&lab(f,3)&&P.pl[f].ap===1)continue;
-const q=targets(f,key).sort((a,b)=>key==='mine'?Number(mt(b.c,b.r).k==='iron')-Number(mt(a.c,a.r).k==='iron'):key==='turret'?towerScore(f,b)-towerScore(f,a):it(a,core(f)||{c:f==='red'?13:0,r:c})-it(b,core(f)||{c:f==='red'?13:0,r:c}))[0];
-if(q&&!act(f,key,q.c,q.r))break;
-}
 }
 // Executed inside Civ. Coordinates in tiles, times in animation milliseconds.
 const ammo=k=>k==='missile'||k==='nuke', clamp=q=>Math.max(0,Math.min(1,q));
@@ -7058,6 +7142,7 @@ function risk(u){
 }
 function impact(p,w){
  const big=p.key==='nuke';
+ if(big)state(p.f).launched=true;
  if(big&&p.linger)state(p.f).zone={...p,left:p.linger,seen:[]};
  Sh.add(big?15:6,big?920:320,1);
  if(P.snd&&ee()){
@@ -7225,7 +7310,7 @@ function bestLock(f,key){
   }
   if(sum>score){score=sum;best=q}
  }
- return score>=(key==='nuke'?155:28)?best:null;
+ return score>=(key==='nuke'?90:28)?best:null;
 }
 function switchAmmo(){
  const id=selected(),other=id==='missile'?'nuke':'missile';
@@ -7301,7 +7386,7 @@ g('civBody').innerHTML=`<h3 class="mtitle">${f==='black'?'蓝':'红'}方 · ${na
 <div class="inventory">${Object.keys(labels).map(k=>'<span>'+labels[k]+' <b>'+count(f,k)+'</b></span>').join('')}</div>
 <details><summary>发展路线与逆向研究 · 累计 +${s.loot}</summary>
 科研自动累积，升级保留余量。60 点＋工作台 → 铁器，120 点＋重型工作台 → 工业，180 点＋蒸汽工坊 → 现代，250 点＋通电兵工厂 → 未来。智力提高科研速度。<br>
-在己方半场建设。点普通工作台的升级分类，用木4、铁3升级。从第2回合起，基地每回合提供木1，每2回合铁1，每3回合石1。小圆全灭时有基地可免费补员。无基地且无单位立即战败，否则有 ${values.core.rebuild} 个己方回合重建。枪和外骨骼在三级工作台制作；点击通电的己方导弹井，在棋盘上直接选目标。<br>
+在己方半场建设。点普通工作台的升级分类，用木4、铁3升级。从第2回合起，基地每回合提供木1，每2回合铁1，每3回合石1。小圆全灭时有基地可免费补员。若本方已无任何棋子，补员当回合额外获得 2 点行动（不能结转），新兵最多行动 4 次，至下个己方回合前可抵挡一次伤害。无基地且无单位立即战败，否则有 ${values.core.rebuild} 个己方回合重建。枪和外骨骼在三级工作台制作；点击通电的己方导弹井，在棋盘上直接选目标。<br>
 落后时，击杀敌方高科技小圆或摧毁先进建筑，每跨一级得12科研点，以目标实际装备或设施等级为准。普通小圆、野怪和友军不提供科研。停电优先保障早建的设施。</details>
 ${s.log.length?'<details><summary>'+s.log[0]+'</summary>'+s.log.slice(1).join('<br>')+'</details>':''}
 ${sections.map(([title,ids],i)=>'<section><h4>'+title+'</h4>'+ids.filter(id=>avail.includes(id)).map(row).join('')+'</section>').join('')}`;
@@ -7355,7 +7440,10 @@ aimSilo=w;guideKey=null;Fn('civ:'+kind);return true;
 }
 return false;
 }
-function wrap(f){radiate(f);end(f);for(const w of owned(f))if(w.off)w.off--}
+function wrap(f){
+const s=state(f);
+if(s?.relief){P.pl[f].ap=Math.max(0,P.pl[f].ap-s.relief);s.relief=0}
+radiate(f);end(f);for(const w of owned(f))if(w.off)w.off--}
 const devFacilities=Object.keys(defs).filter(key=>defs[key][3]>0);
 function devEligible(f,key,x,y){
 if(!state(f)||!devFacilities.includes(key)||!z(x,y))return false;
@@ -7462,7 +7550,7 @@ const slot=P.pl[u.f].bag.findLast(t=>t?.k===key);
 if(!slot)return false;
 const remaining=slot.damaged?.length===slot.n?Math.min(hp,slot.damaged.at(-1)):hp;
 if(!At(u.f,key,1,true))return false;
-u.mhp+=hp;u.hp+=remaining;
+u.mhp+=hp;u.hp+=remaining;state(u.f).suited=true;
 }else{
 const worn=[u.armor,u.helm].reduce((sum,a,i)=>sum+(a?h[i?'helmet':'iron_armor'].hp-a.hp:0),0);
 const remaining=Math.min(hp,Math.max(0,u.hp-(u.mhp-hp-worn)));
@@ -7472,7 +7560,7 @@ u.hp-=remaining;u.mhp-=hp;
 u.exo=enabled;
 return true;
 }
-return {switchLabel,hands,launch,overlay,restoreOre,risk,dev,values,radarBonus,gear,count,canPay,pay,refund,clear,clearAim,canAct,watch,bounty,craft,start,turn,wrap,alive,death,ai,advance,draw,hud,click,show,guides,state,grade,has,act,core,targets,rate,blocked,users,on,sprite,
+return {readyBoss,craftBudget,switchLabel,hands,launch,overlay,restoreOre,risk,dev,values,radarBonus,gear,count,canPay,pay,refund,clear,clearAim,canAct,watch,bounty,craft,start,turn,wrap,alive,death,ai,advance,draw,hud,click,show,guides,state,grade,has,act,core,targets,rate,blocked,users,on,sprite,
 banner:()=>selected()?defs[selected()][0]+' · '+hint(selected())+(ammo(selected())?' · '+values[selected()].delay+'回合':' · 点科研条取消'):''};
 })();
 let ri = "black", si = "normal", ii = "normal", li = "hard";
