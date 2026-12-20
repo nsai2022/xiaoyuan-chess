@@ -1236,10 +1236,14 @@ id: e.id,
 st: performance.now(),
 dur: Math.max(180, Math.round(460 / J()))
 }));
-for (const e of P.wbs) e.f === t && e.cr && --e.cr.tl <= 0 && ("upgrade_iwb" === e.cr.k ? (Wa(t, 6), e.tier=3,e.hp=e.mhp=Civ.values.workshop.hp,e.mass=Civ.values.workshop.mass,e.cr=null,Da(t,"upgrade_iwb",1),Qt((e.c+.5)*v,(e.r+.2)*v,"工业工作台!","#0369a1",!0,0,"upgrade_iwb"),wa(t)&&It("🛠️ 已原地升级为【工业工作台 Lv.3】!")) : "upgrade_hwb" === e.cr.k ? (Wa(t, 6),
+for (const e of P.wbs) {
+if(e.f!==t||!e.cr||P.pl[t].ap<1||--e.cr.tl>0)continue;
+("upgrade_iwb" === e.cr.k ? (Wa(t, 6), e.tier=3,e.hp=e.mhp=Civ.values.workshop.hp,e.mass=Civ.values.workshop.mass,e.cr=null,Da(t,"upgrade_iwb",1),Qt((e.c+.5)*v,(e.r+.2)*v,"工业工作台!","#0369a1",!0,0,"upgrade_iwb"),wa(t)&&It("🛠️ 已原地升级为【工业工作台 Lv.3】!")) : "upgrade_hwb" === e.cr.k ? (Wa(t, 6),
 e.tier = 2, e.hp = 10, e.mhp = 10, e.mass = 10, e.cr = null, Da(t, "upgrade_hwb", 1),
 Qt((e.c + .5) * v, (e.r + .2) * v, "重型工作台!", "#b45309", !0, 0, "upgrade_hwb"), Y() || It("⚒️ 已原地升级为【重型工作台 🌎2】!")) : $t(t, e.cr.k, 1) > 0 ? (Wa(t, 6),
 Da(t, e.cr.k, 1), e.cr = null) : e.cr.tl = 1);
+if(!e.cr)P.pl[t].ap--;
+}
 }(P.turn), Civ.advance(P.turn), qe() || (zn(), Bn()));
 }, e = () => function(t) {
 const e = [], n = [], o = x;
@@ -2388,7 +2392,7 @@ const o = 1 === e.tier ? [ "upgrade_hwb", "boots", "stone_spear", "stone_pick" ]
 for (const a of o) {
 const o = m.find(t => t.k === a && t.tier <= e.tier && (!t.onlyT1 || 1 === e.tier) && (!t.onlyTier||t.onlyTier===e.tier));
 if (o && Civ.craft(t,o) && Civ.craftBudget(t,o) && !(e.tier===2 && a!=="upgrade_iwb" && (Pt(t,"iron_ore")<(Civ.has(t,"refine")?2:4)+(o.m.iron_ore||0)||Pt(t,"wood")<(Civ.has(t,"refine")?4:6)+(o.m.wood||0))) && !(a!=="rifle" && h[a]?.slot && n.filter(t => qn(t, a)).length <= Pt(t, a)) && !(1 === e.tier && "upgrade_hwb" !== a && o.m.wood && Pt(t, "wood") < Hn.wood + o.m.wood) && (!["rifle","exo"].includes(a)||n.some(u=>!held(u,a))&&!Pt(t,a)) && Civ.pay(t, o.m)) {
-P.pl[t].ap--, e.cr = {
+e.cr = {
 k: a,
 paid: {...o.m},
 tl: 1
@@ -2587,13 +2591,17 @@ return `<div class="bcard recipe">\n      <div class="bico">${Eo(e.k)}</div>\n  
 o.querySelectorAll("[data-cr]").forEach(e => e.onclick = () => {
 if (C !== t || t.cr || t.f !== P.turn || !P.wbs.includes(t) || Y() || P.anim || P.over || P.inMenu) return;
 const o = n.find(t => t.k === e.dataset.cr);
-return P.pl[t.f].ap < 1 ? It("行动点不足") : o && Civ.craft(t.f,o) && Civ.pay(t.f, o.m) ? (Na(), P.pl[t.f].ap--,
+if(!o)return;
+Ha(o.n || h[o.k].n,[["确认"+(o.onlyT1||o.onlyTier?"升级":"制作"),"先交材料，下个己方回合起完成时扣⚡1"],["返回配方","不消耗材料或行动点"]],choice=>{
+if(choice!==0||C!==t||t.cr||t.f!==P.turn||!P.wbs.includes(t)||Y()||P.anim||P.over||P.inMenu)return;
+return P.pl[t.f].ap < 1 ? It("行动点不足") : o && Civ.craft(t.f,o) && Civ.pay(t.f, o.m) ? (Na(),
 t.cr = {
 k: o.k,
 paid: {...o.m},
 tl: 1
-}, C = null, he(380, 720, .12), g("mCraft").classList.remove("open"), It(`🔨 开始制作【${o.n || h[o.k].n}】`),
+}, C = null, he(380, 720, .12), g("mCraft").classList.remove("open"), It(`🔨 开始制作【${o.n || h[o.k].n}】，完成时扣⚡1`),
 void zn()) : It("材料不足");
+});
 });
 }
 function Xn(t, e, n) {
@@ -2857,10 +2865,10 @@ const r = ft(t, e);
 if (r?.f === P.turn) return Jn(), function(t) {
 if (t.cr) return function(t) {
 const e = m.find(e => e.k === t.cr.k);
-Ha("制作中 · " + (e.n || h[e.k].n), [ [ "继续制作", "下个己方回合完成" ], [ "取消制作", "退还全部材料" ] ], n => {
+Ha("制作中 · " + (e.n || h[e.k].n), [ [ "继续制作", "下回合起，完成时扣⚡1" ], [ "取消制作", "退还全部材料" ] ], n => {
 if (!n || !t.cr || P.turn !== t.f) return;
 if(!Civ.refund(t.f,t.cr.paid||e.m))return It("仓库已满，请先腾出空间");
-Na(), t.cr = null, It("已取消，材料全部退回"), zn();
+Na(), t.cr = null, It("已取消，材料全部退回，未扣行动点"), zn();
 });
 }(t);
 C = t, Yn(t), g("mCraft").classList.add("open");
@@ -3469,7 +3477,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.2.0</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.2.1</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -3551,6 +3559,7 @@ t.restore();
 function da(t) {
 return la ? "#f0f7ff" : t;
 }
+let paintedAt=-Infinity,paintedSelection,paintedChart,paintedVersion;
 let ua = !1, ha = !1, ma = -1 / 0, pa = null, ga = !1;
 function ba() {
 P.inMenu || ha || (ha = !0, requestAnimationFrame(Ma));
@@ -3630,7 +3639,8 @@ const t = a.line[r - 1];
 }
 }(t, o);
 }(t), function(t) {
-go(), (bo || w !== (window.devicePixelRatio || 1)) && function() {
+const resizing=bo||Mo?.dpr!==(window.devicePixelRatio||1);
+go(), (resizing||bo) && function() {
 const {width: t, height: e, top: a = 0} = g("stage").getBoundingClientRect();
 if (!t || !e) return;
 bo = !1;
@@ -3650,6 +3660,7 @@ y: a + Math.max(5, Math.floor((i - l * o - 6) / 2))
 }, s.scrollTop = s.scrollLeft = 0;
 }
 ko(a);
+Mo.dpr=window.devicePixelRatio||1;
 const i = Mo.cell, l = Math.min(window.devicePixelRatio || 1,4096/(o*i));
 i !== v && (L = null), v = i, w = l;
 const c = v * n, f = v * o;
@@ -3658,7 +3669,7 @@ xo(b, Math.round(c * w), Math.round(f * w)), function(t, e) {
 Nt.lighting || (ia = null), oa = t, aa = e, ra = w, sa = null, ea.hidden = !Nt.lighting,
 xo(ea, ea.hidden ? 0 : Math.round(t * ra), ea.hidden ? 0 : Math.round(e * ra)),
 xo(na, ea.hidden ? 0 : b.width, ea.hidden ? 0 : b.height);
-}(Mo.width, Mo.height);Camera.layout();
+}(Mo.width, Mo.height);Camera.layout(Mo);
 }();
 const e = Bo, a = v * n, s = v * o;
 if (function(t) {
@@ -3843,6 +3854,12 @@ Nt.lighting && ea.width && ea.height && !P.inMenu && ss().length && (Is._step(ss
 return;
 }
 }
+// Keep simulation and turn timers running. Reuse the sharp board during camera gestures.
+if(World.active()&&!resizing&&!P.anim&&!P.over&&!ts&&!bn&&!us.length&&!Sh.list.length&&!j.length&&!A&&!R&&!B&&!E&&!Q&&!$&&!_&&!I&&!H.length&&!q.length&&paintedChart===P.chart&&paintedVersion===P.chart.version&&paintedSelection===P.selP){
+ if(Camera.moving()){Camera.atlas(t);return}
+ if(!ss().length&&t-paintedAt<31)return;
+}
+paintedAt=t;paintedChart=P.chart;paintedVersion=P.chart?.version;paintedSelection=P.selP;
 M.save(), M.scale(w, w);
 const l = function(t) {
 if (P.inMenu) return {
@@ -4083,7 +4100,7 @@ jump: r,
 angle: l
 });
 }
-for (const t of P.res) o(t, 1, "tree" === t.k);
+for (const t of P.res) if(World.seen(t.c,t.r))o(t, 1, "tree" === t.k);
 for (const t of P.mobs) {
 const n = Ko(t, e);
 o(n, 1, !1, n.jump / v);
@@ -4120,7 +4137,7 @@ M.restore(), M = s;
 M.drawImage(na, 0, 0, v * n, v * o);
 }(c, t, () => function(t, e, a, r) {
 for (const t of P.res) {
-if ("tree" === t.k) continue;
+if ("tree" === t.k || !World.seen(t.c,t.r)) continue;
 const e = (t.c + .5) * v, n = (t.r + .52) * v;
 a("rock" === t.k ? "stone" : t.k + "_ore", e, n, .82 * v), HpD(t.hp, (t.c + .94) * v, (t.r + .22) * v, Math.max(8, Math.round(.18 * v)), da("#555"));
 }
@@ -4368,7 +4385,7 @@ for (const n of t.guns) n.beam && !n.done && ka(n.beam, e);
 for (const n of t.guns) n.shown && !n.done && Uo(n, e, n.beam);
 }(bn, t);
 for (const e of P.gbs) Uo(e, t);
-for (const e of P.res.filter(t => "tree" === t.k).sort((t, e) => t.r - e.r)) ta(e, t);
+for (const e of P.res.filter(t => "tree" === t.k && World.seen(t.c,t.r)).sort((t, e) => t.r - e.r)) ta(e, t);
 }(t), function(t) {
 if (ps.length || ms?.preview || P.pcs.some(t => t.charge || t.ring || t.nets?.length)) {
 M.save(), M.scale(v, v), M.translate(.5, .5);
@@ -6715,7 +6732,7 @@ const Camera=(()=>{
  const mini=g('atlas'),ctx=mini.getContext('2d'),banner=document.createElement('div');
  banner.id='meeting';stage.append(banner);
  let level=8.5,focus=null,follow=false,manual=0,restore=null,til=0,timer,prior=8.5;
- let mask,outline,prev=null,stamp=0,flashes=[],updated=0,last=0;
+ let mask,grid,outline,prev=null,stamp=0,flashes=[],updated=0,last=0;
  const points=new Map();
  const size=(t,e)=>Math.max(10,Math.floor(level===0?Math.min((t-16)/14,(e-56)/22):Math.min(80,(t-12)/level)));
  const center=()=>{
@@ -6727,10 +6744,15 @@ const Camera=(()=>{
   const p=center();
   scroll.scrollBy((q.c-p.c)*v,(q.r-p.r)*v);
  }
- function layout(){
+ function layout(base){
   if(!World.active())return;
-  frame.style.marginTop=level?Math.round(scroll.clientHeight*.28)+'px':'var(--board-gap,5px)';
-  if(focus){go(focus);focus=null}
+  scroll.style.setProperty('--survey-height',base.height+'px');
+  frame.style.marginTop=level?Math.round(base.height*.28)+'px':'var(--board-gap,5px)';
+  if(focus?.screen){
+   const r=b.getBoundingClientRect();
+   scroll.scrollBy(r.left+(focus.c+.5)*v-focus.screen.x,r.top+(focus.r+.5)*v-focus.screen.y);
+   focus=null;
+  }else if(focus){go(focus);focus=null}
  }
  function track(value){
   follow=value;g('tracking').textContent=follow?'跟随中':'自由';
@@ -6738,7 +6760,7 @@ const Camera=(()=>{
  }
  function manualMode(){
   manual=performance.now()+3500;restore=null;
-  if(P.mode==='aivai')track(false);
+  if(follow)track(false);
  }
  function zoom(l,q=center()){
   if(!World.active())return;
@@ -6755,7 +6777,7 @@ const Camera=(()=>{
  }
  function hide(){
   panel.hidden=true;stage.classList.remove('survey');banner.classList.remove('show');
-  frame.style.marginTop='';restore=focus=prev=null;flashes=[];points.clear();clearTimeout(timer);
+  frame.style.marginTop='';restore=focus=prev=null;flashes=[];resetGesture();clearTimeout(timer);
  }
  function turn(f){
   if(!World.active()||restore||!level)return;
@@ -6788,30 +6810,54 @@ const Camera=(()=>{
   manualMode();const a=mini.getBoundingClientRect(),q={c:(e.clientX-a.left)/a.width*14-.5,r:(e.clientY-a.top)/a.height*22-.5};
   if(!level)zoom(prior,q);else go(q);
  };
- let pinch=0,original=0,anchor;
+ let pinch=null,dx=0,dy=0,raf=0;
+ function moving(){return !!pinch||[...points.values()].some(p=>p.drag)}
+ function resetGesture(){
+  cancelAnimationFrame(raf);raf=dx=dy=0;points.clear();pinch=null;
+  frame.style.transform=frame.style.transformOrigin='';
+ }
+ function flush(){
+  cancelAnimationFrame(raf);raf=0;
+  if(dx||dy){scroll.scrollBy(dx,dy);dx=dy=0}
+  if(!pinch||points.size!==2)return;
+  const [a,d]=points.values(),p=pinch;
+  const min=level?Math.floor((p.width-12)/14):p.v;
+  const max=Math.min(80,Math.floor((p.width-12)/5.25));
+  const scale=Math.max(min,Math.min(max,p.v*Math.hypot(a.x-d.x,a.y-d.y)/p.dist))/p.v;
+  p.screen={x:(a.x+d.x)/2,y:(a.y+d.y)/2};
+  p.level=scale===1?level:Math.min(14,Math.max(5.25,(p.width-12)/(scale*p.v+.5)));
+  frame.style.transform='translate3d('+(p.screen.x-p.x)+'px,'+(p.screen.y-p.y)+'px,0) scale('+scale+')';
+ }
  scroll.addEventListener('pointerdown',e=>{
-  if(!World.active()||e.button!==0)return;
-  points.set(e.pointerId,{x:e.clientX,y:e.clientY});scroll.contains(e.target)&&e.target.setPointerCapture?.(e.pointerId);
+  if(!World.active()||e.button!==0||points.size>=2||!v)return;
+  points.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  e.target.setPointerCapture?.(e.pointerId);
   if(points.size===2){
-   manualMode();clearTimeout(Z?.timer);Z=null;
-   const [a,d]=points.values(),r=b.getBoundingClientRect();
-   pinch=Math.max(1,Math.hypot(a.x-d.x,a.y-d.y));original=level||14;
-   anchor={c:((a.x+d.x)/2-r.x)/v-.5,r:((a.y+d.y)/2-r.y)/v-.5};
+   manualMode();clearTimeout(Z?.timer);Z=null;flush();
+   const [a,d]=points.values(),r=b.getBoundingClientRect(),x=(a.x+d.x)/2,y=(a.y+d.y)/2;
+   a.drag=d.drag=true;
+   pinch={x,y,v,width:scroll.clientWidth,dist:Math.max(1,Math.hypot(a.x-d.x,a.y-d.y)),c:(x-r.x)/v-.5,r:(y-r.y)/v-.5};
+   frame.style.transformOrigin=(x-r.x)+'px '+(y-r.y)+'px';
   }
  });
  scroll.addEventListener('pointermove',e=>{
   const p=points.get(e.pointerId);if(!p)return;
-  const dx=p.x-e.clientX,dy=p.y-e.clientY;
-  if(points.size===1&&!p.drag&&Math.hypot(dx,dy)<7)return;
+  const mx=p.x-e.clientX,my=p.y-e.clientY;
+  if(!p.drag&&Math.hypot(mx,my)<7)return;
   p.drag=true;p.x=e.clientX;p.y=e.clientY;
   manualMode();clearTimeout(Z?.timer);Z=null;
-  if(points.size===1)scroll.scrollBy(dx,dy);
-  else{
-   const [a,d]=points.values(),dist=Math.max(1,Math.hypot(a.x-d.x,a.y-d.y));
-   zoom(Math.round(original*pinch/dist*4)/4,anchor);
+  if(!pinch){dx+=mx;dy+=my}
+  if(!raf)raf=requestAnimationFrame(flush);
+ });
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])scroll.addEventListener(type,e=>{
+  if(!points.has(e.pointerId))return;
+  flush();points.delete(e.pointerId);
+  if(pinch){
+   const target=pinch;pinch=null;frame.style.transform=frame.style.transformOrigin='';
+   if(type!=='pointercancel'&&(target.level!==level||target.screen.x!==target.x||target.screen.y!==target.y))zoom(target.level,target);
   }
  });
- for(const type of ['pointerup','pointercancel','lostpointercapture'])scroll.addEventListener(type,e=>points.delete(e.pointerId));
+ window.addEventListener('blur',resetGesture);
  scroll.addEventListener('wheel',e=>{
   if(!World.active())return;
   manualMode();if(e.ctrlKey){e.preventDefault();zoom((level||14)+Math.sign(e.deltaY))}
@@ -6842,27 +6888,49 @@ const Camera=(()=>{
   }
   const m=P.chart;
   if(prev!==m||stamp!==m.version){
-   prev=m;stamp=m.version;mask=new Path2D();outline=new Path2D();
-   for(let y=0;y<22;y++)for(let x=0;x<14;x++){
-    if(!World.seen(x,y)){mask.rect(x,y,1,1);continue}
-    for(const [dx,dy] of [[0,1],[0,-1],[1,0],[-1,0]]){
-     if(z(x+dx,y+dy)&&World.seen(x+dx,y+dy))continue;
-     const l=x+(dx>0?1:0),a=y+(dy>0?1:0);
-     outline.moveTo(l,a);outline.lineTo(l+Math.abs(dy),a+Math.abs(dx));
-    }
+   prev=m;stamp=m.version;outline=new Path2D();grid=new Path2D();
+   // Follow exposed edges with land on the right, including holes and separate islands.
+   const edges=new Map();
+   function edge(x,y,d){edges.set((y*15+x)*4+d,{x,y,d})}
+   for(let y=0;y<22;y++)for(let x=0;x<14;x++)if(World.seen(x,y)){
+    if(!y||!World.seen(x,y-1))edge(x,y,0);
+    if(x===13||!World.seen(x+1,y))edge(x+1,y,1);
+    if(y===21||!World.seen(x,y+1))edge(x+1,y+1,2);
+    if(!x||!World.seen(x-1,y))edge(x,y+1,3);
    }
+   const step=[1,15,-1,-15];
+   for(const start of edges.keys()){
+    const loop=[];let k=start;
+    do{
+     const p=edges.get(k);edges.delete(k);loop.push(p);
+     const base=k-p.d+step[p.d]*4;
+     k=[1,0,3].map(turn=>base+((p.d+turn)%4)).find(id=>id===start||edges.has(id));
+    }while(k!==start&&k!=null);
+    const a=loop[0],d=loop.at(-1);
+    outline.moveTo((a.x+d.x)/2,(a.y+d.y)/2);
+    loop.forEach((p,i)=>{
+     const q=loop[(i+1)%loop.length];
+     outline.arcTo(p.x,p.y,q.x,q.y,.23);
+    });
+    outline.closePath();
+   }
+   for(let x=0;x<=14;x++){grid.moveTo(x,0);grid.lineTo(x,22)}
+   for(let y=0;y<=22;y++){grid.moveTo(0,y);grid.lineTo(14,y)}
+   mask=new Path2D(outline);mask.rect(-1,-1,16,24);
   }
-  M.save();M.scale(v,v);M.save();M.clip(mask);M.clearRect(0,0,14,22);
+  M.save();M.scale(v,v);M.save();M.clip(mask,'evenodd');M.clearRect(0,0,14,22);
   if(P.selP!=null||P.tool?.startsWith('dev')){
-   M.setLineDash([.12,.1]);M.strokeStyle='#23436066';M.lineWidth=1.3/v;M.stroke(mask);
+   M.setLineDash([.12,.1]);M.strokeStyle='#23436066';M.lineWidth=1.3/v;M.stroke(grid);
    for(const q of P.moves)if(q.unknown){M.fillStyle='#42beff68';M.fillRect(q.c,q.r,1,1);M.strokeStyle='#1266a5';M.lineWidth=.05;M.strokeRect(q.c+.04,q.r+.04,.92,.92)}
   }
   M.restore();M.lineJoin='round';M.lineCap='round';M.lineWidth=2.6/v;M.strokeStyle='#242535';M.stroke(outline);
   flashes=flashes.filter(p=>t-p.st<370);
+  if(flashes.length){M.save();M.clip(outline)}
   for(const p of flashes){
    const a=Math.max(0,(t-p.st)/370);
    M.fillStyle='rgba(255,236,130,'+(.45*(1-a))+')';M.fillRect(p.x-p.r,p.y-p.r,p.r*2+1,p.r*2+1);
   }
+  if(flashes.length)M.restore();
   for(const u of P.pcs)if(u.scout){M.fillStyle='#1b8579';M.strokeStyle='white';M.lineWidth=.026;M.beginPath();M.arc(u.c+.76,u.r+.22,.12,0,7);M.fill();M.stroke()}
   for(const item of m.loot)if(World.seen(item.c,item.r)){
    M.fillStyle='#f6b839';M.beginPath();M.roundRect(item.c+.23,item.r+.27,.54,.54,.1);M.fill();M.lineWidth=.04;M.strokeStyle='#512923';M.stroke();
@@ -6871,7 +6939,7 @@ const Camera=(()=>{
   M.restore();atlas(t);
  }
  hide();
- return {level:()=>level,start,hide,layout,turn,event,hit,message,draw,size,go,zoom,pulse:(x,y,r)=>flashes.push({x,y,r,st:performance.now()})};
+ return {moving,atlas,level:()=>level,start,hide,layout,turn,event,hit,message,draw,size,go,zoom,pulse:(x,y,r)=>flashes.push({x,y,r,st:performance.now()})};
 })();
 
 function held(u,key){return key==='rifle'?u.hands?.some(i=>i?.k===key):!!u[key]}
@@ -8183,7 +8251,7 @@ e(i) && (s.timer = setTimeout(() => {
 Z === s && o(s) && e(i) && lt(s.c, s.r) === i && (s.consumed = !0, oo(i));
 }, 400));
 }), b.addEventListener("pointermove", e => {
-if (!1 === e.isPrimary) return;
+if (!1 === e.isPrimary || e.pointerType==="touch" && World.active()) return;
 const {px: o, py: a} = n(e);
 L = {
 x: o,
@@ -8208,7 +8276,9 @@ const {c: a, r: r} = n(o), s = lt(a, r);
 e(s) && (t(), oo(s));
 });
 }(), yo(), window.addEventListener("resize", yo), "undefined" != typeof ResizeObserver && new ResizeObserver(() => {
-ko(g("stage").getBoundingClientRect().top), yo();
+const r=g("stage").getBoundingClientRect();
+if(World.active()&&Mo&&r.width===Mo.width&&r.top===Mo.top)return;
+ko(r.top);yo();
 }).observe(g("stage"));
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
