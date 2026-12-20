@@ -434,7 +434,7 @@ anim: !1,
 over: !1
 };
 let $ = null, A = null, _ = null, E = null, I = null, Q = null, R = null, B = null, H = [], j = [], O = [], W = [], q = [], D = [], G = [], N = null, Z = null;
-const V = () => "boss" === P.gameType, z = (t, e) => t >= 0 && t < n && e >= 0 && e < o, K = (t, e, n, o) => Math.max(Math.abs(t - n), Math.abs(e - o)), F = (t, e) => t + Math.floor(Math.random() * (e - t + 1)), U = t => Math.max(1, Math.floor(Math.sqrt(t))), J = () => "aivai" === P.mode ? P.spd : 1, Y = () => "aivai" === P.mode || "pve" === P.mode && P.turn !== P.pf, X = (t, e) => !!t && "neutral" !== t && e?.f === t, tt = t => "black" === t ? "red" : "black", et = t => P.pl[t]?.civ?.age || 1, nt = t => P.pcs.find(e => e.f === t && "sans" === e.ut) || null, ot = t => P.pcs.find(e => e.f === t && "king_slime" === e.ut) || null, at = t => "king_slime" === t.ut ? 2 : 1, rt = (t, e, n) => !t.away && e >= t.c && e < t.c + at(t) && n >= t.r && n < t.r + at(t), st = t => ({
+const V = () => "boss" === P.gameType, z = (t, e) => t >= 0 && t < n && e >= 0 && e < o, K = (t, e, n, o) => Math.max(Math.abs(t - n), Math.abs(e - o)), F = (t, e) => t + Math.floor(Math.random() * (e - t + 1)), U = t => Math.max(1, Math.floor(Math.sqrt(t))), J = () => "aivai" === P.mode ? P.spd : 1, Y = () => "aivai" === P.mode || "pve" === P.mode && P.turn !== P.pf, X = (t, e) => !!t && "neutral" !== t && e?.f === t, tt = t => "black" === t ? "red" : "black", et = t => P.pl[t]?.civ?.age || 1, nt = t => P.pcs.find(e => e.f === t && "sans" === e.ut) || null, ot = t => P.pcs.find(e => e.f === t && "king_slime" === e.ut) || null, at = t => t?.size || ("king_slime" === t?.ut ? 2 : 1), rt = (t, e, n) => !!t && !t.away && e >= t.c && e < t.c + at(t) && n >= t.r && n < t.r + at(t), st = t => ({
 x: t.c + at(t) / 2,
 y: t.r + at(t) / 2
 }), it = (t, e) => {
@@ -448,9 +448,9 @@ n < a && (a = n);
 }
 return a;
 }
-const n = "piece" === t.type ? at(t) : 1, o = "piece" === e.type ? at(e) : 1;
+const n = at(t), o = at(e);
 return Math.max(Math.max(0, e.c - (t.c + n - 1), t.c - (e.c + o - 1)), Math.max(0, e.r - (t.r + n - 1), t.r - (e.r + o - 1)));
-}, lt = (t, e, n = null) => P.pcs.find(o => o.id !== n && rt(o, t, e)) || null, ct = (t, e) => P.mobs.find(n => n.c === t && n.r === e) || null, ft = (t, e) => P.wbs.find(n => n.c === t && n.r === e) || null, dt = (t, e) => P.walls.find(n => n.c === t && n.r === e) || null, ut = (t, e) => P.bws.find(n => n.c === t && n.r === e) || null, ht = (t, e) => P.gbs.find(n => n.c === t && n.r === e && !n.ex) || null, mt = (t, e, n = null) => lt(t, e, n) || ct(t, e) || ht(t, e) || dt(t, e) || ut(t, e) || ft(t, e) || ((t, e) => P.res.find(n => n.c === t && n.r === e) || null)(t, e) || null, pt = (t, e, n = null) => z(t, e) && !mt(t, e, n), gt = (t, e, n = null) => ((t, e) => t >= 0 && t < 13 && e >= 0 && e < rows()-1)(t, e) && pt(t, e, n) && pt(t + 1, e, n) && pt(t, e + 1, n) && pt(t + 1, e + 1, n), bt = (t, e) => ("piece" === t ? P.pcs : "mob" === t ? P.mobs : "res" === t ? P.res : "wb" === t ? P.wbs : "wall" === t ? P.walls : P.bws).find(t => t.id === e) || null, Mt = t => "xiaoyuan" === t.ut && t.hands.find(t => t && "shield" === t.k && t.hp>0) || null, yt = t => {
+}, lt = (t, e, n = null) => P.pcs.find(o => o.id !== n && rt(o, t, e)) || null, ct = (t, e) => P.mobs.find(n => n.c === t && n.r === e) || null, ft = (t, e) => P.wbs.find(n => n.c === t && n.r === e) || null, dt = (t, e) => P.walls.find(w => rt(w,t,e)) || null, ut = (t, e) => P.bws.find(n => n.c === t && n.r === e) || null, ht = (t, e) => P.gbs.find(n => n.c === t && n.r === e && !n.ex) || null, resourceAt = (t,e)=>P.res.find(n=>n.c===t&&n.r===e)||null, mt = (t, e, n = null) => lt(t, e, n) || ct(t, e) || ht(t, e) || dt(t, e) || ut(t, e) || ft(t, e) || resourceAt(t,e), pt = (t, e, n = null) => z(t, e) && !mt(t, e, n), emptyFootprint=(c,r,size=1,ignore=null)=>{if(!Number.isInteger(c)||!Number.isInteger(r)||!Number.isInteger(size)||size<1||!z(c,r)||!z(c+size-1,r+size-1))return false;for(let dx=0;dx<size;dx++)for(let dy=0;dy<size;dy++)if(!pt(c+dx,r+dy,ignore))return false;return true;}, gt = (t,e,n=null)=>emptyFootprint(t,e,2,n), bt = (t, e) => ("piece" === t ? P.pcs : "mob" === t ? P.mobs : "res" === t ? P.res : "wb" === t ? P.wbs : "wall" === t ? P.walls : P.bws).find(t => t.id === e) || null, Mt = t => "xiaoyuan" === t.ut && t.hands.find(t => t && "shield" === t.k && t.hp>0) || null, yt = t => {
 if ("xiaoyuan" !== t.ut) return null;
 let e = null;
 for (const n of t.hands) n && "weapon" === h[n.k].kind && (!e || h[n.k].dmg > h[e.k].dmg) && (e = n);
@@ -463,7 +463,7 @@ return e;
 }, kt = t => held(t,'rifle') ? Math.max(Civ.values.rifle.damage,t.dmg||0) : Number.isFinite(t.dmg) ? t.dmg : "sans" === t.ut ? 1 : "king_slime" === t.ut ? 10 : yt(t) ? h[yt(t).k].dmg : 1, vt = t => held(t,'rifle') ? Math.max(Civ.values.rifle.range+Civ.radarBonus(t.f), Number.isFinite(t.rng) ? t.rng : 0) : Number.isFinite(t.rng) ? t.rng : "sans" === t.ut || "king_slime" === t.ut ? 3 : yt(t) ? h[yt(t).k].rng : 1, wt = t => World.speed(t,(t.exo ? Civ.values.exo.bonusMove : 0) + (Number.isFinite(t.move) ? t.move : "king_slime" === t.ut ? 3 : "xiaoyuan" === t.ut && t.boots ? 2 : 1));
 function St(t) {
 let e = 0, n = 0;
-for (const o of P.pcs) o.f === t && (e++, "xiaoyuan" === o.ut && n++);
+for (const o of P.pcs) o.f === t && Tank.counted(o) && (e++, Tank.infantry(o) && n++);
 const o = V() || 1 !== n ? 0 : 1;
 const relief=V()?0:(P.pl[t]?.civ?.relief||0)+World.ap(et(t));
 return {
@@ -472,7 +472,7 @@ max: 2 * e + o + relief,
 bonus: o
 };
 }
-const Ct = t => Number.isFinite(t.limit) ? t.limit : 2 + ("xiaoyuan" === t.ut ? St(t.f).bonus+(t.reserveUnit&&P.pl[t.f]?.civ?.relief?1:0) : 0), Lt = t => t.gold || t.away ? 0 : Math.max(0, Math.min(Ct(t) - t.acts, P.pl[t.f].ap)), Tt = t => t && t.f === P.turn && Lt(t) > 0, Pt = (t, e) => P.pl[t].bag.reduce((t, n) => t + (n && n.k === e ? n.n : 0), 0);
+const Ct = t => Number.isFinite(t.limit) ? t.limit : 2 + (Tank.infantry(t) ? St(t.f).bonus+((t.pilot??t).reserveUnit&&P.pl[t.f]?.civ?.relief?1:0) : 0), Lt = t => t.gold || t.away || Tank.is(t)&&(!t.pilot||t.off) ? 0 : Math.max(0, Math.min(Ct(t) - t.acts, P.pl[t.f].ap)), Tt = t => t && t.f === P.turn && Lt(t) > 0, Pt = (t, e) => P.pl[t].bag.reduce((t, n) => t + (n && n.k === e ? n.n : 0), 0);
 function $t(t, e, n, o) {
 const a = t => {
 null != o && (t.damaged || (t.damaged = [])).push(o);
@@ -561,6 +561,7 @@ cr: null
 return P.wbs.push(o), Na(), Civ.advance(t), o;
 }
 function recruitError(f,key) {
+if(key==="tank")return Tank.orderError(f);
 const b=recruits[key],pl=P.pl[f];
 if(!b||!pl||P.turn!==f||P.over||V())return "当前不可招募";
 if(et(f)<b.age)return "需达到文明 "+b.age+" 级";
@@ -568,11 +569,12 @@ if(!Civ.core(f))return '需要基地';
 if(b.ut&&!Civ.has(f,key==='ks'?'factory':'quantum'))return key==='ks'?'需要通电的兵工厂':'需要通电的量子中枢';
 if(key==='devourer'&&Civ.state(f).uranium<3)return '还需 3 铀';
 if(b.ut&&P.pcs.some(u=>u.f===f&&u.ut===b.ut))return "每阵营仅限 1 个"+b.name;
-if(P.pcs.filter(u=>u.f===f).length>=Civ.values.recruit.population)return "队伍人数已达上限 "+Civ.values.recruit.population;
+if(Tank.population(f)>=Civ.values.recruit.population)return "队伍人数已达上限 "+Civ.values.recruit.population;
 if(!Number.isFinite(pl.g)||pl.g<b.price)return "金币不足，需要 "+b.price;
 return "";
 }
 function Bt(f,key,col,row) {
+if(key==="tank")return Tank.buy(f,col,row);
 if(recruitError(f,key)||!Number.isInteger(col)||!Number.isInteger(row))return false;
 if(!World.spawn(f,col,row,key==='ks'))return false;
 Na();if(key==='devourer')Civ.state(f).uranium-=3;
@@ -1073,7 +1075,7 @@ It("🐑 野生动物已归零！本回合动物刷新几率大幅提升"));
 function Re(t) {
 if (V()) return;
 const e = [];
-for (let n = t ? 2 : 1; n <= (t ? 11 : 12); n++) for (let t = 0; t < o; t++) (!World.seen(n,t)||!P.chart||P.rnd>1&&t>2&&t<19) && pt(n, t) && e.push({
+for (let n = t ? 2 : 1; n <= (t ? 11 : 12); n++) for (let t = 0; t < o; t++) (!World.seen(n,t)||!P.chart||P.rnd>1&&t>2&&t<rows()-3) && World.canBuild(n,t) && pt(n,t) && e.push({
 c: n,
 r: t
 });
@@ -1170,7 +1172,7 @@ for (const n of P.wbs) n.f !== t.f && n.mass < t.mass && rt(t, n.c, n.r) && e.pu
 tp: "wb",
 e: n
 });
-for (const n of P.walls) n.f !== t.f && n.mass < t.mass && rt(t, n.c, n.r) && e.push({
+for (const n of P.walls) n.f !== t.f && n.mass < t.mass && World.cells(n).some(c=>rt(t,c.c,c.r)) && e.push({
 tp: "wall",
 e: n
 });
@@ -1179,7 +1181,7 @@ tp: "mob",
 e: n
 });
 for (const {tp: n, e: o} of e) Xe(o) || (Qt((o.c + .5) * v, (o.r + .15) * v, "挤压", "#1d4ed8", !0, 0, "crush"),
-tn(t, n, o, kt(t), !1, t.c, t.r, !1));
+tn(t, n, o, kt(t), !1, t.c, t.r, !1,null,undefined,{area:true}));
 }
 function qe() {
 Civ.restoreOre();Civ.watch();
@@ -1233,7 +1235,7 @@ const e = P.pl[t], n = P.pcs.filter(e => e.f === t), {base: o, max: a} = St(t);
 e.carried = Math.min(e.saved, Math.max(0, a - o)), e.ap = Math.min(a, e.carried + o),
 e.saved = 0, e.carried > 0 && !Y() && It(`⚡ 结转 +${e.carried} 行动点，本回合共 ${e.ap} 点`);
 for (const t of n) {
-if (t.acts = 0, "sans" === t.ut && (P.rnd >= 5 && fr(t, "late"), t.wheelCD = Math.max(0, (t.wheelCD || 0) - 1),
+if (t.acts = 0, Tank.resetPilot(t), "sans" === t.ut && (P.rnd >= 5 && fr(t, "late"), t.wheelCD = Math.max(0, (t.wheelCD || 0) - 1),
 Pn(t)), "sans" === t.ut && t.mana < t.mmana) {
 const n = Math.min(3 + e.boost.regen, t.mmana - t.mana);
 t.mana += n, Qt((t.c + .5) * v, (t.r + .2) * v, `+${n}`, "#6366f1", !1, 0, "mana");
@@ -1442,9 +1444,10 @@ return e;
 }
 function bossTeleportTarget(unit,x,y){
 if(x===unit.c&&y===unit.r||!fs(unit,x,y)||!World.footprintKnown(unit,x,y))return false;
-return unit.ut==="king_slime"?gt(x,y,unit.id):K(unit.c,unit.r,x,y)<=10&&pt(x,y,unit.id);
+return (unit.ut==="king_slime"||K(unit.c,unit.r,x,y)<=10)&&World.canStand(unit,x,y);
 }
 function Fe(t, e = P.sk, a = P.ksk) {
+if(Tank.is(t))return Tank.preview(t);
 const r = function(t, e, a) {
 const r = [], s = [];
 if (!Tt(t)) return {
@@ -1512,27 +1515,7 @@ m: r,
 a: s
 };
 }
-const walker=t, i = wt(t), l = new Set([ `${t.c},${t.r}` ]), c = [ {
-c: t.c,
-r: t.r,
-d: 0
-} ];
-for (;c.length; ) {
-const t = c.shift();
-if (!(t.d >= i)) for (let e = -1; e <= 1; e++) for (let n = -1; n <= 1; n++) {
-if (!e && !n) continue;
-const o = t.c + e, a = t.r + n, s = `${o},${a}`;
-!l.has(s) && World.here(walker.f,o,a) && pt(o, a) && (l.add(s), r.push({
-steps:t.d+1,
-c: o,
-r: a
-}), t.d + 1 < i && c.push({
-c: o,
-r: a,
-d: t.d + 1
-}));
-}
-}
+r.push(...World.routes(t));
 if ("sans" === t.ut && "bone_wall" === e && t.mana >= 1) for (let e = -3; e <= 3; e++) for (let n = -3; n <= 3; n++) K(0, 0, e, n) > 1 && World.canBuild(t.c+e,t.r+n) && pt(t.c + e, t.r + n) && r.push({
 c: t.c + e,
 r: t.r + n,
@@ -1568,10 +1551,19 @@ m: r,
 a: s
 };
 }(t, e, a), s = ls(t);
+// Keep each cell clickable while the AI still identifies the same building by id.
+for(const attack of r.a.slice()){
+ if(attack.t!=="wall")continue;
+ const wall=bt("wall",attack.id);
+ if(!wall||at(wall)<2)continue;
+ for(const cell of World.cells(wall))if(!lt(cell.c,cell.r,t.id)&&K(t.c,t.r,cell.c,cell.r)<=vt(t)&&!r.a.some(q=>q.id===wall.id&&q.c===cell.c&&q.r===cell.r))
+  r.a.push({...attack,...cell});
+}
 World.filter(t,r);return s && (r.m = r.m.filter(e => e.gb || e.bw || fs(t, e.c, e.r, s))), r;
 }
 const Ue = (t, e, n) => !!t.guard && Math.cos(Math.atan2(n - t.r, e - t.c) - t.guard.ang) < -.25;
 function Je(t, e, n, o, a) {
+const source=dt(t,e),target=dt(n,o);
 const r = 3 * Math.max(Math.abs(n - t), Math.abs(o - e));
 for (let s = 1; s < r; s++) {
 const i = Math.round(t + (n - t) * s / r), l = Math.round(e + (o - e) * s / r);
@@ -1579,17 +1571,17 @@ if (i === t && l === e || i === n && l === o) continue;
 const c = ut(i, l);
 if (c) return {
 tp: "bw",
-e: c
+e: c, c:i, r:l
 };
 const f = dt(i, l);
-if (f) return {
+if (f&&f!==source&&f!==target) return {
 tp: "wall",
-e: f
+e: f, c:i, r:l
 };
 const d = lt(i, l);
 if (d && d.f !== a && d.guard && !Ue(d, t, e)) return {
 tp: "piece",
-e: d
+e: d, c:i, r:l
 };
 }
 return null;
@@ -1599,11 +1591,15 @@ const r = Math.cos(n), s = Math.sin(n);
 let i = o, l = null, c = null;
 const f = (n, o) => {
 const a = (n.c + .5) * v - t, f = (n.r + .5) * v - e, d = a * r + f * s;
-d > .25 * v && d < i && Math.abs(-a * s + f * r) <= .52 * v && (i = d, l = n, c = o);
+d > .25 * v && d < i && Math.abs(-a * s + f * r) <= .52 * v && (i = d, l = n.entity||n, c = o);
 };
 for (const t of P.bws) f(t, "bw");
-for (const t of P.walls) f(t, "wall");
-for (const n of P.pcs) n.f !== a && n.guard && Math.cos(Math.atan2(e - (n.r + .5) * v, t - (n.c + .5) * v) - n.guard.ang) >= -.25 && f(n, "piece");
+const source=dt(Math.floor(t/v),Math.floor(e/v));
+for (const wall of P.walls) if(wall!==source) for(const cell of World.cells(wall)) {
+ const x0=(cell.c+.5)*v-t,y0=(cell.r+.5)*v-e,d=x0*r+y0*s;
+ if(d>.25*v&&d<i&&Math.abs(-x0*s+y0*r)<=.52*v){i=d;l=wall;c="wall";}
+}
+for (const n of P.pcs) if(n.f !== a && n.guard && Math.cos(Math.atan2(e - (n.r + .5) * v, t - (n.c + .5) * v) - n.guard.ang) >= -.25) for(const cell of World.cells(n))f({...cell,entity:n}, "piece");
 return {
 d: i,
 hit: l,
@@ -1621,16 +1617,45 @@ st: performance.now(),
 dur: Math.max(240, Math.round(420 / J()))
 }), Qt((t.c + .5) * v, (t.r + .2) * v, "MISS", "#111", !0), zn(), !0);
 }
-function tn(t, e, n, o, a, r, i, l, c,weapon) {
+function containingBuilding(u){
+const w=u?.type==="piece"&&!u.away?dt(u.c,u.r):null;
+return w&&at(w)>1&&w.hp>0?w:null;
+}
+function tn(t,e,n,o,a,r,i,l,c,weapon,mode={}){
+if(!n||!t||mode?.area||!Number.isFinite(o)||o<=0||X(t.f,n))return damageEntity(t,e,n,o,a,r,i,l,c,weapon,false,false,mode);
+const target=containingBuilding(n), shell=target || (e==="wall"&&at(n)>1?n:null);
+const source=Number.isFinite(r)?dt(r,i):containingBuilding(t)||dt(t.c,t.r);
+if(!shell||shell===source)return damageEntity(t,e,n,o,a,r,i,l,c,weapon);
+if(!World.canHit(t.f,n))return false;
+const ranged=mode?.ranged??(weapon==="rifle"||Number.isFinite(r)&&it({c:r,r:i},n)>1);
+const cover=ranged?Civ.values.interior.coverPct/100:1;
+// Never damage a friendly shell to remove a hostile occupant.
+if(X(t.f,shell))return cover>0&&damageEntity(t,e,n,o*cover,a,r,i,l,c,weapon);
+const factor=World.armor(t,"wall",weapon);
+const victims=target?[n]:P.pcs.filter(u=>containingBuilding(u)===shell&&!X(t.f,u))
+ .sort((a,b)=>it(a,c??{c:r??t.c,r:i??t.r})-it(b,c??{c:r??t.c,r:i??t.r})).slice(0,1);
+const left=factor>0?Math.max(0,o-shell.hp/factor):0;
+const destroyed=damageEntity(t,"wall",shell,o,a,r,i,l,null,weapon);
+if(destroyed&&left>0){
+ const overflow=Math.round(left*cover*100)/100;
+ if(overflow>0)for(const u of victims){
+ if(ranged&&cover<1&&u.hp>0)Qt((u.c+.5)*v,(u.r+.12)*v,"掩体","#d8dee9",false,0,"shield");
+ damageEntity(t,"piece",u,overflow,a,r,i,l,c,weapon,false,ranged&&cover<1);
+}
+}
+return n===shell?destroyed:n.hp<=0;
+}
+function damageEntity(t, e, n, o, a, r, i, l, c,weapon,environment=false,covered=false,mode={}) {
 if(n&&!World.canHit(t?.f,n))return false;
-if(e==='wall'||e==='wb'){o=Math.round(o*World.armor(t,e,weapon)*100)/100;if(o<=0)return false;}
-if (!n || n.away || n.hp <= 0 || X(t?.f, n) || Xe(n)) return !1;
-if(n.reserveGuard&&o>0){
+if((e==='wall'||e==='wb')&&weapon!=='tankCrush'){o=Math.round(o*World.armor(t,e,weapon)*100)/100;if(o<=0)return false;}
+if(Tank.is(n)){o=Math.round(o*Tank.damageScale(t,n,r,i,weapon,mode)*100)/100;if(o<=0)return false;}
+if (!n || n.away || n.hp <= 0 || X(t?.f, n) || !environment&&Xe(n)) return !1;
+if(!environment&&n.reserveGuard&&o>0){
  delete n.reserveGuard;
  Qt((n.c+.5)*v,(n.r+.15)*v,'增援保护','#0284c7',true,0,'shield');
  return false;
 }
-if ("piece" === e && n.guard) {
+if (!environment && "piece" === e && n.guard && weapon!=="tankCrush") {
 const t = Mt(n);
 if (t) {
 if (void 0 === r || !Ue(n, r, i)) {
@@ -1710,7 +1735,7 @@ Ea.has(r) || (Ea.add(r), 2 === a.relic && a.level >= 3 && (a.g++, Da(o, "coin", 
 e.hp > 0 && Math.random() < .1 && (e.gold = !0, Qt((e.c + .5) * v, (e.r + .7) * v, "金化 · 1 回合", "#b67502", !0, 0, "coin")))),
 e.hp || Wa(o, "piece" === e.type ? 9 : 5);
 }(t, n, f), $n(n, a, c);
-const d = ((c?.x ?? c?.c ?? n.c) + ("piece" === e ? at(n) / 2 : .5)) * v, u = ((c?.y ?? c?.r ?? n.r) + .28) * v, dc = a || l ? "#ff5624" : dm < 1 ? "#d8dee9" : "#ff9b4e";
+const d = ((c?.x ?? c?.c ?? n.c) + ("piece" === e ? at(n) / 2 : .5)) * v, u = ((c?.y ?? c?.r ?? n.r) + .28) * v, dc = covered ? "#d8dee9" : a || l ? "#ff5624" : dm < 1 ? "#d8dee9" : "#ff9b4e";
 if (Qt(d, u, String(f), dc, a || l || f >= 10, a || l ? 2 : 1), "res" === e && function(t, e, n) {
 if (!t || n <= 0 || !P.pl[t.f]) return;
 const o = t.f, a = (e.c + .5) * v, r = (e.r + .65) * v;
@@ -1734,6 +1759,7 @@ e ? Da(o, s.drop, e) : Da(o, "full", 1), he(880, 1174, .1);
 } else Qt(a, r, "未产出", "#64748b");
 }(t, n, f), "mob" === e && n.hp > 0 && t && ("slime" !== n.mk || n.enh ? "sheep" === n.mk && (n.fleeId = t.id) : n.aggroId = t.id),
 n.hp <= 0) {
+if(Tank.is(n))Tank.destroy(n,weapon);
 World.drop(n,drops);Civ.death(t,n);
 for (const t of ss()) t.ring?.id === n.id && (t.ring = null);
 if ("piece" === e) {
@@ -1766,18 +1792,23 @@ fl && Da(t.f, "full", 1);
 }
 P.mobs = P.mobs.filter(t => t.id !== n.id), Qe();
 } else "res" === e ? (P.res = P.res.filter(t => t.id !== n.id), Qe()) : "wb" === e ? P.wbs = P.wbs.filter(t => t.id !== n.id) : "wall" === e ? P.walls = P.walls.filter(t => t.id !== n.id) : "bw" === e && (P.bws = P.bws.filter(t => t.id !== n.id));
+if(e==="wall"&&at(n)>1){
+ if(typeof LargeArt!=="undefined")LargeArt.collapse?.(n);
+ if(Civ.values.interior.collapseDamage>0)for(const u of P.pcs.slice())if(!u.away&&rt(n,u.c,u.r))
+  damageEntity({id:n.id,f:"neutral",c:n.c,r:n.r,kills:0},"piece",u,Civ.values.interior.collapseDamage,false,undefined,undefined,false,null,undefined,true);
+}
 return zn(), !0;
 }
 return zn(), !1;
 }
 function en(t) {
-P.pl[t.f] && (t.acts++, V() && Wa(t.f, 2), P.pl[t.f].ap = Math.max(0, P.pl[t.f].ap - 1));
+P.pl[t.f] && (t.acts++, t.pilot&&(t.pilot.acts=t.acts), V() && Wa(t.f, 2), P.pl[t.f].ap = Math.max(0, P.pl[t.f].ap - 1));
 }
 function nn(t) {
 if (!qe()) {
 if (!Y()) {
 const e = P.pcs.find(e => e.id === t);
-e && Tt(e) ? ("sans" === e.ut && "teleport" === P.sk && e.mana < 5 && (P.sk = "bone_wall"),
+e && (Tt(e)||Tank.canFree(e)) ? ("sans" === e.ut && "teleport" === P.sk && e.mana < 5 && (P.sk = "bone_wall"),
 "king_slime" === e.ut && "ks_tp" === P.ksk && e.mana < 20 && (P.ksk = "slam"), P.selP = e.id,
 Nn(e), ao(e), Kn(), Un()) : Jn();
 }
@@ -1792,25 +1823,32 @@ st: performance.now()
 zn(), (n || (() => nn(t.id)))());
 }
 function an(t, e, n, o) {
+if(Tank.is(t))return Tank.move(t,e,n,o);
+if(t.ut==="devourer")return Yr(t,e,n,o);
+if(!fs(t,e,n)||t.c===e&&t.r===n)return false;
+const route=t.ut==="king_slime"?(World.canStand(t,e,n)?{path:null}:null):World.route(t,e,n);
+if(!route)return false;
 if(World.cost(t,e,n)===2){
  if(P.pl[t.f].ap<2||!fs(t,e,n))return false;
  P.pl[t.f].ap--;
- if(!pt(e,n)){
+ if(!World.canStand(t,e,n)){
   en(t);World.reveal(t.f,e,n,0);Jn();zn();It('发现障碍 · 已探明该格');
   (o||(()=>nn(t.id)))();return true;
  }
 }
 
-return "devourer" === t.ut ? Yr(t, e, n, o) : !!fs(t, e, n) && (en(t), P.anim = !0,
-Jn(), he(260, 170, .07), zn(), N = o || (() => nn(t.id)), void ($ = {
+en(t), P.anim = !0;
+Jn(), he(260, 170, .07), zn(), N = o || (() => nn(t.id)), $ = {
 id: t.id,
 sc: t.c,
 sr: t.r,
 ec: e,
 er: n,
 st: performance.now(),
+path:route.path,
 dur: Math.max(60, Math.round(("king_slime" === t.ut ? 240 : 140) / J()))
-}));
+};
+return true;
 }
 function rn(t, e, n, o) {
 if(t.mana < 5 || !bossTeleportTarget(t,e,n))return false;
@@ -1949,6 +1987,7 @@ P.anim = !1, o ? o(s) : nn(t.id);
 });
 }
 function hn(t, e, n, o, a) {
+if(Tank.is(t))return Tank.fire(t,e,n,o,a);
 if ("devourer" === t.ut) {
 const r = bt(e, n);
 if (!r || !World.canHit(t.f,r) || X(t.f, r)) return !1;
@@ -2004,14 +2043,14 @@ e && (s = e.tp, i = e.e, Qt((i.c + .5) * v, (i.r + .15) * v, "阻挡!", "#0284c7
 const m = "piece" === s && P.pcs.filter(e => e.f === t.f && it(e, i) <= 1).length >= 2, p = d ? h[d].dmg : 0, g = kt(t), b = resource ? (item?h[f].dmg:1) : f==="rifle"?rangedDamage(g,it(t,i),vt(t)):Math.max(g,p), M = m || Math.random() < .1 + P.pl[t.f].boost.crit / 100, y = M ? b + U(b) : b;
 N = o || (() => nn(t.id));
 const x = st("piece" === i.type ? i : {
-c: i.c,
-r: i.r,
+c: s===e&&at(i)>1&&a?.c!=null?a.c:i.c,
+r: s===e&&at(i)>1&&a?.r!=null?a.r:i.r,
 ut: ""
 });
 A = {
 cell: {
-c: i.c,
-r: i.r,
+c: s===e&&at(i)>1&&a?.c!=null?a.c:i.c,
+r: s===e&&at(i)>1&&a?.r!=null?a.r:i.r,
 part: i.part
 },
 aid: t.id,
@@ -2346,6 +2385,7 @@ for (const e of [ "copper_ore", "gold_ore", "iron_ore" ]) {
 const n = Pt(t, e) - ("iron_ore" === e ? Math.max(s,et(t)<3?5:8) : 0);
 n > 0 && Xn(t, e, n);
 }
+Tank.aiBuy(t);
 const boss=Civ.readyBoss(t)?["devourer","sans","ks"].find(key=>!recruitError(t,key)):null;
 if(boss==="ks"){
  const pos=World.spot(t,true);if(pos)Bt(t,boss,pos.c,pos.r);
@@ -2413,6 +2453,7 @@ s !== x || P.inMenu || P.over || P.turn !== t || qe() || (P.aiT = setTimeout(() 
 s !== x || P.anim || Gn(t);
 }, Math.max(55, Math.round(145 / J()))));
 };
+if(Tank.ai(t,i))return;
 for (const t of o) if ("devourer" === t.ut && Ps(t, i)) return;
 P.sk = "bone_wall", P.ksk = "slam";
 const l = r.filter(e => e.f === tt(t)), c = P.pl[t], f = P.wbs.find(e => e.f === t), d = !V() && (f?.tier||0)<2 && "upgrade_hwb" !== f?.cr?.k, u = f && !d && "iron_spear" !== f.cr?.k && !Pt(t, "iron_spear") && P.pcs.some(e => e.f === t && "xiaoyuan" === e.ut && !yt(e)), g = d ? Hn : u ? jn : null, b = g && Pt(t, "wood") < g.wood + (f ? 0 : 4), M = g && Pt(t, "iron_ore") < g.iron_ore, y = t => "tree" === t && b || "iron" === t && M, k = [];
@@ -2521,6 +2562,7 @@ r: T.r
 }), !1 !== ("doAtk" === L && "devourer" === T.ut ? hn(T, $[0], $[1], i, $[2]) : Va[L](T, ...$, i)) || P.anim || ze();
 }
 function Nn(t) {
+Tank.update(t);
 if ($s(t), g("circleBar").classList.toggle("show", "xiaoyuan" === t.ut), g("sansBar").classList.toggle("show", "sans" === t.ut),
 g("ksBar").classList.toggle("show", "king_slime" === t.ut), "xiaoyuan" === t.ut) {
 const e = !!Mt(t);
@@ -2540,16 +2582,16 @@ g("hBoss").classList.toggle("hidden", !o), StI(g("hBossTxt"), o);
 }
 function zn() {
 Oa();Civ.hud();
-const t = P.pl[P.turn], e = P.pcs.filter(t => t.f === P.turn), n = St(P.turn).max;
-g("hGold").textContent = t.g, g("hPcs").textContent = `${e.length}/${Civ.values.recruit.population}`, g("hTech").textContent = et(P.turn),
+const t = P.pl[P.turn], e=Tank.population(P.turn), n = St(P.turn).max;
+g("hGold").textContent = t.g, g("hPcs").textContent = `${e}/${Civ.values.recruit.population}`, g("hTech").textContent = et(P.turn),
 g("hRnd").textContent = "R" + P.rnd, g("hAp").textContent = `${t.ap}/${n}`, g("hCarry").textContent = `+${t.carried}`,
 g("hCarry").classList.toggle("on", t.carried > 0), StI(g("hSlime"), P.wildKsDone ? "👑已降临" : `${Math.min(30, P.slimeKills)}/30`),
 StI(g("aSlime"), P.wildKsDone ? "👑" : `${Math.min(30, P.slimeKills)}/30`), Vn(),
 Ne(), g("btnEnd").classList.toggle("ready", !P.over && !Y() && 0 === t.ap), g("abDiff").textContent = l[P.ad.black],
-g("abT").textContent = et("black"), g("abG").textContent = P.pl.black.g, g("abP").textContent = `${P.pcs.filter(t => "black" === t.f).length}/${Civ.values.recruit.population}`,
+g("abT").textContent = et("black"), g("abG").textContent = P.pl.black.g, g("abP").textContent = `${Tank.population("black")}/${Civ.values.recruit.population}`,
 g("abAp").textContent = P.pl.black.ap, StI(g("abB"), Zn(P.pcs.filter(t => "black" === t.f))),
 g("arDiff").textContent = l[P.ad.red], g("arT").textContent = et("red"), g("arG").textContent = P.pl.red.g,
-g("arP").textContent = `${P.pcs.filter(t => "red" === t.f).length}/${Civ.values.recruit.population}`, g("arAp").textContent = P.pl.red.ap,
+g("arP").textContent = `${Tank.population("red")}/${Civ.values.recruit.population}`, g("arAp").textContent = P.pl.red.ap,
 StI(g("arB"), Zn(P.pcs.filter(t => "red" === t.f))), g("aRnd").textContent = "R" + P.rnd,
 g("bagBadge").textContent = t.bag.filter(Boolean).length;
 const o = "red" === P.turn;
@@ -2573,12 +2615,13 @@ P.tool = t, (!t || !t.startsWith("civ:")) && Civ.clearAim(), t && Jn(), Un();
 }
 function Un() {
 V() && Vn(), g("sInsp").classList.toggle("act", "inspect" === P.tool), g("sBuild").classList.toggle("act", P.tool?.startsWith("build")),
-g("sShop").classList.toggle("act", "devourer" === P.tool || "sans" === P.tool || "circle" === P.tool || "ks" === P.tool);
+g("sShop").classList.toggle("act", "devourer" === P.tool || "sans" === P.tool || "circle" === P.tool || "ks" === P.tool || "tank"===P.tool);
 Civ.switchLabel();
-const t = Civ.banner() || ("devEdit" === P.tool ? "点选棋子、建筑或资源修改数值" : "devSpawn" === P.tool ? (wr.facility ? (["mine","uranium"].includes(wr.facility) ? "点击矿石放置 " : "点击空位放置 ") : "点击空位召唤 ") + wr.name : "") || (P.guardAim ? "🛡️ 移动指针选择立盾朝向，点击确认招架" : "inspect" === P.tool ? "🔍 点击任意实体查看属性" : "build_wb" === P.tool ? "🔨 点击绿色空格放置普通工作台(材料见建设面板)" : P.tool?.startsWith("build_wall_") ? `🧱 点击绿色空格放置【${h[P.tool.slice(11)].n}】` : Object.hasOwn(recruits,P.tool) ? `点击基地附近绿色${P.tool==="ks"?" 2×2 ":""}空格部署${recruits[P.tool].name} (💰${recruits[P.tool].price})` : null !== P.selG ? "laser" === P.gcmd ? "⚡ 点击任意方向发射 360° 无限长激光" : "💨 点击7格内目标冲刺(50伤)" : "");
+const t = Tank.hint() || Civ.banner() || ("devEdit" === P.tool ? "点选棋子、建筑或资源修改数值" : "devSpawn" === P.tool ? (wr.facility ? (["mine","uranium"].includes(wr.facility) ? "点击矿石放置 " : "点击空位放置 ") : "点击空位召唤 ") + wr.name : "") || (P.guardAim ? "🛡️ 移动指针选择立盾朝向，点击确认招架" : "inspect" === P.tool ? "🔍 点击任意实体查看属性" : "build_wb" === P.tool ? "🔨 点击绿色空格放置普通工作台(材料见建设面板)" : P.tool?.startsWith("build_wall_") ? `🧱 点击绿色空格放置【${h[P.tool.slice(11)].n}】` : Object.hasOwn(recruits,P.tool) ? `点击基地附近绿色${["ks","tank"].includes(P.tool)?" 2×2 ":""}空格部署${recruits[P.tool].name} (💰${recruits[P.tool].price})` : null !== P.selG ? "laser" === P.gcmd ? "⚡ 点击任意方向发射 360° 无限长激光" : "💨 点击7格内目标冲刺(50伤)" : "");
 StI(g("bannerTxt"), t), g("banner").classList.toggle("on", !!t);
 }
 function Jn() {
+Tank.clearUI();
 $s(null), Mn = null, P.selP = P.selG = null, P.moves = [], P.atks = [], P.guardAim = !1,
 L = null, g("circleBar").classList.remove("show"), g("sansBar").classList.remove("show"),
 g("ksBar").classList.remove("show"), g("gbBar").classList.remove("show"), Un();
@@ -2658,13 +2701,13 @@ to()), zn();
 }
 function to() {
 if (V()) return It("👑 Boss之战中商店已禁用");
-const t=P.turn,e=P.pl[t],r=P.pcs.filter(u=>u.f===t).length;
+const t=P.turn,e=P.pl[t],r=Tank.population(t);
 StI(g("shopSub"),`🌎${et(t)} · 💰${e.g} · 人数 ${r}/${Civ.values.recruit.population}`);
 for(const [key,b] of Object.entries(recruits)){
 const error=recruitError(t,key),exists=b.ut&&P.pcs.some(u=>u.f===t&&u.ut===b.ut);
-g(b.limit).textContent=b.ut?(exists?"1/1":"0/1"):r+"/"+Civ.values.recruit.population;
+g(b.limit).textContent=key==="tank"?"空车":b.ut?(exists?"1/1":"0/1"):r+"/"+Civ.values.recruit.population;
 g(b.limit).className=exists||r>=Civ.values.recruit.population?"lack":"ok";
-StI(g(b.cost),(b.ut?"🌎"+b.age+" · ":"")+"💰"+b.price+(key==="devourer"?" · 铀3":"")+(b.ut?(key==="ks"?" · 兵工厂":" · 量子中枢"):""));
+StI(g(b.cost),(b.ut||key==="tank"?"🌎"+b.age+" · ":"")+"💰"+b.price+(key==="devourer"?" · 铀3":"")+(b.ut?(key==="ks"?" · 兵工厂":" · 量子中枢"):""));
 g(b.cost).className=error?"lack":"ok";
 g(b.card).classList.toggle("dis",!!error);
 g(b.card).title=error||"选择部署位置";
@@ -2894,20 +2937,21 @@ return !0;
 if (["walls","wbs","bws"].includes(o)&&!World.canBuild(t,e))return It("地上有掉落装备，请先拾取");
 if ((2 === r ? gt : pt)(t, e)) {
 const r = a(s, t, e);
-P[o].push(r),World.reveal(P.pl[r.f]?r.f:P.turn,t,e,r.scout?2:1), "devourer" === r.ut && P.pl[r.f] && (P.pl[r.f].ap = Math.min(St(r.f).max, P.pl[r.f].ap + 2)),
+P[o].push(r),World.reveal(P.pl[r.f]?r.f:P.turn,t,e,r.scout?2:1,at(r)), "devourer" === r.ut && P.pl[r.f] && (P.pl[r.f].ap = Math.min(St(r.f).max, P.pl[r.f].ap + 2)),
 Lr("已召唤 " + n);
 } else It(2 === r ? "需要连续 2×2 空位" : "请点击空位");
 } else {
-const n = mt(t, e), o = Wr(t, e);
+const n = mt(t, e), o = (n!==dt(t,e)&&dt(t,e)) || Wr(t, e);
 n && o && n !== o ? Qr([ n, o ]) : n || o ? Ir(n || o) : It("请点选棋盘上的对象");
 }
 return !0;
 }(t, e)) return;
 if ("inspect" === P.tool) {
-const n = mt(t, e) || Wr(t, e);
-return void (n && function(t) {
+const n = mt(t, e) || Wr(t, e), shell=dt(t,e);
+const describe=function(t) {
 let e;
-if ("piece" === t.type) {
+if(Tank.is(t)){g("iName").textContent=t.n;g("iRole").textContent=t.pilot?"有人驾驶 · 2×2":"空车 · 不计人口";e=Tank.inspect(t);}
+else if ("piece" === t.type) {
 g("iName").textContent = `名字: ${t.n}`, g("iRole").textContent = ("black" === t.f ? "黑方 (蓝标)" : "red" === t.f ? "红方 (红标)" : "绝对敌对(野生)") + ("xiaoyuan" === t.ut ? " · 小兵" : " · Boss");
 const n = [ ...t.hands.filter(Boolean).map(t => h[t.k].n + ("shield" === t.k ? `(${t.hp})` : "")), t.helm ? "钢盔" : "", t.armor ? "铁甲" : "", t.boots ? "靴子" : "" ].filter(Boolean).join("、") || "无", o = Math.max(kt(t), xt(t) ? h[xt(t).k].dmg : 0);
 e = [ [ "❤️ 血量", `${t.hp}/${t.mhp}` ], [ "⚡️ 移动", `${wt(t)}格` ], [ "🗡 伤害", "sans" === t.ut ? o + "(帧伤)" : "devourer" === t.ut ? "头 " + o + " · 身 " + t.bodyDmg : `${o}` ], [ "🎯 射程", `${vt(t)}格` ], [ "🕋 质量", `${t.mass}kg` ], [ "🍗 体力", `${Math.floor(t.stam)}/${t.mstam}` ], [ "🔮 魔力", t.mmana ? `${Math.floor(t.mana)}/${t.mmana}` : "无" ], [ "🧠 智力", `${t.int}` ], [ "🎲 骰子", `${t.dice || 1}` ], [ "💥 暴击", (t.crit ?? 10) + "%" ], [ "👁‍🗨 阵营", "hostile" === t.f ? "4(敌对)" : "black" === t.f ? "黑方(蓝标)" : "红方(红标)" ], [ "🃏 地位", "xiaoyuan" === t.ut ? "小兵" : "Boss" ], [ "🪖 装备", n ], [ "🪦 杀敌", `${t.kills}` ] ],
@@ -2931,9 +2975,13 @@ e.push([ "⚡ 每回合行动上限", Ct(t) + " 次" ]), e.push([ "饰品", va[n
 }
 g("iGrid").innerHTML = EtH(e.map(([t, e]) => `<div class="irow"><span style="color:var(--mut)">${t}</span><b>${e}</b></div>`).join("")),
 g("mInsp").classList.add("open");
-}(n));
+};
+if(n&&shell&&n!==shell)Qr([n,shell],describe);
+else if(n)describe(n);
+return;
 }
 if (P.anim || P.over || Y() || pr()) return;
+if(Tank.handle(t,e))return;
 if(Civ.click(t,e))return;
 if (ms) return function(t, e) {
 const {p: n, key: o, sel: a} = ms;
@@ -2998,7 +3046,7 @@ mhp: o.hp,
 mass: o.mass
 }), he(300, 520, .12), Fn(null), zn()));
 }
-if(Object.hasOwn(recruits,P.tool))return void (Bt(P.turn,P.tool,t,e)?Fn(null):It(recruitError(P.turn,P.tool)||(P.tool==="ks"?"基地附近需要 2×2 空位":"请点基地附近的空格")));
+if(Object.hasOwn(recruits,P.tool))return void (Bt(P.turn,P.tool,t,e)?Fn(null):It(recruitError(P.turn,P.tool)||(["ks","tank"].includes(P.tool)?"基地附近需要 2×2 空位":"请点基地附近的空格")));
 if (null !== P.selG) {
 const a = P.gbs.find(t => t.id === P.selG && !t.ex);
 if (a) {
@@ -3040,7 +3088,7 @@ C = t, Yn(t), g("mCraft").classList.add("open");
 const s = lt(t, e) || P.pcs.find(n => "devourer" === n.ut && n.f === P.turn && Or(n).some(n => n.c === t && n.r === e));
 if (s?.f === P.turn) {
 if (s.gold) return It("金雕像 · 本回合禁锢");
-if (!Tt(s)) return It(P.pl[P.turn].ap <= 0 ? "⚡ 行动点已耗尽，请结束回合" : "该棋子本回合已行动" + Ct(s) + "次" + ("xiaoyuan" === s.ut ? "（长按穿装备）" : ""));
+if (!Tt(s)&&!P.pcs.some(t=>Tank.canBoard(s,t))) return It(P.pl[P.turn].ap <= 0 ? "⚡ 行动点已耗尽，请结束回合" : "该棋子本回合已行动" + Ct(s) + "次" + ("xiaoyuan" === s.ut ? "（长按穿装备）" : ""));
 P.selP === s.id ? Jn() : (Jn(), P.selP = s.id, "sans" === s.ut && (P.sk = "bone_wall"),
 "king_slime" === s.ut && (P.ksk = "slam"), Nn(s), ao(s), Kn(), Un(), he(520, 660, .05, "sine"));
 } else Jn();
@@ -3646,7 +3694,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.2.6</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.2.7</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -3952,9 +4000,14 @@ N = null, t?.();
 Ur._step?.(t);
 if ($) {
 const e = P.pcs.find(t => t.id === $.id), n = Math.min(1, Math.max(0, (t - $.st) / $.dur));
-if(e)World.walk(e,$,n);
-if (e && (e.rx = $.sc + ($.ec - $.sc) * n, e.ry = $.sr + ($.er - $.sr) * n), n >= 1) {
-e && (ds(e, $.ec, $.er), e.c = e.rx = $.ec, e.r = e.ry = $.er,World.arrive(e)), $ = null, P.anim = !1;
+const movingTank=$.tankMove;
+if(e&&!movingTank){World.walk(e,$,n);const p=World.pose($,n);e.rx=p.c;e.ry=p.r;}
+if (movingTank?(!e||Tank.step(e,$,n)):n>=1) {
+if(e){
+ if(!movingTank&&World.canStand(e,$.ec,$.er)&&ds(e,$.ec,$.er)){e.c=e.rx=$.ec;e.r=e.ry=$.er;World.arrive(e)}
+ else {e.rx=e.c;e.ry=e.r;}
+}
+$ = null, P.anim = !1;
 const t = N;
 N = null, t?.();
 }
@@ -3977,7 +4030,8 @@ dur: 360
 });
 const o = bt(e.tp, e.tid);
 !o || X(n?.f, o) || Xe(o) || tn(n, e.tp, o, e.dmg, e.crit, e.sc, e.sr, !1, e.cell),
-e.stay && P.res.some(t => t.c >= e.lc && t.c < e.lc + 2 && t.r >= e.lr && t.r < e.lr + 2) && (e.stay = !1),
+e.stay && (P.res.some(t=>t.c>=e.lc&&t.c<e.lc+at(n)&&t.r>=e.lr&&t.r<e.lr+at(n))
+ ||World.cells({c:e.lc,r:e.lr,size:at(n)}).some(q=>at(dt(q.c,q.r))>1)) && (e.stay=false),
 n && P.pcs.includes(n) && e.stay && (n.c = n.rx = e.lc, n.r = n.ry = e.lr, World.arrive(n));
 }
 if (o >= 1) {
@@ -4027,7 +4081,7 @@ const e = (t - A.st) / A.dur;
 if (e >= .42 && !A.hit) {
 A.hit = !0;
 const t = P.pcs.find(t => t.id === A.aid), e = bt(A.tp, A.tid);
-!e || X(t?.f, e) || Xe(e) || (he(A.wp ? 620 : 180, 60, .1), tn(t, A.tp, e, A.dmg, A.crit, t?.c, t?.r, A.flank, A.cell,A.wp||A.tk));
+!e || X(t?.f, e) || (he(A.wp ? 620 : 180, 60, .1), tn(t, A.tp, e, A.dmg, A.crit, t?.c, t?.r, A.flank, A.cell,A.wp||A.tk));
 }
 if (e >= 1) {
 A = null, P.anim = !1;
@@ -4059,9 +4113,9 @@ if (n && (n.rx = e.sc + (e.ec - e.sc) * o, n.ry = e.sr + (e.er - e.sr) * o), o >
 e.hit = !0;
 const t = P.pcs.find(t => t.id === e.oid) || null, n = bt(e.tp, e.tid);
 if (n && !X(e.f, n) && !Xe(n)) {
-if (!cs(n) && n.mass < 10 && "devourer" !== n.ut) {
+if (!cs(n) && n.mass < 10 && "devourer" !== n.ut && !(n.fac&&at(n)>1)) {
 const t = n.c + Math.sign(e.ec - e.sc), o = n.r + Math.sign(e.er - e.sr);
-pt(t, o) && (n.c = n.rx = t, n.r = n.ry = o);
+World.canStand(n,t,o) && (n.c=n.rx=t,n.r=n.ry=o,World.arrive(n));
 }
 tn(t, e.tp, n, e.dmg ?? 50, !1, e.sc, e.sr, !1, e.cell);
 }
@@ -4283,8 +4337,15 @@ cl.fillRect(0, 0, w0, h0), b._lk = k;
 }
 M.save(), b._ld && M.drawImage(b._ld, 0, 0, e, n), b._ll && (M.globalCompositeOperation = "lighter",
 M.drawImage(b._ll, 0, 0, e, n)), M.restore();
-}(c, a, s), l.flash && (M.fillStyle = "rgba(255,255,255," + l.flash + ")", M.fillRect(0, 0, a, s)),
-Civ.guides(t), "ks" === P.tool || "devSpawn" === P.tool && 2 === wr.size) for (let t = 0; t < 13; t++) for (let e = 0; e < rows()-1; e++) (P.tool==="ks"?World.spawn(P.turn,t,e,true):gt(t,e)) && (M.fillStyle = "rgba(37,99,235,.12)",
+}(c, a, s), l.flash && (M.fillStyle = "rgba(255,255,255," + l.flash + ")", M.fillRect(0, 0, a, s)));
+const d = [ 197, 203, 187 ].map((t, e) => t + ([ 47, 49, 60 ][e] - t) * l.amount);
+M.strokeStyle = br(d, [ 51, 70, 91 ], c && !c.day ? c.power : 0), M.lineWidth = 1,
+M.beginPath();
+for (let t = 1; t < n; t++) M.moveTo(t * v + .5, 0), M.lineTo(t * v + .5, s);
+for (let t = 1; t < o; t++) M.moveTo(0, t * v + .5), M.lineTo(a, t * v + .5);
+M.stroke();
+for(const b of P.walls)if(LargeArt.is(b)&&visible(b.c+.5,b.r+.5,1.55))LargeArt.floor(b);
+if (Civ.guides(t), ["ks","tank"].includes(P.tool) || "devSpawn" === P.tool && 2 === wr.size) for (let t = 0; t < 13; t++) for (let e = 0; e < rows()-1; e++) (P.tool==="tank"?Tank.deployable(P.turn,t,e):P.tool==="ks"?World.spawn(P.turn,t,e,true):gt(t,e)) && (M.fillStyle = "rgba(37,99,235,.12)",
 M.fillRect(t * v, e * v, 2 * v, 2 * v)); else if (P.tool && (P.tool.startsWith("build") || "devourer" === P.tool || "sans" === P.tool || "circle" === P.tool || "devSpawn" === P.tool)) for (let t = 0; t < n; t++) for (let e = 0; e < o; e++) ("devSpawn" === P.tool && wr.facility ? Civ.dev.eligible(wr.f,wr.facility,t,e) : P.tool==="devSpawn"?(!["walls","wbs","bws"].includes(wr.group)||World.canBuild(t,e))&&pt(t,e):Object.hasOwn(recruits,P.tool)?World.spawn(P.turn,t,e):World.canBuild(t,e)&&World.near(P.turn,t,e)&&pt(t,e)) && (M.fillStyle = "rgba(22,163,74,.12)",
 M.fillRect(t * v, e * v, v, v));
 const f = P.pcs.find(t => t.id === P.selP);
@@ -4300,12 +4361,7 @@ M.fillRect(t.c * v, t.r * v, v, v);
 M.fillStyle = "rgba(217,56,58,.14)", M.fillRect(t.c * v, t.r * v, v, v), M.strokeStyle = "rgba(217,56,58,.8)",
 M.lineWidth = 2, M.strokeRect(t.c * v + 1, t.r * v + 1, v - 2, v - 2);
 });
-const d = [ 197, 203, 187 ].map((t, e) => t + ([ 47, 49, 60 ][e] - t) * l.amount);
-M.strokeStyle = br(d, [ 51, 70, 91 ], c && !c.day ? c.power : 0), M.lineWidth = 1,
-M.beginPath();
-for (let t = 1; t < n; t++) M.moveTo(t * v + .5, 0), M.lineTo(t * v + .5, s);
-for (let t = 1; t < o; t++) M.moveTo(0, t * v + .5), M.lineTo(a, t * v + .5);
-M.stroke(), function(t) {
+!function(t) {
 const e = ps.find(t => "fire" === t.kind && t.entry);
 if (e && (M.save(), M.fillStyle = "#020106", M.globalAlpha = Math.min(1, Math.max(0, (e.st + 820 - t) / 465)),
 M.fillRect(0, 0, n * v, o * v), M.restore()), !Nt.lighting || !ss().length && !us.some(e => t - e.st < zs)) return;
@@ -4406,7 +4462,7 @@ if ("tree" === t.k || !visible(t.c,t.r) || !World.seen(t.c,t.r)) continue;
 const e = (t.c + .5) * v, n = (t.r + .52) * v;
 a("rock" === t.k ? "stone" : t.k + "_ore", e, n, .82 * v), HpD(t.hp, (t.c + .94) * v, (t.r + .22) * v, Math.max(8, Math.round(.18 * v)), da("#555"));
 }
-for (const t of P.walls) if(visible(t.c,t.r))zo(t);
+for (const t of P.walls) if(!LargeArt.is(t)&&visible(t.c,t.r))zo(t);
 for (const t of P.bws) {
 if(!visible(t.c,t.r))continue;
 const e = i(t.f);
@@ -4562,6 +4618,7 @@ a.portals = a.portals.filter(e => null == e.end || t - e.end < 350), M.restore()
 }
 }(t);
 for (const e of P.mobs) if(visible(e.rx,e.ry,2.0))M.save(), Mr(e), Fo(e, t), M.restore();
+for (const q of P.pcs) if(q.ut==='tank'&&!q.away&&visible(q.rx+.5,q.ry+.5,1.55))LargeArt.tank(q);
 for (const e of P.pcs.filter(t => "xiaoyuan" === t.ut).sort((a,b)=>a.ry-b.ry)) {
 const n = (e.rx + .5) * v, o = (e.ry + .52) * v, r = .28 * v, s = e.f === P.turn ? Lt(e) : 0;
 if (M.save(), e.f !== P.turn || 0 !== s || P.over || (M.globalAlpha = .55), Mr(e),
@@ -4605,6 +4662,10 @@ M.beginPath(), M.arc((e.rx + .14 + .12 * n) * v, (e.ry + .14) * v, Math.max(2.4,
 M.fill();
 }
 }
+for(const b of P.walls)if(LargeArt.is(b)&&visible(b.c+.5,b.r+.5,1.55))LargeArt.roof(b,t);
+for(const b of P.walls)if(LargeArt.is(b)&&visible(b.c+.5,b.r+.5,1.55))LargeArt.bar(b);
+LargeArt.rubble(t,visible);
+for(const q of P.pcs)if(q.ut==='tank'&&!q.away&&visible(q.rx+.5,q.ry+.5,1.55))LargeArt.tankBar(q);
 for (const e of D) {
 const n = (t - e.st) / e.dur;
 M.save(), M.globalAlpha = 1 - n, qo(e.x, e.y + Math.min(1, 3 * n) * v * .55, .68 * v),
@@ -4896,7 +4957,7 @@ us = us.filter(e => t < e.st + e.life);
 de();
 }
 }
-}(t), Civ.overlay(t), M.restore(),Camera.draw(t), M.restore();
+}(t), Civ.overlay(t), Tank.drawEffects(t), M.restore(),Camera.draw(t), M.restore();
 }(t), function(t = performance.now()) {
 if(Civ.watch(true))qe();
 Ne(t), Ge || P.inMenu || P.over || (De || Y() || P.anim || $a || hr(t) || !function(t) {
@@ -4927,18 +4988,19 @@ t.oy = (e.ry + .5) * v;
 }
 const c = Ye(t.ox, t.oy, t.ang, Math.hypot(n, o) * v * 1.5, t.f);
 if (i > .1 * v && a - t.lt >= 50) {
-t.lt = a, c.hit && !X(t.f, c.hit) && tn(l, c.tp, c.hit, t.dmg ?? 1, !1, t.sc, t.sr, !1);
+const blockedShell=c.tp==="wall"?c.hit:null;
+t.lt = a, c.hit && !X(t.f, c.hit) && tn(l, c.tp, c.hit, t.dmg ?? 1, !1, t.sc, t.sr, !1,null,undefined,{ranged:true});
 const e = Math.cos(t.ang), n = Math.sin(t.ang), o = (o, a, r = 1) => {
 const s = (o + r / 2) * v - t.ox, l = (a + r / 2) * v - t.oy, f = s * e + l * n;
 return f > .2 * v && f <= c.d + .2 * v && Math.abs(-s * n + l * e) <= .5 * i + v * (.3 * r);
 };
-for (const e of [ ...P.pcs ]) if (e.f !== t.f && e !== c.hit && !e.away) {
+for (const e of [ ...P.pcs ]) if (e.f !== t.f && e !== c.hit && !e.away && (!blockedShell||!rt(blockedShell,e.c,e.r))) {
 if ("devourer" === e.ut) {
 const n = Or(e).filter(t => o(t.x, t.y));
 for (const o of n) e.hp > 0 && tn(l, "piece", e, t.dmg ?? 1, !1, t.sc, t.sr, !1, o);
 continue;
 }
-o(e.c, e.r, at(e)) && tn(l, "piece", e, t.dmg ?? 1, !1, t.sc, t.sr, !1);
+World.cells(e).some(q=>o(q.c,q.r)) && tn(l, "piece", e, t.dmg ?? 1, !1, t.sc, t.sr, !1);
 }
 for (const e of [ ...P.mobs ]) !X(t.f, e) && o(e.c, e.r) && tn(l, "mob", e, t.dmg ?? 1, !1, t.sc, t.sr, !1);
 for (const e of [ ...P.res ]) o(e.c, e.r) && tn(l, "res", e, t.dmg ?? 1, !1, t.sc, t.sr, !1);
@@ -5021,8 +5083,8 @@ e.forEach((o, a) => {
 const r = "random" === o ? f[F(0, f.length - 1)] : o, s = 2 * a + Math.round(n * (a + 1) / (e.length + 1));
 P.pcs.push("sans" === r ? $e(t, "black" === t ? 2 : 11, s) : Ae(t, "black" === t ? 1 : 11, s));
 });
-} else World.seed(), Re(!0);
-Civ.start();Camera.start();
+} else World.seed();
+Civ.start();if(!V())Re(!0);Camera.start();
 for (const t of [ "black", "red" ]) P.pl[t].ap = St(t).base;
 je();
 const e = "aivai" === P.mode;
@@ -5178,6 +5240,331 @@ JSON.stringify([ t, e.id, ...o ]);
 }
 Ba.textContent = '\n#growth{display:flex;gap:6px;align-items:center;justify-content:center;font:bold 12px system-ui;background:#fffbec;flex-wrap:wrap;color:#24304b}\n#growth button{padding:4px 8px;font-size:12px}\n#growth progress{width:60px;accent-color:#3470d5}\n#choices section{width:min(480px,98%);background:#fffbef;border:3px solid #222536;box-shadow:0 5px #222536;padding:16px;border-radius:20px;max-height:90dvh;overflow:auto;color:#222536}\n#choices h3{margin:0 0 10px}\n#choices button{font:600 14px/1.55 system-ui;color:#fff;position:relative;overflow:hidden;display:block;text-align:left;width:100%;padding:12px;margin:9px 0;border-radius:14px;border:2px solid #1f2538}\n#choices strong{display:block;font-size:17px}\n#choices .shine:after{content:"";position:absolute;inset:-50% -20%;background:linear-gradient(110deg,transparent 39%,#fff7 50%,transparent 61%);animation:glint 2.5s infinite}\n#choices .spark:before{content:"✦ ⋆ ✧";position:absolute;right:10%;font-size:24px;animation:pulseGold .7s infinite alternate}\n@keyframes glint{from{transform:translateX(-100%)}to{transform:translateX(100%)}}\n@keyframes pulseGold{to{opacity:.25;transform:scale(.7)}}\n#drops{position:absolute;right:8px;bottom:8px;z-index:55;pointer-events:none;display:flex;flex-direction:column;align-items:flex-end;gap:5px}\n#stage.withBoss #drops{bottom:56px}\n#drops .dropCard{display:flex;align-items:center;gap:6px;padding:5px 10px 5px 8px;border:2px solid #242326;border-radius:12px;background:rgba(255,253,245,.96);color:#242326;font:800 12.5px/1.2 system-ui,sans-serif;box-shadow:0 3px 0 #242326,0 6px 14px rgba(18,25,45,.2);transform-origin:85% 50%;will-change:transform,opacity}\n#drops .dropCard.enter{animation:dropIn .18s cubic-bezier(.2,.9,.3,1.15) both}\n#drops .dropCard.out{animation:dropOut .22s ease-in forwards}\n#drops .dropCard.jelly{animation:dropJelly .42s cubic-bezier(.22,.9,.3,1) both}\n#drops .dropCard.jelly b{display:inline-block;animation:dropNumPop .32s ease-out both}\n#drops .dropDot{width:8px;height:8px;border-radius:50%;border:1.5px solid #242326;flex:none}\n#drops svg{width:24px;height:24px;vertical-align:middle;flex:none}\n#drops b{color:#15803d;font-weight:900}\n#drops .dropCard.coin b{color:#b45309}\n#drops .dropCard.full b{color:#dc2626}\n#drops small{margin-left:2px;font-size:10.5px;font-weight:700;color:#535966}\n@keyframes dropIn{from{opacity:0;transform:translate3d(18px,8px,0) scale(.88)}to{opacity:1;transform:none}}\n@keyframes dropOut{from{opacity:1;transform:none}to{opacity:0;transform:translate3d(24px,0,0) scale(.94)}}\n@keyframes dropJelly{0%{transform:scale3d(1,1,1)}20%{transform:scale3d(1.18,.84,1)}42%{transform:scale3d(.9,1.14,1)}62%{transform:scale3d(1.08,.94,1)}80%{transform:scale3d(.97,1.03,1)}100%{transform:scale3d(1,1,1)}}\n@keyframes dropNumPop{0%{transform:scale(1)}35%{transform:scale(1.28)}100%{transform:scale(1)}}\n',
 document.head.appendChild(Ba);
+// Fictional, grid-based vehicle rules. The pilot is JSON-only board data;
+// inactive shells occupy space but never act as army members.
+const Tank=(()=>{
+ const defaults={hp:90,mass:80,damage:16,move:2,minRange:2,range:5,siege:1.15,front:.5,rear:1.5,price:70,age:4};
+ const cfg=()=>Civ.values.tank;
+ const is=t=>t?.ut==='tank';
+ const counted=t=>!!t&&t.hp>0&&(!is(t)||!!t.pilot);
+ const population=f=>P.pcs.filter(t=>t.f===f&&counted(t)).length;
+ const infantry=t=>t?.ut==='xiaoyuan'||is(t)&&!!t.pilot;
+ const value=(t,k)=>Number.isFinite(t?.[k])?t[k]:cfg()[k];
+ const turnAngle=(x,y)=>Math.atan2(y,x);
+ const angleGap=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
+ const foot=(x,y)=>[{c:x,r:y},{c:x+1,r:y},{c:x,r:y+1},{c:x+1,r:y+1}];
+ const tileAt=(u,x,y)=>rt(u,x,y);
+ let mode=null,bar,shots=[];
+ function make(f,c,r,occupied=false){
+  const id=k++,v=cfg();
+  return {id,f,c,r,rx:c,ry:r,type:'piece',ut:'tank',size:2,n:'坦克',hp:v.hp,mhp:v.hp,mass:v.mass,acts:0,hands:[],
+   off:0,hullAng:f==='red'?-Math.PI/2:Math.PI/2,turretAng:f==='red'?-Math.PI/2:Math.PI/2,
+   pilot:occupied?Pe(f,c,r):null,kills:0};
+ }
+ function orderError(f){
+  if(V()||!Civ.state(f)||P.turn!==f||P.over)return '当前不可购买';
+  if(et(f)<cfg().age)return '需达到文明 '+cfg().age+' 级';
+  if(!Civ.has(f,'factory'))return '需要通电的兵工厂';
+  if(P.pcs.some(t=>is(t)&&t.f===f&&!t.pilot))return '请先让小圆驾驶空坦克';
+  if(P.pl[f].g<cfg().price)return '金币不足，需要 '+cfg().price;
+  if(P.pl[f].ap<1)return '行动点不足';
+  return '';
+ }
+ const deployable=(f,c,r)=>World.spawn(f,c,r,true)&&foot(c,r).every(q=>World.canBuild(q.c,q.r)&&!Wr(q.c,q.r));
+ function buy(f,c,r){
+  if(orderError(f)||!deployable(f,c,r))return false;
+  Na();const t=make(f,c,r);P.pcs.push(t);P.pl[f].g-=cfg().price;P.pl[f].ap--;
+  World.arrive(t);zn();return true;
+ }
+ function actual(t){return P.pcs.includes(t)&&t.hp>0&&!t.away;}
+ const canBoard=(u,t)=>u?.ut==='xiaoyuan'&&u.f===P.turn&&!u.exo&&!u.gold&&!u.housed&&!World.insideBuilding?.(u)&&!cs(u)&&actual(u)&&is(t)&&actual(t)&&!t.pilot&&it(u,t)===1;
+ function board(u,t){
+  if(!canBoard(u,t))return false;
+  u.guard=null;t.pilot=u;t.f=u.f;t.acts=u.acts||0;t.hullAng=t.turretAng=turnAngle(t.c+.5-u.c,t.r+.5-u.r);
+  P.pcs=P.pcs.filter(p=>p!==u);World.arrive(t);
+  Jn();P.selP=t.id;Nn(t);ao(t);zn();return true;
+ }
+ function landings(t,inside=false){
+  if(!t?.pilot)return [];
+  const cells=inside?foot(t.c,t.r):[];
+  if(!inside)for(let x=t.c-1;x<=t.c+2;x++)for(let y=t.r-1;y<=t.r+2;y++)if(!tileAt(t,x,y))cells.push({c:x,r:y});
+  return cells.filter(p=>pt(p.c,p.r,inside?t.id:null)&&!Wr(p.c,p.r)&&World.here(t.f,p.c,p.r));
+ }
+ function putPilot(t,where,ejected=false){
+  const u=t.pilot;t.pilot=null;
+  u.acts=t.acts||0;u.guard=null;u.f=t.f;
+  if(ejected){u.hp=1;Gear.normalize(u)}
+  u.c=u.rx=where.c;u.r=u.ry=where.r;
+  P.pcs.push(u);World.arrive(u);return u;
+ }
+ function exit(t,x,y){
+  if(!is(t)||!t.pilot||!actual(t)||t.f!==P.turn)return false;
+  const q=landings(t).find(p=>p.c===x&&p.r===y);
+  if(!q)return false;
+  const u=putPilot(t,q);
+  Jn();P.selP=u.id;Nn(u);ao(u);zn();return true;
+ }
+ function destroy(t,weapon){
+  if(!is(t)||!t.pilot)return;
+  const q=weapon==='nuke'?null:landings(t,true)[0];
+  if(q){putPilot(t,q,true);It('车组已弹出 · 小圆剩 1 HP');return}
+  const u=t.pilot;t.pilot=null;u.c=t.c;u.r=t.r;
+  World.drop(u,Gear.snapshot(u));
+ }
+ function occupants(t,x,y){
+  const units=[...P.pcs,...P.mobs,...P.walls,...P.wbs,...P.bws,...P.gbs,...P.res];
+  const list=units.filter(o=>o!==t&&!o.away&&!o.ex&&o.hp>0&&
+   (o.ut==='devourer'?Or(o).some(p=>p.c===x&&p.r===y):rt(o,x,y)));
+  const boss=Wr(x,y);if(boss&&boss!==t&&!list.includes(boss))list.push(boss);
+  return list;
+ }
+ function crushable(t,u){
+  if(u.type==='res')return ['tree','rock'].includes(u.k);
+  if(u.type==='wall')return !u.fac&&u.wk==='wood'&&(u.f===t.f||World.canHit(t.f,u));
+  if(u.f===t.f||u.reserveGuard||u.exo||u.mass>=t.mass||!World.canHit(t.f,u))return false;
+  return u.ut==='xiaoyuan'||u.type==='mob'&&['slime','sheep'].includes(u.mk);
+ }
+ function sweep(t,from,to){
+  const cells=new Set(),hits=new Set();
+  for(const x of [from.c,to.c])for(const y of [from.r,to.r])for(const q of foot(x,y))cells.add(q.c+','+q.r);
+  for(const key of cells){
+   const [x,y]=key.split(',').map(Number);
+   if(!z(x,y))return null;
+   for(const u of occupants(t,x,y)){if(!crushable(t,u))return null;hits.add(u)}
+  }
+  return [...hits];
+ }
+ function reachable(t){
+  const found=new Map([[t.c+','+t.r,[{c:t.c,r:t.r}]]]), todo=[{c:t.c,r:t.r}];
+  const max=Math.max(0,Math.min(12,value(t,'move')));
+  for(const q of todo){
+   const path=found.get(q.c+','+q.r);
+   if(path.length-1>=max) continue;
+   for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){
+    if(!dx&&!dy)continue;
+    const next={c:q.c+dx,r:q.r+dy},key=next.c+','+next.r;
+    if(found.has(key)||!sweep(t,q,next)||!fs(t,next.c,next.r))continue;
+    found.set(key,[...path,next]);todo.push(next);
+   }
+  }
+  found.delete(t.c+','+t.r);return [...found.entries()].map(([key,path])=>({...path.at(-1),path,steps:path.length-1,unknown:!World.footprintKnown(t,path.at(-1).c,path.at(-1).r)}));
+ }
+ function move(t,c,r,done){
+  if(!is(t)||!actual(t)||!t.pilot||t.off||!Tt(t)||P.anim)return false;
+  const ride=reachable(t).find(q=>q.c===c&&q.r===r);
+  if(!ride)return false;
+  en(t);P.anim=true;Jn();zn();
+  const path=ride.path;
+  N=done||(()=>nn(t.id));
+  $={id:t.id,sc:t.c,sr:t.r,ec:c,er:r,path,tankMove:true,step:0,st:performance.now(),dur:Math.max(85,Math.round(155*ride.steps/J()))};
+  return true;
+ }
+ function step(t,m,progress){
+  const total=(m.path.length-1)*progress;
+  while(m.step<Math.floor(total)){
+   const from=m.path[m.step],to=m.path[m.step+1],hits=sweep(t,from,to);
+   if(!hits||!actual(t))return true;
+   for(const u of hits){
+    if(u.hp<=0)continue;
+    const natural=u.type==='res'||u.type==='wall'&&u.f===t.f;
+    tn(natural?null:t,u.type,u,u.hp,false,from.c,from.r,false,null,'tankCrush',{area:true});
+    if(u.hp>0)return true;
+   }
+   if(!ds(t,to.c,to.r)||!actual(t))return true;
+   t.c=t.rx=to.c;t.r=t.ry=to.r;t.hullAng=turnAngle(to.c-from.c,to.r-from.r);m.step++;
+   World.walk(t,m,m.step/(m.path.length-1));World.arrive(t);
+  }
+  if(m.step>=m.path.length-1)return true;
+  const from=m.path[m.step],to=m.path[m.step+1],p=total-m.step;
+  t.rx=from.c+(to.c-from.c)*p;t.ry=from.r+(to.r-from.r)*p;
+  t.hullAng=turnAngle(to.c-from.c,to.r-from.r);return false;
+ }
+ function turnTo(t,x,y){
+  if(!is(t)||!t.pilot||!Tt(t)||t.off||P.anim||!z(x,y)||tileAt(t,x,y))return false;
+  const a=turnAngle(x-t.c-.5,y-t.r-.5);
+  if(angleGap(a,t.hullAng)<.02)return false;
+  en(t);t.hullAng=t.turretAng=a;mode=null;ao(t);update(t);zn();return true;
+ }
+ function tileTarget(t,x,y){
+  const u=dt(x,y)||mt(x,y,t.id)||Wr(x,y);
+  if(!u||u.hp<=0||u.away||u.f===t.f||!['piece','wall','wb','mob','bw'].includes(u.type)||
+   !World.canHit(t.f,u)||!World.here(t.f,x,y))return null;
+  const dist=it(t,{c:x,r:y,type:'res'}),min=Math.max(2,value(t,'minRange'));
+  if(dist<min||dist<2||dist>value(t,'range'))return null;
+  const ang=turnAngle(x-t.c-.5,y-t.r-.5);
+  return {c:x,r:y,t:u.type,id:u.id,target:u,ang,dist,legal:angleGap(ang,t.turretAng??t.hullAng)<=Math.PI/2+1e-7};
+ }
+ function targets(t){
+  const all=[];
+  for(let x=t.c-value(t,'range');x<=t.c+1+value(t,'range');x++)for(let y=t.r-value(t,'range');y<=t.r+1+value(t,'range');y++){
+   if(!z(x,y))continue;
+   const info=tileTarget(t,x,y);
+   if(info){const {target,ang,dist,legal,...q}=info;all.push({...q,legal})}
+  }
+  return all;
+ }
+ function fire(t,type,id,done,cell){
+  if(!is(t)||P.anim||!t.pilot||t.off||!Tt(t))return false;
+  const u=type==='bw'?P.bws.find(q=>q.id===id):bt(type,id);
+  const selected=cell??u;if(!selected)return false;
+  const q=tileTarget(t,selected.c,selected.r);
+  if(!q||!q.legal||q.id!==id)return false;
+  const start={c:t.c+.5,r:t.r+.5},cross=Je(Math.round(start.c),Math.round(start.r),q.c,q.r,t.f);
+  const hit=cross?.e??q.target,spot=cross?{c:cross.c??cross.e.c,r:cross.r??cross.e.r}:q;
+  t.turretAng=q.ang;en(t);
+  shots.push({x:start.c+.5,y:start.r+.5,tx:spot.c+.5,ty:spot.r+.5,at:performance.now()});
+  const victims=new Set([hit,...(World.occupantsAt?.(spot.c,spot.r)??occupants(t,spot.c,spot.r))]);
+  for(const target of victims)if(target&&target!==t&&!X(t.f,target)&&['piece','wall','wb','mob','bw'].includes(target.type))
+   tn(t,target.type,target,value(t,'damage'),false,start.c,start.r,false,{c:spot.c,r:spot.r},'tankShell',{area:true,directional:target===hit});
+  if(X(t.f,hit))It('炮弹被掩体挡住');
+  he(190,85,.12,'triangle');
+  (done||(()=>nn(t.id)))(); return true;
+ }
+ function damageScale(src,t,x,y,weapon,context){
+  if(!is(t)||!src||context?.area&&!context.directional||['blast','missile','nuke','radiation','tankCrush','gravity'].includes(weapon)||
+   ['sans','devourer'].includes(src.ut)||['gb','bw'].includes(src.type))return 1;
+  const c=Number.isFinite(x)?x:src.c,r=Number.isFinite(y)?y:src.r;
+  if(!Number.isFinite(c+r))return 1;
+  const angle=angleGap(turnAngle(c-t.c-.5,r-t.r-.5),t.hullAng);
+  if(angle<=Math.PI/3+1e-7)return value(t,'front');
+  return angle>3*Math.PI/4?value(t,'rear'):1;
+ }
+ function preview(t){
+  if(mode==='exit')return {m:landings(t),a:[]};
+  if(!t.pilot||t.off||!Tt(t))return {m:[],a:[]};
+  if(mode==='turn')return {m:[],a:[]};
+  return {m:reachable(t),a:targets(t).filter(q=>q.legal)};
+ }
+ function ui(){
+  bar=document.createElement('div');bar.id='tankBar';bar.className='skbar';g('actionTray').append(bar);
+ }
+ function selected(){
+  const t=P.pcs.find(p=>p.id===P.selP);
+  return is(t)&&t.pilot&&t.f===P.turn?t:null;
+ }
+ function update(t=selected()){
+  if(!bar)return;
+  t=is(t)&&t.pilot?t:null;
+  bar.classList.toggle('show',!!t);
+  if(!t)return;
+  bar.innerHTML='<button class="skbtn" data-tank="turn" '+(t.off||!Tt(t)?'disabled':'')+'>车体转向 · ⚡1</button>'+
+   '<button class="skbtn" data-tank="exit" '+(!landings(t).length?'disabled':'')+'>下车 · 免费</button>'+
+   (t.off?'<span>停机 '+t.off+' 回合</span>':mode?'<span>再次点按钮取消</span>':'<span>点击目标发射 · 当前炮塔方向左右各 90°</span>');
+  for(const btn of bar.querySelectorAll('[data-tank]'))btn.onclick=()=>{
+   if(P.anim||Y()||selected()!==t)return;
+   mode=mode===btn.dataset.tank?null:btn.dataset.tank;ao(t);update(t);Un();
+  };
+ }
+ function clearUI(){mode=null;bar?.classList.remove('show')}
+ function hint(){
+  const t=selected();
+  return !t?'':mode==='turn'?'点击车体外的一格确定车头方向':mode==='exit'?'点击紧邻空格下车（不消耗行动）':'';
+ }
+ function handle(x,y){
+  if(P.tool||P.guardAim||P.selG!=null||P.anim||Y())return false;
+  const u=P.pcs.find(p=>p.id===P.selP),t=P.pcs.find(p=>is(p)&&tileAt(p,x,y));
+  if(t&&!t.pilot&&canBoard(u,t))return Va.tankBoard(u,t),true;
+  if(is(u)&&u.pilot){
+   if(mode==='exit')return (Va.tankExit(u,x,y)||It('请选择紧邻的空格')),true;
+   if(mode==='turn')return (Va.tankTurn(u,x,y)||It('请选择不同方向的格子')),true;
+   const q=tileTarget(u,x,y);
+   if(q&&!q.legal)return It('不在当前炮塔方向的射击范围，请先转向'),true;
+   if(t===u&&!P.moves.some(q=>q.c===x&&q.r===y))return Jn(),true;
+   if(t===u)return false;
+  }
+  if(t?.f===P.turn&&t.pilot){
+   Jn();P.selP=t.id;Nn(t);ao(t);Un();return true;
+  }
+  if(t&&!t.pilot&&!u)return It('空坦克 · 先选择相邻、未穿机甲的小圆上车'),true;
+  return false;
+ }
+ function tick(f){for(const t of P.pcs)if(is(t)&&t.f===f&&t.off)t.off--}
+ function resetPilot(t){if(is(t)&&t.pilot)t.pilot.acts=0}
+ function clearReserve(f){for(const t of P.pcs)if(is(t)&&t.f===f&&t.pilot){delete t.pilot.reserveGuard;delete t.pilot.reserveUnit;}}
+ function emp(f,x,y,radius,duration){
+  for(const t of P.pcs)if(is(t)&&t.f===f&&it(t,{c:x,r:y,type:'res'})<=radius)t.off=Math.max(t.off,duration);
+ }
+ function updateGlobal(before){
+  for(const t of P.pcs)if(is(t)){
+   if(before.hp!==cfg().hp){
+    const hp=t.hp;
+    t.mhp=Math.max(1,t.mhp+cfg().hp-before.hp);
+    t.hp=hp>0?Math.max(.01,Math.min(t.mhp,hp+cfg().hp-before.hp)):0;
+   }
+   if(before.mass!==cfg().mass)t.mass=cfg().mass;
+  }
+ }
+ function aiBuy(f){
+  if(orderError(f)||!P.pcs.some(t=>t.f===f&&t.ut==='xiaoyuan'&&!t.exo)||
+   P.pcs.some(t=>is(t)&&t.f===f&&t.pilot))return false;
+  const base=Civ.core(f);if(!base)return false;
+  const sites=[];
+  for(let c=base.c-2;c<=base.c+2;c++)for(let r=base.r-2;r<=base.r+2;r++)if(deployable(f,c,r))sites.push({c,r});
+  sites.sort((a,b)=>Math.abs(a.r-10.5)-Math.abs(b.r-10.5));
+  return sites.length?buy(f,sites[0].c,sites[0].r):false;
+ }
+ function ai(f,done){
+  for(const t of P.pcs.filter(q=>is(q)&&!q.pilot)){
+   const pilot=P.pcs.find(q=>q.f===f&&canBoard(q,t));
+   if(pilot&&Va.tankBoard(pilot,t))break;
+  }
+  for(const t of P.pcs)if(is(t)&&t.f===f&&Tt(t)){
+   const choices=targets(t).sort((a,b)=>it(t,a)-it(t,b)),now=choices.find(q=>q.legal);
+   if(now&&Va.doAtk(t,now.t,now.id,done,now))return true;
+   if(choices.length&&Lt(t)>=2&&Va.tankTurn(t,choices[0].c,choices[0].r)){done();return true}
+   const enemies=P.pcs.filter(q=>q.f!==f&&counted(q)&&World.canHit(f,q));
+   const front=reachable(t).map(q=>({q,score:(f==='black'?q.r-t.r:t.r-q.r)-
+     (enemies.length?Math.min(...enemies.map(e=>it(t,e)))<=2?4:0:0)})).sort((a,b)=>b.score-a.score);
+   if(front[0]?.score>0&&Va.doMove(t,front[0].q.c,front[0].q.r,done))return true;
+  }
+  for(const u of P.pcs)if(u.ut==='xiaoyuan'&&u.f===f&&!u.exo&&Tt(u)){
+   const tanks=P.pcs.filter(t=>is(t)&&!t.pilot&&World.canHit(u.f,t));
+   if(!tanks.length)break;
+   const dist=p=>Math.min(...tanks.map(t=>it({c:p.c,r:p.r,type:'res'},t)));
+   const here=dist(u),q=Fe(u).m.filter(p=>!p.bw&&!p.gb&&!p.tp&&!p.kstp).sort((a,b)=>dist(a)-dist(b))[0];
+   if(q&&here<=5&&dist(q)<here){Va.doMove(u,q.c,q.r,done);return true}
+  }
+  return false;
+ }
+ function drawEffects(now){
+  shots=shots.filter(q=>now-q.at<220);
+  for(const q of shots){
+   const p=(now-q.at)/220;
+   M.save();M.globalAlpha=Math.max(0,1-p);M.lineCap='round';M.lineWidth=Math.max(2,v*.06);
+   M.strokeStyle='#ffcd80';M.beginPath();M.moveTo(q.x*v,q.y*v);M.lineTo(q.tx*v,q.ty*v);M.stroke();
+   M.restore();
+  }
+ }
+ function canFree(t){
+  return is(t)?!!t.pilot&&landings(t).length>0:
+   t?.ut==='xiaoyuan'&&P.pcs.some(s=>canBoard(t,s));
+ }
+ function developerPanel(t){
+  const button=document.createElement("button");
+  button.type="button";button.textContent="调整坦克方向或弹出驾驶员";
+  vr.prepend(button);button.onclick=()=>{
+   Cr("坦克方向",'<form id="tankDevAngles"><label>车体方向 °<input name="hull" type="number" min="-360" max="360" value="'+Math.round(t.hullAng*180/Math.PI)+'" required></label><label>炮塔方向 °<input name="turret" type="number" min="-360" max="360" value="'+Math.round(t.turretAng*180/Math.PI)+'" required></label><button class="devApply">应用方向</button></form>'+(t.pilot?'<button type="button" id="tankDevEject">弹出驾驶员（1 HP）</button>':''));
+   g('tankDevAngles').onsubmit=e=>{
+    e.preventDefault();if(!Sr()||!actual(t))return;
+    const input=e.currentTarget.elements;
+    t.hullAng=input.hull.valueAsNumber*Math.PI/180;t.turretAng=input.turret.valueAsNumber*Math.PI/180;
+    Lr("坦克方向已更新");
+   };
+   if(t.pilot)g('tankDevEject').onclick=()=>{
+    if(!Sr()||!actual(t))return;
+    const q=landings(t)[0];if(!q)return It("没有安全弹出位置");
+    putPilot(t,q,true);Lr("驾驶员已弹出");
+   };
+  };
+ }
+ function inspect(t){
+  return [['生命',t.hp+'/'+t.mhp],['驾驶员',t.pilot?.n||'空车'],['车体方向',Math.round(t.hullAng*180/Math.PI)+'°'],
+   ['炮塔方向',Math.round(t.turretAng*180/Math.PI)+'°'],['射程',Math.max(2,value(t,'minRange'))+'–'+value(t,'range')+' 格'],
+   ['移动',value(t,'move')+' 格'],['质量',t.mass],['停机',t.off||0],['已行动',t.acts||0]];
+ }
+ return {defaults,make,is,counted,population,infantry,value,orderError,deployable,buy,canBoard,board,exit,destroy,reachable,move,step,turnTo,fire,damageScale,preview,ui,update,clearUI,hint,handle,tick,resetPilot,clearReserve,emp,updateGlobal,aiBuy,ai,drawEffects,inspect,canFree,developerPanel};
+})();
+
 const Va = {
 doMove: an,
 doAtk: hn,
@@ -5191,7 +5578,8 @@ doSummonGB: un,
 fireLaser: mn,
 fireDash: pn,
 castGravity: Cn,
-castWheel: An
+castWheel: An,
+tankBoard:Tank.board, tankExit:Tank.exit, tankTurn:Tank.turnTo
 };
 for (const t of Object.keys(Va)) {
 const e = Va[t];
@@ -5218,7 +5606,7 @@ prev: r
 };
 }
 const i = e(n, ...o);
-return P.pl[n.f].ap !== s || n.ex ? Pa = null : Ta = r, i;
+return P.pl[n.f].ap !== s || n.ex || i===true&&t.startsWith("tank") ? Pa = null : Ta = r, i;
 };
 }
 function za(t) {
@@ -5414,6 +5802,8 @@ f: g("devSide").value
 }, kr.close(), Fn("devSpawn");
 } ]);
 }
+e("坦克 · 空车", "tank 坦克", "pcs", (f,x,y)=>Tank.make(f,x,y,false),2);
+e("坦克 · 有驾驶员", "tank 坦克 车组", "pcs", (f,x,y)=>Tank.make(f,x,y,true),2);
 e("神明吞噬者 · 玩家阵营", "devourer dog 神吞 蓝方 红方", "pcs", Hr), e("神明吞噬者 · 敌对", "devourer dog 神吞", "pcs", (t, e, n) => Hr("hostile", e, n)),
 e("小圆", "xiaoyuan", "pcs", Pe), e("侦察兵", "scout 探索", "pcs", (f,x,y)=>({...Pe(f,x,y),scout:true,n:"侦察兵"})), e("Sans", "骷髅", "pcs", $e), e("史莱姆之王", "king slime 史莱姆王", "pcs", Ae, 2),
 e("野生史莱姆之王", "king slime 史莱姆王", "pcs", (t, e, n) => Ae("hostile", e, n), 2), e("羊", "sheep", "mobs", (t, e, n) => Ee(e, n));
@@ -5488,9 +5878,9 @@ got ? (Da(sd, n, got), Lr(o.n + " × " + got + " 已入库")) : alert("仓库已
 Tr(t);
 };
 const $r = {
-off: "停机剩余回合",
+off: "停机剩余回合",front:"正面受伤倍率",rear:"背面受伤倍率",siege:"对建筑伤害倍率",minRange:"最短射程",
 progress1:"Ⅰ 石器时代",progress2:"Ⅱ 铁器时代",progress3:"Ⅲ 工业时代",progress4:"Ⅳ 现代文明",progress5:"Ⅴ 未来文明",
-baseHp:"基地生命上限",baseShotDamage:"基地射击伤害",baseShotRange:"基地射程",
+coverPct:"室外远程穿透伤害（%）",collapseDamage:"建筑倒塌时室内伤害",baseHp:"基地生命上限",baseShotDamage:"基地射击伤害",baseShotRange:"基地射程",
 circleHp:"小圆生命加成",teamAp:"全队行动加成",research:"晋级所需科研",
 unarmed:"徒手",stoneGear:"石制装备",otherGear:"其他装备",nonCircle:"其他单位或设施",
 blast:"炸药",missile:"制导导弹",nuke:"战术核弹",
@@ -5652,7 +6042,7 @@ kr.close(); ze();
 };
 }
 function Ir(t) {
-const e = "piece" === t.type && "devourer" !== t.ut ? {
+const e = Tank.is(t)?{off:t.off,move:Tank.value(t,"move"),damage:Tank.value(t,"damage"),minRange:Tank.value(t,"minRange"),range:Tank.value(t,"range"),front:Tank.value(t,"front"),rear:Tank.value(t,"rear"),siege:Tank.value(t,"siege")}: "piece" === t.type && "devourer" !== t.ut ? {
 dmg: Number.isFinite(t.dmg) ? t.dmg : "sans" === t.ut ? 1 : "king_slime" === t.ut ? 10 : yt(t) ? h[yt(t).k].dmg : 1,
 rng: Number.isFinite(t.rng) ? t.rng : "sans" === t.ut || "king_slime" === t.ut ? 3 : yt(t) ? h[yt(t).k].rng : 1,
 move: Number.isFinite(t.move) ? t.move : "king_slime" === t.ut ? 3 : "xiaoyuan" === t.ut && t.boots ? 2 : 1,
@@ -5663,15 +6053,16 @@ dashDmg: 50,
 rng: 7
 } : {};
 _r(Er(t), t, t.fac && Civ.dev.keys.some(([key])=>key===t.fac) ? {...e,off:t.off||0} : e);
+if(Tank.is(t))Tank.developerPanel(t);
 if (t.ut==="xiaoyuan" && Civ.state(t.f)&&!t.scout) {
 const btn=document.createElement("button");
 btn.type="button"; btn.textContent="穿戴 / 卸下工业装备"; btn.onclick=()=>devEquipPanel(t);
 vr.prepend(btn);
 }
 }
-function Qr(t) {
-Cr("修改数值 · 本局有效", Pr);
-const e = t ? t.map(t => [ Er(t), "", () => Ir(t) ]) : [ [ "点选棋盘对象", "棋子 生物 建筑 资源", () => {
+function Qr(t, inspect=null) {
+Cr(inspect?"查看格内对象":"修改数值 · 本局有效", Pr);
+const e = t ? t.map(t => [ Er(t), "", () => {if(inspect){kr.close();inspect(t)}else Ir(t)} ]) : [ [ "点选棋盘对象", "棋子 生物 建筑 资源", () => {
 kr.close(), Fn("devEdit");
 } ], ...[ "black", "red" ].map(t => [ ("black" === t ? "蓝方" : "红方") + " · 属性和仓库", "金币 行动点 经验", () => _r("black" === t ? "蓝方" : "红方", P.pl[t]) ]), [ "全局 · 回合和击杀", "", () => _r("全局", {
 get rnd() {
@@ -5760,7 +6151,13 @@ y: i + r * (1 - Math.cos(t * Math.PI / 32))
 });
 i += 2 * r, a = -a;
 }
-return o.trail.length = 140, Kr(o), o;
+o.trail.length=140;
+const b=wormObstruction(o.trail);
+if(b){
+ const safe=o.trail[Math.max(0,b.index-1)];
+ for(let i=b.index;i<o.trail.length;i++)o.trail[i]={...safe};
+}
+return Kr(o),o;
 }
 const jr = new WeakMap;
 function Or(t) {
@@ -5853,12 +6250,36 @@ y: c
 });
 }
 }
+// Buildings occupy lattice cells swept by the wrapped worm trajectory.
+function wormSolids(){
+ const result=new Map;
+ for(const b of P.walls)if(b.fac&&at(b)>1)for(const q of World.cells(b))result.set(q.r*n+q.c,b);
+ return result;
+}
+function wormObstruction(path,solids=wormSolids()){
+ if(!solids.size)return null;
+ for(let index=0;index<path.length;index++){
+  const point=path[index],c=Math.round(point.x),r=Math.round(point.y),target=solids.get(r*n+c);
+  if(z(c,r)&&target)return {index,target,c,r};
+ }
+ return null;
+}
+function wormPortal(column,row,solids){
+ if(!solids.has(Math.round(row)*n+Math.round(column)))return {c:column,r:row};
+ let best=null,distance=Infinity;
+ for(let r=0;r<rows();r++)for(let c=0;c<n;c++){
+  if(solids.has(r*n+c))continue;
+  const d=Math.hypot(c-column,r-row);
+  if(d<distance){distance=d;best={c,r};}
+ }
+ return best;
+}
 function Fr(t) {
 if (t.ring || t.charge || t.departing || t.away) return {
 m: [],
 a: []
 };
-const e = [], a = [], r = new Array(14*rows()), s = ls(t);
+const e = [], a = [], r = new Array(n*rows()), s = ls(t), solids=wormSolids();
 for (const e of P.pcs) if (e !== t && "devourer" === e.ut) for (const t of Or(e)) z(t.c, t.r) && (r[t.r * n + t.c] ??= e);
 for (let i = 0; i < n; i++) for (let l = 0; l < o; l++) {
 if (i === t.c && l === t.r || Vr(t, i, l) > t.move || s && !fs(t, i, l, s)) continue;
@@ -5868,7 +6289,7 @@ c: i,
 r: l,
 t: c.type,
 id: c.id
-}) : o || e.push({
+}) : o || (!solids.size||!wormObstruction(zr(t,i,l),solids))&&e.push({
 c: i,
 r: l
 });
@@ -5878,7 +6299,13 @@ m: e,
 a: a
 };
 }
-function Ur(t, e, o, a = !1) {
+function Ur(t,e,o,a=false){
+const block=wormObstruction(e);
+if(block)e=e.slice(0,block.index);
+const impacts=new Map;
+if(block&&(a||t.burst)&&!X(t.f,block.target)&&World.canHit(t.f,block.target)){
+ impacts.set(block.target.id+":0",{t:block.target,raw:t.dmg+(t.chargeBonus||0),cell:null});
+}
 const r = x, sp = 1 + .45 * (J() - 1), base = t.burst ? Math.max(540, 4.8 * e.length) : (a ? Math.max(460, 280 + 5.2 * e.length) : Math.max(460, 260 + 6.4 * e.length)) * (t.hp <= t.mhp / 2 ? .88 : 1), dur = e.length ? Math.max(260, Math.round(base / sp)) : 0, full = t.trail.map(pt => ({
 x: pt.x,
 y: pt.y
@@ -5891,7 +6318,7 @@ path: e,
 full: full,
 cb: o,
 atk: a,
-hit: new Map,
+hit: impacts,
 l: 0,
 st: null,
 dur: dur
@@ -5990,7 +6417,7 @@ idx >= 0 && Ur._q.splice(idx, 1);
 for (const {t: ent, raw: dmg, cell: cell} of i.values()) {
 if (ent.hp <= 0) continue;
 const crit = Math.random() < (u.crit + (P.pl[u.f]?.boost?.crit || 0)) / 100;
-dmg && !Xe(ent) && (tn(u, ent.type, ent, crit ? dmg + U(dmg) : dmg, crit, u.c, u.r, !1, cell),
+dmg && !Xe(ent) && (tn(u, ent.type, ent, crit ? dmg + U(dmg) : dmg, crit, u.c, u.r, !1, cell,undefined,{area:true}),
 u.chargeBonus && crit && Sh.add(6, 180, 0));
 }
 Ur._q.length || (P.anim = !1), u.charging = !1, u.jawAt = t, o0();
@@ -6007,7 +6434,8 @@ return t;
 }
 function Yr(t, e, n, o, a = !1) {
 if (t.ring || t.charge || !fs(t, e, n) || !Tt(t) || !z(e, n) || Vr(t, e, n) > t.move) return !1;
-const r = zr(t, e, n);
+const r = zr(t,e,n);
+if(!a&&wormObstruction(r))return false;
 return !!r.length && (en(t), Jn(), zn(), ds(t, e, n) ? (a && Jr(r, e, n), Ur(t, r, o || (() => nn(t.id)), a),
 !0) : ((o || (() => nn(t.id)))(), !0));
 }
@@ -6132,7 +6560,10 @@ function vs(t, e, n, o = 0) {
 const a = Math.cos(n), r = Math.sin(n), s = Math.min((a > 0 ? 13.49 - o - t : t + .49 - o) / (Math.abs(a) || 1e-10), (r > 0 ? rows()-.51 - o - e : e + .49 - o) / (Math.abs(r) || 1e-10));
 return [ t, e, t + s * a, e + s * r ];
 }
-function ws(t, e, a, r, s, i) {
+function ws(t,e,a,r,s,i){
+const gate=wormPortal(e,a,wormSolids());
+if(!gate){P.anim=false;return i();}
+e=gate.c;a=gate.r;
 const [, , l, c] = vs(e, a, r, s ? 1 : 0), f = Math.cos(r), d = Math.sin(r), u = Math.max(80, Math.floor(10 * Math.hypot(l - e, c - a)));
 t.trail = Array.from({
 length: 140
@@ -6218,7 +6649,15 @@ if(World.active()&&!P.chart.joined&&P.pl[t.f])return false;
 if (!P.pcs.includes(t) || P.anim || P.over || t.away || t.departing || t.gold || t.charge || t.cool?.[e] || t.mana < as[e]) return !1;
 if ("hostile" !== t.f && !Tt(t)) return !1;
 if ("net" !== e && (t.ring || cs(t))) return !1;
-if ("ring" === e && (!wn(t, i) || cs(i))) return !1;
+if("ring"===e){
+ if(!wn(t,i)||cs(i))return false;
+ const c=i.c+(at(i)-1)/2,r=i.r+(at(i)-1)/2;
+ const angle=Math.atan2(t.trail[0].y-r,t.trail[0].x-c),solids=wormSolids();
+ if(solids.size){
+  const ring=Array.from({length:140},(_,j)=>({x:Gr(c+2.15*Math.cos(angle+j*2*Math.PI/139),n),y:Gr(r+2.15*Math.sin(angle+j*2*Math.PI/139),rows())}));
+  if(wormObstruction(ring,solids)||wormObstruction(Ls(t,ring[139]).slice(140),solids))return false;
+ }
+}
 if ("charge" === e && 2 !== t.phase) return !1;
 const f = x, d = l || (() => nn(t.id)), u = performance.now();
 if (Na(), Ea.clear(), t.cool ??= {}, t.cool[e] = "ring" === e ? 6 : "charge" === e ? 2 : t.ring ? 0 : 2 === t.phase ? 2 : 3,
@@ -6881,6 +7320,8 @@ oi.clear(), ei();
 const World=(()=>{
  const side=f=>f==='black'?1:f==='red'?2:0;
  const home=f=>f==='black'?{c:n/2-1,r:1}:{c:n/2,r:rows()-2};
+ const coreSite=f=>({c:home(f).c,r:f==='black'?0:rows()-structureSize('core')});
+ const structureSize=kind=>!V()&&['core','steam','factory','quantum'].includes(kind)?2:1;
  const idx=(x,y)=>y*n+x;
  const active=()=>!V()&&!!P.chart;
  const here=(f,x,y)=>z(x,y)&&(!active()||!!(P.chart.cells[idx(x,y)]&(P.chart.joined?3:side(f))));
@@ -6888,12 +7329,47 @@ const World=(()=>{
  // Loot is walkable but may never be buried under a permanent building.
  const canBuild=(x,y)=>Number.isInteger(x)&&Number.isInteger(y)&&z(x,y)&&(!active()||!P.chart.loot.some(item=>item.c===x&&item.r===y));
  const apart=(f,enemy)=>active()&&!P.chart.joined&&side(f)&&enemy===tt(f);
- const canHit=(f,u)=>!active()||!side(f)||(!apart(f,u?.f)&&(!u||u.ut==='devourer'&&P.chart.joined||here(f,u.c,u.r)));
+ function cells(entity){
+  const out=[],size=at(entity);
+  for(let dy=0;dy<size;dy++)for(let dx=0;dx<size;dx++)out.push({c:entity.c+dx,r:entity.r+dy});
+  return out;
+ }
+ const buildingAt=(x,y)=>dt(x,y);
+ const infantry=u=>at(u)===1&&(u?.ut==='xiaoyuan'||u?.ut==='sans');
+ const interior=b=>b?.fac&&at(b)>1;
+ const insideBuilding=u=>{
+  if(!infantry(u)||u.away)return null;
+  const b=buildingAt(u.c,u.r);return interior(b)?b:null;
+ };
+ const canHit=(f,u)=>!active()||!side(f)||(!apart(f,u?.f)&&(!u||u.ut==='devourer'&&P.chart.joined||cells(u).some(q=>here(f,q.c,q.r))));
+ function occupantsAt(x,y,ignore=null){
+  return [lt(x,y,ignore),ct(x,y),ht(x,y),dt(x,y),ut(x,y),ft(x,y),resourceAt(x,y)].filter(Boolean);
+ }
+ function canPlace(x,y,size=1,okOccupant=null){
+  if(!Number.isInteger(x)||!Number.isInteger(y)||!Number.isInteger(size)||size<1||!z(x,y)||!z(x+size-1,y+size-1))return false;
+  for(let dx=0;dx<size;dx++)for(let dy=0;dy<size;dy++){
+   const c=x+dx,r=y+dy;
+   if(!canBuild(c,r)||Wr(c,r)||mt(c,r)&&(!okOccupant||!occupantsAt(c,r).every(q=>okOccupant(q,c,r))))return false;
+  }
+  return true;
+ }
+ function canStand(u,x,y,passable=null){
+  const size=at(u);
+  if(!u||!Number.isInteger(x)||!Number.isInteger(y)||!z(x,y)||!z(x+size-1,y+size-1))return false;
+  for(let dx=0;dx<size;dx++)for(let dy=0;dy<size;dy++){
+   const c=x+dx,r=y+dy,q=mt(c,r,u.id);
+   if(!q)continue;
+   if(!passable&&!(infantry(u)&&interior(q)))return false;
+   if(!occupantsAt(c,r,u.id).every(e=>interior(e)?infantry(u):passable?.(e,c,r)))return false;
+  }
+  return true;
+ }
  const disk=(x,y,r,fn,size=1)=>{
   for(let a=Math.max(0,x-r);a<=Math.min(n-1,x+r+size-1);a++)
    for(let b=Math.max(0,y-r);b<=Math.min(rows()-1,y+r+size-1);b++)fn(a,b);
  };
  function footprintKnown(u,x,y,size=at(u)){
+  if(!Number.isInteger(x)||!Number.isInteger(y)||!Number.isInteger(size)||size<1)return false;
   for(let dx=0;dx<size;dx++)for(let dy=0;dy<size;dy++){
    if(!z(x+dx,y+dy)||side(u.f)&&!here(u.f,x+dx,y+dy))return false;
   }
@@ -6903,12 +7379,21 @@ const World=(()=>{
   P.chart={cells:Array(n*rows()).fill(0),joined:false,loot:[],version:0};
   const extra=['iron','copper','gold','rock'][F(0,3)];
   for(const f of ['black','red']){
-   const h=home(f),d=f==='black'?1:-1;
+   const h=home(f),d=f==='black'?1:-1,base={...coreSite(f),size:structureSize('core')};
+   // Initial infantry deliberately begins in its own baseline coordinate,
+   // inside the protected core. Keep every seed deposit outside that footprint.
    P.pcs.push(Pe(f,h.c,h.r));
    for(const [key,dx,dy] of [['tree',-1,0],['tree',1,0],['rock',-1,-1],[extra,1,-1],['iron',-2,2],['iron',2,3],['tree',-3,1],['rock',3,2]]){
-    P.res.push(Ie(key,h.c+dx*d,h.r+dy*d));
+    const x=h.c+dx*d,y=h.r+dy*d;
+    const clear=(c,r)=>pt(c,r)&&!rt(base,c,r)&&!(c===h.c&&r===h.r+d);
+    if(clear(x,y))P.res.push(Ie(key,x,y));
+    else {
+     const spots=[];disk(h.c,h.r,3,(c,r)=>{if(clear(c,r))spots.push({c,r})});
+     spots.sort((a,b)=>K(a.c,a.r,x,y)-K(b.c,b.r,x,y)||K(a.c,a.r,h.c,h.r)-K(b.c,b.r,h.c,h.r));
+     if(spots.length)P.res.push(Ie(key,spots[0].c,spots[0].r));
+    }
    }
-   reveal(f,h.c,h.r,1);
+   reveal(f,base.c,base.r,1,base.size);
   }
  }
  function reveal(f,x,y,r,size=1){
@@ -6928,26 +7413,51 @@ const World=(()=>{
    m.joined=true;m.met=P.rnd;Camera.message('两个文明相遇了！');he(320,960,.55);
   }
  }
- function near(f,x,y){
-  return here(f,x,y)&&P.pcs.some(u=>u.ut==='xiaoyuan'&&u.f===f&&!u.away&&u.hp>0&&K(x,y,u.c,u.r)===1);
+ function near(f,x,y,size=1){
+  const site={c:x,r:y,size};
+  return footprintKnown({f,size},x,y)&&P.pcs.some(u=>u.ut==='xiaoyuan'&&u.f===f&&!u.away&&u.hp>0&&it(site,u)===1);
  }
  function spawn(f,x,y,big=false){
-  const base=Civ.core(f);
-  if(!base||K(x,y,base.c,base.r)>Civ.values.recruit.range||!(big?gt:pt)(x,y))return false;
-  for(let i=0;i<=(big?1:0);i++)for(let j=0;j<=(big?1:0);j++)if(!here(f,x+i,y+j))return false;
-  return true;
+  const base=Civ.core(f),size=typeof big==='number'?big:big?2:1,unit={f,size,c:x,r:y};
+  return !!base&&it(unit,base)<=Civ.values.recruit.range&&footprintKnown(unit,x,y)&&emptyFootprint(x,y,size)&&cells(unit).every(q=>!Wr(q.c,q.r));
  }
  function spot(f,big=false,bench=false){
   const base=Civ.core(f);if(!base)return null;
   let best=null,score=Infinity;
-  disk(base.c,base.r,bench?Math.max(n,rows()):Civ.values.recruit.range,(x,y)=>{
-   if(bench?(!canBuild(x,y)||!near(f,x,y)||!pt(x,y)):!spawn(f,x,y,big))return;
-   const value=Qn(f,x,y)+K(x,y,base.c,base.r)+(bench?0:Math.abs(y-(rows()-1)/2)*.22);
+  const size=typeof big==='number'?big:big?2:1,range=bench?Math.max(n,rows()):Civ.values.recruit.range+size-1;
+  disk(base.c,base.r,range,(x,y)=>{
+   if(bench?(!canPlace(x,y)||!near(f,x,y)):!spawn(f,x,y,size))return;
+   const value=Qn(f,x,y)+it({c:x,r:y,size},base)+(bench?0:Math.abs(y-(rows()-1)/2)*.22);
    if(value<score){score=value;best={c:x,r:y}}
-  });return best;
+  },at(base));return best;
  }
  function cost(u,x,y){
   return active()&&u.ut==='xiaoyuan'&&!here(u.f,x,y)?2:1;
+ }
+ function routes(u,limit=wt(u)){
+  const origin={c:u.c,r:u.r},seen=new Set([idx(u.c,u.r)]),open=[{...origin,steps:0,path:[origin]}],result=[];
+  for(let i=0;i<open.length;i++){
+   const p=open[i];if(p.steps>=limit)continue;
+   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+    if(!dx&&!dy)continue;
+    const c=p.c+dx,r=p.r+dy,key=idx(c,r);
+    if(seen.has(key)||!footprintKnown(u,c,r)||!canStand(u,c,r))continue;
+    const q={c,r,steps:p.steps+1,path:[...p.path,{c,r}]};
+    seen.add(key);open.push(q);result.push(q);
+   }
+  }
+  return result;
+ }
+ function route(u,x,y,limit=wt(u)){
+  const r=filter(u,{m:routes(u,limit),a:[]});
+  return r.m.find(q=>q.c===x&&q.r===y)||null;
+ }
+ function pose(m,fraction){
+  if(!m.path?.length)return {c:m.sc+(m.ec-m.sc)*fraction,r:m.sr+(m.er-m.sr)*fraction};
+  const phase=Math.max(0,Math.min(1,fraction))*(m.path.length-1);
+  const a=m.path[Math.floor(phase)],b=m.path[Math.min(m.path.length-1,Math.floor(phase)+1)];
+  const w=phase%1;
+  return {c:a.c+(b.c-a.c)*w,r:a.r+(b.r-a.r)*w};
  }
  function filter(u,r){
   if(!active()||!side(u.f))return r;
@@ -6956,22 +7466,31 @@ const World=(()=>{
    for(const q of r.m)q.unknown=!here(u.f,q.c,q.r);
    return r;
   }
-  r.m=r.m.filter(q=>here(u.f,q.c,q.r));
+  r.m=r.m.filter(q=>q.bw||q.gb?here(u.f,q.c,q.r):footprintKnown(u,q.c,q.r));
   if(u.ut!=='xiaoyuan'||P.pl[u.f].ap<2||!Tt(u))return r;
   // A scout may step one cell past the explored frontier, including a blind obstacle.
-  const speed=wt(u),open=new Set(r.m.filter(q=>q.steps<speed).map(q=>idx(q.c,q.r)));
+  const speed=wt(u),open=new Map(r.m.filter(q=>q.steps<speed&&q.path).map(q=>[idx(q.c,q.r),q.path]));
+  if(speed>0)open.set(idx(u.c,u.r),[{c:u.c,r:u.r}]);
   disk(u.c,u.r,speed,(x,y)=>{
    if(here(u.f,x,y))return;
-   let legal=K(x,y,u.c,u.r)===1;
-   disk(x,y,1,(i,j)=>{if(open.has(idx(i,j)))legal=true});
-   if(legal)r.m.push({c:x,r:y,unknown:true});
+   let path=null;
+   disk(x,y,1,(i,j)=>{const p=open.get(idx(i,j));if(p&&(!path||p.length<path.length))path=p});
+   if(path)r.m.push({c:x,r:y,unknown:true,steps:path.length,path:[...path,{c:x,r:y}]});
   });
   return r;
  }
  // Trace the same linear interpolation as the sprite. Visit cell boundaries
  // even when the browser skips the entire tween between two presentation frames.
  function walk(u,m,fraction){
-  if(!active()||u.ut!=='xiaoyuan'||!side(u.f))return;
+  if(!active()||!side(u.f)||!['xiaoyuan','sans','tank'].includes(u.ut))return;
+  const radius=u.scout?2:1,size=at(u);
+  if(m.path?.length){
+   const step=Math.min(m.path.length-1,Math.max(0,Math.floor(fraction*(m.path.length-1)+.5)));
+   for(let i=(m.revealedStep||0)+1;i<=step;i++){
+    const q=m.path[i];reveal(u.f,q.c,q.r,radius,size);
+   }
+   m.revealedStep=Math.max(m.revealedStep||0,step);return;
+  }
   const dx=m.ec-m.sc,dy=m.er-m.sr;
   if(!m.crossings){
    m.crossings=[];
@@ -6982,7 +7501,7 @@ const World=(()=>{
   while(m.next<m.crossings.length&&m.crossings[m.next]<=fraction){
    const a=m.crossings[m.next++],b=m.crossings[m.next]??1;
    if(a===b)continue;
-   reveal(u.f,Math.round(m.sc+dx*(a+b)/2),Math.round(m.sr+dy*(a+b)/2),u.scout?2:1);
+   reveal(u.f,Math.round(m.sc+dx*(a+b)/2),Math.round(m.sr+dy*(a+b)/2),radius,size);
   }
  }
  function arrive(u){
@@ -7005,6 +7524,7 @@ const World=(()=>{
  }
  function armor(u,type,key){
   if(!active())return 1;
+  if(key==='tankShell')return Tank.value(u,'siege');
   const table=Civ.values.structureDamage;
   if(key==='missile'||key==='blast'||key==='nuke')return table[key];
   if(u?.ut!=='xiaoyuan')return table.nonCircle;
@@ -7018,7 +7538,10 @@ const World=(()=>{
  function adjustProgression(f,before,after){
   const b=Civ.core(f),db=after.baseHp-before.baseHp,du=after.circleHp-before.circleHp;
   if(b&&db){b.mhp=Math.max(1,b.mhp+db);b.hp=Math.max(1,Math.min(b.mhp,b.hp+db))}
-  if(du)for(const u of P.pcs)if(u.ut==='xiaoyuan'&&u.f===f)Gear.adjustInnate(u,du);
+  if(du)for(const outer of P.pcs)if(outer.f===f){
+   const u=outer.ut==='tank'?outer.pilot:outer;
+   if(u?.ut==='xiaoyuan')Gear.adjustInnate(u,du);
+  }
  }
  function upgrade(f,old,age){adjustProgression(f,Civ.progress(old),Civ.progress(age))}
  function exploreScore(u,q){
@@ -7039,8 +7562,9 @@ const World=(()=>{
   const adj=P.pcs.filter(p=>p.f===tt(u.f)&&!p.away&&p.hp>0&&K(p.c,p.r,u.c,u.r)===1);
   return adj.some(a=>adj.some(b=>(a.c-u.c)*(b.c-u.c)+(a.r-u.r)*(b.r-u.r)<0))?Math.max(1,value-1):value;
  }
- return {walk,speed,active,here,seen,canBuild,apart,canHit,near,home,seed,reveal,footprintKnown,spawn,spot,cost,filter,arrive,drop,armor,hp,ap,baseHp,upgrade,adjustProgression,exploreScore};
+ return {walk,pose,routes,route,speed,active,here,seen,cells,buildingAt,insideBuilding,structureSize,canStand,canPlace,occupantsAt,canBuild,apart,canHit,near,home,coreSite,seed,reveal,footprintKnown,spawn,spot,cost,filter,arrive,drop,armor,hp,ap,baseHp,upgrade,adjustProgression,exploreScore};
 })();
+
 const Camera=(()=>{
  const stage=g('stage'),scroll=g('boardScroll'),frame=b.parentElement;
  const panel=document.createElement('div');
@@ -7186,8 +7710,11 @@ const Camera=(()=>{
    ctx.fillStyle='#fff5dc';ctx.fillRect(i%14*10,Math.floor(i/14)*10,10,10);
   });
   for(const u of [...P.walls,...P.wbs,...P.pcs]){
-   if(u.away||!World.seen(u.c,u.r))continue;
-   ctx.fillStyle=u.type==='piece'?i(u.f):'#efa718';ctx.fillRect(u.c*10+1,u.r*10+1,8*at(u),8*at(u));
+   if(u.away)continue;
+   ctx.fillStyle=u.type==='piece'?i(u.f):'#efa718';
+   // Draw only visible cells; an explored corner does not expose other
+   // quarters, and an unseen anchor cannot hide explored quarters.
+   for(const q of World.cells(u))if(World.seen(q.c,q.r))ctx.fillRect(q.c*10+1,q.r*10+1,8,8);
   }
   const q=center(),w=scroll.clientWidth/v*10,h=scroll.clientHeight/v*10;
   const l=Math.max(1.7,(q.c+.5)*10-w/2),a=Math.max(1.7,(q.r+.5)*10-h/2);
@@ -7280,11 +7807,210 @@ const Camera=(()=>{
  return {clip,moving,atlas,viewport,beforePaint,level:()=>level,start,hide,layout,message,draw,size,go,zoom,pulse:(x,y,r)=>flashes.push({x,y,r,st:performance.now()})};
 })();
 
+// Board-local artwork; no changes to movement, visibility, or target state.
+const LargeArt=(()=>{
+ const keys=new Set(['core','steam','factory','quantum']);
+ const is=b=>keys.has(b?.fac)&&at(b)===2;
+ const ink='#242733';
+ const themes={
+  core:['#e6d3ad','#f5e7c9','#b99d77','#b69d78'],
+  steam:['#8e8b7f','#777a85','#444751','#b58762'],
+  factory:['#9eafba','#8da8b6','#4c6277','#90c6dc'],
+  quantum:['#a99bc8','#ac83dd','#48356f','#6de3ed']
+ };
+ function shape(m,points,f,s=ink,width=.045){
+  m.beginPath();points.forEach(([x,y],i)=>i?m.lineTo(x,y):m.moveTo(x,y));m.closePath();
+  if(f){m.fillStyle=f;m.fill()}if(s){m.strokeStyle=s;m.lineWidth=width;m.stroke()}
+ }
+ function rect(m,x,y,w,h,r,f,s=ink,width=.045){
+  m.beginPath();m.roundRect(x,y,w,h,r);
+  if(f){m.fillStyle=f;m.fill()}if(s){m.strokeStyle=s;m.lineWidth=width;m.stroke()}
+ }
+ function ring(m,x,y,rx,ry,col,fill){
+  m.beginPath();m.ellipse(x,y,rx,ry,0,0,Math.PI*2);m.lineWidth=.045;
+  if(fill){m.fillStyle=fill;m.fill()}if(col){m.strokeStyle=col;m.stroke()}
+ }
+ function local(b,fn){M.save();M.translate(b.c*v,b.r*v);M.scale(v,v);M.lineJoin='round';M.lineCap='round';try{fn(M)}finally{M.restore()}}
+ const enabled=b=>Civ.on(b);
+ const states=new WeakMap();
+ const tracking=new Map();let chart;
+ function entered(b){
+  const inside=(x,y)=>x>=b.c&&y>=b.r&&x<b.c+at(b)&&y<b.r+at(b);
+  if(P.pcs.some(u=>u.hp>0&&!u.away&&World.insideBuilding(u)===b))return true;
+  const sel=P.pcs.find(u=>u.id===P.selP);
+  const infantry=!!sel&&at(sel)===1&&(sel.ut==='xiaoyuan'||sel.ut==='sans');
+  return infantry&&sel.hp>0&&!sel.away&&P.moves.some(q=>!q.unknown&&inside(q.c,q.r)&&World.canStand(sel,q.c,q.r));
+ }
+ function easing(b,t){
+  const goal=Number(entered(b));let s=states.get(b);
+  if(!s){s={from:0,to:goal,time:t,last:0};states.set(b,s)}
+  if(s.to!==goal){s.from=s.last;s.to=goal;s.time=t}
+  const x=Math.max(0,Math.min(1,(t-s.time)/180)),e=x*x*(3-2*x);
+  return s.last=s.from+(s.to-s.from)*e;
+ }
+ function floor(b){
+  local(b,m=>{
+   const [f,t,s]=themes[b.fac];
+   if(!enabled(b))m.globalAlpha*=.58;
+   rect(m,.035,.04,1.93,1.93,.15,'#454451');
+   for(let x=0;x<2;x++)for(let y=0;y<2;y++)rect(m,x+.09,y+.09,.82,.82,.04,(x+y)%2?f:t,null);
+   m.strokeStyle=s;m.lineWidth=.113;
+   for(let j=0;j<4;j++){m.save();m.translate(1,1);m.rotate(j*Math.PI/2);m.beginPath();m.moveTo(-.85,-.87);m.lineTo(-.34,-.87);m.moveTo(.34,-.87);m.lineTo(.85,-.87);m.stroke();m.restore()}
+  });
+ }
+ function paintRoof(m,b){
+  const [,light,dark,accent]=themes[b.fac];
+  rect(m,.10,.16,1.80,1.63,.16,dark);
+  if(b.fac==='core'){
+   rect(m,.21,.22,1.58,1.45,.14,light);
+   for(let j=0;j<4;j++)for(const x of [.35,.75,1.15,1.55]){
+    m.save();m.translate(1,1);m.rotate(j*Math.PI/2);rect(m,x-1,-.86,.14,.17,.025,light,ink,.03);m.restore();
+   }
+   rect(m,.71,.67,.57,.59,.095,'#ceba98');
+   m.beginPath();m.moveTo(.93,.92);m.lineTo(.93,.31);m.strokeStyle=ink;m.lineWidth=.045;m.stroke();
+   shape(m,[[.95,.34],[1.37,.44],[1.24,.64],[.95,.55]],b.f==='red'?'#df6478':'#5487ec',ink,.034);
+  }else if(b.fac==='steam'){
+   shape(m,[[.13,.69],[1,.19],[1.88,.70],[1.72,1.70],[.29,1.70]],light);
+   shape(m,[[.13,.69],[1,.19],[1.88,.70],[1.86,.88],[1,.44],[.18,.90]],dark);
+   for(const x of [.44,1.35]){
+    rect(m,x,.42,.19,.48,.04,accent);
+    ring(m,x+.094,.43,.11,.064,ink,'#423e3e');
+   }
+   rect(m,.70,1.11,.58,.39,.05,'#4a4c58');
+   for(let j=0;j<4;j++)rect(m,.76+j*.12,1.18,.041,.23,.012,accent,null);
+  }else if(b.fac==='factory'){
+   for(let j=0;j<3;j++){
+    const x=.16+.56*j;
+    shape(m,[[x,.57],[x+.53,.25],[x+.53,1.59],[x,1.69]],light);
+    shape(m,[[x,.57],[x+.53,.25],[x+.53,.50],[x,.81]],dark);
+    rect(m,x+.14,.90,.26,.45,.045,accent,ink,.029);
+   }
+  }else{
+   rect(m,.19,.23,1.62,1.42,.25,'#6e58a1');
+   ring(m,1,1.12,.66,.40,accent,'#3e315f');
+   ring(m,1,1.10,.53,.29,'#c6fafe','#41366f');
+   shape(m,[[1,.19],[1.36,.67],[1.16,1.11],[.77,.99],[.65,.60]],light);
+   shape(m,[[1,.19],[1.36,.67],[1.16,1.11],[.98,.65]],'#8155c3',null);
+   shape(m,[[1,.19],[.98,.65],[.65,.60]],'#e3c6ff',null);
+  }
+ }
+ let surface,ctx;const roofs=new Map(),resolution=144;
+ function renderer(){
+  if(ctx&&!ctx.isContextLost?.())return true;
+  surface=document.createElement('canvas');surface.width=surface.height=resolution;
+  ctx=surface.getContext('2d');return !!ctx;
+ }
+ function roof(b,t){
+  const progress=easing(b,t);
+  if(!renderer()){local(b,m=>{m.globalAlpha*=1-.72*progress;paintRoof(m,b)});return}
+  const key=b.fac+':'+b.f;
+  let tile=roofs.get(key);
+  if(!tile){
+   tile=document.createElement('canvas');tile.width=tile.height=resolution;
+   const c=tile.getContext('2d');if(!c)return;
+   tile.addEventListener('contextlost',()=>roofs.delete(key));
+   c.scale(resolution/2,resolution/2);c.lineJoin='round';paintRoof(c,b);roofs.set(key,tile);
+  }
+  const cracked=b.hp<b.mhp*.5;
+  let source=tile;
+  if(progress>.002||cracked){
+   ctx.clearRect(0,0,resolution,resolution);
+   ctx.globalAlpha=1-.69*progress;ctx.drawImage(tile,0,0);ctx.globalAlpha=1;
+   if(cracked){
+    ctx.save();ctx.scale(resolution/2,resolution/2);ctx.globalAlpha=1-.69*progress;
+    ctx.strokeStyle='#3f303c';ctx.lineWidth=.05;ctx.beginPath();ctx.moveTo(.48,.88);ctx.lineTo(.76,1.04);ctx.lineTo(.61,1.26);ctx.lineTo(.93,1.47);ctx.stroke();ctx.restore();
+   }
+   if(progress>.002){
+    ctx.globalCompositeOperation='destination-out';
+    const r=resolution/2,g=ctx.createRadialGradient(r,r,r*.28,r,r,r*.93);
+    g.addColorStop(0,'rgba(0,0,0,'+(.97*progress)+')');g.addColorStop(1,'transparent');
+    ctx.fillStyle=g;ctx.fillRect(0,0,resolution,resolution);ctx.globalCompositeOperation='source-over';
+   }
+   source=surface;
+  }
+  local(b,m=>{
+   if(!enabled(b))m.globalAlpha*=.55;
+   m.drawImage(source,0,0,2,2);
+   if(cracked||b.fac==='steam')for(let j=0;j<3;j++){
+    const phase=(t/950+j/3+b.id*.13)%1;
+    m.globalAlpha=(1-phase)*.38*(1-.72*progress)*(enabled(b)?1:.55);
+    ring(m,(cracked?.65:.54)+phase*.30, (cracked?.68:.47)-phase*.41,.09+phase*.08,.064+phase*.053,null,cracked?'#514650':'#a5a9ad');
+   }
+  });
+ }
+ function bar(b){
+  local(b,m=>{rect(m,.27,1.79,1.46,.133,.058,'#212432',null);
+   const f=Math.max(0,Math.min(1,b.hp/b.mhp));
+   if(f>0)rect(m,.30,1.818,1.40*f,.077,.031,b.hp<b.mhp/2?'#fa8265':enabled(b)?'#72edaf':'#f0c560',null);
+  });
+ }
+ function collapse(b){
+  if(!is(b))return;
+  if(chart!==P.chart){chart=P.chart;tracking.clear()}
+  tracking.set(b,performance.now());
+ }
+ function rubble(t,visible){
+  if(chart!==P.chart){chart=P.chart;tracking.clear()}
+  const alive=new Set(P.walls.filter(is));
+  for(const b of alive)tracking.set(b,0);
+  for(const [b,previous] of tracking){
+   if(alive.has(b))continue;
+   if(!previous)tracking.set(b,t);
+   const dt=t-(previous||t);
+   if(dt>390){tracking.delete(b);continue}
+   if(!visible(b.c+.5,b.r+.5,1.55))continue;
+   local(b,m=>{
+    m.globalAlpha=(1-dt/390)*.85;
+    for(let j=0;j<7;j++){
+     const a=j*2.4, r=.19+dt/650;
+     const x=1+Math.cos(a)*r,y=1+Math.sin(a)*r;
+     shape(m,[[x,y-.06],[x+.12,y],[x+.06,y+.14],[x-.07,y+.06]],themes[b.fac][j%3],ink,.025);
+    }
+   });
+  }
+ }
+ function tank(u){
+  const x=(u.rx+1)*v,y=(u.ry+1)*v,friend=u.f==='red'?'#b55b6d':'#5082bb';
+  M.save();M.translate(x,y);M.scale(v,v);M.lineJoin='round';M.lineCap='round';
+  M.save();M.rotate(u.hullAng||0);
+  for(const side of [-1,1]){
+   rect(M,-.90,side*.65-.18,1.72,.36,.12,'#454a52',ink,.067);
+   for(let i=0;i<7;i++)rect(M,-.78+i*.22,side*.65-.14,.074,.28,.018,'#737681',null);
+  }
+  shape(M,[[-.83,-.47],[.55,-.49],[.84,-.25],[.84,.23],[.56,.47],[-.83,.47]],u.pilot?friend:'#86909a',ink,.065);
+  rect(M,-.72,-.31,.34,.63,.075,'#353b46',ink,.042);
+  for(let k=0;k<4;k++)rect(M,-.665,-.231+k*.13,.22,.037,.016,'#88929c',null);
+  shape(M,[[.53,-.385],[.72,-.243],[.72,.235],[.53,.365]],'#d39852',ink,.035);
+  for(const y of [-.24,.20])rect(M,.67,y,.11,.09,.024,'#ffdd8a','#624d3a',.022);
+  for(const y of [-.40,.35])rect(M,-.22,y,.60,.075,.031,'#b5c2c3',null);
+  M.restore();M.rotate(u.turretAng||0);
+  rect(M,.12,-.115,.83,.23,.055,'#717b8c',ink,.053);
+  rect(M,.78,-.16,.21,.32,.037,'#58616c',ink,.045);
+  rect(M,-.41,-.38,.78,.76,.17,u.pilot?'#a3b3bf':'#8c9198',ink,.067);
+  ring(M,-.12,0,.21,.19,ink,u.pilot?'#718c9f':'#383d4a');
+  if(!u.pilot)rect(M,-.28,-.36,.34,.17,.067,'#aeb4bd',ink,.038);
+  else {
+   rect(M,.087,-.175,.175,.073,.025,'#a3f3ee','#324c61',.025);
+   rect(M,-.235,-.044,.20,.09,.026,'#b0c6cf',ink,.024);
+  }
+  M.restore();
+ }
+ function tankBar(u){
+  local({c:u.rx,r:u.ry},m=>{
+   rect(m,.27,1.77,1.46,.14,.06,'#282834',null);
+   const f=Math.max(0,Math.min(1,u.hp/u.mhp));
+   if(f)rect(m,.30,1.80,1.40*f,.08,.035,u.off?'#eec566':f<.5?'#fa8265':'#72edaf',null);
+  });
+ }
+ return {is,floor,roof,bar,rubble,collapse,tank,tankBar};
+})();
+
 function held(u,key){return key==='rifle'?u.hands?.some(i=>i?.k===key):!!u[key]}
 function rangedDamage(base,d,range){
 return Math.round(base*(1-.3*Math.max(0,Math.min(1,(d-1)/Math.max(1,range-1)))));
 }
 const recruits = {
+tank:{get price(){return Civ.values.tank.price},get age(){return Civ.values.tank.age},card:"cTank",cost:"tankCost",limit:"tankLim",name:"坦克"},
 circle: {price:15,age:1,make:Pe,card:"cCircle",cost:"cCost",limit:"cLim",name:"小圆"},
 ks: {price:120,age:4,make:Ae,card:"cKS",cost:"ksCost",limit:"ksLim",name:"史莱姆之王",ut:"king_slime"},
 sans: {price:180,age:5,make:$e,card:"cSans",cost:"sCost",limit:"sLim",name:"Sans",ut:"sans"},
@@ -7296,16 +8022,19 @@ const roman=['','Ⅰ','Ⅱ','Ⅲ','Ⅳ','Ⅴ'];
 // Total bonuses, not incremental. Research cost is for leaving this age.
 // This object is both the simulation input and the source for numeric editor fields.
 const progression={
- progress1:{baseHp:50,baseShotDamage:2,baseShotRange:2,circleHp:0,teamAp:0,research:45},
- progress2:{baseHp:100,baseShotDamage:4,baseShotRange:2,circleHp:2,teamAp:0,research:90},
- progress3:{baseHp:180,baseShotDamage:7,baseShotRange:3,circleHp:2,teamAp:1,research:135},
- progress4:{baseHp:300,baseShotDamage:12,baseShotRange:3,circleHp:7,teamAp:1,research:180},
- progress5:{baseHp:500,baseShotDamage:20,baseShotRange:4,circleHp:7,teamAp:3}
+ progress1:{baseHp:75,baseShotDamage:2,baseShotRange:2,circleHp:0,teamAp:0,research:45},
+ progress2:{baseHp:150,baseShotDamage:4,baseShotRange:2,circleHp:2,teamAp:0,research:90},
+ progress3:{baseHp:270,baseShotDamage:7,baseShotRange:3,circleHp:2,teamAp:1,research:135},
+ progress4:{baseHp:450,baseShotDamage:12,baseShotRange:3,circleHp:7,teamAp:1,research:180},
+ progress5:{baseHp:750,baseShotDamage:20,baseShotRange:4,circleHp:7,teamAp:3}
 };
 const progress=(age,config=progression)=>config['progress'+age]??config.progress1;
 const structureDamage={unarmed:.1,stoneGear:.25,otherGear:.4,rifle:.6,blast:2,missile:1.5,nuke:1,nonCircle:1};
 const fractional=[0,999,"any"];
 const schemas={
+ tank:{hp:[1,999999],mass:[1,99999],damage:[0,999999],move:[0,12],minRange:[2,30],range:[2,30],
+  siege:[0,100,'any'],front:[0,100,'any'],rear:[0,100,'any'],price:[0,99999],age:[1,5]},
+ interior:{coverPct:[0,100],collapseDamage:[0,999999]},
  progression:{baseHp:[1,999999],baseShotDamage:[0,999999],baseShotRange:[0,30],circleHp:[0,999999],teamAp:[0,999],research:[0,999999]},
  structureDamage:Object.fromEntries(Object.keys(structureDamage).map(key=>[key,fractional]))
 };
@@ -7315,12 +8044,12 @@ core:['核心基地',3,1,progress(1).baseHp,{},'在出生地 3 格内靠近小�
 scout:['训练侦察兵',3,2,0,{gold:20},'在基地附近训练，可揭开 5×5 区域，仅能装备采集工具和靴子'],
 recruit:['训练小圆',3,1,0,{gold:10},'基地周围 2 格内训练，最多 10 个单位'],
 bench:['普通工作台',0,1,0,{wood:4},'点工作台安排制作'],
-steam:['蒸汽工坊',0,3,18,{wood:4,iron_ore:2},'供电 6 点，每回合产 1 份炸药，最多储存 3 份'],
+steam:['蒸汽工坊',0,3,36,{wood:4,iron_ore:2},'供电 6 点，每回合产 1 份炸药，最多储存 3 份'],
 mine:['自动采矿机',4,3,12,{wood:2,stone:2},'放在矿石上，每回合开采 1 份同类矿，不消耗矿脉'],
 refine:['精炼采矿站',5,3,15,{wood:2,iron_ore:2},'每回合将 1 铁炼成 1 合金，合金达到 4 后保留 2 铁'],
 turret:['连发机枪塔',7,3,14,{steel:2},'敌军进入 3 格射程立即射击，己方回合开始再打最近敌军，近距 10 伤害，不耗行动点'],
 blast:['投放炸药',0,3,0,{},'消耗 1 炸药，己方小圆 2 格内，对单体造成 5 点伤害'],
-factory:['现代兵工厂',1,4,24,{steel:4},'每回合生产 1 件军备，最多储存 6 件'],
+factory:['现代兵工厂',1,4,48,{steel:4},'每回合生产 1 件军备，最多储存 6 件'],
 uranium:['铀矿开采站',6,4,14,{steel:2},'部署在矿石上，每回合提取 1 铀'],
 radar:['战术雷达',8,4,14,{steel:2},'全队机枪塔和步枪射程 +1，导弹可锁定任意已探索目标'],
 silo:['制导导弹井',9,4,20,{steel:3},'解锁导弹，射程 7 格，冷却 3 回合'],
@@ -7330,12 +8059,13 @@ exo:['外骨骼（机甲）',11,4,0,{arms:3,steel:2},'改装己方小圆，生�
 emp:['EMP 脉冲弹',10,4,0,{arms:1},'使敌方工业区 1 格半径内的用电设施停机 2 个敌方回合'],
 missile:['制导导弹',9,4,0,{arms:2,uranium:1},'锁定落点'],
 nuke:['战术核弹',13,5,0,{arms:5,uranium:3,steel:6},'锁定落点'],
-quantum:['量子中枢',2,5,30,{steel:4,uranium:2},'全队每回合额外生产 1 军备、1 合金']
+quantum:['量子中枢',2,5,60,{steel:4,uranium:2},'全队每回合额外生产 1 军备、1 合金']
 };
 labels.arms='军备';
 labels.bombs='炸药';
 const cap={steam:2,mine:3,refine:2,turret:3,factory:1,uranium:1,radar:1,silo:1,quantum:1};
 const values={
+ tank:{...Tank.defaults},
 progression,structureDamage,
 core:{rebuild:3,rebuildPct:50,woodOut:1,ironOut:1,ironEvery:2,stoneOut:1,stoneEvery:3},
 recruit:{population:10,range:2},
@@ -7350,11 +8080,12 @@ radar:{rangeBonus:1,globalLock:1},
 missile:{damage:120,range:7,radius:2,cooldown:3,delay:1},
 nuke:{damage:500,range:7,width:8,cooldown:5,delay:3,fallout:12,linger:2},
 emp:{radius:1,duration:2},
-blast:{damage:5,range:2},
+blast:{damage:5,range:2,radius:1},
 rifle:{damage:10,range:4,stack:1},
 exo:{bonusHp:50,bonusMove:1,stack:1},
 quantum:{armsOut:1,steelOut:1},
-reserves:{armsCap:6,bombsCap:3}
+reserves:{armsCap:6,bombsCap:3},
+interior:{coverPct:50,collapseDamage:6}
 };
 for(const [key,d] of Object.entries(defs)){
 const v=values[key]??={};
@@ -7409,7 +8140,7 @@ const s=state(f);s.log.unshift('R'+P.rnd+'　'+msg);s.log.length=Math.min(8,s.lo
 if(wa(f))It((f==='black'?'蓝方 · ':'红方 · ')+msg);
 }
 function build(f,key,col,row){
-const [name]=defs[key],{age: tier,mass}=values[key],hp=key==='core'?World.baseHp(et(f)):values[key].hp,obj={id:k++,f,c:col,r:row,type:'wall',fac:key,wk:key,n:name,hp,mhp:hp,mass,kills:0,tier};
+const [name]=defs[key],{age: tier,mass}=values[key],hp=key==='core'?World.baseHp(et(f)):values[key].hp,obj={id:k++,f,c:col,r:row,size:World.structureSize(key),type:'wall',fac:key,wk:key,n:name,hp,mhp:hp,mass,kills:0,tier};
 P.walls.push(obj);if(key==='silo')ei();return obj;
 }
 function clearAim(){aimSilo=null;guideKey=null;guideCells=null}
@@ -7421,11 +8152,11 @@ if(V())return;
 load();
 for(const f of ['black','red']){
 P.pl[f].civ={age:1,rp:0,left:0,steel:0,uranium:0,arms:0,bombs:0,cd:0,log:[],loot:0};
-build(f,'core',World.home(f).c,f==='black'?0:21);
+const site=World.coreSite(f);build(f,'core',site.c,site.r).size=World.structureSize('core');
 }
 }
 function rate(f){
-const sum=P.pcs.filter(u=>u.f===f).reduce((v,u)=>v+Math.max(0,+u.int||0),0);
+const sum=P.pcs.filter(u=>u.f===f&&Tank.counted(u)).reduce((v,u)=>v+Math.max(0,+(u.pilot??u).int||0),0);
 return 8+Math.min(15,Math.round(.78*Math.sqrt(sum)))+(lab(f)?1:0)+(lab(f,2)?3:0)+(has(f,'steam')?5:0)+(has(f,'factory')?6:0);
 }
 const gates=['','普通工作台','重型工作台','蒸汽工坊','通电的兵工厂'];
@@ -7438,6 +8169,7 @@ notice(f,'迈入'+names[s.age]);
 }
 }
 function grade(u){
+if(Tank.is(u))return values.tank.age;
 if(u.fac)return u.fac==='core'?state(u.f).age:u.tier;
 if(u.type==='wb')return u.tier;
 if(u.type==='wall')return u.wk==='iron'?2:1;
@@ -7480,9 +8212,9 @@ function end(f){
 const s=state(f);if(!s||!s.left)return;
 if(s.skipEnd)s.skipEnd=false;else if(!--s.left)s.lost=true;
 }
-function alive(f){const s=state(f);return !s||!s.lost&&(!!core(f)||P.pcs.some(u=>u.f===f))}
+function alive(f){const s=state(f);return !s||!s.lost&&(!!core(f)||Tank.population(f)>0)}
 function units(f){return [...P.pcs,...P.wbs,...P.walls,...P.mobs].filter(u=>World.canHit(f,u)&&u.f===tt(f)&&u.hp>0&&!u.away)}
-function strike(src,u,num,cell=null,key){tn(src,u.type,u,num,false,src.c,src.r,false,cell,key)}
+function strike(src,u,num,cell=null,key,mode){tn(src,u.type,u,num,false,src.c,src.r,false,cell,key,mode)}
 function town(f,x,y){return World.here(f,x,y)&&K(x,y,World.home(f).c,World.home(f).r)<=3}
 function free(f,ref=core(f)||World.home(f)){
 ref ??= core(f)||World.home(f);
@@ -7545,10 +8277,11 @@ return fired;
 function turn(f){
 const s=state(f);if(!s)return;
 for(const u of circs(f)){delete u.reserveGuard;delete u.reserveUnit}
-if(!circs(f).length&&core(f)&&P.pcs.filter(u=>u.f===f).length<values.recruit.population){
+Tank.clearReserve(f);
+if(!P.pcs.some(u=>u.f===f&&Tank.counted(u)&&Tank.infantry(u))&&core(f)&&Tank.population(f)<values.recruit.population){
 const q=free(f);
 if(q){
- const empty=!P.pcs.some(u=>u.f===f),u=Pe(f,q.c,q.r);
+ const empty=!Tank.population(f),u=Pe(f,q.c,q.r);
  P.pcs.push(u);World.arrive(u);
  if(empty){
   s.relief=2;u.reserveUnit=u.reserveGuard=true;
@@ -7618,7 +8351,7 @@ if(s.age<values[key].age)return names[values[key].age]+'解锁';
 if(P.pl[f].ap<1)return '行动点不足';
 if(key==='core')return core(f)?'已建成':'';
 if(!core(f))return '请先重建基地';
-if((key==='recruit'||key==='scout')&&P.pcs.filter(t=>t.f===f).length>=values.recruit.population)return '人口已满';
+if((key==='recruit'||key==='scout')&&Tank.population(f)>=values.recruit.population)return '人口已满';
 if(owned(f,key).length>=(values[key].cap??Infinity))return '已达上限';
 if(powerKeys.includes(key)&&used(f)+values[key].demand>supply(f))return '需增加供电';
 if((ammo(key)||key==='emp')&&P.chart&&!P.chart.joined)return '两个文明尚未相遇';
@@ -7628,22 +8361,26 @@ if(ammo(key)&&(s.cd||!(origin?owned(f,'silo').includes(origin)&&on(origin):has(f
 const missing=Object.entries(values[key].cost).filter(([k,n])=>count(f,k)<n).map(([k,n])=>labels[k]+(n-count(f,k)));
 return missing.length?'缺'+missing.join('、'):'';
 }
+function footprintAvailable(f,key,x,y,explored){
+const size=World.structureSize(key);
+return World.canPlace(x,y,size)&&(!explored||World.cells({c:x,r:y,size}).every(cell=>World.here(f,cell.c,cell.r)));
+}
 function valid(f,key,x,y,origin=null){
 const u=mt(x,y);
 if(!World.here(f,x,y))return false;
 if(key==='recruit'||key==='scout')return World.spawn(f,x,y);
-if(key==='core')return World.canBuild(x,y)&&town(f,x,y)&&World.near(f,x,y)&&pt(x,y);
+if(key==='core')return town(f,x,y)&&World.near(f,x,y)&&footprintAvailable(f,key,x,y,true);
 if(key==='emp'||key==='blast'||ammo(key)){
  if(World.apart(f,(u||Wr(x,y))?.f))return false;
 }else if(!World.canBuild(x,y)||!World.near(f,x,y))return false;
 if(key==='mine'||key==='uranium')return u?.type==='res'&&u.k!=='tree';
-if(key==='emp')return u?.f===tt(f)&&powerKeys.includes(u.fac);
+if(key==='emp'){const w=dt(x,y),t=lt(x,y);return w?.f===tt(f)&&powerKeys.includes(w.fac)||Tank.is(t)&&t.f===tt(f);}
 if(ammo(key)||key==='blast'){
 const target=u||Wr(x,y);
 if(!target||target.f!==tt(f)&&target.f!=='hostile'||!['mob','piece','wall','wb'].includes(target.type))return false;
 return key==='blast'?circs(f).some(a=>!a.gold&&K(a.c,a.r,x,y)<=values.blast.range):(origin?[origin]:owned(f,'silo')).some(w=>on(w)&&(values.radar.globalLock&&has(f,'radar')||K(w.c,w.r,x,y)<=values[key].range));
 }
-return pt(x,y);
+return footprintAvailable(f,key,x,y,true);
 }
 function act(f,key,x,y,origin=null){
 const error=blocked(f,key,origin);
@@ -7659,8 +8396,13 @@ if(key==='recruit'||key==='scout'){
  P.pcs.push(unit);World.arrive(unit);
 }
 else if(key==='emp'){
-for(const w of users(tt(f)))if(K(w.c,w.r,x,y)<=values.emp.radius)w.off=values.emp.duration;
-}else if(key==='blast'){strike(circs(f).find(a=>!a.gold&&K(a.c,a.r,x,y)<=values.blast.range),u,values.blast.damage,u.ut==='devourer'?{c:x,r:y}:null,'blast')}
+for(const w of users(tt(f)))if(it(w,{c:x,r:y})<=values.emp.radius)w.off=values.emp.duration;
+Tank.emp(tt(f),x,y,values.emp.radius,values.emp.duration);
+}else if(key==='blast'){
+const source=circs(f).find(a=>!a.gold&&K(a.c,a.r,x,y)<=values.blast.range);
+for(const target of victims(f))if(target.ut==='devourer'?Or(target).some(c=>K(x,y,c.c,c.r)<=values.blast.radius):it(target,{c:x,r:y})<=values.blast.radius)
+ strike(source,target,values.blast.damage,target.ut==='devourer'?qr(target,{c:x,r:y}):null,'blast',{area:true});
+}
 else if(ammo(key)){
 const silo=origin||owned(f,'silo').find(w=>on(w)&&valid(f,key,x,y,w));
 s.pending=plan(key,x,y,silo);
@@ -7909,7 +8651,7 @@ function impact(p,w){
  }
  for(const u of victims(w.f)){
   const hit=contact(p,u);
-  if(hit)strike(w,u,hit.dmg,u.ut==='devourer'?hit.cell:null,p.key);
+  if(hit)strike(w,u,hit.dmg,u.ut==='devourer'?hit.cell:null,p.key,{area:true});
  }
 }
 function radiate(f,entry=false){
@@ -7920,7 +8662,7 @@ function radiate(f,entry=false){
   const hit=contact(p,u);
   if(hit){
    p.seen.push(u.id);
-   strike({id:p.id,c:p.c,r:p.r,kills:0,f:p.f},u,p.fallout,u.ut==='devourer'?hit.cell:null);
+   strike({id:p.id,c:p.c,r:p.r,kills:0,f:p.f},u,p.fallout,u.ut==='devourer'?hit.cell:null,undefined,{area:true});
   }
  }
  if(!entry){p.seen=[];if(--p.left<=0)s.zone=null}
@@ -8195,7 +8937,7 @@ return false;
 function wrap(f){
 const s=state(f);
 if(s?.relief){P.pl[f].ap=Math.max(0,P.pl[f].ap-s.relief);s.relief=0}
-radiate(f);end(f);for(const w of owned(f))if(w.off)w.off--}
+radiate(f);end(f);Tank.tick(f);for(const w of owned(f))if(w.off)w.off--}
 const devFacilities=Object.keys(defs).filter(key=>defs[key][3]>0);
 function devEligible(f,key,x,y){
 if(!state(f)||!devFacilities.includes(key)||!World.canBuild(x,y))return false;
@@ -8204,7 +8946,7 @@ if(key==='mine'||key==='uranium'){
 const u=mt(x,y);
 return u?.type==='res'&&u.k!=='tree';
 }
-return pt(x,y);
+return footprintAvailable(f,key,x,y,false);
 }
 function devBuild(f,key,x,y){
 if(!devEligible(f,key,x,y))return null;World.reveal(f,x,y,key==='radar'?3:1);
@@ -8237,6 +8979,7 @@ function editGroup(key){
 const config=values[key],old=structuredClone(config);
 return [config,()=>{
 if(key==='exo')Gear.resize(key,old.bonusHp);
+if(key==='tank')Tank.updateGlobal(old);
 if(key==='rifle'||key==='exo')h[key].s=config.stack;
 if(key==='progression')for(const f of ['black','red']){
  const age=et(f);World.adjustProgression(f,progress(age,old),progress(age));
@@ -8254,7 +8997,7 @@ if(old.mass!==config.mass)w.mass=config.mass;
 scanPending=true;guideKey=null;
 }];
 }
-const dev={keys:devFacilities.map(key=>[key,defs[key][0]]),groups:Object.keys(values).map(key=>[key,defs[key]?.[0]||({workshop:'三级工作台',reserves:'工业资源与库存',progression:'文明分级与科研',structureDamage:'武器对建筑伤害倍率'})[key]]),
+const dev={keys:devFacilities.map(key=>[key,defs[key][0]]),groups:Object.keys(values).map(key=>[key,defs[key]?.[0]||({workshop:'三级工作台',interior:'大型建筑掩体与坍塌',reserves:'工业资源与库存',tank:'坦克',progression:'文明分级与科研',structureDamage:'武器对建筑伤害倍率'})[key]]),
 schemas,eligible:devEligible,build:devBuild,setFaction:devSetFaction,equip:devEquip,edit:editGroup};
 function craft(f,r){
 const s=state(f);
@@ -8336,6 +9079,7 @@ preventScroll: !0
 });
 }
 function ui() {
+Tank.ui();
 function t(t) {
 "mCraft" === t && (C = null), g(t).classList.remove("open");
 }
