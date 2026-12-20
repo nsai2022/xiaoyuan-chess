@@ -4695,6 +4695,8 @@ const visible=(col,row,pad=1.25)=>{
  return (col+pad+1)*z>=px&&(col-pad)*z<=px+pw&&
         (row+pad+1)*z>=py&&(row-pad)*z<=py+ph;
 };
+const roofSites=P.walls.filter(b=>LargeArt.is(b)&&visible(b.c+(at(b)-1)/2,b.r+(at(b)-1)/2,at(b)/2+.9));
+const actors=LargeArt.actorPass(roofSites);
 M.save();
 M.beginPath();M.rect(px,py,pw,ph);M.clip();
 if(World.active())M.clearRect(px,py,pw,ph);
@@ -4737,7 +4739,7 @@ M.beginPath();
 for (let t = 1; t < n; t++) M.moveTo(t * v + .5, 0), M.lineTo(t * v + .5, s);
 for (let t = 1; t < o; t++) M.moveTo(0, t * v + .5), M.lineTo(a, t * v + .5);
 M.stroke();
-for(const b of P.walls)if(LargeArt.is(b)&&visible(b.c+.5,b.r+.5,1.55))LargeArt.floor(b,t);
+for(const b of P.walls)if(LargeArt.is(b)&&visible(b.c+(at(b)-1)/2,b.r+(at(b)-1)/2,at(b)/2+.55))LargeArt.floor(b,t);
 if (Civ.guides(t), ["ks","tank"].includes(P.tool) || "devSpawn" === P.tool && 2 === wr.size) for (let t = 0; t < 13; t++) for (let e = 0; e < rows()-1; e++) (P.tool==="tank"?Tank.deployable(P.turn,t,e):P.tool==="ks"?World.spawn(P.turn,t,e,true):gt(t,e)) && (M.fillStyle = "rgba(37,99,235,.12)",
 M.fillRect(t * v, e * v, 2 * v, 2 * v)); else if (P.tool && (P.tool.startsWith("build") || "devourer" === P.tool || "sans" === P.tool || "circle" === P.tool || "devSpawn" === P.tool)) for (let t = 0; t < n; t++) for (let e = 0; e < o; e++) ("devSpawn" === P.tool && wr.facility ? Civ.dev.eligible(wr.f,wr.facility,t,e) : P.tool==="devSpawn"?(!["walls","wbs","bws"].includes(wr.group)||World.canBuild(t,e))&&pt(t,e):Object.hasOwn(recruits,P.tool)?World.spawn(P.turn,t,e):World.canBuild(t,e)&&World.near(P.turn,t,e)&&pt(t,e)) && (M.fillStyle = "rgba(22,163,74,.12)",
 M.fillRect(t * v, e * v, v, v));
@@ -5017,10 +5019,11 @@ F.d ??= pd(F), c(F, Math.min(1, Math.max(0, (t - F.st) / 260)) * Math.max(0, 1 -
 a.portals = a.portals.filter(e => null == e.end || t - e.end < 350), M.restore();
 }
 }(t);
-for (const e of P.mobs) if(visible(e.rx,e.ry,2.0))M.save(), Mr(e), Fo(e, t), M.restore();
-for (const q of P.pcs) if(q.ut==='tank'&&!q.away&&visible(q.rx+.5,q.ry+.5,1.55))LargeArt.tank(q);
+for (const e of P.mobs) if(visible(e.rx,e.ry,2.0))actors.draw(e,()=>{M.save(), Mr(e), Fo(e,t), M.restore()});
+for (const q of P.pcs) if(q.ut==='tank'&&!q.away&&visible(q.rx+.5,q.ry+.5,1.55))actors.draw(q,()=>LargeArt.tank(q));
 for (const e of P.pcs.filter(t => "xiaoyuan" === t.ut).sort((a,b)=>a.ry-b.ry)) {
 const n = (e.rx + .5) * v, o = (e.ry + .52) * v, r = .28 * v, s = e.f === P.turn ? Lt(e) : 0;
+actors.draw(e,()=>{
 if (M.save(), e.f !== P.turn || 0 !== s || P.over || (M.globalAlpha = .55), Mr(e),
 e.exo){
 vo(n,o+.34*v,.47*v,.14*v,e.f);Civ.sprite(11,n,o+.025*v,1.15*v);
@@ -5041,10 +5044,14 @@ M.save(), M.translate(n, o), M.rotate(e.guard.ang), M.strokeStyle = "#0f766e", M
 M.lineCap = "round", M.beginPath(), M.arc(0, 0, s, -.95, .95), M.stroke(), M.strokeStyle = "#99f6e4",
 M.lineWidth = 1.8, M.beginPath(), M.arc(0, 0, s, -.85, .85), M.stroke(), M.restore();
 }
-if (M.restore(), e.f === P.turn && !P.over) if (s) for (let t = 0, n = Ct(e); t < n; t++) M.fillStyle = t < s ? "#16a34a" : "#d1d5db",
+M.restore();
+});
+actors.label(()=>{
+if (e.f === P.turn && !P.over) if (s) for (let t = 0, n = Ct(e); t < n; t++) M.fillStyle = t < s ? "#16a34a" : "#d1d5db",
 M.beginPath(), M.arc((e.rx + .1 + .1 * t) * v, (e.ry + .13) * v, Math.max(2, .042 * v), 0, 2 * Math.PI),
 M.fill(); else M.font = `900 ${Math.max(9, Math.round(.2 * v))}px sans-serif`, M.fillStyle = "#6b7280",
 M.textAlign = "left", M.fillText("✓", (e.rx + .08) * v, (e.ry + .24) * v);
+});
 }
 for (const e of P.pcs.filter(t => "king_slime" === t.ut)) {
 let n = 0;
@@ -5055,17 +5062,27 @@ e < .75 && (n = Math.sin(e / .75 * Math.PI) * v * 1.65);
 const e = Math.min(1, Math.max(0, (t - $.st) / $.dur));
 n = Math.sin(e * Math.PI) * v * .75;
 }
-if (M.save(), Mr(e), Do(e, t, n + yr(e, t)), M.restore(), e.f === P.turn && !P.over) {
+actors.draw(e,()=>{M.save(), Mr(e), Do(e,t,n+yr(e,t)), M.restore()});
+actors.label(()=>{if(e.f===P.turn&&!P.over){
 const t = Lt(e);
 for (let n = 0, o = Ct(e); n < o; n++) M.fillStyle = n < t ? "#16a34a" : "#d1d5db",
 M.beginPath(), M.arc((e.rx + .14 + .12 * n) * v, (e.ry + .14) * v, Math.max(2.4, .05 * v), 0, 2 * Math.PI),
 M.fill();
+}});
 }
+for (const e of P.pcs) if ("sans" === e.ut) {
+const n = O.find(t => t.id === e.id), o = n ? Math.sin((t - n.st) / n.dur * Math.PI) * v * .44 * n.dir : 0, a = (e.rx + .5) * v + o, r = (e.ry + .52) * v, s = e.f === P.turn ? Lt(e) : 0;
+actors.draw(e,()=>{
+M.save(), e.f !== P.turn || s || P.over || (M.globalAlpha = .65), Wo(e,a,r,!!n), M.restore();
+});
+actors.label(()=>{
+if(e.f===P.turn&&!P.over)for (let t = 0; t < Ct(e); t++) M.fillStyle = t < s ? "#16a34a" : "#d1d5db",
+M.beginPath(), M.arc((e.rx + .1 + .1 * t) * v, (e.ry + .13) * v, Math.max(2, .042 * v), 0, 2 * Math.PI),
+M.fill();
+});
 }
-for(const b of P.walls)if(LargeArt.is(b)&&visible(b.c+.5,b.r+.5,1.9))LargeArt.roof(b,t);
-for(const b of P.walls)if(LargeArt.is(b)&&visible(b.c+.5,b.r+.5,1.55))LargeArt.bar(b);
+actors.foreground(b=>LargeArt.roof(b,t));
 LargeArt.rubble(t,visible);
-for(const q of P.pcs)if(q.ut==='tank'&&!q.away&&visible(q.rx+.5,q.ry+.5,1.55))LargeArt.tankBar(q);
 for (const e of D) {
 const n = (t - e.st) / e.dur;
 M.save(), M.globalAlpha = 1 - n, qo(e.x, e.y + Math.min(1, 3 * n) * v * .55, .68 * v),
@@ -5100,20 +5117,16 @@ const e = (t - E.st) / E.dur, n = e < .5, o = ((n ? E.fc : E.tc) + .5) * v, a = 
 for (let t = 0; t < 7; t++) M.fillStyle = t % 2 ? "#38bdf8" : "#111", M.fillRect(o - .5 * v + (t % 2 ? 1 : -1) * v * e, a - .45 * v + t * (v / 7), v, v / 10);
 }
 }(t, 0, e, f)), function(t) {
-for (const e of P.pcs) if ("sans" === e.ut) {
-const n = O.find(t => t.id === e.id), o = n ? Math.sin((t - n.st) / n.dur * Math.PI) * v * .44 * n.dir : 0, a = (e.rx + .5) * v + o, r = (e.ry + .52) * v, s = e.f === P.turn ? Lt(e) : 0;
-if (M.save(), e.f !== P.turn || s || P.over || (M.globalAlpha = .65), Wo(e, a, r, !!n),
-e.f === P.turn && !P.over) for (let t = 0; t < Ct(e); t++) M.fillStyle = t < s ? "#16a34a" : "#d1d5db",
-M.beginPath(), M.arc((e.rx + .1 + .1 * t) * v, (e.ry + .13) * v, Math.max(2, .042 * v), 0, 2 * Math.PI),
-M.fill();
-M.restore();
-}
 I && ka(I, t), "wheel" === bn?.type && function(t, e) {
 for (const n of t.guns) n.beam && !n.done && ka(n.beam, e);
 for (const n of t.guns) n.shown && !n.done && Uo(n, e, n.beam);
 }(bn, t);
 for (const e of P.gbs) Uo(e, t);
 for (const e of P.res.filter(t => "tree" === t.k && visible(t.c,t.r,2.1) && World.seen(t.c,t.r)).sort((t, e) => t.r - e.r)) ta(e, t);
+for(const b of roofSites)if(visible(b.c+(at(b)-1)/2,b.r+(at(b)-1)/2,at(b)/2+.55))LargeArt.bar(b);
+for(const q of P.pcs)if(q.ut==='tank'&&!q.away&&visible(q.rx+.5,q.ry+.5,1.55))LargeArt.tankBar(q);
+actors.labels();
+
 }(t), function(t) {
 if (ps.length || ms?.preview || P.pcs.some(t => t.charge || t.ring || t.nets?.length)) {
 M.save(), M.scale(v, v), M.translate(.5, .5);
@@ -8357,7 +8370,7 @@ const LargeArt=(()=>{
   tile.addEventListener('contextlost',()=>soft.delete(key));soft.set(key,tile);return tile;
  }
  function layer(b,now,top){
-  const img=sheet(b.fac);if(!img)return false;
+  const img=keys.has(b.fac)?sheet(b.fac):null;if(!img)return false;
   const p=easing(b,now);
   local(b,m=>{
    const alpha=m.globalAlpha*(enabled(b)?1:.58);
@@ -8380,7 +8393,7 @@ const LargeArt=(()=>{
  }
 
  const keys=new Set(['core','steam','factory']);
- const is=b=>keys.has(b?.fac)&&at(b)===2;
+ const is=b=>!!b?.fac&&at(b)>1;
  const ink='#242733';
  const themes={
   core:['#e6d3ad','#f5e7c9','#b99d77','#b69d78'],
@@ -8401,6 +8414,45 @@ const LargeArt=(()=>{
   if(fill){m.fillStyle=fill;m.fill()}if(col){m.strokeStyle=col;m.stroke()}
  }
  function local(b,fn){M.save();M.translate(b.c*v,b.r*v);M.scale(v,v);M.lineJoin='round';M.lineCap='round';try{fn(M)}finally{M.restore()}}
+ // Roof art may project outside its grid cells. Classify a moving actor
+ // using its interpolated hull, then defer actors whose sprite can
+ // overlap the roof. This preserves the entire painted silhouette (including
+ // accessories) without either guessing its alpha contour or repainting it.
+ const roofPad=.82, actorPad=.58;
+ function actorPass(sites){
+  const roofs=[...sites].sort((a,b)=>a.r-b.r||a.c-b.c);
+  const slots=Array.from({length:roofs.length+1},()=>[]),labels=[];
+  function draw(u,paint){
+   if(!roofs.length){paint();return}
+   const size=at(u),x=u.rx??u.c,y=u.ry??u.r;
+   let after=0,before=roofs.length,owned=0;
+   for(let i=0;i<roofs.length;i++){
+    const b=roofs[i],edgeX=b.c+at(b),edgeY=b.r+at(b);
+    if(x+size+actorPad<b.c-roofPad||y+size+actorPad<b.r-roofPad||
+       x-actorPad>edgeX+roofPad||y-actorPad>edgeY+roofPad)continue;
+    const withinWidth=x<edgeX&&x+size>b.c;
+    // North wall may hide an actor whose feet stay wholly behind its edge.
+    if(y+size<=b.r&&withinWidth){before=Math.min(i,before);continue}
+    after=i+1;
+    if(x+size*.5>=b.c&&x+size*.5<edgeX&&y+size*.5>=b.r&&y+size*.5<edgeY)owned=i+1;
+   }
+   if(!after){paint();return}
+   // If two projected constraints conflict, preserve the true rear occluder
+   // unless doing so would tint the actor through its own occupied roof.
+   const index=after<=before?after:Math.max(owned,before);
+   slots[index].push({paint,depth:y+size,id:u.id});
+  }
+  return {draw,label:paint=>labels.push(paint),
+   foreground(paintRoof=()=>{}){
+    for(let i=0;i<slots.length;i++){
+     const list=slots[i];list.sort((a,b)=>a.depth-b.depth||a.id-b.id);
+     for(const row of list)row.paint();
+     list.length=0;
+     if(i<roofs.length)paintRoof(roofs[i]);
+    }
+   },
+   labels(){for(const paint of labels)paint();labels.length=0}};
+ }
  const enabled=b=>Civ.on(b);
  const states=new WeakMap();
  const tracking=new Map();let chart;
@@ -8421,7 +8473,8 @@ const LargeArt=(()=>{
  function floor(b,now){
   if(layer(b,now,false))return;
   local(b,m=>{
-   const [f,t,s]=themes[b.fac];
+   const [f,t,s]=themes[b.fac]??themes.core;
+   const scale=at(b)/2;m.scale(scale,scale);
    if(!enabled(b))m.globalAlpha*=.58;
    const open=states.get(b)?.last??0;
    rect(m,.035,.04,1.93,1.93,.15,'#d5c8b9','#444652',.065);
@@ -8508,7 +8561,7 @@ const LargeArt=(()=>{
  function roof(b,t){
   if(layer(b,t,true))return;
   const progress=easing(b,t);
-  if(!renderer()){local(b,m=>{m.globalAlpha*=1-.72*progress;paintRoof(m,b)});return}
+  if(!renderer()){local(b,m=>{m.globalAlpha*=1-.72*progress;const scale=at(b)/2;m.scale(scale,scale);paintRoof(m,b)});return}
   const key=b.fac+':'+b.f,bounds=raisedBounds;
   const [left,top,width,height]=bounds,sx=resolution/width,sy=resolution/height;
   let tile=roofs.get(key);
@@ -8537,7 +8590,7 @@ const LargeArt=(()=>{
   }
   local(b,m=>{
    if(!enabled(b))m.globalAlpha*=.55;
-   m.drawImage(source,...bounds);
+   const scale=at(b)/2;m.scale(scale,scale);m.drawImage(source,...bounds);
    if(cracked||b.fac==='steam')for(let j=0;j<3;j++){
     const phase=(t/950+j/3+b.id*.13)%1;
     m.globalAlpha=(1-phase)*.38*(1-.72*progress)*(enabled(b)?1:.55);
@@ -8546,9 +8599,19 @@ const LargeArt=(()=>{
   });
  }
  function bar(b){
-  local(b,m=>{rect(m,.27,1.79,1.46,.133,.058,'#212432',null);
+  const size=at(b),width=Math.min(1.46,size-.25),left=(size-width)/2;
+  const intersects=(x,y,u)=>{
+   if(u.away||u.hp<=0)return false;
+   const ux=u.rx??u.c,uy=u.ry??u.r,extent=at(u);
+   return x+width>ux+.04&&x<ux+extent-.04&&y+.133>uy+.045&&y<uy+extent+.035;
+  };
+  const positions=[size-.21,.04,-.24,size+.07,-.47,size+.31];
+  const y=positions.find(offset=>b.r+offset>=0&&b.r+offset+.133<=rows()&&
+   !P.pcs.some(u=>intersects(b.c+left,b.r+offset,u))&&!P.mobs.some(u=>intersects(b.c+left,b.r+offset,u)));
+  if(y==null)return;
+  local(b,m=>{rect(m,left,y,width,.133,.058,'#212432',null);
    const f=Math.max(0,Math.min(1,b.hp/b.mhp));
-   if(f>0)rect(m,.30,1.818,1.40*f,.077,.031,b.hp<b.mhp/2?'#fa8265':enabled(b)?'#72edaf':'#f0c560',null);
+   if(f>0)rect(m,left+.03,y+.028,(width-.06)*f,.077,.031,b.hp<b.mhp/2?'#fa8265':enabled(b)?'#72edaf':'#f0c560',null);
   });
  }
  function collapse(b){
@@ -8571,7 +8634,7 @@ const LargeArt=(()=>{
     for(let j=0;j<7;j++){
      const a=j*2.4, r=.19+dt/650;
      const x=1+Math.cos(a)*r,y=1+Math.sin(a)*r;
-     shape(m,[[x,y-.06],[x+.12,y],[x+.06,y+.14],[x-.07,y+.06]],themes[b.fac][j%3],ink,.025);
+     shape(m,[[x,y-.06],[x+.12,y],[x+.06,y+.14],[x-.07,y+.06]],(themes[b.fac]??themes.core)[j%3],ink,.025);
     }
    });
   }
@@ -8621,7 +8684,7 @@ const LargeArt=(()=>{
    if(f)rect(m,.30,1.80,1.40*f,.08,.035,u.off?'#eec566':f<.5?'#fa8265':'#72edaf',null);
   });
  }
- return {sheet,is,floor,roof,bar,rubble,collapse,tank,tankBar};
+ return {sheet,is,actorPass,floor,roof,bar,rubble,collapse,tank,tankBar};
 })();
 
 function held(u,key){return key==='rifle'?u.hands?.some(i=>i?.k===key):!!u[key]}
