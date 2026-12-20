@@ -3477,7 +3477,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.2.1</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.2.2</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -3575,7 +3575,7 @@ for (const t of Ys.values()) for (const [e] of t.images || []) e.complete && !e.
 e.onload = null, e.removeAttribute?.("src"));
 ei(), bo = !0, ga = !1;
 }();
-const a = null !== pa ? 120 : 10;
+const a = 10;
 if (t >= ma && t - ma < a) return;
 ma = t, Ns._n = 0, Us._tick = (Us._tick || 0) + 1, "function" == typeof cleanPieces ? cleanPieces() : P.pcs.includes(null) && (P.pcs = P.pcs.filter(Boolean)),
 function(t) {
@@ -3722,6 +3722,7 @@ N = null, t?.();
 Ur._step?.(t);
 if ($) {
 const e = P.pcs.find(t => t.id === $.id), n = Math.min(1, Math.max(0, (t - $.st) / $.dur));
+if(e)World.walk(e,$,n);
 if (e && (e.rx = $.sc + ($.ec - $.sc) * n, e.ry = $.sr + ($.er - $.sr) * n), n >= 1) {
 e && (ds(e, $.ec, $.er), e.c = e.rx = $.ec, e.r = e.ry = $.er,World.arrive(e)), $ = null, P.anim = !1;
 const t = N;
@@ -3854,13 +3855,6 @@ Nt.lighting && ea.width && ea.height && !P.inMenu && ss().length && (Is._step(ss
 return;
 }
 }
-// Keep simulation and turn timers running. Reuse the sharp board during camera gestures.
-if(World.active()&&!resizing&&!P.anim&&!P.over&&!ts&&!bn&&!us.length&&!Sh.list.length&&!j.length&&!A&&!R&&!B&&!E&&!Q&&!$&&!_&&!I&&!H.length&&!q.length&&paintedChart===P.chart&&paintedVersion===P.chart.version&&paintedSelection===P.selP){
- if(Camera.moving()){Camera.atlas(t);return}
- if(!ss().length&&t-paintedAt<31)return;
-}
-paintedAt=t;paintedChart=P.chart;paintedVersion=P.chart?.version;paintedSelection=P.selP;
-M.save(), M.scale(w, w);
 const l = function(t) {
 if (P.inMenu) return {
 amount: 0,
@@ -3878,13 +3872,10 @@ amount: rr,
 flash: a
 };
 }(t);
-M.fillStyle = br([ 255, 252, 241 ], [ 37, 39, 48 ], l.amount), M.fillRect(0, 0, a, s),
-M.fillStyle = br([ 242, 243, 230 ], [ 4, 5, 9 ], l.amount);
-for (let t = 0; t < o; t++) for (let e = t % 2; e < n; e += 2) M.fillRect(e * v, t * v, v, v);
 const c = function(t, e) {
 if (la = e > .45, !Nt.lighting || P.inMenu || !ea.width || !ea.height) return null;
 if (us.some(e => t - e.st < zs) || P.pcs.some(t => "devourer" === t.ut)) return function(t) {
-if (null !== pa && "rift" === sa) return;
+
 if(us.length && sa==="rift" && !Sh.x && !Sh.y && t-Is.lastSky<64)return;
 Is.lastSky=t;
 const i = ss().some(t => 2 === t.phase || t.away) || us.some(t => 2 === t.p.phase), ia0 = ts ? t - (ts._st ?? t) : -1;
@@ -4003,6 +3994,18 @@ y: l,
 mono: e
 };
 }(t, l.amount);
+// Keep simulation and turn timers running. Reuse the sharp board during camera gestures.
+if(World.active()&&!resizing&&!P.anim&&!P.over&&!ts&&!bn&&!us.length&&!Sh.list.length&&!j.length&&!A&&!R&&!B&&!E&&!Q&&!$&&!_&&!I&&!H.length&&!q.length&&paintedChart===P.chart&&paintedVersion===P.chart.version&&paintedSelection===P.selP){
+ if(Camera.moving()){Camera.atlas(t);return}
+ if(!ss().length&&!O.length&&!W.length&&!D.length&&!G.length&&t-paintedAt<31)return;
+}
+paintedAt=t;paintedChart=P.chart;paintedVersion=P.chart?.version;paintedSelection=P.selP;
+M.save(), M.scale(w, w);
+if(World.active())M.clearRect(0,0,a,s);
+M.save();Camera.clip(M);
+M.fillStyle = br([ 255, 252, 241 ], [ 37, 39, 48 ], l.amount), M.fillRect(0, 0, a, s),
+M.fillStyle = br([ 242, 243, 230 ], [ 4, 5, 9 ], l.amount);
+for (let t = 0; t < o; t++) for (let e = t % 2; e < n; e += 2) M.fillRect(e * v, t * v, v, v);
 if (c && function(t, e, n) {
 const {day: o, power: a, x: r, y: s} = t, k = (o ? 1 : 0) + "/" + Math.round(40 * a) + "/" + Math.round(10 * r) + "/" + Math.round(10 * s) + "/" + e + "x" + n;
 if (b._lk !== k) {
@@ -4124,7 +4127,7 @@ M.restore();
 const s = M;
 M = na.getContext("2d"), M.save();
 try {
-M.clearRect(0, 0, na.width, na.height), M.scale(w, w), a(), M.globalCompositeOperation = "source-atop",
+M.clearRect(0, 0, na.width, na.height), M.scale(w, w), Camera.clip(M), a(), M.globalCompositeOperation = "source-atop",
 t.day || (M.globalAlpha = .28 * t.power, M.fillStyle = "#0c1a33", M.fillRect(0, 0, v * n, v * o)),
 M.scale(v, v), M.globalAlpha = t.power * (t.day ? .55 : .35);
 for (const e of r) {
@@ -4629,7 +4632,7 @@ us = us.filter(e => t < e.st + e.life);
 de();
 }
 }
-}(t), Civ.overlay(t),Camera.draw(t), M.restore();
+}(t), Civ.overlay(t), M.restore(),Camera.draw(t), M.restore();
 }(t), function(t = performance.now()) {
 if(Civ.watch(true))qe();
 Ne(t), Ge || P.inMenu || P.over || (De || Y() || P.anim || $a || hr(t) || !function(t) {
@@ -5655,7 +5658,7 @@ continue;
 null === g.st && (g.st = t, u.jawAt = t);
 const raw = d > 0 ? Math.min(1, Math.max(0, (t - g.st) / d)) : 1, ease = u.burst ? 1 - Math.pow(1 - raw, 2.2) : a ? .35 * raw + .65 * raw * raw * (3 - 2 * raw) : raw * raw * (3 - 2 * raw), pos = e.length * ease, h = Math.min(e.length, Math.floor(pos)), fr = h < e.length ? pos - h : 0;
 if (g.l < h) {
-const m = new Array(140);
+const m = new Array(n*rows());
 const p = (c0, r0, ent, cell) => {
 z(c0, r0) && (m[r0 * n + c0] ??= []).push({
 t: ent,
@@ -5667,6 +5670,11 @@ for (const list of [ P.pcs, P.mobs, P.wbs, P.walls, P.bws ]) for (const ent of l
 for (;g.l < h; ) {
 const pt = e[g.l], prev = fl[139 + g.l];
 g.l++;
+// Use the actual wrapped curve. Never interpolate across a portal jump.
+if(World.active()){
+ const x=Math.round(pt.x),y=Math.round(pt.y);
+ if(z(x,y)&&(g.l===1||x!==Math.round(prev.x)||y!==Math.round(prev.y)))World.reveal(u.f,x,y,1);
+}
 Dr(pt, prev) ? (u.portals ??= [], u.portals.push({
 x: prev.x,
 y: prev.y,
@@ -5681,6 +5689,7 @@ st: t
 for (const bi of Br) {
 const seg = fl[139 + g.l - bi], ax = Math.round(seg.x), ay = Math.round(seg.y), hits = z(ax, ay) && m[ay * n + ax];
 if (hits) for (const {t: ent, cell: cell, key: key} of hits) {
+if(World.apart(u.f,ent.f))continue;
 const dmg = 0 === bi ? u.dmg + (u.chargeBonus || 0) : u.bodyDmg, prevH = i.get(key);
 if (!prevH || prevH.raw < dmg) {
 u.chargeBonus && !("piece" === ent.type && "sans" === ent.ut && ent.stam > 0) && !g.sh?.has(ent.id) && ((g.sh ??= new Set).add(ent.id),
@@ -6652,6 +6661,10 @@ const World=(()=>{
  function filter(u,r){
   if(!active()||!side(u.f))return r;
   r.a=r.a.filter(q=>here(u.f,q.c,q.r)&&canHit(u.f,bt(q.t,q.id)));
+  if(u.ut==='devourer'){
+   for(const q of r.m)q.unknown=!here(u.f,q.c,q.r);
+   return r;
+  }
   r.m=r.m.filter(q=>here(u.f,q.c,q.r));
   if(u.ut!=='xiaoyuan'||P.pl[u.f].ap<2||!Tt(u))return r;
   // A scout may step one cell past the explored frontier, including a blind obstacle.
@@ -6663,6 +6676,23 @@ const World=(()=>{
    if(legal)r.m.push({c:x,r:y,unknown:true});
   });
   return r;
+ }
+ // Trace the same linear interpolation as the sprite. Visit cell boundaries
+ // even when the browser skips the entire tween between two presentation frames.
+ function walk(u,m,fraction){
+  if(!active()||u.ut!=='xiaoyuan'||!side(u.f))return;
+  const dx=m.ec-m.sc,dy=m.er-m.sr;
+  if(!m.crossings){
+   m.crossings=[];
+   for(const d of [Math.abs(dx),Math.abs(dy)])
+    for(let k=.5;k<d;k++)m.crossings.push(k/d);
+   m.crossings.sort((a,b)=>a-b);m.next=0;
+  }
+  while(m.next<m.crossings.length&&m.crossings[m.next]<=fraction){
+   const a=m.crossings[m.next++],b=m.crossings[m.next]??1;
+   if(a===b)continue;
+   reveal(u.f,Math.round(m.sc+dx*(a+b)/2),Math.round(m.sr+dy*(a+b)/2),u.scout?2:1);
+  }
  }
  function arrive(u){
   if(!active()||!side(u.f))return;
@@ -6721,7 +6751,7 @@ const World=(()=>{
   const adj=P.pcs.filter(p=>p.f===tt(u.f)&&!p.away&&p.hp>0&&K(p.c,p.r,u.c,u.r)===1);
   return adj.some(a=>adj.some(b=>(a.c-u.c)*(b.c-u.c)+(a.r-u.r)*(b.r-u.r)<0))?Math.max(1,value-1):value;
  }
- return {speed,active,here,seen,apart,canHit,near,home,seed,reveal,spawn,spot,cost,filter,arrive,drop,armor,hp,ap,baseHp,upgrade,exploreScore};
+ return {walk,speed,active,here,seen,apart,canHit,near,home,seed,reveal,spawn,spot,cost,filter,arrive,drop,armor,hp,ap,baseHp,upgrade,exploreScore};
 })();
 const Camera=(()=>{
  const stage=g('stage'),scroll=g('boardScroll'),frame=b.parentElement;
@@ -6879,6 +6909,23 @@ const Camera=(()=>{
    ctx.strokeStyle=color;ctx.lineWidth=line;ctx.strokeRect(l,a,Math.min(138.3,(q.c+.5)*10+w/2)-l,Math.min(218.3,(q.r+.5)*10+h/2)-a);
   }
  }
+ // Coalesce discovered tiles into strips. Reject large empty map areas
+ // before lighting and sprite composition, preserving the rounded final mask.
+ let spans,spanChart,spanVersion;
+ function clip(ctx){
+  if(!World.active())return;
+  const m=P.chart;
+  if(spanChart!==m||spanVersion!==m.version){
+   spans=new Path2D();spanChart=m;spanVersion=m.version;
+   for(let y=0;y<22;y++)for(let x=0;x<14;){
+    if(!World.seen(x,y)){x++;continue}
+    const start=x++;
+    while(x<14&&World.seen(x,y))x++;
+    spans.rect(start,y,x-start,1);
+   }
+  }
+  ctx.scale(v,v);ctx.clip(spans);ctx.scale(1/v,1/v);
+ }
  function draw(t){
   if(!World.active()||P.inMenu)return;
   if(restore&&t>=til){const r=restore;restore=null;zoom(r.level,r.at)}
@@ -6939,7 +6986,7 @@ const Camera=(()=>{
   M.restore();atlas(t);
  }
  hide();
- return {moving,atlas,level:()=>level,start,hide,layout,turn,event,hit,message,draw,size,go,zoom,pulse:(x,y,r)=>flashes.push({x,y,r,st:performance.now()})};
+ return {clip,moving,atlas,level:()=>level,start,hide,layout,turn,event,hit,message,draw,size,go,zoom,pulse:(x,y,r)=>flashes.push({x,y,r,st:performance.now()})};
 })();
 
 function held(u,key){return key==='rifle'?u.hands?.some(i=>i?.k===key):!!u[key]}
