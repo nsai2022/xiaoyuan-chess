@@ -17,7 +17,9 @@ with sync_playwright() as pw:
   if path.name=='index.html':return r.fulfill(content_type='text/html',body=re.sub(' integrity="[^"]+"','',path.read_text()))
   if path.name.startswith('play-'):
    s=path.read_text()
-   if 'check' not in sys.argv:s=s.replace('function an(t, e, n, o) {','function an(t,e,n,o){if(t.j){if(!World.route(t,e,n))throw Error("route");window.trace.push("move");en(t);Duel.move(t,{c:e,r:n});o();return true}').replace('u.mana-=cost(u,k);','window.trace.push(k);u.mana-=cost(u,k);').replace('function hit(u,b,d,k){','function hit(u,b,d,k){if(d>=b.hp)window.lastLethal=k;')
+   if 'check' not in sys.argv:s=s.replace('function an(t, e, n, o) {','function an(t,e,n,o){if(t.j){if(!World.route(t,e,n))throw Error("route");window.trace.push("move");en(t);Duel.move(t,{c:e,r:n});o();return true}').replace('u.mana-=cost(u,k);','window.trace.push(k);u.mana-=cost(u,k);')
+   s=s.replace('const lost=before-', 'if(b.hp<=0)window.lastLethal=k;const lost=before-')
+   if 'check' in sys.argv:s=s.replace('return {stage,busy,','return {events:()=>effects,scene:()=>scene,stage,busy,')
    i=s.rfind('}();')
    return r.fulfill(content_type='text/javascript',body=s[:i]+'''window.api={P,T,ja,Duel,He,ze,Gn,lt,Nn,ao,zn,World,St,qe,an,en,bt,go,Jn,ro};'''+s[i:])
   r.fulfill(path=path)
@@ -26,8 +28,11 @@ with sync_playwright() as pw:
  p.evaluate("""()=>{let {P,T,ja,He}=api;P.snd=false;P.gameType='boss';P.mode='aivai';P.ad={black:'hard',red:'hard'};T.black=['gojo'];T.red=['sukuna'];ja();He();P.paused=true;}""")
  if 'check' in sys.argv:
   exec((HERE/'check.py').read_text());sys.exit()
+ mirror=sys.argv[2] if len(sys.argv)>2 else ''
+ p.evaluate('k=>window.mirror=k',mirror)
+ p.evaluate('n=>window.seedOffset=n',int(os.getenv('SEED_OFFSET','0')))
  data=p.evaluate((HERE/'league.js').read_text(),int(sys.argv[1]) if len(sys.argv)>1 else 200)
- (HERE/'run.json').write_text(json.dumps(data,ensure_ascii=False))
+ (HERE/(mirror+'run.json')).write_text(json.dumps(data,ensure_ascii=False))
  print(collections.Counter((m['first'],m['win']) for m in data),sum(m['turn'] for m in data)/len(data))
  print(collections.Counter(a for m in data for a in m['log']))
  print(data[:1])
