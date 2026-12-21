@@ -4265,7 +4265,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.3.4</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.3.5</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -4865,7 +4865,7 @@ M.save();
 M.beginPath();M.rect(px,py,pw,ph);M.clip();
 if(World.active())M.clearRect(px,py,pw,ph);
 M.scale(w,w);
-M.save();Camera.clip(M);Duel.camera(t,a,s);
+M.save();Camera.clip(M);
 M.fillStyle = br([ 255, 252, 241 ], [ 37, 39, 48 ], l.amount), M.fillRect(0, 0, a, s),
 M.fillStyle = br([ 242, 243, 230 ], [ 4, 5, 9 ], l.amount);
 for (let t = 0; t < o; t++) for (let e = t % 2; e < n; e += 2) M.fillRect(e * v, t * v, v, v);
@@ -9017,7 +9017,9 @@ function hit(u,b,d,k,cell=null){
  const lost=before-Math.max(0,b.hp);
  if(lost>0&&['cut','cleave','web','shrine','world','adapted'].includes(k)&&
  (b.type==='mob'||b.type==='piece'&&b.ut!=='tank')){
- fx(u,'spray',atHit,500).ratio=Math.min(1,lost/(b.mhp||before));
+ const jet=fx(u,'spray',atHit,500);
+ jet.ratio=Math.min(1,lost/(b.mhp||before));
+ jet.angle=Math.random()*Math.PI*2;
  }
  return lost;
 }
@@ -9450,9 +9452,12 @@ function editGlobal(){
   }
  }];
 }
+const portraits=new Image;
+portraits.src='duel/seals.webp';
 const sky=new Image, cuts=new Image;
 sky.decoding='async';cuts.decoding='async';sky.src='duel/void.webp';cuts.src='duel/cuts.webp';
 function reloadAssets(){
+ if(portraits.complete&&!portraits.naturalWidth)portraits.src='duel/seals.webp';
  if(art.gojo.complete&&!art.gojo.naturalWidth)art.gojo.src='icons/gojo.webp';
  if(art.sukuna.complete&&!art.sukuna.naturalWidth)art.sukuna.src='icons/sukuna.webp';
  if(sky.complete&&!sky.naturalWidth)sky.src='duel/void.webp';
@@ -9516,20 +9521,49 @@ function stage(f,done){
  s.schedule();pause()
 }
 function clock(t){return ((scene.frozen||t)-scene.start)*scene.speed}
-function camera(t,width,height){
- if(!busy()||!V())return;
- const span=clock(t),p=ease(span/840)*(1-ease((span-3990)/1020));
- let group=scene.units;
- if(group.length===1){
- const a=group[0],b=fighters().filter(w=>w.f!==a.f).sort((b,c)=>dist(a,b)-dist(a,c))[0];
- if(b)group=[a,b]
+function portrait(G,size,y){
+ const sw=portraits.naturalWidth/2,sh=portraits.naturalHeight;
+ const h=size*sh/sw;
+ M.drawImage(portraits,G?sw:0,0,sw,sh,-size/2,y-h/2,size,h);
+}
+function panels(t){
+ const elapsed=clock(t),fade=ease(elapsed/360)*(1-ease((elapsed-3990)/460));
+ if(!fade)return;
+ const units=scene.units.slice().sort((a,b)=>Number(blue(a))-Number(blue(b)));
+ const pair=units.length===2,W=14*v,H=rows()*v;
+ const enter=ease(elapsed/550),cut=W*(.39+.11*(1-enter)),end=W-cut;
+ M.save();M.globalAlpha=fade;
+ for(let i=0;i<units.length;i++){
+  const G=blue(units[i]),col=G?'#84efff':'#ff8875';
+  const cx=W*(pair?(i?.752:.248):.5),cy=H*(pair?(i?.59:.42):.47);
+  M.save();
+  if(pair){
+   M.beginPath();M.moveTo(i?W:0,0);M.lineTo(cut,0);M.lineTo(end,H);M.lineTo(i?W:0,H);M.closePath();M.clip();
+  }
+  const g=M.createRadialGradient(cx,cy,0,cx,cy,H*.69);
+  g.addColorStop(0,G?'#56dcff':'#ff8348');g.addColorStop(.46,G?'#094c95':'#9a102c');g.addColorStop(1,'#090919');
+  M.fillStyle=g;M.fillRect(0,0,W,H);
+  M.save();M.translate(cx,cy);
+  for(let j=0;j<114;j++){
+   M.rotate(2.4);const len=H*(.24+.32*rand(j)+.035*Math.cos(elapsed*.008+j));
+   line(len,0,H,0,j%3?'#ffffff33':'#09091b75',H*(.001+.009*rand(j+12)));
+  }
+  M.restore();
+  M.save();M.translate(cx+(pair?(i?1:-1):0)*W*.19*(1-enter),cy);
+  const size=Math.min(.62*H,.44*W);
+  if(portraits.naturalWidth)portrait(G,size,0);
+  else if(art[units[i].ut].naturalWidth){
+   M.scale(size,size);M.drawImage(art[units[i].ut],-.5,-.5,1,1);sign(G,1,col)
+  }
+  M.restore();
+  const name=elapsed>1940?label(G?'void':'shrine'):'领域展开';
+  M.font='900 '+H*.088+'px "Noto Serif CJK SC",sans-serif';M.textAlign='center';M.textBaseline='middle';M.lineJoin='round';
+  const tx=W*(pair?(i?.725:.275):.5),ty=H*(i?.135:.86);
+  M.lineWidth=H*.03;M.strokeStyle='#090919';M.strokeText(name,tx,ty,W*.43);
+  M.fillStyle=col;M.fillText(name,tx,ty,W*.43);M.restore();
  }
- const Xs=group.map(u=>(u.c+.5)*v),Ys=group.map(u=>(u.r+.5)*v);
- const l=Math.min(...Xs),h=Math.max(...Xs),top=Math.min(...Ys),bottom=Math.max(...Ys);
- const zoom=Math.max(1,Math.min(2.65,width/(h-l+3.5*v),height/(bottom-top+3.6*v)));
- const z=1+(zoom-1)*p;
- const offset=(w,c)=>Math.min(0,Math.max(w*(1-zoom),w/2-zoom*c))*p;
- M.translate(offset(width,(l+h)/2),offset(height,(top+bottom)/2));M.scale(z,z)
+ if(pair){line(cut,0,end,H,'#080817',W*.035);line(cut,0,end,H,'#fffdf4',W*.019)}
+ M.restore();
 }
 function impact(k,landed){
  if(!landed){if(P.snd)he(740,330,.12);return}
@@ -9603,7 +9637,7 @@ function rain(q,r,a,t){
  M.restore()
 }
 function sign(G,p,col){
- M.save();M.translate(G?.38:0,G?.14:.29);M.scale(.7+.25*p,.7+.25*p);M.lineCap='round';
+ M.save();M.translate(G?-.34:.29,.29);M.scale(.32+.14*p,.32+.14*p);M.lineCap='round';
  const digit=(a,b,c,d)=>{line(a,b,c,d,'#171524',.18);line(a,b,c,d,'#ffdbbf',.105)};
  if(G){disc(0,0,.21,'#ffdbbf','#171524',.055);digit(-.1,0,.09,-.59);digit(.08,-.04,-.09,-.52);digit(-.17,.05,.08,.11)}
  else for(const side of [-1,1]){M.save();M.scale(side,1);disc(.19,.09,.21,'#ffdbbf','#171524',.065);digit(.15,.03,.02,-.46);digit(.23,.03,.16,-.35);digit(.22,.06,-.09,.15);M.restore()}
@@ -9640,12 +9674,14 @@ function punch(e,p,d,t){
  disc(0,0,.1+.26*(1-a),'#fff');M.restore()
 }
 function spray(e,p){
- const strength=Math.sqrt(e.ratio),n0=Math.ceil(2+strength*41);
- M.globalAlpha*=1-p*p;
- for(let i=0;i<n0;i++){
- const a=(rand(i+18)-.5)*2.65+(i%4?0:Math.PI),r=(.28+strength*1.85)*(.26+.94*rand(i))*Math.pow(p,.61);
- const x0=r*Math.cos(a),y0=r*Math.sin(a)+p*p*.59-.13;
- M.lineCap='round';line(x0,y0,x0*(1.26-p*.23),y0+.12*Math.sin(a),i%3?'#9d0326':'#e01832',(.025+.075*strength)*(.5+rand(i+39)));
+ const s=Math.sqrt(e.ratio),len=(.45+2.4*s)*Math.pow(p,.46);
+ M.rotate(e.angle);M.globalAlpha*=1-p*p;
+ M.lineCap='round';
+ for(let i=0;i<6+44*s;i++){
+  const f=rand(i+37),a=(rand(i+13)-.5)*(i<5?.115:.38);
+  const end=len*(.36+.8*f),y=Math.sin(a)*end;
+  const tail=end*(1-(i<5?.9:.04+.24*rand(i+6))*(1-p));
+  line(tail,Math.sin(a)*tail,end,y,i%3?'#850c22':'#db2537',(.017+s*.056)*(i<5?1.4:.22+rand(i)));
  }
 }
 function action(e,p,t){
@@ -9713,7 +9749,7 @@ function text(s,y,color='#fff'){
 function open(q,owner=null){
  const h=owner||live().find(u=>blue(u)&&u.j.zone===q);
  if(h&&opened.has(h.id))return true;
- return P.selP!=null&&P.pcs.some(u=>u.id===P.selP&&inside(q,u));
+ return !Y()&&P.selP!=null&&P.pcs.some(u=>u.id===P.selP&&inside(q,u));
 }
 function radius(q,t){return q.rad*Math.min(1,Math.max(.02,(t-q.start)*J()/550))}
 function blueZonesAt(pt){
@@ -9788,7 +9824,8 @@ function draw(u,t,unclipped=false){
  disc(0,.12,.45,'#13192e55',u.f==='black'?'#3169f7':'#e83146',.078);
  if(j.pending||j.charge||j.amp||j.focus)flame(t,blue(u),j.pending?1.23:j.charge?1.07:.85);
  if(j.def||infinity(u))disc(0,0,.59,null,j.def?'#fffbd7':'#a5f7ff',.032);
- if(art[u.ut].naturalWidth)M.drawImage(art[u.ut],-.57,-.73,1.14,1.14);
+ if(busy()&&!scene.release&&scene.units.includes(u)&&portraits.naturalWidth)portrait(blue(u),1.32,-.15);
+ else if(art[u.ut].naturalWidth)M.drawImage(art[u.ut],-.57,-.73,1.14,1.14);
  if(j.wheel){
  M.save();M.translate(0,-.79);M.rotate(j.adapt*Math.PI/4);M.scale(1,.53);
  disc(0,0,.51,null,'#613712',.1);disc(0,0,.51,null,'#ffdc63',.05);
@@ -9846,6 +9883,7 @@ function front(t){
   if(e.k==='break')action(e,p,t);
   else drawInZone(e.k==='spray'?e.b:e.a,t,()=>action(e,p,t));
  }
+ if(busy()&&scene.units.length<=2&&V()){panels(t);return}
  if(busy()&&!scene.release){
  const elapsed=clock(t),p=ease((elapsed-280)/620);
  M.save();M.fillStyle='rgba(10,5,29,'+(.51*p)+')';M.fillRect(0,0,14*v,rows()*v);M.restore();
@@ -9853,14 +9891,14 @@ function front(t){
  draw(u,t,true);place(u);
  const G=blue(u),col=G?'#73edff':'#ff634f';
  M.globalAlpha=p;
- sign(G,p,col);
+ if(!portraits.naturalWidth)sign(G,p,col);
  const y=u.r<2?1.26:u.r>=rows()-2?-1.62:G?-1.62:1.26;
  M.translate(Math.min(Math.max(0,1.5-u.c),12-u.c),0);
  text(elapsed>1940?label(G?'void':'shrine'):'领域展开',y,col);M.restore()
  }
  }
 }
-return {stage,busy,camera,reset,pause,sound,inspect,make,cast,guard,tick,plan,move,offerAI,click,panel,clear,preview,split,draw,back,front,drawInZone,inspectRows,developerPanel,editGlobal,resetRules,reloadAssets,values};
+return {stage,busy,reset,pause,sound,inspect,make,cast,guard,tick,plan,move,offerAI,click,panel,clear,preview,split,draw,back,front,drawInZone,inspectRows,developerPanel,editGlobal,resetRules,reloadAssets,values};
 })();
 const recruits = {
 sukuna:{price:260,age:5,make:(...a)=>Duel.make("sukuna",...a),card:"csukuna",cost:"sukunaCost",limit:"sukunaLim",name:"两面宿傩",ut:"sukuna"},
@@ -11297,6 +11335,14 @@ return t && t.game === x && t.turn === P.turn && t.round === P.rnd && t.tool ===
 }
 b.addEventListener("pointerdown", a => {
 if (t(), 0 !== a.button || !1 === a.isPrimary || P.inMenu || $a) return;
+// Spectator taps cannot enter the action or long-press path.
+if (!P.tool && !P.over && (Y() || P.anim || Duel.busy())) {
+ const q=n(a);
+ if(!z(q.c,q.r))return;
+ b.setPointerCapture?.(a.pointerId);
+ Z={peek:true,id:a.pointerId,game:x,x:a.clientX,y:a.clientY};
+ return;
+}
 if ("inspect" !== P.tool && ("devEdit" !== P.tool && "devSpawn" !== P.tool || !Sr()) && (P.anim || P.over || Y() || pr())) return;
 const r = n(a);
 if (!z(r.c, r.r)) return;
@@ -11328,6 +11374,13 @@ y: a
 }), b.addEventListener("pointerup", t => {
 if (!Z || Z.id !== t.pointerId) return;
 clearTimeout(Z.timer);
+if(Z.peek){
+ const tap=Z; Z=null;
+ if(tap.game!==x||P.inMenu||P.over||P.tool||$a||Math.hypot(t.clientX-tap.x,t.clientY-tap.y)>12)return;
+ const q=n(t);
+ if(!World.active()||World.seen(q.c,q.r))Duel.inspect(q.px/v-.5,q.py/v-.5);
+ return;
+}
 const {c: e, r: o} = n(t);
 Z.released = e === Z.c && o === Z.r;
 }), b.addEventListener("click", () => {
