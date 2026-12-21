@@ -4265,7 +4265,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.3.6</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.3.7</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -9455,9 +9455,13 @@ function editGlobal(){
 }
 const portraits=new Image;
 portraits.src='duel/seals.webp';
+const hands=new Image();
+hands.decoding='async';
+hands.src='duel/hands.webp';
 const sky=new Image, cuts=new Image;
 sky.decoding='async';cuts.decoding='async';sky.src='duel/void.webp';cuts.src='duel/cuts.webp';
 function reloadAssets(){
+ if(hands.complete&&!hands.naturalWidth)hands.src='duel/hands.webp';
  if(portraits.complete&&!portraits.naturalWidth)portraits.src='duel/seals.webp';
  if(art.gojo.complete&&!art.gojo.naturalWidth)art.gojo.src='icons/gojo.webp';
  if(art.sukuna.complete&&!art.sukuna.naturalWidth)art.sukuna.src='icons/sukuna.webp';
@@ -9589,7 +9593,7 @@ function panels(t){
   M.save();if(p>.75)clip(i);
   M.translate(cx,cy);M.scale(zoom,zoom);M.translate(-x,-y);
   draw(u,scene.start+elapsed/scene.speed,true);
-  place(u);M.globalAlpha=p;sign(G,p,col);M.restore();M.restore();
+  place(u);M.globalAlpha=p;sign(G,p);M.restore();M.restore();
   M.save();clip(i);M.globalAlpha=p;
   const name=elapsed>1940?label(G?'void':'shrine'):'领域展开';
   const tx=W*(.5+side*.245),ty=H*.893;
@@ -9668,12 +9672,17 @@ function rain(q,r,a,t){
  }
  M.restore()
 }
-function sign(G,p,col){
- M.save();M.translate(G?-.34:.29,.29);M.scale(.32+.14*p,.32+.14*p);M.lineCap='round';
- const digit=(a,b,c,d)=>{line(a,b,c,d,'#171524',.18);line(a,b,c,d,'#ffdbbf',.105)};
- if(G){disc(0,0,.21,'#ffdbbf','#171524',.055);digit(-.1,0,.09,-.59);digit(.08,-.04,-.09,-.52);digit(-.17,.05,.08,.11)}
- else for(const side of [-1,1]){M.save();M.scale(side,1);disc(.19,.09,.21,'#ffdbbf','#171524',.065);digit(.15,.03,.02,-.46);digit(.23,.03,.16,-.35);digit(.22,.06,-.09,.15);M.restore()}
- M.restore()
+function sign(G,p){
+ if(!hands.naturalWidth||p<=0)return;
+ const half=hands.naturalWidth/2;
+ const h=(G?.54:.49)*(.91+.09*p),width=h*half/hands.naturalHeight;
+ M.save();
+ M.translate(G?-.28:.233,.36+.065*(1-p));
+ M.rotate((G?1:-1)*(-.255-.13*(1-p)));
+ M.imageSmoothingEnabled=true;
+ M.imageSmoothingQuality='high';
+ M.drawImage(hands,G?0:half,0,half,hands.naturalHeight,-width/2,-h,width,h);
+ M.restore();
 }
 function punch(e,p,d,t){
  const hard=e.k==='heavy',black=e.k==='黑闪',style=e.style||0;
@@ -9923,7 +9932,7 @@ function front(t){
  draw(u,t,true);place(u);
  const G=blue(u),col=G?'#73edff':'#ff634f';
  M.globalAlpha=p;
- sign(G,p,col);
+ sign(G,p);
  const y=u.r<2?1.26:u.r>=rows()-2?-1.62:G?-1.62:1.26;
  M.translate(Math.min(Math.max(0,1.5-u.c),12-u.c),0);
  text(elapsed>1940?label(G?'void':'shrine'):'领域展开',y,col);M.restore()
