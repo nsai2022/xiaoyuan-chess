@@ -4265,7 +4265,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.3.8</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.3.9</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -9677,7 +9677,7 @@ function sign(G,p){
  const half=hands.naturalWidth/2;
  const h=.43*(.91+.09*p),width=h*half/hands.naturalHeight;
  M.save();
- M.translate(G?-.014:0,.5+.065*(1-p));
+ M.translate(0,(G?.445:.5)+.065*(1-p));
  M.imageSmoothingEnabled=true;
  M.imageSmoothingQuality='high';
  M.drawImage(hands,G?0:half,0,half,hands.naturalHeight,-width/2,-h,width,h);
