@@ -516,9 +516,12 @@ const n = document.createElement("div");
 n.className = "toast", StI(n, t), e.appendChild(n), setTimeout(() => n.remove(), 2100);
 }
 function Qt(t, e, n, o, a, r = 0, ico = "") {
+const gc = Math.floor(t / v), gr = Math.floor(e / v);
 if (W.length >= 72 && W.shift(), r) {
 const c = 2 === r;
 W.push({
+gc: gc,
+gr: gr,
 x: t + (Math.random() - .5) * .46 * v,
 y: e + (Math.random() - .5) * .2 * v,
 vx: (Math.random() - .5) * (c ? .82 : .56) * v,
@@ -534,6 +537,8 @@ st: performance.now(),
 dur: c ? 1020 : 880
 });
 } else W.push({
+gc: gc,
+gr: gr,
 x: t,
 y: e,
 ico: ico,
@@ -545,7 +550,7 @@ dur: a ? 960 : 760
 });
 }
 function Rt(t, e, n) {
-if (!World.canBuild(e,n)||!World.near(t,e,n)||V() || t !== P.turn || P.over || et(t)<Civ.values.bench.age || !pt(e, n) || !Civ.pay(t,Civ.values.bench.cost)) return null;
+if (!World.canBuild(e,n)||!World.near(t,e,n)||V() || t !== P.turn || P.over || et(t)<Civ.values.bench.age || !World.canPlaceBench(t, e, n) || !Civ.pay(t,Civ.values.bench.cost)) return null;
 const o = {
 id: k++,
 type: "wb",
@@ -715,10 +720,12 @@ function resumeMatchMusic(event){
  pending.catch(()=>{}).finally(()=>{if(musicResume===pending)musicResume=null;});
 }
 // Boss behavior is opt-in by exact unit type, never inferred from being a non-infantry piece.
-const bossTypes=Object.freeze({gojo:{music:()=>"Crown",title:""},sukuna:{music:()=>"Crown",title:""},
+const bossTypes=Object.freeze({
  devourer:Object.freeze({music:p=>p.phase===2||p.away?"Collapse":"Rift",intro:ns,lockMs:()=>Xr+850}),
- sans:Object.freeze({music:()=> "Sans",title:"1攻1防，最简单的敌人",lockMs:()=>Xa}),
- king_slime:Object.freeze({music:()=> "Crown",title:"史莱姆王已苏醒…",subtitle:p=>p.f==="hostile"?"30只史莱姆死亡！敌对【史莱姆之王】降临战场！":""})
+ sans:Object.freeze({music:()=>"Sans",title:"1攻1防，最简单的敌人",lockMs:()=>Xa}),
+ king_slime:Object.freeze({music:()=>"Crown",title:"史莱姆王已苏醒…",subtitle:p=>p.f==="hostile"?"30只史莱姆死亡！敌对【史莱姆之王】降临战场！":""}),
+ gojo:Object.freeze({music:()=>"Crown",title:""}),
+ sukuna:Object.freeze({music:()=>"Crown",title:""})
 });
 const bossSpec=p=>p?.type==="piece"&&Object.hasOwn(bossTypes,p.ut)?bossTypes[p.ut]:null;
 const isBoss=p=>!!bossSpec(p);
@@ -1565,7 +1572,7 @@ if ("sans" !== t.ut || t.mana >= 1) {
 const e = new Set;
 for (let n = -f; n <= f; n++) for (let o = -f; o <= f; o++) {
 if (!n && !o) continue;
-const a = t.c + n, r = t.r + o, i = mt(a, r, t.id) || Wr(a, r);
+const a = t.c + n, r = t.r + o, homeB = containingBuilding(t), i = (homeB && rt(homeB, a, r) ? lt(a, r, t.id) || ft(a, r) : null) || mt(a, r, t.id) || Wr(a, r);
 i && !e.has(i.type + i.id) && ("piece" !== i.type && "wb" !== i.type && "wall" !== i.type && "bw" !== i.type || i.f === t.f ? "mob" === i.type && i.f !== t.f ? (e.add(i.type + i.id),
 s.push({
 c: a,
@@ -1657,7 +1664,7 @@ dur: Math.max(240, Math.round(420 / J()))
 }), Qt((t.c + .5) * v, (t.r + .2) * v, "MISS", "#111", !0), zn(), !0);
 }
 function containingBuilding(u){
-const w=u?.type==="piece"&&!u.away?dt(u.c,u.r):null;
+const w=(u?.type==="piece"||u?.type==="wb")&&!u.away?dt(u.c,u.r):null;
 return w&&at(w)>1&&w.hp>0?w:null;
 }
 function tn(t,e,n,o,a,r,i,l,c,weapon,mode={}){
@@ -1671,7 +1678,7 @@ const cover=ranged?Civ.values.interior.coverPct/100:1;
 // Never damage a friendly shell to remove a hostile occupant.
 if(X(t.f,shell))return cover>0&&damageEntity(t,e,n,o*cover,a,r,i,l,c,weapon);
 const factor=World.armor(t,"wall",weapon);
-const victims=target?[n]:P.pcs.filter(u=>containingBuilding(u)===shell&&!X(t.f,u))
+const victims=target?[n]:[...P.pcs,...P.wbs].filter(u=>containingBuilding(u)===shell&&!X(t.f,u))
  .sort((a,b)=>it(a,c??{c:r??t.c,r:i??t.r})-it(b,c??{c:r??t.c,r:i??t.r})).slice(0,1);
 const left=factor>0?Math.max(0,o-shell.hp/factor):0;
 const destroyed=damageEntity(t,"wall",shell,o,a,r,i,l,null,weapon);
@@ -1679,14 +1686,14 @@ if(destroyed&&left>0){
  const overflow=Math.round(left*cover*100)/100;
  if(overflow>0)for(const u of victims){
  if(ranged&&cover<1&&u.hp>0)Qt((u.c+.5)*v,(u.r+.12)*v,"掩体","#d8dee9",false,0,"shield");
- damageEntity(t,"piece",u,overflow,a,r,i,l,c,weapon,false,ranged&&cover<1);
+ damageEntity(t,u.type,u,overflow,a,r,i,l,c,weapon,false,ranged&&cover<1);
 }
 }
 return n===shell?destroyed:n.hp<=0;
 }
 function damageEntity(t, e, n, o, a, r, i, l, c,weapon,environment=false,covered=false,mode={}) {
 if(n&&!World.canHit(t?.f,n))return false;
-if((e==='wall'||e==='wb')&&weapon!=='tankCrush'){o=Math.round(o*World.armor(t,e,weapon)*100)/100;if(o<=0)return false;}
+if(!environment&&(e==='wall'||e==='wb')&&weapon!=='tankCrush'){o=Math.round(o*World.armor(t,e,weapon)*100)/100;if(o<=0)return false;}
 if(Tank.is(n)){o=Math.round(o*Tank.damageScale(t,n,r,i,weapon,mode)*100)/100;if(o<=0)return false;}
 if (!n || n.away || n.hp <= 0 || X(t?.f, n) || !environment&&Xe(n)) return !1;
 if(!environment){o=Duel.guard(t,n,o,weapon);if(o<=0)return false}
@@ -1835,8 +1842,8 @@ P.mobs = P.mobs.filter(t => t.id !== n.id), Qe();
 } else "res" === e ? (P.res = P.res.filter(t => t.id !== n.id), Qe()) : "wb" === e ? P.wbs = P.wbs.filter(t => t.id !== n.id) : "wall" === e ? P.walls = P.walls.filter(t => t.id !== n.id) : "bw" === e && (P.bws = P.bws.filter(t => t.id !== n.id));
 if(e==="wall"&&at(n)>1){
  if(typeof LargeArt!=="undefined")LargeArt.collapse?.(n);
- if(Civ.values.interior.collapseDamage>0)for(const u of P.pcs.slice())if(!u.away&&rt(n,u.c,u.r))
-  damageEntity({id:n.id,f:"neutral",c:n.c,r:n.r,kills:0},"piece",u,Civ.values.interior.collapseDamage,false,undefined,undefined,false,null,undefined,true);
+ if(Civ.values.interior.collapseDamage>0)for(const u of [...P.pcs,...P.wbs])if(!u.away&&rt(n,u.c,u.r))
+  damageEntity({id:n.id,f:"neutral",c:n.c,r:n.r,kills:0},u.type,u,Civ.values.interior.collapseDamage,false,undefined,undefined,false,null,undefined,true);
 }
 return zn(), !0;
 }
@@ -2516,6 +2523,7 @@ const Strategy=(()=>{
   const canTank=!armor&&crew.length>0&&age>=Civ.values.tank.age&&factory;
   const income=Math.max(0,Pt(f,'iron_ore')-2)*Sa(f,'iron_ore');
   const target=age>=5&&ready&&s.uranium>=3&&team.g>=265?'devourer':
+    age>=5&&ready&&team.g>=220&&(heavy||enemies.length>=2)?(enemies.some(u=>u.ut==='gojo')?'sukuna':'gojo'):
     ready&&team.g>=160&&enemies.length>=3?'sans':'ks';
   const savingBoss=factory&&!own.some(isBoss)&&!siege&&team.g>=recruits[target].price*.8&&(!heavy||armor);
   const reserve=savingBoss?recruits[target].price:
@@ -2538,9 +2546,9 @@ const Strategy=(()=>{
   offer(p.siege?10:p.reserve>team.g?65:32,()=>true,false);
   if(p.canTank&&team.g+p.income>=Civ.values.tank.price)
    offer(82+(p.heavy?45:0)+(p.siege?22:0)-(p.savingBoss?38:0),()=>Tank.aiBuy(f));
-  for(const key of ['devourer','sans','ks']){
+  for(const key of ['devourer','gojo','sukuna','sans','ks']){
    if(recruitError(f,key))continue;
-   const score=key==='devourer'?148:key==='sans'?88+Math.min(40,enemies.length*10):85+(p.siege?22:0);
+   const score=key==='devourer'?148:key==='sukuna'?124+(enemies.some(u=>u.ut==='gojo')?38:0)+(p.siege?15:0):key==='gojo'?122+(p.siege?18:0):key==='sans'?88+Math.min(40,enemies.length*10):85+(p.siege?22:0);
    offer(score+(key===p.target?14:0),()=>{
     const q=World.spot(f,key==='ks');return q&&Bt(f,key,q.c,q.r);
    });
@@ -2880,7 +2888,7 @@ const AiTurn=(()=>{
    // An owned attack animation is legitimate even if its victim evades or
    // absorbs it. A bare success flag or immediate callback is not evidence.
    flight.accepted=!!(P.anim&&animate())||state(f)!==before;
-   if(flight.accepted&&a.name.startsWith('ju')&&a.name!=='jumove'&&!doneCalled){flight.wake(1200);return true;}if(P.anim&&flight.accepted){flight.wake(85);return true;}
+   if(flight.accepted&&(a.name==='duelCast'||a.name.startsWith('ju')&&a.name!=='jumove')&&!doneCalled){flight.wake(1200);return true;}if(P.anim&&flight.accepted){flight.wake(85);return true;}
    if(flight.accepted){finish();return true;}
    if(P.anim)P.anim=false;
    s.pending=null;refund();
@@ -3126,11 +3134,12 @@ StI(g("btnGuard"), t.guard ? "🛡️ 已立盾招架" : `🛡️ 招架(立盾�
 function Zn(t) {
 return [ ...f, "devourer" ].map(e => {
 const n = t.filter(t => t.ut === e).length;
-return n ? ("sans" === e ? "💀" : "👑") + (n > 1 ? "×" + n : "") : "";
+const ico = "sans" === e ? "💀" : "gojo" === e ? "✨" : "sukuna" === e ? "🔥" : "👑";
+return n ? ico + (n > 1 ? "×" + n : "") : "";
 }).join("");
 }
 function Vn() {
-const t = P.pcs.filter(t => t.f === P.turn && (f.includes(t.ut) || "devourer" === t.ut)), e = t.find(t => t.id === P.selP), n = t => "sans" === t.ut ? `💀🔮${Math.floor(t.mana)}🍗${Math.floor(t.stam)}` : `👑❤️${t.hp}🔮${Math.floor(t.mana)}${"devourer" === t.ut ? "🍗" + Math.floor(t.stam) : ""}`, o = V() && t.length > 1 ? e ? n(e) : Zn(t) : t.map(n).join(" ");
+const t = P.pcs.filter(t => t.f === P.turn && (f.includes(t.ut) || "devourer" === t.ut)), e = t.find(t => t.id === P.selP), n = t => "sans" === t.ut ? `💀🔮${Math.floor(t.mana)}🍗${Math.floor(t.stam)}` : `${"gojo" === t.ut ? "✨" : "sukuna" === t.ut ? "🔥" : "👑"}❤️${t.hp}🔮${Math.floor(t.mana)}${"devourer" === t.ut ? "🍗" + Math.floor(t.stam) : ""}`, o = V() && t.length > 1 ? e ? n(e) : Zn(t) : t.map(n).join(" ");
 g("hBoss").classList.toggle("hidden", !o), StI(g("hBossTxt"), o);
 }
 function zn() {
@@ -3172,7 +3181,7 @@ function Un() {
 V() && Vn(), g("sInsp").classList.toggle("act", "inspect" === P.tool), g("sBuild").classList.toggle("act", P.tool?.startsWith("build")),
 g("sShop").classList.toggle("act", Object.hasOwn(recruits,P.tool) || "ks" === P.tool || "tank"===P.tool);
 Civ.switchLabel();
-const t = Tank.hint() || Civ.banner() || ("devEdit" === P.tool ? "点选棋子、建筑或资源修改数值" : "devSpawn" === P.tool ? (wr.facility ? (["mine","uranium"].includes(wr.facility) ? "点击矿石放置 " : "点击空位放置 ") : "点击空位召唤 ") + wr.name : "") || (P.guardAim ? "🛡️ 移动指针选择立盾朝向，点击确认招架" : "inspect" === P.tool ? "🔍 点击任意实体查看属性" : "build_wb" === P.tool ? "🔨 点击绿色空格放置普通工作台(材料见建设面板)" : P.tool?.startsWith("build_wall_") ? `🧱 点击绿色空格放置【${h[P.tool.slice(11)].n}】` : Object.hasOwn(recruits,P.tool) ? `点击基地附近绿色${["ks","tank"].includes(P.tool)?" 2×2 ":""}空格部署${recruits[P.tool].name} (💰${recruits[P.tool].price})` : null !== P.selG ? "laser" === P.gcmd ? "⚡ 点击任意方向发射 360° 无限长激光" : "💨 点击7格内目标冲刺(50伤)" : "");
+const t = Tank.hint() || Civ.banner() || ("devEdit" === P.tool ? "点选棋子、建筑或资源修改数值" : "devSpawn" === P.tool ? (wr.facility ? (["mine","uranium"].includes(wr.facility) ? "点击矿石放置 " : "点击空位放置 ") : "点击空位召唤 ") + wr.name : "") || (P.guardAim ? "🛡️ 移动指针选择立盾朝向，点击确认招架" : "inspect" === P.tool ? "🔍 点击任意实体查看属性" : "build_wb" === P.tool ? "🔨 点击绿色空格或己方2×2建筑内放置普通工作台(材料见建设面板)" : P.tool?.startsWith("build_wall_") ? `🧱 点击绿色空格放置【${h[P.tool.slice(11)].n}】` : Object.hasOwn(recruits,P.tool) ? `点击基地附近绿色${["ks","tank"].includes(P.tool)?" 2×2 ":""}空格部署${recruits[P.tool].name} (💰${recruits[P.tool].price})` : null !== P.selG ? "laser" === P.gcmd ? "⚡ 点击任意方向发射 360° 无限长激光" : "💨 点击7格内目标冲刺(50伤)" : "");
 StI(g("bannerTxt"), t), g("banner").classList.toggle("on", !!t);
 }
 function Jn() {Duel.clear();
@@ -3462,7 +3471,7 @@ function oo(t){
 }
 function ao(t) {
 const {m: e, a: n} = t.j?Duel.preview(t):Tank.is(t)?Tank.manualPreview(t):Fe(t);
-if (P.moves = e, P.atks = n, !so()) for (const e of n.slice()) {
+if (P.moves = e, P.atks = n, !so() && !t.j) for (const e of n.slice()) {
 const o = "piece" === e.t && bt(e.t, e.id);
 if ("devourer" === o?.ut && "devourer" !== t.ut) for (const a of Or(o)) it(t, a) <= vt(t) && !n.some(t => t.c === a.c && t.r === a.r) && n.push({
 ...e,
@@ -3491,19 +3500,21 @@ else It(facility === "core" && Civ.core(s) ? "这个阵营已有核心基地" :
 return !0;
 }
 if (["walls","wbs","bws"].includes(o)&&!World.canBuild(t,e))return It("地上有掉落装备，请先拾取");
-if ((2 === r ? gt : pt)(t, e)) {
+if ((2 === r ? gt : "wbs" === o ? (c0, r0) => World.canPlaceBench(s, c0, r0) : pt)(t, e)) {
 const r = a(s, t, e);
 P[o].push(r),World.reveal(P.pl[r.f]?r.f:P.turn,t,e,r.scout?2:1,at(r)), "devourer" === r.ut && P.pl[r.f] && (P.pl[r.f].ap = Math.min(St(r.f).max, P.pl[r.f].ap + 2)),
 Lr("已召唤 " + n);
 } else It(2 === r ? "需要连续 2×2 空位" : "请点击空位");
 } else {
-const n = mt(t, e), o = (n!==dt(t,e)&&dt(t,e)) || Wr(t, e);
-n && o && n !== o ? Qr([ n, o ]) : n || o ? Ir(n || o) : It("请点选棋盘上的对象");
+const hits = World.occupantsAt(t, e), worm = Wr(t, e);
+if (worm && !hits.includes(worm)) hits.push(worm);
+hits.length > 1 ? Qr(hits) : hits.length ? Ir(hits[0]) : It("请点选棋盘上的对象");
 }
 return !0;
 }(t, e)) return;
 if ("inspect" === P.tool) {
-const n = mt(t, e) || Wr(t, e), shell=dt(t,e);
+const hits = World.occupantsAt(t, e), worm = Wr(t, e);
+if (worm && !hits.includes(worm)) hits.push(worm);
 const describe=function(t) {
 let e;
 if(Tank.is(t)){g("iName").textContent=t.n;g("iRole").textContent=t.pilot?"有人驾驶 · 2×2":"空车 · 不计人口";e=Tank.inspect(t);}
@@ -3513,6 +3524,7 @@ const n = [ ...t.hands.filter(Boolean).map(t => h[t.k].n + ("shield" === t.k ? `
 e = [ [ "❤️ 血量", `${t.hp}/${t.mhp}` ], [ "⚡️ 移动", `${wt(t)}格` ], [ "🗡 伤害", "sans" === t.ut ? o + "(帧伤)" : "devourer" === t.ut ? "头 " + o + " · 身 " + t.bodyDmg : `${o}` ], [ "🎯 射程", `${vt(t)}格` ], [ "🕋 质量", `${t.mass}kg` ], [ "🍗 体力", `${Math.floor(t.stam)}/${t.mstam}` ], [ "🔮 魔力", t.mmana ? `${Math.floor(t.mana)}/${t.mmana}` : "无" ], [ "🧠 智力", `${t.int}` ], [ "🎲 骰子", `${t.dice || 1}` ], [ "💥 暴击", (t.crit ?? 10) + "%" ], [ "👁‍🗨 阵营", "hostile" === t.f ? "4(敌对)" : "black" === t.f ? "黑方(蓝标)" : "红方(红标)" ], [ "🃏 地位", unitRole(t) ], [ "🪖 装备", n ], [ "🪦 杀敌", `${t.kills}` ] ],
 "devourer" === t.ut && e.push([ "头部受伤", t.headMult + "倍" ], [ "身体受伤", t.bodyMult + "倍" ], [ "尾部受伤", t.tailMult + "倍" ], [ "操作", "移动 " + t.move + " 格 · 每轮回魔15，接触每个敌人再回10" ]),
 "sans" === t.ut && e.push([ "闪避", "最多 2 🍗 · 无敌 1 秒" ], [ "重力操控", "10 🔮 · 质量 ≤ 100" ], [ "大风车", Tn(t) + " 🔮 · " + (t.wheelCD ? "冷却 " + t.wheelCD + " 回合" : "就绪") ]);
+if (t.j) e.push(...Duel.inspectRows(t));
 } else "mob" === t.type ? (g("iName").textContent = `名字: ${t.n}`, g("iRole").textContent = t.enh ? `跟随${"black" === t.f ? "黑方(蓝标)" : "red" === t.f ? "红方(红标)" : "史莱姆之王"} · 自动攻击` : "slime" === t.mk ? "中立 · 小怪（受击反击）" : "中立温顺 · 动物（受击逃跑）",
 e = [ [ "❤️ 血量", `${t.hp}/${t.mhp}` ], [ "🗡 伤害", `${t.dmg}` ], [ "🕋 质量", `${t.mass}kg` ], [ "🍗 体力", `${t.stam}/${t.mstam}` ], [ "⚡️ 移动", `${t.spd}格` ], [ "🎲 骰子", `${t.dice}` ], [ "🧠 智力", `${t.int}` ], [ "🔮 魔力", `${t.mana}` ], [ "👁 视野", "0%" ], [ "👁‍🗨 阵营", t.enh ? t.f : "slime" === t.mk ? "中立" : "0" ], [ "🃏 地位", "slime" === t.mk ? "小怪" : "动物" ] ]) : (StI(g("iName"), t.n || ("wb" === t.type ? t.tier===3 ? "工业工作台 (Lv.3)" : 2 === t.tier ? "重型工作台(🌎2)" : "普通工作台(🌎1)" : "bw" === t.type ? "骨墙" : "龙骨炮")),
 g("iRole").textContent = t.f ? "black" === t.f ? "黑方 (蓝标)" : "红方 (红标)" : "中立自然资源",
@@ -3532,11 +3544,13 @@ e.push([ "⚡ 每回合行动上限", Ct(t) + " 次" ]), e.push([ "饰品", va[n
 g("iGrid").innerHTML = EtH(e.map(([t, e]) => `<div class="irow"><span style="color:var(--mut)">${t}</span><b>${e}</b></div>`).join("")),
 g("mInsp").classList.add("open");
 };
-if(n&&shell&&n!==shell)Qr([n,shell],describe);
-else if(n)describe(n);
+if(hits.length>1)Qr(hits,describe);
+else if(hits.length)describe(hits[0]);
 return;
 }
-if (Y()&&!P.inMenu)Duel.inspect(t,e);if (P.anim || P.over || Y() || pr()) return;
+if (Y()&&!P.inMenu)Duel.inspect(t,e);
+if (P.over || Y() || pr()) return;
+if (P.anim) { if (!P.tool) Duel.inspect(t, e); return; }
 if(Tank.handle(t,e))return;
 if(!P.tool&&Duel.click(t,e))return;if(Civ.click(t,e))return;
 if(Civ.inspectRange(t,e))return;
@@ -3717,7 +3731,7 @@ f.setAttribute("aria-label", ({
 black: "蓝方",
 red: "红方"
 }[e.f] || "野生") + l + (a ? "体力" : "生命")), f.style.setProperty("--team", i(e.f)),
-f.style.setProperty("--fill", a ? "#29c7ff" : "devourer" === e.ut ? "#e449c1" : "#ff575e")),
+f.style.setProperty("--fill", a ? "#29c7ff" : "devourer" === e.ut ? "#e449c1" : "gojo" === e.ut ? "#38bdf8" : "sukuna" === e.ut ? "#e11d48" : "#ff575e")),
 c.p === e && c.value === r && c.max === s || (StI(f.querySelector("small"), (a ? "体力 " : "♥ ") + Number(r.toFixed(1)) + "/" + s),
 f.setAttribute("aria-valuenow", r), f.setAttribute("aria-valuemax", s), f.style.setProperty("--amount", Math.max(0, Math.min(100, 100 * r / s)) + "%")),
 Object.assign(c, {
@@ -4251,7 +4265,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.3.2</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.3.4</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -4414,7 +4428,7 @@ ga && function() {
 Qo.clear(), Ro.clear(), qs.clear(), Ds.clear(), Us.stamps=null, _s = null, Qs = null, sa = null,
 As._c = null, As._k = "", b._lk = "", b._wk = "", b._pwd = b._pwl = null, Is._pM = Is._pD = Is._ps = null;
 for (const t of [ b, na, ea, Is, Fs, js ]) t.width = t.width;
-So.complete && !So.naturalWidth && (So.src = Co), SansImg.complete && !SansImg.naturalWidth && (SansImg.src = SansSrc), IndImg.complete && !IndImg.naturalWidth && (IndImg.src = IndSrc);
+So.complete && !So.naturalWidth && (So.src = Co), SansImg.complete && !SansImg.naturalWidth && (SansImg.src = SansSrc), IndImg.complete && !IndImg.naturalWidth && (IndImg.src = IndSrc), Duel.reloadAssets();
 for (const t of Ys.values()) for (const [e] of t.images || []) e.complete && !e.naturalWidth && (e._rdy = !1,
 e.onload = null, e.removeAttribute?.("src"));
 ei(), bo = !0, ga = !1;
@@ -4904,7 +4918,8 @@ for(const t of P.pcs)if(!t.away&&t.ut!=="devourer"){
 const occupied=World.insideBuilding({ut:t.ut,size:t.size,c:Math.floor((t.rx??t.c)+.5),r:Math.floor((t.ry??t.r)+.5)});
 o(t,at(t),false,0,!occupied);
 }
-for(const t of [P.wbs,P.walls,P.bws,P.gbs])for(const e of t)e.ex||o(e,at(e));
+for(const e of P.wbs)o(e,1,false,0,!(at(dt(e.c,e.r))>1));
+for(const t of [P.walls,P.bws,P.gbs])for(const e of t)e.ex||o(e,at(e));
 return n;
 }(c,t):null;
 if(c&&lightEntities){
@@ -4922,7 +4937,7 @@ M.restore();
 }
 for(const b of P.walls)if(LargeArt.is(b)&&visible(b.c+(at(b)-1)/2,b.r+(at(b)-1)/2,at(b)/2+.55))LargeArt.floor(b,t);
 if (Civ.guides(t), ["ks","tank"].includes(P.tool) || "devSpawn" === P.tool && 2 === wr.size) for (let t = 0; t < 13; t++) for (let e = 0; e < rows()-1; e++) (P.tool==="tank"?Tank.deployable(P.turn,t,e):P.tool==="ks"?World.spawn(P.turn,t,e,true):gt(t,e)) && (M.fillStyle = "rgba(37,99,235,.12)",
-M.fillRect(t * v, e * v, 2 * v, 2 * v)); else if (P.tool && (P.tool.startsWith("build") || "devourer" === P.tool || "sans" === P.tool || "circle" === P.tool || "devSpawn" === P.tool)) for (let t = 0; t < n; t++) for (let e = 0; e < o; e++) ("devSpawn" === P.tool && wr.facility ? Civ.dev.eligible(wr.f,wr.facility,t,e) : P.tool==="devSpawn"?(!["walls","wbs","bws"].includes(wr.group)||World.canBuild(t,e))&&pt(t,e):Object.hasOwn(recruits,P.tool)?World.spawn(P.turn,t,e):World.canBuild(t,e)&&World.near(P.turn,t,e)&&pt(t,e)) && (M.fillStyle = "rgba(22,163,74,.12)",
+M.fillRect(t * v, e * v, 2 * v, 2 * v)); else if (P.tool && (P.tool.startsWith("build") || Object.hasOwn(recruits, P.tool) || "devSpawn" === P.tool)) for (let t = 0; t < n; t++) for (let e = 0; e < o; e++) ("devSpawn" === P.tool && wr.facility ? Civ.dev.eligible(wr.f,wr.facility,t,e) : P.tool==="devSpawn"?("wbs"===wr.group?World.canPlaceBench(wr.f,t,e):(!["walls","bws"].includes(wr.group)||World.canBuild(t,e))&&pt(t,e)):Object.hasOwn(recruits,P.tool)?World.spawn(P.turn,t,e):"build_wb"===P.tool?World.near(P.turn,t,e)&&World.canPlaceBench(P.turn,t,e):World.canBuild(t,e)&&World.near(P.turn,t,e)&&pt(t,e)) && (M.fillStyle = "rgba(22,163,74,.12)",
 M.fillRect(t * v, e * v, v, v));
 const f = P.pcs.find(t => t.id === P.selP);
 if (f) {
@@ -5004,23 +5019,30 @@ M.restore(), M = s;
 }
 M.drawImage(na,0,0,pw,ph,px/w,py/w,pw/w,ph/w);
 }(c, t, () => function(t, e, a, r) {
-for (const t of P.res) {
-if ("tree" === t.k || !visible(t.c,t.r) || !World.seen(t.c,t.r)) continue;
-const e = (t.c + .5) * v, n = (t.r + .52) * v;
-a("rock" === t.k ? "stone" : t.k + "_ore", e, n, .82 * v), HpD(t.hp, (t.c + .94) * v, (t.r + .22) * v, Math.max(8, Math.round(.18 * v)), da("#555"));
+Duel.back(t);
+for (const q of P.res) {
+if ("tree" === q.k || !visible(q.c,q.r) || !World.seen(q.c,q.r)) continue;
+Duel.drawInZone(q, t, () => {
+const x0 = (q.c + .5) * v, y0 = (q.r + .52) * v;
+a("rock" === q.k ? "stone" : q.k + "_ore", x0, y0, .82 * v), HpD(q.hp, (q.c + .94) * v, (q.r + .22) * v, Math.max(8, Math.round(.18 * v)), da("#555"));
+});
 }
-for (const t of P.walls) if(!LargeArt.is(t)&&visible(t.c,t.r))zo(t);
-for (const t of P.bws) {
-if(!visible(t.c,t.r))continue;
-const e = i(t.f);
-for (let n = 0; n < 4; n++) M.save(), M.translate(t.c * v + v * (.18 + .21 * n), (t.r + .55) * v),
-M.rotate(Math.PI / 2), Go(.66 * v, .11 * v, e), M.restore();
+for (const q of P.walls) if(!LargeArt.is(q)&&visible(q.c,q.r))Duel.drawInZone(q, t, () => zo(q));
+for (const q of P.bws) {
+if(!visible(q.c,q.r))continue;
+Duel.drawInZone(q, t, () => {
+const col = i(q.f);
+for (let k0 = 0; k0 < 4; k0++) M.save(), M.translate(q.c * v + v * (.18 + .21 * k0), (q.r + .55) * v),
+M.rotate(Math.PI / 2), Go(.66 * v, .11 * v, col), M.restore();
+});
 }
-for (const t of P.wbs) {
-if(!visible(t.c,t.r))continue;
-const e = (t.c + .5) * v, n = (t.r + .5) * v;
-i(t.f), vo(e, n + .31 * v, .4 * v, .13 * v, t.f), a(t.tier>=2 ? "upgrade_hwb" : "bench", e, n - .03 * v, .86 * v),
-t.cr && Bo("hourglass", e, n - .05 * v + Math.sin(.005 * ma) * .03 * v, .46 * v);
+for (const q of P.wbs) {
+if(!visible(q.c,q.r))continue;
+actors.draw(q, () => Duel.drawInZone(q, t, () => {
+const x0 = (q.c + .5) * v, y0 = (q.r + .5) * v;
+vo(x0, y0 + .31 * v, .4 * v, .13 * v, q.f), a(q.tier>=2 ? "upgrade_hwb" : "bench", x0, y0 - .03 * v, .86 * v),
+q.cr && Bo("hourglass", x0, y0 - .05 * v + Math.sin(.005 * ma) * .03 * v, .46 * v);
+}));
 }
 !function(t) {
 const e = function(t) {
@@ -5166,13 +5188,13 @@ a.portals = a.portals.filter(e => null == e.end || t - e.end < 350), M.restore()
 }(t);
 for (const e of P.mobs){
 const pose=Ko(e,t);
-if(visible(pose.rx,pose.ry,2.0))actors.draw(e,()=>{M.save(),Mr(e),Fo(e,t,pose),M.restore()},pose);
+if(visible(pose.rx,pose.ry,2.0))actors.draw(e,()=>Duel.drawInZone(e,t,()=>{M.save(),Mr(e),Fo(e,t,pose),M.restore()}),pose);
 }
-Duel.back(t);for(const u of P.pcs)if(u.j&&visible(u.rx,u.ry,2))actors.draw(u,()=>Duel.draw(u,t));
-for (const q of P.pcs) if(q.ut==='tank'&&!q.away&&visible(q.rx+.5,q.ry+.5,1.55))actors.draw(q,()=>LargeArt.tank(q));
+for(const u of P.pcs)if(u.j&&visible(u.rx,u.ry,2))actors.draw(u,()=>Duel.draw(u,t));
+for (const q of P.pcs) if(q.ut==='tank'&&!q.away&&visible(q.rx+.5,q.ry+.5,1.55))actors.draw(q,()=>Duel.drawInZone(q,t,()=>LargeArt.tank(q)));
 for (const e of P.pcs.filter(t => "xiaoyuan" === t.ut).sort((a,b)=>a.ry-b.ry)) {
 const n = (e.rx + .5) * v, o = (e.ry + .52) * v, r = .28 * v, s = e.f === P.turn ? Lt(e) : 0;
-actors.draw(e,()=>{
+actors.draw(e,()=>Duel.drawInZone(e,t,()=>{
 if (M.save(), e.f !== P.turn || 0 !== s || P.over || (M.globalAlpha = .55), Mr(e),
 e.exo){
 vo(n,o+.34*v,.47*v,.14*v,e.f);Civ.sprite(11,n,o+.025*v,1.15*v);
@@ -5194,59 +5216,59 @@ M.lineCap = "round", M.beginPath(), M.arc(0, 0, s, -.95, .95), M.stroke(), M.str
 M.lineWidth = 1.8, M.beginPath(), M.arc(0, 0, s, -.85, .85), M.stroke(), M.restore();
 }
 M.restore();
-});
-actors.label(()=>{
-if (e.f === P.turn && !P.over) if (s) for (let t = 0, n = Ct(e); t < n; t++) M.fillStyle = t < s ? "#16a34a" : "#d1d5db",
-M.beginPath(), M.arc((e.rx + .1 + .1 * t) * v, (e.ry + .13) * v, Math.max(2, .042 * v), 0, 2 * Math.PI),
+}));
+actors.label(()=>Duel.drawInZone(e,t,()=>{
+if (e.f === P.turn && !P.over) if (s) for (let k0 = 0, n0 = Ct(e); k0 < n0; k0++) M.fillStyle = k0 < s ? "#16a34a" : "#d1d5db",
+M.beginPath(), M.arc((e.rx + .1 + .1 * k0) * v, (e.ry + .13) * v, Math.max(2, .042 * v), 0, 2 * Math.PI),
 M.fill(); else M.font = `900 ${Math.max(9, Math.round(.2 * v))}px sans-serif`, M.fillStyle = "#6b7280",
 M.textAlign = "left", M.fillText("✓", (e.rx + .08) * v, (e.ry + .24) * v);
-});
+}));
 }
 for (const e of P.pcs.filter(t => "king_slime" === t.ut)) {
 let n = 0;
 if (R?.id === e.id) {
-const e = Math.min(1, Math.max(0, (t - R.st) / R.dur));
-e < .75 && (n = Math.sin(e / .75 * Math.PI) * v * 1.65);
+const p0 = Math.min(1, Math.max(0, (t - R.st) / R.dur));
+p0 < .75 && (n = Math.sin(p0 / .75 * Math.PI) * v * 1.65);
 } else if ($?.id === e.id) {
-const e = Math.min(1, Math.max(0, (t - $.st) / $.dur));
-n = Math.sin(e * Math.PI) * v * .75;
+const p0 = Math.min(1, Math.max(0, (t - $.st) / $.dur));
+n = Math.sin(p0 * Math.PI) * v * .75;
 }
-actors.draw(e,()=>{M.save(), Mr(e), Do(e,t,n+yr(e,t)), M.restore()});
-actors.label(()=>{if(e.f===P.turn&&!P.over){
-const t = Lt(e);
-for (let n = 0, o = Ct(e); n < o; n++) M.fillStyle = n < t ? "#16a34a" : "#d1d5db",
-M.beginPath(), M.arc((e.rx + .14 + .12 * n) * v, (e.ry + .14) * v, Math.max(2.4, .05 * v), 0, 2 * Math.PI),
+actors.draw(e,()=>Duel.drawInZone(e,t,()=>{M.save(), Mr(e), Do(e,t,n+yr(e,t)), M.restore()}));
+actors.label(()=>Duel.drawInZone(e,t,()=>{if(e.f===P.turn&&!P.over){
+const r0 = Lt(e);
+for (let k0 = 0, o0 = Ct(e); k0 < o0; k0++) M.fillStyle = k0 < r0 ? "#16a34a" : "#d1d5db",
+M.beginPath(), M.arc((e.rx + .14 + .12 * k0) * v, (e.ry + .14) * v, Math.max(2.4, .05 * v), 0, 2 * Math.PI),
 M.fill();
-}});
+}}));
 }
 for (const e of P.pcs) if ("sans" === e.ut) {
 const n = O.find(t => t.id === e.id), o = n ? Math.sin((t - n.st) / n.dur * Math.PI) * v * .44 * n.dir : 0, a = (e.rx + .5) * v + o, r = (e.ry + .52) * v, s = e.f === P.turn ? Lt(e) : 0;
-actors.draw(e,()=>{
+actors.draw(e,()=>Duel.drawInZone(e,t,()=>{
 M.save(), e.f !== P.turn || s || P.over || (M.globalAlpha = .65), Wo(e,a,r,!!n), M.restore();
-});
-actors.label(()=>{
-if(e.f===P.turn&&!P.over)for (let t = 0; t < Ct(e); t++) M.fillStyle = t < s ? "#16a34a" : "#d1d5db",
-M.beginPath(), M.arc((e.rx + .1 + .1 * t) * v, (e.ry + .13) * v, Math.max(2, .042 * v), 0, 2 * Math.PI),
+}));
+actors.label(()=>Duel.drawInZone(e,t,()=>{
+if(e.f===P.turn&&!P.over)for (let k0 = 0; k0 < Ct(e); k0++) M.fillStyle = k0 < s ? "#16a34a" : "#d1d5db",
+M.beginPath(), M.arc((e.rx + .1 + .1 * k0) * v, (e.ry + .13) * v, Math.max(2, .042 * v), 0, 2 * Math.PI),
 M.fill();
-});
+}));
 }
 for (const e of P.res) if (e.k==="tree"&&visible(e.c,e.r,2.1)&&World.seen(e.c,e.r)){
-actors.draw(e,()=>ta(e,t));
-actors.label(()=>treeLabel(e));
+actors.draw(e,()=>Duel.drawInZone(e,t,()=>ta(e,t)));
+actors.label(()=>Duel.drawInZone(e,t,()=>treeLabel(e)));
 }
-actors.foreground(b=>LargeArt.roof(b,t));
+actors.foreground(b=>Duel.drawInZone(b,t,()=>LargeArt.roof(b,t)));
 LargeArt.rubble(t,visible);
-for (const e of D) {
+for (const e of D) Duel.drawInZone({c: Math.floor(e.x / v), r: Math.floor(e.y / v)}, t, () => {
 const n = (t - e.st) / e.dur;
 M.save(), M.globalAlpha = 1 - n, qo(e.x, e.y + Math.min(1, 3 * n) * v * .55, .68 * v),
 M.restore();
-}
-for (const e of G) {
+});
+for (const e of G) Duel.drawInZone({c: Math.floor(e.x / v), r: Math.floor(e.y / v)}, t, () => {
 const n = (t - e.st) / e.dur;
 M.save(), M.globalAlpha = 1 - n, M.strokeStyle = "#2563eb", M.lineWidth = 4 * (1 - n),
 M.beginPath(), M.arc(e.x, e.y, v * (.6 + 1.4 * n), 0, 2 * Math.PI), M.stroke(),
 M.restore();
-}
+});
 if (P.guardAim && r && L) {
 const t = (r.c + .5) * v, e = (r.r + .5) * v, n = Math.atan2(L.y - e, L.x - t);
 M.save(), M.translate(t, e), M.rotate(n), M.strokeStyle = "rgba(15,118,110,.7)",
@@ -5266,17 +5288,19 @@ M.stroke(), M.restore();
 }
 }
 if (E) {
-const e = (t - E.st) / E.dur, n = e < .5, o = ((n ? E.fc : E.tc) + .5) * v, a = ((n ? E.fr : E.tr) + .5) * v;
-for (let t = 0; t < 7; t++) M.fillStyle = t % 2 ? "#38bdf8" : "#111", M.fillRect(o - .5 * v + (t % 2 ? 1 : -1) * v * e, a - .45 * v + t * (v / 7), v, v / 10);
+const e = (t - E.st) / E.dur, n = e < .5, tc0 = n ? E.fc : E.tc, tr0 = n ? E.fr : E.tr, o = (tc0 + .5) * v, a = (tr0 + .5) * v;
+Duel.drawInZone({c: tc0, r: tr0}, t, () => {
+for (let k0 = 0; k0 < 7; k0++) M.fillStyle = k0 % 2 ? "#38bdf8" : "#111", M.fillRect(o - .5 * v + (k0 % 2 ? 1 : -1) * v * e, a - .45 * v + k0 * (v / 7), v, v / 10);
+});
 }
 }(t, 0, e, f)), function(t) {
 I && ka(I, t), "wheel" === bn?.type && function(t, e) {
 for (const n of t.guns) n.beam && !n.done && ka(n.beam, e);
 for (const n of t.guns) n.shown && !n.done && Uo(n, e, n.beam);
 }(bn, t);
-for (const e of P.gbs) Uo(e, t);
-for(const b of roofSites)if(visible(b.c+(at(b)-1)/2,b.r+(at(b)-1)/2,at(b)/2+.55))LargeArt.bar(b);
-for(const q of P.pcs)if(q.ut==='tank'&&!q.away&&visible(q.rx+.5,q.ry+.5,1.55))LargeArt.tankBar(q);
+for (const e of P.gbs) Duel.drawInZone(e, t, () => Uo(e, t));
+for(const b of roofSites)if(visible(b.c+(at(b)-1)/2,b.r+(at(b)-1)/2,at(b)/2+.55))Duel.drawInZone(b,t,()=>LargeArt.bar(b));
+for(const q of P.pcs)if(q.ut==='tank'&&!q.away&&visible(q.rx+.5,q.ry+.5,1.55))Duel.drawInZone(q,t,()=>LargeArt.tankBar(q));
 actors.labels();
 
 }(t), function(t) {
@@ -5333,12 +5357,12 @@ M.beginPath(), M.moveTo(t, e), M.lineTo(n, o), M.strokeStyle = a, M.lineWidth = 
 M.stroke();
 }
 }(t);
-if (_) {
+if (_) Duel.drawInZone({c: _.tc, r: _.tr}, t, () => {
 const e = (t - _.st) / _.dur;
-if ("wall" === _.mode) for (let t = 0; t < 4; t++) M.save(), M.translate(_.tc * v + v * (.18 + .21 * t), (_.tr + .55) * v),
+if ("wall" === _.mode) for (let k0 = 0; k0 < 4; k0++) M.save(), M.translate(_.tc * v + v * (.18 + .21 * k0), (_.tr + .55) * v),
 M.rotate(Math.PI / 2), Go(.65 * v, .1 * v), M.restore(); else M.save(), M.translate((_.sc + (_.tc - _.sc) * e + .5) * v, (_.sr + (_.tr - _.sr) * e + .5) * v),
 M.rotate(.03 * t), Go(.8 * v, .15 * v), M.restore();
-}
+});
 (function(t) {
 const e = bn;
 if ("gravity" === e?.type || Mn) {
@@ -5357,7 +5381,7 @@ M.stroke();
 M.restore();
 }
 xn = xn.filter(e => t < e.st + e.life);
-for (const e of xn) {
+for (const e of xn) Duel.drawInZone({c: e.x - .5, r: e.y - .5}, t, () => {
 const n = Math.max(0, (t - e.st) / e.life);
 if (M.save(), M.translate(e.x * v, e.y * v), M.scale(v, v), "sans" === e.type) {
 const t = Math.max(0, Math.min(1, (n - .37) / .63));
@@ -5421,7 +5445,7 @@ M.fill();
 M.fillStyle = "#fff", M.rotate(-.72), M.fillRect(-.48 * (1 - n), -.05, .96 * (1 - n), .1);
 }
 M.restore();
-}
+});
 kn && t >= kn && (kn = 0, P.over && !P.inMenu && g("mVic").classList.add("open"));
 })(t), function(t) {
 Aa = Aa.filter(e => t - e.st < 950);
@@ -5476,7 +5500,7 @@ M.fillText(e, m + y + 8, g + .5 * u + (t - (w - 1) / 2) * S, d - y - 12);
 M.restore();
 }
 }(t), P.inMenu || P.anim || P.over || hr(t) || qa(P.turn);
-for (const e of W) {
+for (const e of W) Duel.drawInZone({c: e.gc ?? Math.floor(e.x / v), r: e.gr ?? Math.floor(e.y / v)}, t, () => {
 const n = Math.min(1, Math.max(0, (t - e.st) / e.dur));
 if (M.save(), e.dmg) {
 const c = 2 === e.dmg, dg = 1 - Math.exp(-4.4 * n), px = e.x + e.vx * dg, py = e.y - e.rise * dg + .14 * v * n * n, sc = n < .14 ? .55 + (c ? .7 : .55) * (n / .14) : n < .3 ? (c ? 1.25 : 1.1) - (c ? .23 : .16) * ((n - .14) / .16) : (c ? 1.02 : .94) - .1 * ((n - .3) / .7), fd = n < .07 ? n / .07 : n < .46 ? 1 : 1 - Math.pow((n - .46) / .54, 2), fs = c ? Math.max(13, Math.round(.3 * v)) : e.big ? Math.max(11, Math.round(.24 * v)) : Math.max(10, Math.round(.21 * v));
@@ -5499,7 +5523,7 @@ Bo(e.ico, e.x - (tw + gp) / 2, py, sz), M.strokeText(e.txt, tx, py), M.fillText(
 } else M.strokeText(e.txt, e.x, py), M.fillText(e.txt, e.x, py);
 }
 M.restore();
-}
+});
 (function(t) {
 const e = ps.find(t => "break" === t.kind);
 if (!e) return;
@@ -5575,7 +5599,7 @@ World.cells(e).some(q=>o(q.c,q.r)) && tn(l, "piece", e, t.dmg ?? 1, !1, t.sc, t.
 }
 for (const e of [ ...P.mobs ]) !X(t.f, e) && o(e.c, e.r) && tn(l, "mob", e, t.dmg ?? 1, !1, t.sc, t.sr, !1);
 for (const e of [ ...P.res ]) o(e.c, e.r) && tn(l, "res", e, t.dmg ?? 1, !1, t.sc, t.sr, !1);
-for (const e of [ ...P.wbs ]) e.f !== t.f && o(e.c, e.r) && tn(l, "wb", e, t.dmg ?? 1, !1, t.sc, t.sr, !1);
+for (const e of [ ...P.wbs ]) e.f !== t.f && (!blockedShell || !rt(blockedShell, e.c, e.r)) && o(e.c, e.r) && tn(l, "wb", e, t.dmg ?? 1, !1, t.sc, t.sr, !1);
 }
 return s;
 }
@@ -5648,11 +5672,11 @@ yieldCarry: {}
 }(t), P.pcs = [], P.res = [], P.wbs = [], P.walls = [], P.bws = [], P.gbs = [],
 P.mobs = [], P.selP = P.selG = null, P.moves = [], P.atks = [], P.tool = null, P.guardAim = !1,
 P.anim = !1, P.over = !1, $ = A = _ = E = I = Q = R = B = null, H = [], j = [],
-O = [], W = [], q = [], D = [], G = [], N = null, Civ.resetRules(), V()) for (const [t, e] of Object.entries(T)) {
+O = [], W = [], q = [], D = [], G = [], N = null, Civ.resetRules(), Duel.resetRules(), V()) for (const [t, e] of Object.entries(T)) {
 const n = o - 2 * e.length;
 e.forEach((o, a) => {
 const r = "random" === o ? f[F(0, f.length - 1)] : o, s = 2 * a + Math.round(n * (a + 1) / (e.length + 1));
-P.pcs.push(["gojo","sukuna"].includes(r)?Duel.make(r,t,t==="black"?2:11,s):"sans" === r ? $e(t, "black" === t ? 2 : 11, s) : Ae(t, "black" === t ? 1 : 11, s));
+P.pcs.push(["gojo","sukuna"].includes(r)?Duel.make(r,t,t==="black"?1:12,s):"sans" === r ? $e(t, "black" === t ? 2 : 11, s) : Ae(t, "black" === t ? 1 : 11, s));
 });
 } else World.seed();
 Civ.start();if(!V())Re(!0);Camera.start();
@@ -5805,6 +5829,10 @@ function Na() {
 Ta = Pa = null;
 }
 function Za(t, e, n) {
+if ("duelCast" === t) {
+const b = n[1];
+return JSON.stringify([ t, e.id, n[0], b?.id ?? (b && Number.isFinite(b.c) ? b.c + "," + b.r : null) ]);
+}
 const o = n.filter(t => "function" != typeof t).map(t => t?.id ?? t);
 return "castWheel" === t && (o.length = 1), "fireLaser" !== t && "doGuard" !== t || (o[0] = Math.round(100 * Math.cos(o[0])) + "," + Math.round(100 * Math.sin(o[0]))),
 JSON.stringify([ t, e.id, ...o ]);
@@ -6260,7 +6288,8 @@ fireLaser: mn,
 fireDash: pn,
 castGravity: Cn,
 castWheel: An,
-tankBoard:Tank.board, tankExit:Tank.exit, tankTurn:Tank.turnTo
+tankBoard:Tank.board, tankExit:Tank.exit, tankTurn:Tank.turnTo,
+duelCast:(u,k,b,cell)=>Duel.cast(u,k,b,cell)
 };
 for (const t of Object.keys(Va)) {
 const e = Va[t];
@@ -6625,8 +6654,43 @@ helm: "钢盔",
 cr: "制作",
 wheelCD: "大风车冷却",
 damaged: "剩余耐久",
-m: "材料"
-}, Ar = new Set("id oid aim inside deposit civ c r rx ry ang spin sc al ph arrival st trail route portals gate phase leftAt departing away coilAt jaw jawAt aggroId fleeId relic hurtUntil hurtAt hurtT hurtStart gearCap".split(" "));
+m: "材料",
+j: "咒术状态",
+cd: "技能冷却",
+brain: "脑损",
+burn: "熔断回合",
+stun: "领域定身",
+adapt: "魔虚罗适应",
+amp: "领域展延",
+loan: "束缚禁术",
+focus: "黑闪专注",
+zone: "领域结界",
+rad: "领域半径",
+hurt: "结界承伤",
+depth: "斩击深度",
+ttl: "剩余回合",
+jStun: "过载定身",
+wheel: "魔虚罗回合",
+agito: "嵌合兽回合",
+orb: "残留苍",
+vowed: "已用束缚",
+signed: "世界斩结印",
+rev: "内外反转",
+charge: "蓄力目标",
+turns: "防域回合",
+def: "防域术式",
+last: "上次技能",
+gojoHp: "五条悟生命",
+gojoMana: "五条悟咒力",
+gojoDmg: "五条悟体术",
+sukunaHp: "宿傩生命",
+sukunaMana: "宿傩咒力",
+sukunaDmg: "宿傩体术",
+domainHp: "结界耐久",
+domainTtl: "领域回合",
+hurtCollapse: "破域承伤阈值",
+fistCritPct: "黑闪概率(%)"
+}, Ar = new Set("id oid aim inside deposit civ c r rx ry ang spin sc al ph arrival st start combo trail route portals gate phase leftAt departing away coilAt jaw jawAt aggroId fleeId relic hurtUntil hurtAt hurtT hurtStart gearCap".split(" "));
 function _r(t, e, n = {}, o = !1, after = null, schema = null) {
 const a = [];
 !function t(e, n = "") {
@@ -6649,10 +6713,11 @@ name: $r[t]
 });
 const maxTier=e.fac?5:3;
 Cr(t, '<form id="devForm">' + a.map(({k: t, v: e, name: n}) => {
-const o = (schema?.[t]?.[0] ?? ([ "hp", "mhp", "level", "tier", "s", "n", "rnd", "dice", "age", "width", "delay", "stack", "ironEvery", "stoneEvery", "rebuild" ].includes(t) ? 1 : 0)), a = schema?.[t]?.[1] ?? ({
+const o = (schema?.[t]?.[0] ?? ([ "hp", "mhp", "level", "tier", "s", "n", "rnd", "dice", "age", "width", "delay", "stack", "ironEvery", "stoneEvery", "rebuild", "rad" ].includes(t) ? 1 : 0)), a = schema?.[t]?.[1] ?? ({
 spd: 14,
 move: 14,
 rng: 14,
+rad: 14,
 limit: 99,
 tier: maxTier,
 age: 5,
@@ -6737,6 +6802,7 @@ rng: 7
 } : {};
 _r(Er(t), t, t.fac && Civ.dev.keys.some(([key])=>key===t.fac) ? {...e,off:t.off||0} : e);
 if(Tank.is(t))Tank.developerPanel(t);
+if(t.j)Duel.developerPanel(t);
 if (t.ut==="xiaoyuan" && Civ.state(t.f)&&!t.scout) {
 const btn=document.createElement("button");
 btn.type="button"; btn.textContent="穿戴 / 卸下工业装备"; btn.onclick=()=>devEquipPanel(t);
@@ -6772,6 +6838,10 @@ const [data,apply]=Civ.dev.edit(key);
 _r("全局数值 · "+name,data,{},false,apply,{globalLock:[0,1],bonusMove:[0,14],range:[0,30],delay:[1,99],width:[1,14],linger:[0,99],radius:[0,14],rebuildPct:[1,100],stack:[1,999],age:[1,5],population:[1,10],...Civ.dev.schemas[key]});
 }
 ]);
+e.push(["全局数值 · 咒术对决（五条悟/宿傩）","gojo sukuna 五条 宿傩 领域 黑闪",()=>{
+const [data,apply]=Duel.editGlobal();
+_r("全局数值 · 咒术对决",data,{},false,apply,{gojoHp:[1,99999],gojoMana:[1,99999],gojoDmg:[1,99999],sukunaHp:[1,99999],sukunaMana:[1,99999],sukunaDmg:[1,99999],domainHp:[1,99999],domainTtl:[1,99],hurtCollapse:[1,99999],fistCritPct:[0,100]});
+}]);
 e.push(["回合测试 · 快速跳转","回合结算 生产 冷却",devTurnPanel]);
 if (Civ.state(P.turn)) e.push(["测试野生史莱姆王触发","史莱姆击杀 召唤 29 30",()=>{
 if (!Sr()) return;
@@ -8000,7 +8070,7 @@ clearTimeout(n), Me.delete(t), ai();
 }
 }
 window.addEventListener("online", () => {
-SansImg.complete && !SansImg.naturalWidth && (SansImg.src = SansSrc), IndImg.complete && !IndImg.naturalWidth && (IndImg.src = IndSrc);
+SansImg.complete && !SansImg.naturalWidth && (SansImg.src = SansSrc), IndImg.complete && !IndImg.naturalWidth && (IndImg.src = IndSrc), Duel.reloadAssets();
 for (const t of Xs) for (const [e] of Ys.get(t).images || []) e.complete && !e.naturalWidth && (e._rdy = !1,
 e.onload = null, e.removeAttribute("src"));
 oi.clear(), ei();
@@ -8043,7 +8113,12 @@ const World=(()=>{
   }
   return true;
  }
- function canStand(u,x,y,passable=null){if(Duel.split(u,{c:x,r:y}))return false;
+ function canPlaceBench(f,x,y){
+  if(!canBuild(x,y)||Wr(x,y))return false;
+  const list=occupantsAt(x,y);
+  return !list.length||list.every(q=>interior(q)&&q.f===f);
+ }
+ function canStand(u,x,y,passable=null){if(cells({c:x,r:y,size:at(u)}).some(p=>Duel.split(u,p)))return false;
   const size=at(u);
   if(!u||!Number.isInteger(x)||!Number.isInteger(y)||!z(x,y)||!z(x+size-1,y+size-1))return false;
   for(let dx=0;dx<size;dx++)for(let dy=0;dy<size;dy++){
@@ -8116,8 +8191,9 @@ const World=(()=>{
   let best=null,score=Infinity;
   const size=typeof big==='number'?big:big?2:1,range=bench?Math.max(n,rows()):Civ.values.recruit.range+size-1;
   disk(base.c,base.r,range,(x,y)=>{
-   if(bench?(!canPlace(x,y)||!near(f,x,y)):!spawn(f,x,y,size))return;
-   const value=Qn(f,x,y)+it({c:x,r:y,size},base)+(bench?0:Math.abs(y-(rows()-1)/2)*.22);
+   if(bench?(!canPlaceBench(f,x,y)||!near(f,x,y)):!spawn(f,x,y,size))return;
+   const shelter=bench&&interior(buildingAt(x,y))?-2.5:0;
+   const value=Qn(f,x,y)+it({c:x,r:y,size},base)+shelter+(bench?0:Math.abs(y-(rows()-1)/2)*.22);
    if(value<score){score=value;best={c:x,r:y}}
   },at(base));return best;
  }
@@ -8252,7 +8328,7 @@ const World=(()=>{
   const adj=P.pcs.filter(p=>p.f===tt(u.f)&&!p.away&&p.hp>0&&K(p.c,p.r,u.c,u.r)===1);
   return adj.some(a=>adj.some(b=>(a.c-u.c)*(b.c-u.c)+(a.r-u.r)*(b.r-u.r)<0))?Math.max(1,value-1):value;
  }
- return {walk,pose,routes,route,speed,active,here,seen,cells,buildingAt,insideBuilding,structureSize,canStand,canPlace,occupantsAt,canBuild,apart,canHit,near,home,coreSite,seed,reveal,footprintKnown,spawn,spot,cost,filter,arrive,drop,armor,hp,ap,baseHp,upgrade,adjustProgression,exploreScore};
+ return {walk,pose,routes,route,speed,active,here,seen,cells,buildingAt,insideBuilding,structureSize,canStand,canPlace,canPlaceBench,occupantsAt,canBuild,apart,canHit,near,home,coreSite,seed,reveal,footprintKnown,spawn,spot,cost,filter,arrive,drop,armor,hp,ap,baseHp,upgrade,adjustProgression,exploreScore};
 })();
 
 const Camera=(()=>{
@@ -8606,6 +8682,11 @@ const LargeArt=(()=>{
  function entered(b){
   const inside=(x,y)=>x>=b.c&&y>=b.r&&x<b.c+at(b)&&y<b.r+at(b);
   if(P.pcs.some(u=>u.hp>0&&!u.away&&World.insideBuilding(u)===b))return true;
+  if(P.wbs.some(w=>w.hp>0&&rt(b,w.c,w.r)))return true;
+  if(P.tool==='build_wb'||P.tool==='civ:bench'||P.tool==='devSpawn'&&wr?.group==='wbs'){
+   const side=P.tool==='devSpawn'?wr.f:P.turn;
+   if(b.f===side&&World.cells(b).some(q=>World.canPlaceBench(side,q.c,q.r)&&(P.tool==='devSpawn'||World.near(side,q.c,q.r))))return true;
+  }
   const sel=P.pcs.find(u=>u.id===P.selP);
   const infantry=!!sel&&at(sel)===1&&(sel.ut==='xiaoyuan'||sel.ut==='sans');
   return infantry&&sel.hp>0&&!sel.away&&P.moves.some(q=>!q.unknown&&inside(q.c,q.r)&&World.canStand(sel,q.c,q.r));
@@ -8753,6 +8834,7 @@ const LargeArt=(()=>{
    if(y<0||y+.133>rows())return true;
    for(const u of P.pcs)if(!u.away&&u.hp>0&&hitsRect(x,y,u.rx??u.c,u.ry??u.r,at(u),at(u)))return true;
    for(const u of P.mobs)if(!u.away&&u.hp>0&&hitsRect(x,y,u.rx??u.c,u.ry??u.r,at(u),at(u)))return true;
+   for(const w of P.wbs)if(w.hp>0&&hitsRect(x,y,w.c,w.r,1,1))return true;
    for(const r of P.res)if(r.k==='tree'&&World.seen(r.c,r.r)&&hitsRect(x,y,r.c,r.r-1,1,2))return true;
    return false;
   };
@@ -8842,16 +8924,29 @@ function rangedDamage(base,d,range){
 return Math.round(base*(1-.3*Math.max(0,Math.min(1,(d-1)/Math.max(1,range-1)))));
 }
 const Duel=(()=>{
-const blue=u=>u.ut==='gojo', specs={gojo:['五条悟',2500,250,85],sukuna:['两面宿傩',2850,500,90]};
-const art={};
-for(const k in specs){art[k]=new Image;art[k].src='icons/'+k+'.webp'}
+const defaults={gojoHp:2500,gojoMana:250,gojoDmg:85,sukunaHp:2850,sukunaMana:500,sukunaDmg:90,domainHp:600,domainTtl:5,hurtCollapse:420,fistCritPct:15};
+const values={...defaults};
+function resetRules(){Object.assign(values,defaults)}
+const blue=u=>u.ut==='gojo';
+const specFor=id=>id==='gojo'?['五条悟',values.gojoHp,values.gojoMana,values.gojoDmg]:['两面宿傩',values.sukunaHp,values.sukunaMana,values.sukunaDmg];
+const art={gojo:new Image,sukuna:new Image};
+art.gojo.src='icons/gojo.webp';art.sukuna.src='icons/sukuna.webp';
 const fighters=()=>P.pcs.filter(u=>u.j&&u.hp>0), live=()=>fighters().filter(u=>u.j.zone);
-const dist=(a,b)=>Math.hypot(a.c-b.c,a.r-b.r), inside=(q,b)=>dist(q,b)<=q.rad;
+const dist=(a,b)=>Math.hypot(a.c-b.c,a.r-b.r);
+const cellsOf=b=>!b||!Number.isFinite(b.c)?[]:b.ut==='devourer'?Or(b):b.type?World.cells(b):[b];
+const closestCell=(a,b)=>{
+ const cs=cellsOf(b);if(!cs.length)return null;
+ let best=cs[0],m=dist(a,best);
+ for(let i=1;i<cs.length;i++){const d=dist(a,cs[i]);if(d<m){m=d;best=cs[i]}}
+ return best;
+};
+const minDist=(a,b)=>{const p=closestCell(a,b);return p?dist(a,p):Infinity};
+const inside=(q,b)=>cellsOf(b).some(p=>dist(q,p)<=q.rad);
 const split=(a,b)=>a&&b&&Number.isFinite(a.c)&&P.pcs.some(u=>u.j?.zone&&u.hp>0&&blue(u)&&inside(u.j.zone,a)!==inside(u.j.zone,b));
-const enemies=u=>[...P.pcs,...P.mobs,...P.walls].filter(b=>b.hp>0&&!b.away&&!X(u.f,b)&&World.canHit(u.f,b));
+const enemies=u=>[...P.pcs,...P.mobs,...P.walls,...P.wbs,...P.bws].filter(b=>b.hp>0&&!b.away&&!X(u.f,b)&&World.canHit(u.f,b));
 const infinity=b=>b.ut==='gojo'&&!b.j.burn&&!b.j.loan&&!b.j.amp;
 function make(id,f,c,r){
- const [name,h,m,dmg]=specs[id];
+ const [name,h,m,dmg]=specFor(id);
  return {...Pe(f,c,r),ut:id,n:name,hp:h,mhp:h,mana:m,mmana:m,dmg,move:4,rng:1,mass:135,int:180,
  j:{cd:{},brain:0,burn:0,stun:0,adapt:0,amp:false,loan:0,focus:0}};
 }
@@ -8864,6 +8959,12 @@ const skills={
  amp:['领域展延',10,0],wheel:['魔虚罗',75,6],agito:['鵺·嵌合兽',60,5],
  cut:['解',12,0,7],cleave:['捌',22,0,1],web:['蜘蛛之丝',26,2,3],fire:['灶·开',80,4,8],world:['世界斩',85,4,12],rest:['凝神',0,1]
 };
+const skillGroup={
+ fist:'atk',heavy:'atk',blue:'atk',red:'atk',purple:'atk',burst:'atk',warp:'atk',chant:'atk',vow:'atk',cut:'atk',cleave:'atk',web:'atk',fire:'atk',world:'atk',
+ void:'dom',shrine:'dom',reverse:'dom',shrink:'dom',expand:'dom',shell:'dom',simple:'dom',flower:'dom',basket:'dom',amp:'dom',
+ heal:'sup',repair:'sup',wheel:'sup',agito:'sup',rest:'sup'
+};
+const tabMeta=[['atk','进攻'],['dom','领域'],['sup','辅助']];
 const tech=new Set('blue red purple burst warp chant vow void shrine cut cleave web fire world wheel agito'.split(' '));
 const label=k=>skills[k]?.[0]||k;
 function cost(u,k){return k==='amp'&&u.j.amp?0:skills[k][1]}
@@ -8871,8 +8972,8 @@ function keys(u){
  const j=u.j,q=j.zone,G=blue(u);
  return ['fist','heavy','heal','repair','shell',...(G?['simple','flower','void','blue','red','purple','warp','burst','chant','vow',...(j.amp||P.pcs.some(w=>blue(w)&&!X(u.f,w))?['amp']:[])]:['basket','shrine','amp','cut','cleave','web','fire','wheel','agito','world']),...(q?[...(G?['reverse']:[]),'shrink','expand']:[]),'rest'];
 }
-const targetable=(u,b,k)=>!split(u,b)&&it(u,b)<=skills[k][3]&&(k!=='heavy'||b.j?.stun||b.j?.brain>=4)&&(k!=='burst'||dist(u.j.orb,b)<=3);
-function wall(u){return live().find(b=>blue(b)&&Math.abs(dist(u,b.j.zone)-b.j.zone.rad)<=1.42)}
+const targetable=(u,b,k)=>!split(u,b)&&it(u,b)<=skills[k][3]&&(k!=='heavy'||b.j?.stun||b.j?.brain>=4)&&(k!=='burst'||minDist(u.j.orb,b)<=3);
+function wall(u){return live().find(b=>blue(b)&&b!==u&&!X(u.f,b)&&World.canHit(u.f,b)&&Math.abs(dist(u,b.j.zone)-b.j.zone.rad)<=1.42)}
 function valid(u,k){
  const j=u.j,q=j.zone;
  if(['burst','chant','vow'].includes(k)&&Lt(u)<2)return false;
@@ -8899,19 +9000,20 @@ function valid(u,k){
 }
 function guard(a,b,d,k){
  if(split(a,b)&&k!=='shrine')return 0;
- if(infinity(b)&&!['shrine','world','adapted'].includes(k)&&!(a?.j?.amp&&it(a,b)<=1))return 0;
- if(b.j?.zone&&d>0){b.j.zone.hurt+=d;if(b.j.zone.hurt>=420)collapse(b)}
+ if(infinity(b)&&!['void','shrine','world','adapted'].includes(k)&&!(a?.j?.amp&&it(a,b)<=1))return 0;
+ if(b.j?.zone&&d>0){b.j.zone.hurt+=d;if(b.j.zone.hurt>=values.hurtCollapse)collapse(b)}
  return d;
 }
-let effects=[],peek=null,chosen='';
+let effects=[],chosen='',activeTab='atk',lastTabUnit=null;
+const opened=new Set();
 const point=u=>({c:u.c,r:u.r});
 function fx(u,k,b=u,ms=520){
  const e={xid:x,k,a:point(u),b:point(b),start:performance.now(),ms:ms/J(),G:blue(u)};effects.push(e);return e;
 }
-function hit(u,b,d,k){
+function hit(u,b,d,k,cell=null){
  if(!(b.hp>0&&u.hp>0))return 0;
- const before=b.hp,atHit=point(b);
- tn(u,b.type,b,d,false,u.c,u.r,false,null,k);
+ const before=b.hp,atHit=cell?point(cell):point(b);
+ tn(u,b.type,b,d,false,u.c,u.r,false,cell,k);
  const lost=before-Math.max(0,b.hp);
  if(lost>0&&['cut','cleave','web','shrine','world','adapted'].includes(k)&&
  (b.type==='mob'||b.type==='piece'&&b.ut!=='tank')){
@@ -8921,24 +9023,37 @@ function hit(u,b,d,k){
 }
 function collapse(u){
  if(!u.j.zone)return;
- fx(u,'break',u.j.zone,700).rad=u.j.zone.rad;u.j.zone=null;u.j.burn=3;
+ opened.delete(u.id);fx(u,'break',u.j.zone,700).rad=u.j.zone.rad;u.j.zone=null;u.j.burn=3;
 }
 function move(u,p){u.c=u.rx=p.c;u.r=u.ry=p.r;World.arrive(u)}
 function ray(u,p,d,k){
- const dx=p.c-u.c,dy=p.r-u.r,len=Math.hypot(dx,dy)||1;
+ const dx=p.c-u.c,dy=p.r-u.r,len=Math.hypot(dx,dy);
  for(const b of enemies(u)){
- const x=b.c-u.c,y=b.r-u.r;
- if(x*dx+y*dy>0&&Math.abs(dx*y-dy*x)<len*(at(b)-.35))hit(u,b,d,k);
+ const cs=cellsOf(b);
+ let best=null,bestProj=Infinity;
+ for(const q of cs){
+  const x0=q.c-u.c,y0=q.r-u.r;
+  if(len<1e-6){
+   if(Math.hypot(x0,y0)<=.65){best=q;break}
+  }else{
+   const proj=x0*dx+y0*dy;
+   if(proj>=0&&Math.abs(dx*y0-dy*x0)<len*.65&&proj<bestProj){bestProj=proj;best=q}
+  }
+ }
+ if(best)hit(u,b,d,k,b.ut==='devourer'||at(b)>1?best:null);
  }
  fx(u,k,p,780);
 }
-function cast(u,k,b){
+function cast(u,k,b,cell=null){
  if(!keys(u).includes(k)||!valid(u,k))return false;
  const j=u.j,q=j.zone;
  if(k==='warp'){if(!b||split(u,b)||!World.here(u.f,b.c,b.r)||!World.canStand(u,b.c,b.r)||it(u,b)>8)return false}
  else if(k!=='shell'&&skills[k][3]&&(!enemies(u).includes(b)||!targetable(u,b,k)))return false;
  u.mana-=cost(u,k);j.cd[k]=skills[k][2];en(u);if(['burst','chant','vow'].includes(k))en(u);
- const loc=point(b||u);j.last=k;
+ const multi=b&&(b.ut==='devourer'||at(b)>1);
+ const hitCell=multi?(cell||closestCell(u,b)):null;
+ const loc=hitCell?point(hitCell):point(b||u);
+ j.last=k;
  switch(k){
  case 'heal':u.hp=Math.min(u.mhp,u.hp+(blue(u)?180:240));break;
  case 'repair':j.burn=0;j.brain++;break;
@@ -8952,8 +9067,8 @@ function cast(u,k,b){
  case 'warp':fx(u,k,b);move(u,b);return true;
  case 'fist':case 'heavy':{
  let d=k==='heavy'?235:u.dmg;
- if((!infinity(b)||j.amp)&&Math.random()<.15){d*=2;j.focus=3;u.mana=Math.min(u.mmana,u.mana+30);k='黑闪'}
- const landed=hit(u,b,d,k),e=fx(u,k,loc,k==='heavy'?740:540);
+ if((!infinity(b)||j.amp)&&Math.random()<values.fistCritPct/100){d*=2;j.focus=3;u.mana=Math.min(u.mmana,u.mana+30);k='黑闪'}
+ const landed=hit(u,b,d,k,hitCell),e=fx(u,k,loc,k==='heavy'?740:540);
  e.landed=landed;e.style=j.combo=((j.combo??-1)+1)%3;
  if(landed){const sid=x;setTimeout(()=>{if(sid===x&&!P.inMenu)impact(k,landed)},e.ms*(k==='heavy'?.52:.32))}
  else impact(k,0);
@@ -8961,21 +9076,21 @@ function cast(u,k,b){
  case 'blue':case 'red':{
  const dir=k==='blue'?-1:1;
  if(dir<0)j.orb={...loc,ttl:3};
- hit(u,b,dir<0?120:200,k);
+ hit(u,b,dir<0?120:200,k,hitCell);
  if(b.hp>0&&b.type==='piece'&&at(b)===1&&b.ut!=='devourer'&&!infinity(b))for(let i=0;i<2;i++){
  const p={c:b.c+dir*Math.sign(b.c-u.c),r:b.r+dir*Math.sign(b.r-u.r)};
  if(!World.canStand(b,p.c,p.r))break;move(b,p);
  }break}
- case 'purple':ray(u,b,570,k);return true;
- case 'burst':for(const w of enemies(u))if(dist(j.orb,w)<=3)hit(u,w,800,k);fx(u,k,j.orb,800);j.orb=null;j.cd.purple=4;return true;
+ case 'purple':ray(u,loc,570,k);return true;
+ case 'burst':for(const w of enemies(u)){const tCell=closestCell(j.orb,w);if(tCell&&dist(j.orb,tCell)<=3)hit(u,w,800,k,w.ut==='devourer'||at(w)>1?tCell:null)}fx(u,k,j.orb,800);j.orb=null;j.cd.purple=4;return true;
  case 'chant':case 'vow':if(k==='vow'){j.vowed=true;j.loan=4;u.hp-=350;j.brain+=2}
  j.charge={...loc,k};return true;
  case 'amp':j.amp=!j.amp;break;
  case 'wheel':j.wheel=5;break;
  case 'agito':j.agito=4;break;
- case 'world':if(j.signed){j.charge={...loc,k};return true}else{j.signed=true;ray(u,b,950,k);return true}break;
- case 'cut':case 'cleave':j[k]=true;hit(u,b,k==='cut'?100:180,k);break;
- case 'web':case 'fire':for(const w of enemies(u))if(dist(b,w)<=(k==='web'?2:3))hit(u,w,k==='web'?145:550,k);break;
+ case 'world':if(j.signed){j.charge={...loc,k};return true}else{j.signed=true;ray(u,loc,950,k);return true}break;
+ case 'cut':case 'cleave':j[k]=true;hit(u,b,k==='cut'?100:180,k,hitCell);break;
+ case 'web':case 'fire':for(const w of enemies(u)){const tCell=closestCell(loc,w);if(tCell&&dist(loc,tCell)<=(k==='web'?2:3))hit(u,w,k==='web'?145:550,k,w.ut==='devourer'||at(w)>1?tCell:null)}break;
  }
  if(P.snd)he(k==='黑闪'?155:320,k==='黑闪'?30:94,k==='黑闪'?.24:.11);fx(u,k,loc);return true;
 }
@@ -8993,7 +9108,7 @@ function tick(f){
  if(own.some(u=>u.j.pending&&u.hp>0)){
  if(P.snd)he(65,360,.65);
  for(const u of list.filter(u=>u.j.pending&&u.hp>0)){
- const j=u.j;j.pending=false;j.zone={...point(u),rad:blue(u)?4:7,hp:600,hurt:0,depth:0,ttl:5,start:performance.now()};
+ const j=u.j;j.pending=false;j.zone={...point(u),rad:blue(u)?4:7,hp:values.domainHp,hurt:0,depth:0,ttl:values.domainTtl,start:performance.now()};
  fx(u,blue(u)?'void':'shrine',u,950);
  }
  }
@@ -9001,15 +9116,16 @@ function tick(f){
  if(u.hp<=0)continue;
  const j=u.j,q=j.zone,foes=enemies(u).sort((a,b)=>it(u,a)-it(u,b)),b=foes.find(b=>!split(u,b));
  if(!j.amp&&b){
+ const bCell=b.ut==='devourer'||at(b)>1?closestCell(u,b):null;
  if(j.wheel){j.wheel--;if((it(u,b)<=6||b.j?.orb)&&(infinity(b)||b.j?.zone))j.adapt=Math.min(4,j.adapt+1);
- if(it(u,b)<=6){hit(u,b,j.adapt>=4?145:105,j.adapt>=4?'adapted':'wheel');fx(u,'wheel',b)}}
- if(j.agito){j.agito--;if(it(u,b)<=4){hit(u,b,65,'agito');fx(u,'agito',b)}u.hp=Math.min(u.mhp,u.hp+100)}
+ if(it(u,b)<=6){hit(u,b,j.adapt>=4?145:105,j.adapt>=4?'adapted':'wheel',bCell);fx(u,'wheel',bCell||b)}}
+ if(j.agito){j.agito--;if(it(u,b)<=4){hit(u,b,65,'agito',bCell);fx(u,'agito',bCell||b)}u.hp=Math.min(u.mhp,u.hp+100)}
  }
  if(!q||u.hp<=0)continue;
  if(!inside(q,u)||!--q.ttl){collapse(u);continue}
  q.hurt=0;q.depth+=2;
  const rivals=live().filter(w=>!X(u.f,w));
- const count=[0,0,0,72,50,36,26,20][q.rad];
+ const count=[72,50,36,26,20][Math.max(0,Math.min(4,Math.round(q.rad)-3))];
  if(!blue(u))for(const w of rivals.filter(blue)){
  const a=w.j.zone,d=dist(q,a);
  if(d+q.rad>a.rad&&d+a.rad>=q.rad-q.depth&&d<=a.rad+q.rad){
@@ -9019,39 +9135,48 @@ function tick(f){
  for(const w of foes){
  if(!inside(q,w)||split(u,w)||rivals.some(h=>h.j.zone&&inside(h.j.zone,w)))continue;
  if(['basket','simple'].includes(w.j?.def))continue;
- if(blue(u)){w.jStun=2;if(w.j)w.j.stun=2;hit(u,w,125,'void')}
- else if(dist(q,w)>=q.rad-q.depth){hit(u,w,count*(w.j?.def==='flower'?2:8),'shrine');fx(u,'斩 ×'+count,w)}
+ const wCell=w.ut==='devourer'||at(w)>1?closestCell(q,w):null;
+ if(blue(u)){if(w.type==='piece'){w.jStun=2;if(w.j)w.j.stun=2}hit(u,w,125,'void',wCell)}
+ else if(minDist(q,w)>=q.rad-q.depth){hit(u,w,count*(w.j?.def==='flower'?2:8),'shrine',wCell);fx(u,'斩 ×'+count,wCell||w)}
  }
  }
 }
-// Score attacks, responses and the best legal follow-up from each reachable tile.
-function plan(u){
- const G=blue(u),j=u.j,q=j.zone,opts=[],ap=Lt(u);
- if(!Tt(u)||j.pending||j.charge)return;
+function plan(u,all=false){
+ const G=blue(u),j=u.j,q=j.zone,opts=[],ap=Lt(u),diff=P.ad[u.f]||'hard';
+ const noise=diff==='easy'?115:diff==='normal'?48:17;
+ const moveNoise=diff==='easy'?75:diff==='normal'?32:12;
+ const riskScale=diff==='easy'?.25:diff==='normal'?.6:1;
+ const finishBonus=diff==='easy'?220:diff==='normal'?500:800;
+ if(!Tt(u)||j.pending||j.charge)return all?[]:undefined;
  const foes=enemies(u);
- if(!foes.length)return;
- const order=w=>it(u,w)*13+(split(u,w)?145:0)+(w.j?.pending?-90:0)+(w.j?-65:0)+(w.hp<=u.dmg?-72:0);
+ if(!foes.length){
+  if(!World.active())return all?[]:undefined;
+  const home=World.home(tt(u.f));
+  const explore=World.routes(u).map(a=>({k:'move',b:a,s:World.exploreScore(u,a)+Math.max(0,30-dist(a,home))})).sort((a,b)=>b.s-a.s);
+  return all?explore:explore[0];
+ }
+ const order=w=>it(u,w)*13+(split(u,w)?145:0)+(w.j?.pending?-90:0)+(w.j?-65:0)+(w.type!=='piece'?42:0)+(w.hp<=u.dmg?-72:0);
  const b=foes.sort((a,b)=>order(a)-order(b))[0],r=b.j||{},d=it(u,b),blocked=infinity(b),threat=r.pending||r.zone;
  const incoming=foes.filter(w=>w.j?.charge||w.j?.orb&&!w.j.cd.purple&&w.mana+32>=58);
  const risk=a=>incoming.reduce((sum,w)=>{
- const p=w.j.charge,dx=p&&p.c-w.c,dy=p&&p.r-w.r,x=a.c-w.c,y=a.r-w.r;
- return sum+(p&&dx*x+dy*y>0&&Math.abs(dx*y-dy*x)<Math.hypot(dx,dy)*.65?680:0)+(w.j.orb&&!w.j.cd.purple&&dist(a,w.j.orb)<=3?380:0);
+ const p=w.j.charge,dx=p&&p.c-w.c,dy=p&&p.r-w.r,x0=a.c-w.c,y0=a.r-w.r;
+ return sum+(p&&dx*x0+dy*y0>0&&Math.abs(dx*y0-dy*x0)<Math.hypot(dx,dy)*.65?680:0)+(w.j.orb&&!w.j.cd.purple&&dist(a,w.j.orb)<=3?380:0);
  },0);
- const danger=risk(u),sealed=split(u,b),canPunch=!blocked||j.amp,range=dist(u,b);
+ const danger=risk(u),sealed=split(u,b),canPunch=!blocked||j.amp,range=minDist(u,b);
  function add(k,s,w,damage=0){
- if(damage>=b.hp&&damage>0)s+=800;
- if(s>0&&valid(u,k)&&(!w||targetable(u,w,k)))opts.push({k,b:w,s:s+Math.random()*17});
+ if(damage>=b.hp&&damage>0)s+=finishBonus;
+ if(s>0&&valid(u,k)&&(!w||targetable(u,w,k)))opts.push({k,b:w,s:s+Math.random()*noise});
  }
- const hurt=u.mhp-u.hp,low=u.hp<(G?590:650),exposed=r.burn||r.loan||r.stun;
- if(j.burn)add('repair',G?228:j.brain<3?146:91);
+ const hurt=u.mhp-u.hp,low=u.hp<(G?590:650);
+ if(j.burn)add('repair',(G?228:j.brain<3?146:91)*(diff==='easy'?.6:1));
  if(hurt>=(G?175:220)||low&&hurt>100)add('heal',low?203:G?104:126);
- if(threat&&!q&&!j.def)add(G?'simple':'basket',r.zone?193:123);
- if(G&&r.zone&&!q&&!j.def)add('flower',j.cd.simple||u.mana<55?200:120);
+ if(threat&&!q&&!j.def)add(G?'simple':'basket',(r.zone?193:123)*(diff==='easy'?.55:1));
+ if(G&&r.zone&&!q&&!j.def)add('flower',(j.cd.simple||u.mana<55?200:120)*(diff==='easy'?.6:1));
  if((threat||range<=(G?4:6))&&!sealed)add(G?'void':'shrine',r.pending?310:r.zone?235:range<=3?164:128);
- if(q&&G&&!blue(b)&&r.zone&&!q.rev)add('reverse',180);
- if(q&&!G&&q.rad>Math.max(3,Math.ceil(dist(q,b))))add('shrink',r.zone?174:133);
- if(q&&G&&!blue(b)&&r.zone&&q.rad>2&&dist(q,b)<=2&&dist(q,u)<=2)add('shrink',132);
- if(sealed){if(wall(u)!==u)add('shell',181)}
+ if(diff!=='easy'&&q&&G&&!blue(b)&&r.zone&&!q.rev)add('reverse',180);
+ if(diff!=='easy'&&q&&!G&&q.rad>Math.max(3,Math.ceil(minDist(q,b))))add('shrink',r.zone?174:133);
+ if(diff!=='easy'&&q&&G&&!blue(b)&&r.zone&&q.rad>2&&minDist(q,b)<=2&&dist(q,u)<=2)add('shrink',132);
+ if(sealed){if(wall(u))add('shell',181)}
  else{
  if(canPunch){
  add('heavy',224,b,235);add('fist',j.amp||j.burn?159:u.mana<38?151:85,b,u.dmg);
@@ -9076,17 +9201,17 @@ function plan(u){
  if(!blocked){
  add('cleave',j.cleave?155:175,b,180);
  add('cut',!j.cut&&j.cleave?172:!j.cut?122:j.last==='cut'?67:101,b,100);
- add('web',foes.filter(w=>dist(w,b)<=2).length>1?190:125,b,145);
+ add('web',foes.filter(w=>minDist(b,w)<=2).length>1?190:125,b,145);
  add('fire',212,b,550);
  }
  }}
- // Do not give up a guaranteed finisher for a prettier move.
  const close=(!G||blocked||j.burn||r.stun||r.brain>=4),want=close?1:4;
  let best=null,score=0;
- const gap=a=>Math.abs(dist(a,b.j?.zone||q||b)-(b.j?.zone||q)?.rad);
+ const barrier=sealed?live().find(w=>blue(w)&&inside(w.j.zone,u)!==inside(w.j.zone,b))?.j.zone:null;
+ const gap=a=>barrier?Math.abs(dist(a,barrier)-barrier.rad):Infinity;
  for(const a of World.routes(u)){
- const h=it(a,b),m=dist(a,b);
- let s=danger-risk(a);
+ const h=it(a,b),m=minDist(a,b);
+ let s=(danger-risk(a))*riskScale;
  if(sealed)s+=gap(a)<=1.42?159:gap(a)<gap(u)?112:0;
  else if(h<d){
  s+=d>7?121:close?95:54;
@@ -9096,8 +9221,8 @@ function plan(u){
  if(h===1&&!G&&j.cut&&!j.cleave)s+=32;
  if(h===1&&!G&&r.cleave&&ap===1&&!r.stun&&j.cut&&j.cleave)s-=105;
  if(!G&&r.cleave&&ap===1&&j.cut&&j.cleave)s-=60;
+ if(h<=4&&!G&&b.ut==='sukuna'&&ap===1&&!r.stun&&!r.burn)s-=55;
  }else if(!danger&&d===1&&ap===1&&!j.amp&&!r.stun&&(!G||!infinity(u))&&h>2){
- // Exit cleave range when the opponent can retaliate twice or we have a ranged finisher next turn.
  const punish=b.ut==='sukuna'&&b.mana>=20&&!r.burn&&!r.amp;
  if(punish&&(j.agito||j.wheel||j.cd.fire===1||low||b.hp>360&&j.last==='cleave'))s+=185+Math.min(4,h)*4;
  else if(low)s+=114;
@@ -9109,44 +9234,108 @@ function plan(u){
  if(r.zone&&!blue(b)&&inside(r.zone,a)&&dist(a,r.zone)>=r.zone.rad-r.zone.depth-2&&!q&&!j.def)s-=70;
  if(s>score){score=s;best=a}
  }
- if(best&&score>10)opts.push({k:'move',b:best,s:score+Math.random()*12});
+ if(best&&score>10)opts.push({k:'move',b:best,s:score+Math.random()*moveNoise});
  add('rest',u.mana<45?139:46);
- return opts.sort((a,b)=>b.s-a.s)[0];
+ opts.sort((a,b)=>b.s-a.s);
+ return all?opts:opts[0];
 }
 function offerAI(u,offer){
- const a=plan(u);if(!a)return;
- const {k,b}=a;
- offer(900+a.s,'ju'+k,u,[b?.c,b?.r],done=>{
- if(k==='move')return an(u,b.c,b.r,done);
- if(cast(u,k,b)){zn();setTimeout(done,Math.max(70,(k==='heavy'?735:['purple','fire','world','burst'].includes(k)?760:520)/J()))}else done();
- });
+ const list=plan(u,true);if(!list.length)return;
+ for(const a of list.slice(0,4)){
+  const {k,b}=a;
+  if(k==='move'){
+   offer(900+a.s,'doMove',u,[b.c,b.r],done=>an(u,b.c,b.r,done));
+  }else{
+   offer(900+a.s,'duelCast',u,[k,b],done=>{
+    if(Va.duelCast(u,k,b)){zn();setTimeout(done,Math.max(70,(k==='heavy'?735:['purple','fire','world','burst'].includes(k)?760:520)/J()))}else done();
+   });
+  }
+ }
 }
 function preview(u){
  const k=chosen||'fist',m=!chosen?World.routes(u):[],a=[];
  if(k==='warp'){
  for(let c=0;c<14;c++)for(let r=0;r<rows();r++)if(!split(u,{c,r})&&it(u,{c,r})<=8&&World.here(u.f,c,r)&&World.canStand(u,c,r))m.push({c,r});
- }else for(const w of enemies(u))if(targetable(u,w,k))a.push({...point(w),id:w.id,t:w.type});
+ }else if(skills[k]?.[3]){
+ const rng=skills[k][3],seen=new Set();
+ for(const w of enemies(u)){
+  if(!targetable(u,w,k))continue;
+  const cs=cellsOf(w);
+  let pushed=false;
+  for(const p of cs){
+   if(!z(p.c,p.r)||!World.here(u.f,p.c,p.r))continue;
+   if(it(u,p)>rng||(k==='burst'&&dist(u.j.orb,p)>3))continue;
+   const key=p.c+','+p.r+':'+w.id;
+   if(seen.has(key))continue;
+   seen.add(key);
+   a.push({c:p.c,r:p.r,id:w.id,t:w.type,part:p.part});
+   pushed=true;
+  }
+  if(!pushed&&z(w.c,w.r))a.push({...point(w),id:w.id,t:w.type});
+ }
+ }
  return {m,a};
 }
-function inspect(c,r){peek=lt(c,r)?.id||null}
-function clear(){chosen='';peek=null;g('juBar').classList.remove('show')}
-function use(u,k,b){
+function blueZoneHit(c,r){
+ let best=null;
+ for(const h of live()){
+  if(!blue(h))continue;
+  if(dist({c,r},h.j.zone)<=h.j.zone.rad+.35){
+   if(!best||h.j.zone.rad<best.j.zone.rad)best=h;
+  }
+ }
+ return best;
+}
+function inspect(c,r){
+ const h=blueZoneHit(c,r);
+ if(h){
+  if(opened.has(h.id))opened.delete(h.id);
+  else opened.add(h.id);
+  return true;
+ }
+ opened.clear();
+ return false;
+}
+function clear(){chosen='';lastTabUnit=null;g('juBar').classList.remove('show')}
+function use(u,k,b,cell=null){
  if(busy()||!Tt(u)||P.anim||P.over||Y()||P.selP!==u.id)return;
- Na();if(cast(u,k,b)){chosen='';nn(u.id)}
+ if(Va.duelCast(u,k,b,cell)){chosen='';nn(u.id)}
 }
 function panel(u){
  const bar=g('juBar');bar.classList.toggle('show',!!u.j);
  if(!u.j)return;
- const j=u.j;
+ const j=u.j,list=keys(u);
+ if(lastTabUnit!==u.id){
+  lastTabUnit=u.id;
+  activeTab=j.burn?'sup':live().some(w=>!X(u.f,w))||fighters().some(w=>!X(u.f,w)&&w.j.pending)?'dom':'atk';
+ }
+ if(chosen&&skillGroup[chosen])activeTab=skillGroup[chosen];
  bar.replaceChildren();
  const info=document.createElement('strong');
  info.textContent='咒力 '+u.mana+' · 脑损 '+j.brain+'/4'+(j.burn?' · 熔断 '+j.burn:'')+(j.amp?' · 展延中':'')+(j.def?' · '+label(j.def):'')+(blue(u)?j.zone?' · 壳 '+j.zone.hp:'':' · 适应 '+j.adapt+'/4')+(chosen?' · 点目标':'');
  bar.append(info);
- for(const k of keys(u)){
+ const tabs=document.createElement('div');
+ tabs.className='ju-tabs';tabs.setAttribute('role','tablist');
+ const domAlert=!j.zone&&(live().some(w=>!X(u.f,w))||fighters().some(w=>!X(u.f,w)&&w.j.pending));
+ for(const [id,name] of tabMeta){
+  const avail=list.filter(k=>(skillGroup[k]||'atk')===id&&valid(u,k)).length;
+  const tab=document.createElement('span');
+  tab.className='ju-tab'+(activeTab===id?' on':'')+(id==='dom'&&domAlert?' alert':'');
+  tab.setAttribute('role','tab');tab.setAttribute('tabindex','0');tab.setAttribute('aria-selected',String(activeTab===id));
+  tab.textContent=name+'('+avail+')';
+  const pick=()=>{activeTab=id;panel(u)};
+  tab.onclick=pick;
+  tab.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick()}};
+  tabs.append(tab);
+ }
+ bar.append(tabs);
+ for(const k of list){
  const btn=document.createElement('button');
+ btn.dataset.jusk=k;
  btn.textContent=(k==='amp'&&j.amp?'解除展延':label(k))+(j.cd[k]?' ⏳'+j.cd[k]:cost(u,k)?' '+cost(u,k):'');
  if(['burst','chant','vow'].includes(k))btn.textContent+=' ⚡2';
  btn.disabled=!valid(u,k);btn.classList.toggle('aim',chosen===k);
+ if((skillGroup[k]||'atk')!==activeTab)btn.classList.add('ju-hide');
  btn.onclick=()=>{
  if(!skills[k][3]||k==='shell')return use(u,k);
  chosen=k===chosen?'':k;panel(u);ao(u);Un();
@@ -9156,23 +9345,125 @@ function panel(u){
  }
 }
 function click(c,r){
- const w=lt(c,r),u=P.pcs.find(a=>a.id===P.selP);
- peek=w?.id||null;
- if(!u&&w&&w.f!==P.turn&&live().some(h=>blue(h)&&inside(h.j.zone,w)))return true;
- if(!u?.j||P.tool)return false;
- if(chosen==='warp'&&P.moves.some(p=>p.c===c&&p.r===r)){use(u,'warp',{c,r});return true}
- const a=P.atks.find(p=>p.c===c&&p.r===r);
- if(!a)return false;
- use(u,chosen||'fist',bt(a.t,a.id));return true;
+ const u=P.pcs.find(a=>a.id===P.selP);
+ if(u?.j&&!P.tool){
+  if(chosen==='warp'&&P.moves.some(p=>p.c===c&&p.r===r)){use(u,'warp',{c,r});return true}
+  const a=P.atks.find(p=>p.c===c&&p.r===r);
+  if(a){use(u,chosen||'fist',bt(a.t,a.id),a);return true}
+ }
+ if(P.tool)return false;
+ const h=blueZoneHit(c,r);
+ if(h){
+  const isOpen=open(h.j.zone,h);
+  if(!isOpen){opened.add(h.id);return true}
+  if(u){
+   if(P.moves.some(p=>p.c===c&&p.r===r)||P.atks.some(p=>p.c===c&&p.r===r))return false;
+   const w=lt(c,r);
+   if(w&&w.f===P.turn)return false;
+   if(!inside(h.j.zone,u)){opened.delete(h.id);return true}
+   opened.delete(h.id);
+   return false;
+  }
+  const w=lt(c,r);
+  if(w&&w.f===P.turn)return false;
+  opened.delete(h.id);
+  return true;
+ }
+ if(!u)opened.clear();
+ return false;
+}
+function inspectRows(u){
+ const j=u.j,rowsOut=[];
+ if(blue(u))rowsOut.push(['无下限',infinity(u)?'生效中':'停用（熔断/禁术/展延）']);
+ rowsOut.push(['脑损',j.brain+'/4'],['熔断',j.burn?j.burn+' 回合':'无'],['领域展延',j.amp?'开启':'关闭'],['防域术式',j.def?label(j.def)+' ('+j.turns+'回合)':'无']);
+ if(u.jStun)rowsOut.push(['过载定身',u.jStun+' 回合']);
+ if(j.zone)rowsOut.push(['展开领域',(blue(u)?'无量空处':'伏魔御厨子')+' · 半径'+j.zone.rad+' · 剩'+j.zone.ttl+'回合'+(blue(u)?' · 壳'+j.zone.hp+(j.zone.rev?'(反转)':''):'')]);
+ if(j.orb)rowsOut.push(['残留苍','('+(j.orb.c+1)+','+(j.orb.r+1)+') · 剩'+j.orb.ttl+'回合']);
+ if(!blue(u)){
+  rowsOut.push(['魔虚罗适应',j.adapt+'/4'+(j.wheel?' · 剩'+j.wheel+'回合':'')]);
+  if(j.agito)rowsOut.push(['嵌合兽','剩'+j.agito+'回合']);
+  if(j.signed)rowsOut.push(['世界斩','已首次瞬发（后续需蓄力）']);
+ }
+ if(j.pending)rowsOut.push(['领域蓄势','下回合同步展开']);
+ if(j.charge)rowsOut.push(['蓄力中',label(j.charge.k)+' → ('+(j.charge.c+1)+','+(j.charge.r+1)+')']);
+ return rowsOut;
+}
+function developerPanel(u){
+ const btn=document.createElement('button');
+ btn.type='button';btn.textContent='调整咒术状态（展延 / 熔断 / 结界 / 适应）';
+ vr.prepend(btn);
+ btn.onclick=()=>{
+  const j=u.j;
+  Cr(u.n+' · 咒术状态','<form id="duelDevForm">'+
+   '<label>脑损 (0-4)<input name="brain" type="number" min="0" max="4" value="'+j.brain+'" required></label>'+
+   '<label>熔断回合<input name="burn" type="number" min="0" max="99" value="'+j.burn+'" required></label>'+
+   '<label>过载定身回合<input name="jStun" type="number" min="0" max="99" value="'+(u.jStun||0)+'" required></label>'+
+   (!blue(u)?'<label>魔虚罗适应 (0-4)<input name="adapt" type="number" min="0" max="4" value="'+j.adapt+'" required></label>'+
+   '<label>魔虚罗剩余回合<input name="wheel" type="number" min="0" max="99" value="'+(j.wheel||0)+'" required></label>'+
+   '<label>嵌合兽剩余回合<input name="agito" type="number" min="0" max="99" value="'+(j.agito||0)+'" required></label>':'')+
+   '<label><input type="checkbox" name="amp"'+(j.amp?' checked':'')+'>领域展延</label>'+
+   (blue(u)?'<label><input type="checkbox" name="vowed"'+(j.vowed?' checked':'')+'>已使用束缚500%茈</label>':'<label><input type="checkbox" name="signed"'+(j.signed?' checked':'')+'>世界斩已首次瞬发</label>')+
+   (j.zone?'<label>领域半径 (1-14)<input name="rad" type="number" min="1" max="14" value="'+j.zone.rad+'" required></label>'+
+   '<label>结界耐久<input name="zhp" type="number" min="1" max="99999" value="'+j.zone.hp+'" required></label>'+
+   (blue(u)?'<label><input type="checkbox" name="rev"'+(j.zone.rev?' checked':'')+'>内外反转</label>':''):'')+
+   '<button class="devApply">应用状态</button></form>'+
+   '<button type="button" id="duelDevClearCd">清空全部技能冷却</button>'+
+   (j.zone?'<button type="button" id="duelDevCollapse">立即瓦解当前领域</button>':''));
+  g('duelDevForm').onsubmit=e=>{
+   e.preventDefault();if(!Sr()||!P.pcs.includes(u))return;
+   const el=e.currentTarget.elements;
+   j.brain=Math.max(0,Math.min(4,el.brain.valueAsNumber));
+   j.burn=Math.max(0,el.burn.valueAsNumber);
+   u.jStun=Math.max(0,el.jStun.valueAsNumber);
+   j.amp=el.amp.checked;
+   if(blue(u))j.vowed=el.vowed.checked;
+   else{
+    j.adapt=Math.max(0,Math.min(4,el.adapt.valueAsNumber));
+    j.wheel=Math.max(0,el.wheel.valueAsNumber);
+    j.agito=Math.max(0,el.agito.valueAsNumber);
+    j.signed=el.signed.checked;
+   }
+   if(j.zone){
+    j.zone.rad=Math.max(1,Math.min(14,el.rad.valueAsNumber));
+    j.zone.hp=Math.max(1,el.zhp.valueAsNumber);
+    if(blue(u)&&el.rev)j.zone.rev=el.rev.checked;
+   }
+   Lr('已更新 '+u.n+' 咒术状态');
+  };
+  g('duelDevClearCd').onclick=()=>{if(!Sr()||!P.pcs.includes(u))return;j.cd={};Lr('已清空技能冷却')};
+  if(j.zone)g('duelDevCollapse').onclick=()=>{if(!Sr()||!P.pcs.includes(u))return;collapse(u);Lr('已瓦解领域')};
+ };
+}
+function editGlobal(){
+ const old={...values};
+ return [values,()=>{
+  for(const u of P.pcs){
+   if(u.ut==='gojo'){
+    if(old.gojoHp!==values.gojoHp){const d=values.gojoHp-old.gojoHp;u.mhp=Math.max(1,u.mhp+d);u.hp=u.hp>0?Math.max(1,Math.min(u.mhp,u.hp+d)):0}
+    if(old.gojoMana!==values.gojoMana){const d=values.gojoMana-old.gojoMana;u.mmana=Math.max(1,u.mmana+d);u.mana=Math.max(0,Math.min(u.mmana,u.mana+d))}
+    if(old.gojoDmg!==values.gojoDmg)u.dmg=values.gojoDmg;
+   }else if(u.ut==='sukuna'){
+    if(old.sukunaHp!==values.sukunaHp){const d=values.sukunaHp-old.sukunaHp;u.mhp=Math.max(1,u.mhp+d);u.hp=u.hp>0?Math.max(1,Math.min(u.mhp,u.hp+d)):0}
+    if(old.sukunaMana!==values.sukunaMana){const d=values.sukunaMana-old.sukunaMana;u.mmana=Math.max(1,u.mmana+d);u.mana=Math.max(0,Math.min(u.mmana,u.mana+d))}
+    if(old.sukunaDmg!==values.sukunaDmg)u.dmg=values.sukunaDmg;
+   }
+  }
+ }];
 }
 const sky=new Image, cuts=new Image;
-sky.src='duel/void.webp';cuts.src='duel/cuts.webp';
+sky.decoding='async';cuts.decoding='async';sky.src='duel/void.webp';cuts.src='duel/cuts.webp';
+function reloadAssets(){
+ if(art.gojo.complete&&!art.gojo.naturalWidth)art.gojo.src='icons/gojo.webp';
+ if(art.sukuna.complete&&!art.sukuna.naturalWidth)art.sukuna.src='icons/sukuna.webp';
+ if(sky.complete&&!sky.naturalWidth)sky.src='duel/void.webp';
+ if(cuts.complete&&!cuts.naturalWidth)cuts.src='duel/cuts.webp';
+}
 let scene=null;
 const busy=()=>!!(scene&&scene.sid===x&&!P.inMenu&&!P.over);
 const ease=p=>(p=Math.max(0,Math.min(1,p)),p*p*(3-2*p));
 function reset(){
  if(scene){clearTimeout(scene.timer);for(const a of scene.voices)a.pause()}
- scene=null;effects=[];peek=null;chosen='';
+ scene=null;effects=[];opened.clear();chosen='';lastTabUnit=null;
 }
 function sound(){
  if(!busy())return;
@@ -9188,7 +9479,6 @@ function sound(){
   if(s.frozen||!a.paused||a.ended)continue;
   const at=Math.max(0,(performance.now()-s.start)*.001*a.playbackRate);
   if(at>=a.duration)continue;
-  // HTMLMediaElement remembers the requested start position before metadata.
   a.currentTime=at;
   a.play().catch(()=>{});
  }
@@ -9247,7 +9537,6 @@ function impact(k,landed){
  Sh.add(big?5:2,big?155:95,1);
  if(P.snd){he(big?180:124,32,big?.3:.13);he(830,58,.075,'sawtooth')}
 }
-// Stable particle phases keep rendering independent of the combat PRNG.
 const fract=x=>x-Math.floor(x),rand=i=>fract(Math.sin(i*37.615+8.46)*3853.97);
 function glow(x,y,r,col){
  const g=M.createRadialGradient(x,y,0,x,y,r);
@@ -9298,7 +9587,6 @@ function blade(t,l,p,texture){
  M.restore()
 }
 function rain(q,r,a,t){
- // Each segment travels downwards, along the exposed boundary only.
  const limit=Math.floor(196*r);
  M.save();M.lineCap='butt';
  for(let j=0;j<3;j++){
@@ -9323,9 +9611,9 @@ function sign(G,p,col){
 }
 function punch(e,p,d,t){
  const hard=e.k==='heavy',black=e.k==='黑闪',style=e.style||0;
- const hit=hard?.52:.32,s=ease((p-hit+.16)/.16)*(1-ease((p-hit-.14)/.34)),z=d*s-.34*Math.sin(Math.min(p/hit,1)*Math.PI);
+ const hitP=hard?.52:.32,s=ease((p-hitP+.16)/.16)*(1-ease((p-hitP-.14)/.34)),z=d*s-.34*Math.sin(Math.min(p/hitP,1)*Math.PI);
  const bend=style===1?-.46:style===2?.54:.08,dy=bend*Math.sin(s*Math.PI),col=e.G?'#00d7ff':'#fc2838';
- if(p<hit+.21){
+ if(p<hitP+.21){
  M.save();M.translate(z,dy);M.rotate(-bend*(s-.4)*2);M.scale(.75+s*.25,.75+s*.25);
  glow(0,0,.9,col);
  M.save();M.rotate(-Math.PI/2);flame(t,e.G,.51);M.restore();
@@ -9334,8 +9622,8 @@ function punch(e,p,d,t){
  for(let i=0;i<4;i++){M.beginPath();M.roundRect(.005,i*.116-.24,.23-i*.012,.137,.06);M.fillStyle='#ffe1c6';M.fill();M.lineWidth=.028;M.stroke()}
  line(-.08,-.15,.11,-.08,'#201425',.17);line(-.08,-.15,.11,-.08,'#ffdbbb',.11);M.restore()
  }
- if(p<hit)return;
- const a=(p-hit)/(1-hit);
+ if(p<hitP)return;
+ const a=(p-hitP)/(1-hitP);
  M.save();M.translate(d,0);
  if(!e.landed){disc(0,0,.38+.19*a,null,'#74deff',.06);M.restore();return}
  M.globalAlpha*=1-a;
@@ -9352,12 +9640,12 @@ function punch(e,p,d,t){
  disc(0,0,.1+.26*(1-a),'#fff');M.restore()
 }
 function spray(e,p){
- const strength=Math.sqrt(e.ratio),n=Math.ceil(2+strength*41);
+ const strength=Math.sqrt(e.ratio),n0=Math.ceil(2+strength*41);
  M.globalAlpha*=1-p*p;
- for(let i=0;i<n;i++){
+ for(let i=0;i<n0;i++){
  const a=(rand(i+18)-.5)*2.65+(i%4?0:Math.PI),r=(.28+strength*1.85)*(.26+.94*rand(i))*Math.pow(p,.61);
- const x=r*Math.cos(a),y=r*Math.sin(a)+p*p*.59-.13;
- M.lineCap='round';line(x,y,x*(1.26-p*.23),y+.12*Math.sin(a),i%3?'#9d0326':'#e01832',(.025+.075*strength)*(.5+rand(i+39)));
+ const x0=r*Math.cos(a),y0=r*Math.sin(a)+p*p*.59-.13;
+ M.lineCap='round';line(x0,y0,x0*(1.26-p*.23),y0+.12*Math.sin(a),i%3?'#9d0326':'#e01832',(.025+.075*strength)*(.5+rand(i+39)));
  }
 }
 function action(e,p,t){
@@ -9379,10 +9667,10 @@ function action(e,p,t){
  for(let i=0;i<18;i++){M.save();M.translate(i*.82,(i%2?1:-1)*p*.3);M.rotate(-.48);blade(t,1.3,p,true);M.restore()}
  }else if(['cut','cleave','web','wheel','agito'].includes(k)&&d>.05){
  M.translate(d,0);
- const n=k==='web'?12:k==='cleave'?6:k==='cut'?2:3;
- for(let i=0;i<n;i++){
- M.save();M.rotate(k==='web'?i*tau/n:i*2.35-.54);if(k==='web')M.translate(1,0);
- blade(t,(k==='web'?2:1.15)+rand(i)*.94,Math.min(1,Math.max(0,1.45*p-i*.44/n)),true);M.restore()
+ const n0=k==='web'?12:k==='cleave'?6:k==='cut'?2:3;
+ for(let i=0;i<n0;i++){
+ M.save();M.rotate(k==='web'?i*tau/n0:i*2.35-.54);if(k==='web')M.translate(1,0);
+ blade(t,(k==='web'?2:1.15)+rand(i)*.94,Math.min(1,Math.max(0,1.45*p-i*.44/n0)),true);M.restore()
  }
  if(k==='web')for(let i=1;i<=3;i++)disc(0,0,i*.61,null,'#56092ec9',.04)
  }else if(['red','blue','warp','fire'].includes(k)){
@@ -9396,7 +9684,7 @@ function action(e,p,t){
  }else{
  disc(X,0,.36,c,'white',.055);disc(X,0,.14,'#fff');
  for(let i=0;i<19;i++){
- const z=k==='blue'?1-p:p,A=i*2.4,R=z*(.74+rand(i)*.82);
+ const z0=k==='blue'?1-p:p,A=i*2.4,R=z0*(.74+rand(i)*.82);
  line(d+Math.cos(A)*R,Math.sin(A)*R,d+Math.cos(A+.08)*R*1.5,Math.sin(A+.08)*R*1.5,i%2?c:'#fff',.045);
  }}
  }else if(['fist','heavy','黑闪'].includes(k))punch(e,p,d,t);
@@ -9422,20 +9710,51 @@ function place(a){M.save();M.translate((a.c+.5)*v,(a.r+.5)*v);M.scale(v,v)}
 function text(s,y,color='#fff'){
  M.save();M.scale(1/v,1/v);M.font='900 '+Math.max(11,v*.32)+'px sans-serif';M.textAlign='center';M.strokeStyle='#101323';M.lineWidth=3;M.strokeText(s,0,y*v);M.fillStyle=color;M.fillText(s,0,y*v);M.restore()
 }
-function open(q){return P.pcs.some(u=>(u.id===peek||u.id===P.selP)&&inside(q,u))}
+function open(q,owner=null){
+ const h=owner||live().find(u=>blue(u)&&u.j.zone===q);
+ if(h&&opened.has(h.id))return true;
+ return P.selP!=null&&P.pcs.some(u=>u.id===P.selP&&inside(q,u));
+}
 function radius(q,t){return q.rad*Math.min(1,Math.max(.02,(t-q.start)*J()/550))}
+function blueZonesAt(pt){
+ if(!pt||!Number.isFinite(pt.c)||!Number.isFinite(pt.r))return null;
+ let found=null;
+ for(const h of live()){
+  if(!blue(h))continue;
+  if(inside(h.j.zone,pt)){(found??=[]).push(h)}
+ }
+ return found;
+}
+function drawInZone(pt,t,fn){
+ const list=blueZonesAt(pt);
+ if(!list)return fn();
+ for(const h of list)if(!open(h.j.zone,h))return;
+ M.save();
+ for(const h of list){
+  const q=h.j.zone,r=radius(q,t);
+  M.beginPath();M.arc((q.c+.5)*v,(q.r+.5)*v,r*v,0,tau);M.clip();
+ }
+ try{fn()}finally{M.restore()}
+}
+function drawInteriorTexture(r,t){
+ if(!sky.complete||!sky.naturalWidth||!sky.naturalHeight)return;
+ const sw=sky.naturalWidth,sh=sky.naturalHeight,side=Math.min(sw,sh),sx=(sw-side)/2,sy=(sh-side)/2,span=r*1.02;
+ M.save();M.rotate(.055*Math.sin(t/4200));
+ M.drawImage(sky,sx,sy,side,side,-span,-span,2*span,2*span);
+ M.restore();
+}
 function back(t){
  for(const u of live().sort((a,b)=>Number(blue(a))-Number(blue(b)))){
  const q=u.j.zone,r=radius(q,t);
  place(q);
- if(blue(u)&&open(q)){
+ if(blue(u)&&open(q,u)){
  const g=M.createRadialGradient(0,0,0,0,0,r);
  ['#01010b','#020723','#1668b3','#c1f4ff','#182053','#05051e'].forEach((c,i)=>g.addColorStop([0,.24,.29,.31,.35,1][i],c));
  disc(0,0,r,g,'#bdefff');M.clip();
- if(sky.naturalWidth){M.save();M.rotate(.055*Math.sin(t/4200));M.drawImage(sky,-r,-r,2*r,2*r);M.restore()}
+ drawInteriorTexture(r,t);
  for(let i=0;i<165;i++){
- const a=i*2.4,s=r*((t/11000+i*.618)%1),x=Math.cos(a)*s,y=Math.sin(a)*s;
- line(x,y,x*1.16,y*1.16,i%4?'#9cf5ff99':'white',i%4?.014:.027);
+ const a=i*2.4,s=r*((t/11000+i*.618)%1),x0=Math.cos(a)*s,y0=Math.sin(a)*s;
+ line(x0,y0,x0*1.16,y0*1.16,i%4?'#9cf5ff99':'white',i%4?.014:.027);
  }
  for(let i=-Math.ceil(r);i<r;i++){line(i+.5,-r,i+.5,r,'#ffffff28',.022);line(-r,i+.5,r,i+.5,'#ffffff28',.022)}
  }else if(!blue(u)){
@@ -9445,8 +9764,9 @@ function back(t){
  }
  for(const u of live().filter(h=>!blue(h))){
  const q=u.j.zone;
+ if(radius(q,t)<q.rad)continue;
+ drawInZone(q,t,()=>{
  place(q);
- if(radius(q,t)>=q.rad){
  glow(0,-.88,1.65,'#e82131ab');
  M.fillStyle='#2f1220';M.fillRect(-.66,-.99,1.32,1.12);
  for(const y of [-1.38,-1.08]){
@@ -9457,12 +9777,13 @@ function back(t){
  M.beginPath();M.moveTo(.58*a,-1.39);M.quadraticCurveTo(1.02*a,-1.7,.89*a,-2.14);M.quadraticCurveTo(1.19*a,-1.64,.83*a,-1.36);M.fillStyle='#311220';M.fill();M.stroke();
  for(let i=0;i<3;i++)line((.26+i*.13)*a,-.82,(.28+i*.13)*a,-.63,'#ffedd3',.07);
  }
- }
  M.restore();
+ });
  }
 }
-function draw(u,t){
+function draw(u,t,unclipped=false){
  const j=u.j,col=blue(u)?'#27caff':'#f03949';
+ const paintUnit=()=>{
  place({c:u.rx,r:u.ry});
  disc(0,.12,.45,'#13192e55',u.f==='black'?'#3169f7':'#e83146',.078);
  if(j.pending||j.charge||j.amp||j.focus)flame(t,blue(u),j.pending?1.23:j.charge?1.07:.85);
@@ -9478,21 +9799,23 @@ function draw(u,t){
  if(j.adapt&&j.wheel)text(j.adapt+'/4',-1.14,'#ffdf77');
  if(!(busy()&&scene.units.includes(u))&&(u.jStun||j.burn||j.pending||j.charge||j.amp))text(u.jStun?'过载':j.pending?'蓄势':j.charge?label(j.charge.k):j.amp?'展延':'熔断 '+j.burn,-1,col);
  M.restore();
- if(j.orb){place(j.orb);disc(0,0,.28,'#1965d5','#70ffff',.07);disc(0,0,.12,'white');M.restore()}
  if(j.charge){place(u);M.rotate(Math.atan2(j.charge.r-u.r,j.charge.c-u.c));M.setLineDash([.24,.18]);M.lineDashOffset=-t*.003;
  line(.6,0,27,0,blue(u)?'#992affb3':'#ad0928',.05);M.setLineDash([]);M.translate(.76,0);
  if(blue(u))hollow(t,.49+.065*Math.sin(t*.01));else blade(t,1,.52,true);M.restore()}
+ };
+ if(unclipped)paintUnit();else drawInZone(u,t,paintUnit);
+ if(j.orb)drawInZone(j.orb,t,()=>{place(j.orb);disc(0,0,.28,'#1965d5','#70ffff',.07);disc(0,0,.12,'white');M.restore()});
 }
 function front(t){
  const zones=live();
  for(const u of zones.filter(blue)){
  const q=u.j.zone,r=radius(q,t);
  place(q);
- if(!open(q)){
+ if(!open(q,u)){
  const g=M.createRadialGradient(-.36*r,-.48*r,.015*r,0,0,r);
  ['#5c6486','#1b203a','#070815','#03040c','#1a2742','#deffff'].forEach((c,i)=>g.addColorStop([0,.24,.61,.86,.967,1][i],c));
  disc(0,0,r,g,'white',.045);
- for(let i=0;i<(600-q.hp)/65;i++){
+ for(let i=0;i<(values.domainHp-q.hp)/65;i++){
  M.save();M.rotate(i*2.4);line(r,0,r*.86,-.13,'#cee9ff',.027);line(r*.86,-.13,r*.72,.14,'white',.018);M.restore()
  }
  }else disc(0,0,r,null,'#ebffff',.07);
@@ -9508,22 +9831,26 @@ function front(t){
  disc(0,0,r);M.clip();
  const low=Math.max(0,r-q.depth);
  if(low>0){M.beginPath();M.rect(-r,-r,r*2,r*2);M.arc(0,0,low,0,tau,true);M.clip('evenodd')}
- if(q.depth&&r>=q.rad)for(let i=0;i<Math.min(112,435/r);i++){
- const z=t/(124+rand(i)*142)+rand(i+19),p=fract(z),n=i+Math.floor(z)*13,a=n*2.39996,s=Math.sqrt(low*low+(r*r-low*low)*rand(n+8));
+ if(q.depth&&r>=q.rad)for(let i=0;i<Math.min(112,435/Math.max(.5,r));i++){
+ const z0=t/(124+rand(i)*142)+rand(i+19),p=fract(z0),n0=i+Math.floor(z0)*13,a=n0*2.39996,s=Math.sqrt(low*low+(r*r-low*low)*rand(n0+8));
  const dx=Math.cos(a)*s,dy=Math.sin(a)*s;
- if(zones.some(h=>blue(h)&&!open(h.j.zone)&&dist({c:dx+q.c,r:dy+q.r},h.j.zone)<h.j.zone.rad))continue;
- M.save();M.translate(dx,dy);M.rotate(n*1.76);M.globalAlpha=.68;
- blade(t,.4+rand(n+2)*1.7,p,i%3===0);M.restore();
+ if(zones.some(h=>blue(h)&&!open(h.j.zone,h)&&dist({c:dx+q.c,r:dy+q.r},h.j.zone)<h.j.zone.rad))continue;
+ M.save();M.translate(dx,dy);M.rotate(n0*1.76);M.globalAlpha=.68;
+ blade(t,.4+rand(n0+2)*1.7,p,i%3===0);M.restore();
  }
  M.restore()
  }
  effects=effects.filter(e=>e.xid===x&&t-e.start<e.ms);
- for(const e of effects)action(e,Math.max(0,(t-e.start)/e.ms),t);
+ for(const e of effects){
+  const p=Math.max(0,(t-e.start)/e.ms);
+  if(e.k==='break')action(e,p,t);
+  else drawInZone(e.k==='spray'?e.b:e.a,t,()=>action(e,p,t));
+ }
  if(busy()&&!scene.release){
  const elapsed=clock(t),p=ease((elapsed-280)/620);
  M.save();M.fillStyle='rgba(10,5,29,'+(.51*p)+')';M.fillRect(0,0,14*v,rows()*v);M.restore();
  for(const u of scene.units){
- draw(u,t);place(u);
+ draw(u,t,true);place(u);
  const G=blue(u),col=G?'#73edff':'#ff634f';
  M.globalAlpha=p;
  sign(G,p,col);
@@ -9533,8 +9860,7 @@ function front(t){
  }
  }
 }
-
-return {stage,busy,camera,reset,pause,sound,inspect,make,cast,guard,tick,plan,move,offerAI,click,panel,clear,preview,split,draw,back,front};
+return {stage,busy,camera,reset,pause,sound,inspect,make,cast,guard,tick,plan,move,offerAI,click,panel,clear,preview,split,draw,back,front,drawInZone,inspectRows,developerPanel,editGlobal,resetRules,reloadAssets,values};
 })();
 const recruits = {
 sukuna:{price:260,age:5,make:(...a)=>Duel.make("sukuna",...a),card:"csukuna",cost:"sukunaCost",limit:"sukunaLim",name:"两面宿傩",ut:"sukuna"},
@@ -9902,6 +10228,7 @@ if(key==='core')return town(f,x,y)&&World.near(f,x,y)&&footprintAvailable(f,key,
 if(key==='emp'||key==='blast'||ammo(key)){
  if(World.apart(f,(u||Wr(x,y))?.f))return false;
 }else if(!World.canBuild(x,y)||!World.near(f,x,y))return false;
+if(key==='bench')return World.canPlaceBench(f,x,y);
 if(key==='mine'||key==='uranium')return u?.type==='res'&&u.k!=='tree';
 if(key==='emp'){const w=dt(x,y),t=lt(x,y);return w?.f===tt(f)&&powerKeys.includes(w.fac)||Tank.is(t)&&t.f===tt(f);}
 if(ammo(key)||key==='blast'){
