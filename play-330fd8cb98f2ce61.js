@@ -4251,7 +4251,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.3.1</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.3.2</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -9175,8 +9175,23 @@ function reset(){
  scene=null;effects=[];peek=null;chosen='';
 }
 function sound(){
- if(!scene)return;
- for(const a of scene.voices){a.muted=!P.snd;a.volume=Math.min(1,Nt.effects/100*(scene.voices.length>1?.76:1))}
+ if(!busy())return;
+ const s=scene;
+ if(P.snd&&!s.voices.length)for(const k of new Set(s.units.map(u=>u.ut))){
+  const a=new Audio('duel/'+k+'.mp3');
+  a.playbackRate=Math.min(8,s.speed);s.voices.push(a);
+ }
+ for(const a of s.voices){
+  a.muted=!P.snd;
+  a.volume=Math.min(1,Nt.effects/100*(s.voices.length>1?.76:1));
+  if(!P.snd){if(!a.paused)a.pause();continue}
+  if(s.frozen||!a.paused||a.ended)continue;
+  const at=Math.max(0,(performance.now()-s.start)*.001*a.playbackRate);
+  if(at>=a.duration)continue;
+  // HTMLMediaElement remembers the requested start position before metadata.
+  a.currentTime=at;
+  a.play().catch(()=>{});
+ }
 }
 function pause(){
  if(!busy()||P.mode!=='aivai')return;
@@ -9186,8 +9201,7 @@ function pause(){
  }else if(!P.paused&&s.frozen){
  const delta=now-s.frozen;s.start+=delta;
  if(s.release)for(const u of s.units)if(u.j.zone)u.j.zone.start+=delta;
- s.frozen=0;for(const a of s.voices)if(!a.ended&&P.snd)a.play().catch(()=>{});
- s.schedule()
+ s.frozen=0;sound();s.schedule()
  }
 }
 function stage(f,done){
@@ -9195,11 +9209,7 @@ function stage(f,done){
  if(!units.some(u=>u.f===f))return done();
  const speed=J(),s=scene={sid:x,start:performance.now(),speed,units,voices:[],release:false};
  const castMs=3990/speed;
- if(P.snd){
- for(const k of new Set(units.map(u=>u.ut))){
- const a=new Audio('duel/'+k+'.mp3');s.voices.push(a);
- a.playbackRate=Math.min(8,speed);sound();a.play().catch(()=>{});
- }}
+ sound();
  s.schedule=()=>{
  const delay=(s.release?castMs+1020/speed:castMs)-(performance.now()-s.start);
  s.timer=setTimeout(()=>{
