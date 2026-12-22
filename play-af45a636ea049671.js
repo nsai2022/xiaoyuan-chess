@@ -461,7 +461,7 @@ if ("xiaoyuan" !== t.ut) return null;
 let e = null;
 for (const n of t.hands) n && "tool" === h[n.k].kind && (!e || h[n.k].dmg > h[e.k].dmg) && (e = n);
 return e;
-}, kt = t => held(t,'rifle') ? Math.max(Civ.values.rifle.damage,t.dmg||0) : Number.isFinite(t.dmg) ? t.dmg : "sans" === t.ut ? 1 : "king_slime" === t.ut ? 10 : yt(t) ? h[yt(t).k].dmg : 1, vt = t => held(t,'rifle') ? Math.max(Civ.values.rifle.range+Civ.radarBonus(t.f), Number.isFinite(t.rng) ? t.rng : 0) : Number.isFinite(t.rng) ? t.rng : "sans" === t.ut || "king_slime" === t.ut ? 3 : yt(t) ? h[yt(t).k].rng : 1, wt = t => World.speed(t,(t.exo ? Civ.values.exo.bonusMove : 0) + (Number.isFinite(t.move) ? t.move : "king_slime" === t.ut ? 3 : "xiaoyuan" === t.ut && t.boots ? 2 : 1));
+}, kt = t => held(t,'rifle') ? Math.max(Civ.values.rifle.damage,t.dmg||0) : Number.isFinite(t.dmg) ? t.dmg : "sans" === t.ut ? 1 : "king_slime" === t.ut ? 10 : yt(t) ? h[yt(t).k].dmg : 1, vt = t => held(t,'rifle') ? Math.max(Civ.values.rifle.range+Civ.radarBonus(t.f), Number.isFinite(t.rng) ? t.rng : 0) : Number.isFinite(t.rng) ? t.rng : "sans" === t.ut || "king_slime" === t.ut ? 3 : yt(t) ? h[yt(t).k].rng : 1, wt = t => Duel.speed(t, World.speed(t,(t.exo ? Civ.values.exo.bonusMove : 0) + (Number.isFinite(t.move) ? t.move : "king_slime" === t.ut ? 3 : "xiaoyuan" === t.ut && t.boots ? 2 : 1)));
 function St(t,units=P.pcs) {
 let e = 0, n = 0;
 for (const o of units) o.f === t && Tank.counted(o) && (e++, Tank.infantry(o) && n++);
@@ -2893,7 +2893,8 @@ const AiTurn=(()=>{
    if(!owns())return true;
    // An owned attack animation is legitimate even if its victim evades or
    // absorbs it. A bare success flag or immediate callback is not evidence.
-   flight.accepted=!!(P.anim&&animate())||state(f)!==before;
+   // A blocked or parried duel cast still spends an action and owns its animation.
+   flight.accepted=!!(P.anim&&animate())||state(f)!==before||a.name==="duelCast"&&(team.ap<oldAp||u.acts>oldActs);
    if(flight.accepted&&(a.name==='duelCast'||a.name.startsWith('ju')&&a.name!=='jumove')&&!doneCalled){flight.wake(1200);return true;}if(P.anim&&flight.accepted){flight.wake(85);return true;}
    if(flight.accepted){finish();return true;}
    if(P.anim)P.anim=false;
@@ -4271,7 +4272,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.11</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.12</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -6692,9 +6693,11 @@ last: "上次技能",
 gojoHp: "五条悟生命",
 gojoMana: "五条悟咒力",
 gojoDmg: "五条悟体术",
+gojoMove: "五条悟位移格数",
 sukunaHp: "宿傩生命",
 sukunaMana: "宿傩咒力",
 sukunaDmg: "宿傩体术",
+sukunaMove: "宿傩位移格数",
 domainHp: "结界耐久",
 domainTtl: "领域回合",
 hurtCollapse: "破域承伤阈值",
@@ -6880,7 +6883,7 @@ e.unshift(["黑闪概率 · "+Duel.values.fistCritPct+"%","黑闪 概率 暴击 
 }]);
 e.push(["全局数值 · 咒术对决（五条悟/宿傩）","gojo sukuna 五条 宿傩 领域 黑闪",()=>{
 const [data,apply]=Duel.editGlobal();
-_r("全局数值 · 咒术对决",data,{},false,apply,{gojoHp:[1,99999],gojoMana:[1,99999],gojoDmg:[1,99999],sukunaHp:[1,99999],sukunaMana:[1,99999],sukunaDmg:[1,99999],domainHp:[1,99999],domainTtl:[1,99],hurtCollapse:[1,99999],fistCritPct:[0,100,"any"],parryPct:[0,100],counterPct:[0,200],mahoHp:[1,99999],agitoHp:[1,99999],burstDmg1:[1,99999],burstDmg2:[1,99999],burstRad1:[1,10,"any"],burstRad2:[1,14,"any"],vowTurns:[1,5],fireTurns:[1,5],purpleTurns:[0,5],breakWorld:[1,99999],breakFire:[1,99999],breakVow:[1,99999]});
+_r("全局数值 · 咒术对决",data,{},false,apply,{gojoHp:[1,99999],gojoMana:[1,99999],gojoDmg:[1,99999],gojoMove:[1,14],sukunaHp:[1,99999],sukunaMana:[1,99999],sukunaDmg:[1,99999],sukunaMove:[1,14],domainHp:[1,99999],domainTtl:[1,99],hurtCollapse:[1,99999],fistCritPct:[0,100,"any"],parryPct:[0,100],counterPct:[0,200],mahoHp:[1,99999],agitoHp:[1,99999],burstDmg1:[1,99999],burstDmg2:[1,99999],burstRad1:[1,12,"any"],burstRad2:[1,18,"any"],vowTurns:[1,5],fireTurns:[1,5],purpleTurns:[0,5],breakWorld:[1,99999],breakFire:[1,99999],breakVow:[1,99999]});
 }]);
 e.push(["回合测试 · 快速跳转","回合结算 生产 冷却",devTurnPanel]);
 if (Civ.state(P.turn)) e.push(["测试野生史莱姆王触发","史莱姆击杀 召唤 29 30",()=>{
@@ -8964,7 +8967,7 @@ function rangedDamage(base,d,range){
 return Math.round(base*(1-.3*Math.max(0,Math.min(1,(d-1)/Math.max(1,range-1)))));
 }
 const Duel=(()=>{
-const defaults={gojoHp:2500,gojoMana:250,gojoDmg:85,sukunaHp:2850,sukunaMana:500,sukunaDmg:90,domainHp:600,domainTtl:5,hurtCollapse:420,fistCritPct:15,parryPct:40,counterPct:35,mahoHp:950,agitoHp:460,burstDmg1:320,burstDmg2:720,burstRad1:2.5,burstRad2:4.5,vowTurns:2,fireTurns:2,purpleTurns:0,breakWorld:320,breakFire:420,breakVow:520};
+const defaults={gojoHp:2500,gojoMana:250,gojoDmg:85,gojoMove:4,sukunaHp:2850,sukunaMana:500,sukunaDmg:90,sukunaMove:4,domainHp:600,domainTtl:5,hurtCollapse:420,fistCritPct:15,parryPct:40,counterPct:35,mahoHp:950,agitoHp:460,burstDmg1:320,burstDmg2:720,burstRad1:4.2,burstRad2:9.5,vowTurns:2,fireTurns:2,purpleTurns:0,breakWorld:320,breakFire:420,breakVow:520};
 const values={...defaults};
 function resetRules(){Object.assign(values,defaults)}
 const blue=u=>u.ut==='gojo';
@@ -8990,7 +8993,7 @@ const findShikigami=(u,sk)=>P.mobs.find(m=>m.mk==='shikigami'&&m.sk===sk&&m.hp>0
 const ownerOf=m=>P.pcs.find(u=>u.id===m.ownerId&&u.j&&u.hp>0)||P.pcs.find(u=>u.f===m.f&&u.ut==='sukuna'&&u.hp>0)||null;
 function make(id,f,c,r){
  const [name,h,m,dmg]=specFor(id);
- return {...Pe(f,c,r),ut:id,n:name,hp:h,mhp:h,mana:m,mmana:m,dmg,move:3,rng:1,mass:135,int:180,
+ return {...Pe(f,c,r),ut:id,n:name,hp:h,mhp:h,mana:m,mmana:m,dmg,move:id==='gojo'?values.gojoMove:values.sukunaMove,rng:1,mass:135,int:180,
  j:{cd:{},brain:0,burn:0,stun:0,adapt:0,adapt2:0,darkAdapt:0,amp:false,loan:0,focus:0,rct:100,bfCount:0,wheelOn:false,mahoDead:false,agitoDead:false,worldReady:false,voidAdapted:false,healedPrev:false,healedNow:false,recentHurt:0}};
 }
 function makeShikigami(sk,f,c,r,owner=null){
@@ -9001,7 +9004,7 @@ const skills={
  fist:['体术',0,0,1],heavy:['蓄力重拳',0,0,1],heal:['反转治疗',36,2],repair:['修复术式',45,0],shell:['破壁',0,0,1],
  simple:['简易领域',20,2],flower:['落花之情',12,1],basket:['彌虚葛笼',30,2],
  void:['无量空处',75,4],shrine:['伏魔御厨子',110,4],reverse:['内外反转',15,1],shrink:['缩小领域',14,1],expand:['扩大领域',18,1],
- blue:['苍',15,1,6],red:['赫',28,2,6],purple:['虚式·茈',68,4,14],burst:['无限制茈',58,4,9],warp:['瞬移',10,1,8],
+ blue:['苍',15,1,6],red:['赫',28,2,6],purple:['虚式·茈',68,4,14],burst:['无限制茈',58,4,14],warp:['瞬移',10,1,8],
  chant:['咏唱·200%茈',120,5,14],vow:['束缚·500%茈',190,9,14],
  amp:['领域展延',10,0],wheel:['魔虚罗',75,5],agito:['嵌合兽·颚吐',60,5],
  cut:['解',12,0,7],cleave:['捌',22,0,1],web:['蜘蛛之丝',26,2,3],fire:['灶·开',80,4,8],world:['世界斩',85,4,12],rest:['凝神',0,1]
@@ -9274,6 +9277,11 @@ function settle(){
  return Math.min(1600,Math.max(0,actionLockSid===x?actionLock-t:0,...effects.map(e=>e.start+e.ms-t),...slides.map(q=>q.start+q.ms-t)));
 }
 const movable=(owner,b)=>b.hp>0&&(b.type==='piece'||b.mk==='shikigami')&&at(b)===1&&b.ut!=='devourer'&&!infinity(b)&&enemies(owner).includes(b);
+function speed(u,val){
+ if(val<=1||!u||!P.duelHazards?.length)return val;
+ if(hazards().some(hz=>hz.f!==u.f&&dist(u,hz)<=hz.maxRad))return Math.max(1,val-1);
+ return val;
+}
 function stepToward(b,p){
  const dc=Math.sign(p.c-b.c),dr=Math.sign(p.r-b.r);
  for(const [x,y] of [[dc,dr],[dc,0],[0,dr]]){
@@ -9282,6 +9290,21 @@ function stepToward(b,p){
   if(dist(q,p)<dist(b,p)&&World.canStand(b,q.c,q.r))return q;
  }
  return null;
+}
+function pullToward(b,p,steps=2){
+ let cur=point(b),moved=false;
+ for(let i=0;i<steps;i++){
+  const dc=Math.sign(p.c-cur.c),dr=Math.sign(p.r-cur.r);
+  let nxt=null;
+  for(const [x0,y0] of [[dc,dr],[dc,0],[0,dr]]){
+   if(!x0&&!y0)continue;
+   const q={c:cur.c+x0,r:cur.r+y0};
+   if(dist(q,p)<dist(cur,p)&&World.canStand(b,q.c,q.r)){nxt=q;break}
+  }
+  if(!nxt)break;
+  cur=nxt;moved=true;
+ }
+ return moved?cur:null;
 }
 function suction(u){
  const orb=u.j.orb;if(!orb)return;
@@ -9388,7 +9411,7 @@ function triggerBurstStage1(u){
   const tCell=closestCell(orb,w);
   if(tCell&&dist(orb,tCell)<=hObj.rad){
    hit(u,w,hObj.dmg1,'burst1',w.ut==='devourer'||at(w)>1?tCell:null);
-   if(w.hp>0&&movable(u,w)){const q=stepToward(w,orb);if(q)slide(w,q,340,420)}
+   if(w.hp>0&&movable(u,w)){const q=pullToward(w,orb,2);if(q)slide(w,q,360,420)}
   }
  }
  if(dist(orb,u)<=hObj.rad)selfHit(u,Math.round(hObj.dmg1*.2),'self');
@@ -9844,10 +9867,20 @@ function plan(u,all=false){
  // Open Malevolent Shrine can tear a closed Void from outside; sealed targetability does not restrict forming one's own domain.
  if(dangerousVoid&&!q&&dist(u,dangerousVoid.j.zone||dangerousVoid)<=7+(dangerousVoid.j.zone?.rad||4))add('shrine',dangerousVoid.j.pending?345:290);
  if(G&&r.zone&&!q&&!j.def)add('flower',(j.cd.simple||u.mana<55?200:120)*(diff==='easy'?.6:1));
- if((threat||range<=(G?4:6))&&!sealed)add(G?'void':'shrine',r.pending?310:r.zone?235:range<=3?164:128);
- if(diff!=='easy'&&q&&G&&!blue(b)&&r.zone&&!q.rev)add('reverse',180);
+ if(!sealed){
+  if(G){
+   const realThreat=r.pending||!!(r.zone&&r.zone.ttl>1&&inside(r.zone,u));
+   if(range<=4)add('void',r.pending?310:r.zone?235:range<=3?164:128);
+   else if(realThreat&&ap===1&&range<=8&&u.mana>=cost(u,'void')+cost(u,'expand'))add('void',205);
+  }else if(range<=7||threat&&range<=10){
+   add('shrine',r.pending?310:r.zone?235:range<=4?164:128);
+  }
+ }
+ if(G&&q&&!inside(q,b)&&q.rad<8)add('expand',minDist(q,b)<=q.rad*2?345:265);
+ if(G&&q&&sealed&&!inside(q,b)&&u.mana<cost(u,'expand'))add('rest',195);
+ if(diff!=='easy'&&q&&G&&!blue(b)&&r.zone&&!q.rev&&inside(q,b))add('reverse',180);
  if(diff!=='easy'&&q&&!G&&q.rad>Math.max(3,Math.ceil(minDist(q,b))))add('shrink',r.zone?174:133);
- if(diff!=='easy'&&q&&G&&!blue(b)&&r.zone&&q.rad>2&&minDist(q,b)<=2&&dist(q,u)<=2)add('shrink',132);
+ if(diff!=='easy'&&q&&G&&!blue(b)&&r.zone&&q.rad>2&&minDist(q,b)<=q.rad/2&&dist(q,u)<=q.rad/2)add('shrink',132);
  if(sealed){const w=wall(u);if(w){
    if(diff==='hard'&&!G){
     const zone=w.j.zone,damage=inside(zone,u)!==!!zone.rev?18:180;
@@ -9888,7 +9921,7 @@ function plan(u,all=false){
     const packed=j.orb&&foes.filter(w=>minDist(j.orb,w)<=values.burstRad2).length>1;
     const wallShot=diff!=='easy'&&movable(u,b)&&!World.canStand(b,b.c+Math.sign(b.c-u.c),b.r+Math.sign(b.r-u.r));
     const burstVal=(packed?335:278)+(foeMaho&&j.orb&&minDist(j.orb,foeMaho)<=values.burstRad2?180:0);
-    add('burst',burstVal,b,values.burstDmg1+values.burstDmg2);
+    if(u.hp>Math.round(values.burstDmg1*.2)+50)add('burst',burstVal,b,values.burstDmg1+values.burstDmg2);
     if(wallShot)add('red',(j.orb?230:173)+(b.j?.charge?120:0),b,280);
     if(!threat&&d===1&&diff!=='easy'&&Math.random()<.19)add('fist',184,b,u.dmg);
     add('red',(j.red?104:j.orb?214:142)+(b.j?.charge?75:0),b,200);
@@ -9918,7 +9951,7 @@ function plan(u,all=false){
  }
  const close=(!G||blocked||j.burn||r.stun||r.brain>=4||!!b.j?.charge),want=close?1:4;
  let best=null,score=0;
- const barrier=sealed?live().find(w=>blue(w)&&inside(w.j.zone,u)!==inside(w.j.zone,b))?.j.zone:null;
+ const barrier=sealed?live().find(w=>blue(w)&&w!==u&&!X(u.f,w)&&inside(w.j.zone,u)!==inside(w.j.zone,b))?.j.zone:null;
  const gap=a=>barrier?Math.abs(dist(a,barrier)-barrier.rad):Infinity;
  for(const a of World.routes(u)){
   const h=it(a,b),m=minDist(a,b);
@@ -10124,7 +10157,8 @@ function inspectRows(u){
  if(j.red)rowsOut.push(['残留赫','('+(j.red.c+1)+','+(j.red.r+1)+') · 剩'+j.red.ttl+'回合']);
  if(j.redLoop)rowsOut.push(['回旋赫','下回合背后突袭（'+j.redLoop.dmg+'伤）']);
  const hz=hazards().find(q=>q.ownerId===u.id);
- if(hz)rowsOut.push(['无限制茈','膨胀中 · 下回合二段引爆（半径'+hz.maxRad+' / '+hz.dmg2+'伤）']);
+ if(hz)rowsOut.push(['无限制茈','膨胀中 · 范围内敌方位移-1 · 下回合二段引爆（半径'+hz.maxRad+' / '+hz.dmg2+'伤）']);
+ if(hazards().some(q=>q.f!==u.f&&dist(u,q)<=q.maxRad))rowsOut.push(['茈引力牵引','处于无限制茈范围内 · 位移 -1']);
  if(!blue(u)){
   rowsOut.push(['魔虚罗适应','一阶 '+j.adapt+'/4 · 二阶 '+(j.adapt2||0)+'/2'+(j.mahoDead?'（已销毁）':j.wheelOn?' · 头顶法阵':'')]);
   rowsOut.push(['暗适应无量空处',(j.darkAdapt||0)+'/2'+(j.voidAdapted?'（已适应）':'')]);
@@ -10215,10 +10249,12 @@ function editGlobal(){
     if(old.gojoHp!==values.gojoHp){const d=values.gojoHp-old.gojoHp;u.mhp=Math.max(1,u.mhp+d);u.hp=u.hp>0?Math.max(1,Math.min(u.mhp,u.hp+d)):0}
     if(old.gojoMana!==values.gojoMana){const d=values.gojoMana-old.gojoMana;u.mmana=Math.max(1,u.mmana+d);u.mana=Math.max(0,Math.min(u.mmana,u.mana+d))}
     if(old.gojoDmg!==values.gojoDmg)u.dmg=values.gojoDmg;
+    if(old.gojoMove!==values.gojoMove)u.move=values.gojoMove;
    }else if(u.ut==='sukuna'){
     if(old.sukunaHp!==values.sukunaHp){const d=values.sukunaHp-old.sukunaHp;u.mhp=Math.max(1,u.mhp+d);u.hp=u.hp>0?Math.max(1,Math.min(u.mhp,u.hp+d)):0}
     if(old.sukunaMana!==values.sukunaMana){const d=values.sukunaMana-old.sukunaMana;u.mmana=Math.max(1,u.mmana+d);u.mana=Math.max(0,Math.min(u.mmana,u.mana+d))}
     if(old.sukunaDmg!==values.sukunaDmg)u.dmg=values.sukunaDmg;
+    if(old.sukunaMove!==values.sukunaMove)u.move=values.sukunaMove;
    }
   }
  }];
@@ -11336,7 +11372,7 @@ function action(e,p,t){
    for(let i=0;i<9;i++)whipBolt(0,0,.9+a*1.45*rand(i),i*tau/9+t*.003,stp*13+i,.095,.36,'#c026d3','#ffffff',0);
   }
  }else if(['purple','burst1','burst2','chant','vow'].includes(k)){
-  const b1=k==='burst1',b2=k==='burst2',r=b2?(e.rad||4.5)*ease(p*1.4):b1?(e.rad||2.5)*ease(p*1.6):k==='purple'?.9:k==='chant'?1.18:1.58;
+  const b1=k==='burst1',b2=k==='burst2',r=b2?(e.rad||values.burstRad2)*ease(p*1.4):b1?(e.rad||values.burstRad1)*ease(p*1.6):k==='purple'?.9:k==='chant'?1.18:1.58;
   const X=b1||b2?d:d*ease(p*1.16);
   if(!b1&&!b2&&!e.scarred){e.scarred=true;addScar('purpWake',e.a,e.b,1480,{w:r*.95})}
   if(!b1&&!b2){
@@ -11347,11 +11383,11 @@ function action(e,p,t){
    M.restore();
   }
   M.translate(X,0);
-  if(b2&&p<.18)disc(0,0,r*1.18,'#ffffffdd');
+  if(b2&&p<.22)disc(0,0,r*1.12,'#ffffffcc');
   hollow(t,r);
-  if(b1||b2){groundWave(p,'#e879f9',b2?5.6:3.4);shock(p,'#f5d0fe',b2?5:3.1);sparks(p,'#ffffff',b2?38:24)}
+  if(b1||b2){groundWave(p,'#e879f9',Math.max(b2?6.4:4,r*1.15));shock(p,'#f5d0fe',Math.max(b2?5.8:3.6,r*1.06));sparks(p,'#ffffff',b2?46:28)}
   const stp=Math.floor(t/46);
-  for(let i=0;i<(b2?10:6);i++)whipBolt(0,0,r*(1.12+.6*rand(i)),i*tau/(b2?10:6)+t*.003,stp*17+i,b2?.12:.085,.38,'#c026d3','#ffffff',1);
+  for(let i=0;i<(b2?12:7);i++)whipBolt(0,0,r*(1.08+.48*rand(i)),i*tau/(b2?12:7)+t*.003,stp*17+i,b2?.15:.095,.38,'#c026d3','#ffffff',1);
  }else if(k==='world'){
   if(!e.scarred){e.scarred=true;addScar('worldCrack',e.a,e.b,1550)}
   const span=Math.max(d,16),f=ease(Math.min(1,p/.24)),out=ease(Math.max(0,(p-.4)/.6));
@@ -12130,13 +12166,20 @@ function front(t){
   if(t<hz.start)continue;
   drawInZone(hz,t,()=>{
    place(hz);
-   const pulse=.92+.08*Math.sin(t*.012);
-   M.save();M.setLineDash([.24,.18]);M.lineDashOffset=-t*.004;
-   disc(0,0,hz.maxRad,'#a855f71c','#e879f9cc',.075);
-   M.setLineDash([]);M.restore();
-   hollow(t,hz.rad*.62*pulse);
-   for(let i=0;i<6;i++)lightning(0,0,hz.rad*(.7+.4*rand(i)),i*2.4+t*.004,i+Math.floor(t/75),'#fff','#d946ef',.055);
-   text('茈·二段引爆',-hz.rad*.75,'#f5d0fe');
+   const pulse=.93+.07*Math.sin(t*.012);
+   M.save();M.setLineDash([.28,.2]);M.lineDashOffset=-t*.005;
+   disc(0,0,hz.maxRad,'#a855f724','#e879f9dd',.085);
+   M.setLineDash([]);
+   for(let i=0;i<14;i++){
+    const q0=fract(t/880+i*.0714),a0=i*tau/14+t*.0012;
+    const rOut=hz.maxRad*(1-q0*.74),rIn=Math.max(hz.rad*.42,rOut-1.25);
+    M.globalAlpha=Math.sin(q0*Math.PI)*.55;
+    line(Math.cos(a0)*rOut,Math.sin(a0)*rOut,Math.cos(a0)*rIn,Math.sin(a0)*rIn,i%2?'#f0abfc':'#c084fc',.055);
+   }
+   M.restore();
+   hollow(t,hz.rad*.68*pulse);
+   for(let i=0;i<8;i++)lightning(0,0,hz.rad*(.82+.42*rand(i)),i*tau/8+t*.004,i+Math.floor(t/75),'#fff','#d946ef',.065);
+   text('无限制·茈 二段引爆',-Math.min(2.6,hz.rad*.64),'#f5d0fe');
    M.restore();
   });
  }
@@ -12221,7 +12264,7 @@ function front(t){
   }
  }
 }
-return {stage,busy,acting,lockEnd,aiming,hint,blackFlashFrame,arrival,gridSample,reset,pause,sound,inspect,make,makeShikigami,cast,guard,onDamage,onShikigamiDeath,onFighterDeath,tick,plan,move,offerAI,click,panel,clear,preview,split,draw,drawShikigami,back,front,drawInZone,inspectRows,inspectShikigami,developerPanel,editGlobal,resetRules,reloadAssets,values};
+return {stage,busy,acting,lockEnd,aiming,hint,blackFlashFrame,arrival,gridSample,reset,pause,sound,inspect,make,makeShikigami,cast,guard,onDamage,onShikigamiDeath,onFighterDeath,tick,plan,move,speed,offerAI,click,panel,clear,preview,split,draw,drawShikigami,back,front,drawInZone,inspectRows,inspectShikigami,developerPanel,editGlobal,resetRules,reloadAssets,values};
 })();
 const recruits = {
 sukuna:{price:260,age:5,make:(...a)=>Duel.make("sukuna",...a),card:"csukuna",cost:"sukunaCost",limit:"sukunaLim",name:"两面宿傩",ut:"sukuna"},
@@ -13728,7 +13771,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.11',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.12',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
