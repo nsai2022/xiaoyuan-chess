@@ -4271,7 +4271,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.5</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.6</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -9628,7 +9628,7 @@ function tick(f){
 function chargeRisk(u,k,b,foes){
  const turns=k==='vow'?values.vowTurns:k==='fire'?(u.j.zone&&!u.j.zone.resized?Math.max(1,values.fireTurns-1):values.fireTurns):k==='purple'?values.purpleTurns:1;
  if(turns<=0)return 0;
- if(b.jStun>=turns||b.j?.stun>=turns)return 0;
+ if(b.jStun>turns||b.j?.stun>turns)return 0;
  let riskVal=0;
  const mob=(b.move||4)*turns+(b.ut==='gojo'&&!b.j?.cd?.warp&&!b.j?.burn?4:0);
  if(k!=='fire'&&mob>=3)riskVal+=150*turns;
@@ -9738,14 +9738,18 @@ function plan(u,all=false){
    const pr=valid(u,'purple')?bestRay(u,'purple',foes,700):null;
    if(pr){
     const pRisk=chargeRisk(u,'purple',pr.primary,foes);
-    const pScore=(pr.hitsMain?265:215)+(pr.hits.length>1?135*(pr.hits.length-1):0)+(pr.killsMain?finishBonus:pr.kills?Math.round(finishBonus*.45):0)-pRisk;
+    const pSure=pRisk===0;
+    const pScore=(pr.hitsMain?265:215)+(pr.hits.length>1?135*(pr.hits.length-1):0)+(pSure?(pr.killsMain?finishBonus:pr.kills?Math.round(finishBonus*.45):0):0)-pRisk;
     add('purple',pScore,pr.pt,0);
    }
-   const vr=d>6&&!threat&&!q&&valid(u,'vow')?bestRay(u,'vow',foes,2850):null;
-   if(vr&&(vr.hitsMain||vr.hits.length>1)){
-    const vRisk=chargeRisk(u,'vow',vr.primary,foes);
-    const vScore=(vr.primary.j?.stun||vr.primary.j?.brain>=4?195:118)+(vr.hits.length>1?90*(vr.hits.length-1):0)+(vr.killsMain?finishBonus:0)-vRisk;
-    add('vow',vScore,vr.pt,0);
+   const vr=!threat&&!q&&valid(u,'vow')?bestRay(u,'vow',foes,2850):null;
+   if(vr&&vr.hitsMain){
+    const vt0=vr.primary,vLocked=Math.max(vt0.jStun||0,vt0.j?.stun||0)>values.vowTurns;
+    if(vLocked){
+     const vRisk=chargeRisk(u,'vow',vt0,foes);
+     const vScore=240+(vr.hits.length>1?90*(vr.hits.length-1):0)+(vr.killsMain&&vRisk===0?finishBonus:0)-vRisk;
+     add('vow',vScore,vr.pt,0);
+    }
    }
    if(!blocked){
     const packed=j.orb&&foes.filter(w=>minDist(j.orb,w)<=values.burstRad2).length>1;
@@ -9763,7 +9767,7 @@ function plan(u,all=false){
     const wRisk=instant?0:chargeRisk(u,'world',mainFoe,foes);
     const holdInstant=instant&&!inHazard&&mainFoe.hp>1050&&u.hp>1150&&activeMaho?135:0;
     const urgent=instant&&(inHazard||u.hp<1150||mainFoe.hp<=1050||j.mahoDead)?230:0;
-    add('world',(instant?272+urgent-holdInstant:165-wRisk),mainFoe,1050);
+    add('world',(instant?272+urgent-holdInstant:165-wRisk),mainFoe,instant||wRisk===0?1050:0);
    }
    if(blocked||mainFoe.hp>450)add('wheel',blocked&&!q&&j.brain>=4?245:blocked?236:109);
    if(activeMaho||!q&&j.brain>=2)add('agito',hurt>=200?185:142);
@@ -9775,7 +9779,7 @@ function plan(u,all=false){
     add('cut',(!j.cut&&j.cleave?172:!j.cut?122:j.last==='cut'?67:101)+(b.j?.charge?110:0),b,100);
     add('web',foes.filter(w=>minDist(b,w)<=2).length>1?190:125,b,145);
     const fRisk=chargeRisk(u,'fire',b,foes);
-    add('fire',218-fRisk,b,580);
+    add('fire',218-fRisk,b,fRisk===0?580:0);
    }
   }
  }
@@ -12676,7 +12680,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.5',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.6',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
