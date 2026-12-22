@@ -1,3 +1,5 @@
+# v2.4.1+ plays a deployment cinematic first; clicks are ignored until it ends.
+p.wait_for_function("()=>!api.Duel.busy()",timeout=15000)
 print(p.evaluate("""()=>{
 const {P,Duel:D,ro,World}=api;P.mode='pvp';P.paused=false;
 const [a,b]=P.pcs;
@@ -20,9 +22,11 @@ return [a.hp,b.hp,'PASS']
 errors=[]
 p.on('console',lambda m:errors.append(m.text) if '[渲染]' in m.text else None)
 p.on('pageerror',lambda e:errors.append(str(e)))
-p.evaluate("""()=>{
+p.evaluate("""async()=>{
 const {P,Duel:D,ja,He,ze}=api;
-P.mode='aivai';ja();He();P.snd=true;
+P.mode='aivai';ja();He();
+while(D.busy())await new Promise(r=>requestAnimationFrame(r));
+P.snd=true;
 const [a,b]=P.pcs;
 D.move(a,{c:5,r:4});D.move(b,{c:8,r:4});
 if(!D.cast(a,'void'))throw Error('void');
@@ -44,9 +48,11 @@ p.evaluate('()=>{api.P.paused=false;api.Duel.pause();api.P.mode="pvp"}')
 p.wait_for_function('()=>!api.Duel.busy()',timeout=2400)
 p.evaluate('()=>{api.Duel.inspect(5,4)}')
 p.wait_for_timeout(160)
-print(p.evaluate("""()=>{
+print(p.evaluate("""async()=>{
 const {P,Duel:D,ja,He}=api;
-P.mode='aivai';ja();He();P.mode='pvp';P.turn='red';
+P.mode='aivai';ja();He();
+while(D.busy())await new Promise(r=>requestAnimationFrame(r));
+P.mode='pvp';P.turn='red';
 const [a,b]=P.pcs;
 D.move(a,{c:5,r:4});D.move(b,{c:6,r:4});
 P.pl.red.ap=2;
