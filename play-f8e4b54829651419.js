@@ -4266,7 +4266,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.1</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.2</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -5554,7 +5554,7 @@ us = us.filter(e => t < e.st + e.life);
 de();
 }
 }
-}(t), Duel.front(t), Civ.overlay(t), Tank.drawEffects(t), M.restore(),Camera.draw(t),Civ.drawAim(), M.restore();
+}(t), Duel.front(t), Civ.overlay(t), Tank.drawEffects(t), Duel.blackFlashFrame(t), M.restore(),Camera.draw(t),Civ.drawAim(), M.restore();
 }(t), function(t = performance.now()) {
 if(Civ.watch(true))qe();
 Ne(t), Ge || P.inMenu || P.over || (De || Y() || P.anim || $a || hr(t) || !function(t) {
@@ -6691,7 +6691,7 @@ sukunaDmg: "宿傩体术",
 domainHp: "结界耐久",
 domainTtl: "领域回合",
 hurtCollapse: "破域承伤阈值",
-fistCritPct: "黑闪概率(%)",
+fistCritPct: "黑闪触发概率（有效命中，%）",
 parryPct: "体术架开概率(%)",
 counterPct: "架开反击伤害(%)"
 }, Ar = new Set("id oid aim inside deposit civ c r rx ry ang spin sc al ph arrival st start combo trail route portals gate phase leftAt departing away coilAt jaw jawAt aggroId fleeId relic hurtUntil hurtAt hurtT hurtStart gearCap".split(" "));
@@ -6842,9 +6842,14 @@ const [data,apply]=Civ.dev.edit(key);
 _r("全局数值 · "+name,data,{},false,apply,{globalLock:[0,1],bonusMove:[0,14],range:[0,30],delay:[1,99],width:[1,14],linger:[0,99],radius:[0,14],rebuildPct:[1,100],stack:[1,999],age:[1,5],population:[1,10],...Civ.dev.schemas[key]});
 }
 ]);
+e.unshift(["黑闪概率 · "+Duel.values.fistCritPct+"%","黑闪 概率 暴击 五条悟 宿傩 black flash",()=>{
+ const data={get fistCritPct(){return Duel.values.fistCritPct},set fistCritPct(v){Duel.values.fistCritPct=Math.max(0,Math.min(100,v))}};
+ _r("黑闪概率 · 本局有效",data,{},false,null,{fistCritPct:[0,100,"any"]});
+ g("devForm").insertAdjacentHTML("beforebegin",'<p style="font-size:13px;line-height:1.55">五条悟和宿傩共用。默认 15%，0% 禁用，100% 时每次满足条件的体术命中触发。被格挡或无下限阻挡时仍不触发。</p>');
+}]);
 e.push(["全局数值 · 咒术对决（五条悟/宿傩）","gojo sukuna 五条 宿傩 领域 黑闪",()=>{
 const [data,apply]=Duel.editGlobal();
-_r("全局数值 · 咒术对决",data,{},false,apply,{gojoHp:[1,99999],gojoMana:[1,99999],gojoDmg:[1,99999],sukunaHp:[1,99999],sukunaMana:[1,99999],sukunaDmg:[1,99999],domainHp:[1,99999],domainTtl:[1,99],hurtCollapse:[1,99999],fistCritPct:[0,100],parryPct:[0,100],counterPct:[0,200]});
+_r("全局数值 · 咒术对决",data,{},false,apply,{gojoHp:[1,99999],gojoMana:[1,99999],gojoDmg:[1,99999],sukunaHp:[1,99999],sukunaMana:[1,99999],sukunaDmg:[1,99999],domainHp:[1,99999],domainTtl:[1,99],hurtCollapse:[1,99999],fistCritPct:[0,100,"any"],parryPct:[0,100],counterPct:[0,200]});
 }]);
 e.push(["回合测试 · 快速跳转","回合结算 生产 冷却",devTurnPanel]);
 if (Civ.state(P.turn)) e.push(["测试野生史莱姆王触发","史莱姆击杀 召唤 29 30",()=>{
@@ -10188,6 +10193,39 @@ function draw(u,t,unclipped=false){
  if(j.orb)drawInZone(j.orb,t,()=>{place(j.orb);orb(t,true);M.restore()});
  if(j.red)drawInZone(j.red,t,()=>{place(j.red);M.translate(.27,-.27);M.scale(.62,.62);orb(t,false);M.restore()});
 }
+// One monochrome impact frame, timed to the real contact of a landed Black Flash.
+function blackFlashFrame(t){
+ if(P.inMenu||busy())return;
+ const e=effects.find(e=>e.xid===x&&e.k==='黑闪'&&e.landed>0&&t-e.start>=e.ms*.32&&t-e.start<Math.min(e.ms,e.ms*.32+86));
+ if(!e||World.active()&&!World.seen(e.b.c,e.b.r))return;
+ if([e.a,e.b].some(p=>blueZonesAt(p)?.some(h=>!open(h.j.zone,h))))return;
+ const W=14*v,H=rows()*v,cx=(e.b.c+.5)*v,cy=(e.b.r+.5)*v,L=Math.hypot(W,H);
+ M.save();
+ M.globalAlpha=1;M.globalCompositeOperation='saturation';M.fillStyle='#888';M.fillRect(0,0,W,H);
+ // Deepen blacks and brighten the contact area without a full-screen white strobe.
+ M.globalCompositeOperation='overlay';
+ const contrast=M.createRadialGradient(cx,cy,0,cx,cy,L*.68);
+ contrast.addColorStop(0,'#fff');contrast.addColorStop(.18,'#ddd');contrast.addColorStop(.56,'#808080');contrast.addColorStop(1,'#222');
+ M.fillStyle=contrast;M.fillRect(0,0,W,H);
+ M.globalCompositeOperation='source-over';
+ const age=(t-e.start-e.ms*.32)/86,angle=Math.atan2(e.b.r-e.a.r,e.b.c-e.a.c);
+ M.translate(cx,cy);
+ // Tapered inking strokes that converge towards the point of contact.
+ for(let i=0;i<48;i++){
+  const a=i*Math.PI*2/48+(rand(i+e.receiver)-.5)*.09;
+  const inner=(1.2+rand(i+2)*2.7+age*.35)*v,outer=inner+(.8+rand(i+3)*5.6)*v;
+  M.save();M.rotate(a);M.fillStyle=i%7===0?'#fff':'#080808';
+  M.beginPath();M.moveTo(inner,0);M.lineTo(outer,-v*(.016+rand(i+4)*.045));M.lineTo(outer,v*.014);M.closePath();M.fill();M.restore();
+ }
+ M.scale(v,v);M.rotate(angle);
+ for(let i=0;i<7;i++){
+  const a=i*2.39996,L=.6+rand(i+16)*1.45;
+  lightning(0,0,L,a,i+13,'#fff','#050505',.14);
+ }
+ M.beginPath();M.moveTo(-.54,0);M.lineTo(-.15,-.10);M.lineTo(0,-.43);M.lineTo(.12,-.10);M.lineTo(.49,0);M.lineTo(.11,.09);M.lineTo(0,.38);M.lineTo(-.12,.09);M.closePath();
+ M.fillStyle='#fff';M.strokeStyle='#050505';M.lineWidth=.05;M.stroke();M.fill();
+ M.restore();
+}
 function front(t){
  const zones=live();
  for(const u of zones.filter(blue)){
@@ -10245,7 +10283,7 @@ function front(t){
  }
  }
 }
-return {arrival,stage,busy,gridSample,reset,pause,sound,inspect,make,cast,guard,tick,plan,move,offerAI,click,panel,clear,preview,split,draw,back,front,drawInZone,inspectRows,developerPanel,editGlobal,resetRules,reloadAssets,values};
+return {blackFlashFrame,arrival,stage,busy,gridSample,reset,pause,sound,inspect,make,cast,guard,tick,plan,move,offerAI,click,panel,clear,preview,split,draw,back,front,drawInZone,inspectRows,developerPanel,editGlobal,resetRules,reloadAssets,values};
 })();
 const recruits = {
 sukuna:{price:260,age:5,make:(...a)=>Duel.make("sukuna",...a),card:"csukuna",cost:"sukunaCost",limit:"sukunaLim",name:"两面宿傩",ut:"sukuna"},
@@ -11752,7 +11790,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.1',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.2',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
