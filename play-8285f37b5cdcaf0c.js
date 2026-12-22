@@ -4271,7 +4271,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.6</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.7</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -8990,7 +8990,7 @@ const findShikigami=(u,sk)=>P.mobs.find(m=>m.mk==='shikigami'&&m.sk===sk&&m.hp>0
 const ownerOf=m=>P.pcs.find(u=>u.id===m.ownerId&&u.j&&u.hp>0)||P.pcs.find(u=>u.f===m.f&&u.ut==='sukuna'&&u.hp>0)||null;
 function make(id,f,c,r){
  const [name,h,m,dmg]=specFor(id);
- return {...Pe(f,c,r),ut:id,n:name,hp:h,mhp:h,mana:m,mmana:m,dmg,move:4,rng:1,mass:135,int:180,
+ return {...Pe(f,c,r),ut:id,n:name,hp:h,mhp:h,mana:m,mmana:m,dmg,move:3,rng:1,mass:135,int:180,
  j:{cd:{},brain:0,burn:0,stun:0,adapt:0,adapt2:0,darkAdapt:0,amp:false,loan:0,focus:0,rct:100,bfCount:0,wheelOn:false,mahoDead:false,agitoDead:false,worldReady:false,voidAdapted:false,healedPrev:false,healedNow:false,recentHurt:0}};
 }
 function makeShikigami(sk,f,c,r,owner=null){
@@ -9077,7 +9077,7 @@ function interruptCharge(u,msg='打断!'){
  const k=u.j.charge.k;
  u.j.charge=null;
  fx(u,'interrupt',u,420);
- Qt((u.c+.5)*v,(u.r+.15)*v,msg,'#f59e0b',true,0,'boom');
+ if(msg)Qt((u.c+.5)*v,(u.r+.15)*v,msg,'#f59e0b',true,0,'boom');
  if(P.snd)he(240,90,.16,'sawtooth');
  return k;
 }
@@ -9094,7 +9094,7 @@ function onDamage(a,b,lost,weapon){
   b.j.recentHurt=(b.j.recentHurt||0)+lost;
   if(b.hp>0&&b.j.charge){
    b.j.charge.taken=(b.j.charge.taken||0)+lost;
-   if(b.j.charge.taken>=b.j.charge.breakDmg)interruptCharge(b,'蓄力打断!');
+   if(b.j.charge.taken>=b.j.charge.breakDmg)interruptCharge(b,['fist','heavy','counter'].includes(weapon)?null:'蓄力打断!');
   }
   if(!blue(b)&&b.j.wheelOn&&!b.j.amp&&!b.j.mahoDead&&!findShikigami(b,'mahoraga')&&a?.ut==='gojo'&&['blue','red','redLoop','purple','burst1','burst2','fist','heavy'].includes(weapon)){
    advanceAdapt1(b,a);
@@ -9261,7 +9261,7 @@ const canParry=(u,b)=>!!b.j&&it(u,b)<=1&&!b.j.burn&&!b.j.stun&&!b.jStun&&!b.j.pe
 function parry(u,b){
  const before=u.hp;
  hit(b,u,Math.round(b.dmg*values.counterPct/100),'counter');
- const e=fx(u,'clash',b,1150);e.striker=u.id;e.receiver=b.id;e.G2=blue(b);e.landed=before-u.hp;
+ const e=fx(u,'clash',b,1150);e.striker=u.id;e.receiver=b.id;e.G2=blue(b);e.defenderDuel=true;e.landed=before-u.hp;
  const sid=x;
  if(P.snd)he(520,210,.09,'square');
  Sh.add(2,110,1);
@@ -9380,7 +9380,7 @@ function cast(u,k,b,cell=null){
    if(j.bfCount%2===0&&j.rct<100){j.rct=100;Qt((u.c+.5)*v,(u.r+.05)*v,'反转出力恢复!','#22c55e',true,0,'spark')}
   }
   const landed=hit(u,b,d,k,hitCell),e=fx(u,k,loc,k==='heavy'?740:k==='黑闪'?920:540);e.striker=u.id;e.receiver=b.id;
-  e.landed=landed;e.style=j.combo=((j.combo??-1)+1)%3;
+  e.landed=landed;e.style=j.combo=((j.combo??-1)+1)%3;e.G2=blue(b);e.defenderDuel=!!b.j;e.infinite=!landed&&infinity(b)&&!j.amp;
   if(isBF&&landed&&b.hp>0){
    if(j.bfCount===1||Math.random()<.35){
     if(b.type==='piece')b.jStun=Math.max(b.jStun||0,2);
@@ -9692,6 +9692,7 @@ function plan(u,all=false){
  };
  const b=foes.sort((a,b)=>order(a)-order(b))[0],r=b.j||{},d=it(u,b),blocked=infinity(b),threat=r.pending||r.zone;
  const mainFoe=foes.find(w=>w.j)||b;
+ const dangerousVoid=diff==='hard'&&!G?foes.find(w=>blue(w)&&(w.j?.pending||w.j?.zone&&dist(w.j.zone,u)<=w.j.zone.rad+wt(u))):null;
  const incoming=foes.filter(w=>w.j?.charge||w.j?.orb&&w.j.red&&!w.j.cd.purple&&w.mana+32>=58);
  const risk=a=>{
   let sum=incoming.reduce((acc,w)=>{
@@ -9704,6 +9705,8 @@ function plan(u,all=false){
   return sum;
  };
  const danger=risk(u),sealed=split(u,b),canPunch=!blocked||j.amp,range=minDist(u,b);
+ const hardVoid=!G&&diff==='hard'?foes.find(w=>blue(w)&&(w.j?.pending||w.j?.zone)&&!(q&&inside(q,u)&&q.ttl>1)) :null;
+ const dangerVoid=hardVoid&&(hardVoid.j.zone||{c:hardVoid.c,r:hardVoid.r,rad:4});
  const activeMaho=!G?findShikigami(u,'mahoraga'):null;
  const foeMaho=G?foes.find(w=>w.mk==='shikigami'&&w.sk==='mahoraga'):null;
  const foeAgito=G?foes.find(w=>w.mk==='shikigami'&&w.sk==='agito'):null;
@@ -9715,13 +9718,24 @@ function plan(u,all=false){
  const hurt=u.mhp-u.hp,low=u.hp<(G?590:650);
  if(j.burn)add('repair',(G?228:j.brain<3?146:91)*(diff==='easy'?.6:1));
  if(hurt>=(G?175:220)||low&&hurt>100)add('heal',low?203:G?104:126);
+ if(dangerVoid&&!j.def&&dist(dangerVoid,u)<=dangerVoid.rad+wt(u))add('basket',dist(dangerVoid,u)<=dangerVoid.rad?365:310);
+
  if(threat&&!q&&!j.def)add(G?'simple':'basket',(r.zone?193:123)*(diff==='easy'?.55:1));
+ if(dangerousVoid&&!q&&!j.def&&dangerousVoid.j.zone&&inside(dangerousVoid.j.zone,u))add('basket',310);
+ // Open Malevolent Shrine can tear a closed Void from outside; sealed targetability does not restrict forming one's own domain.
+ if(dangerousVoid&&!q&&dist(u,dangerousVoid.j.zone||dangerousVoid)<=7+(dangerousVoid.j.zone?.rad||4))add('shrine',dangerousVoid.j.pending?345:290);
  if(G&&r.zone&&!q&&!j.def)add('flower',(j.cd.simple||u.mana<55?200:120)*(diff==='easy'?.6:1));
  if((threat||range<=(G?4:6))&&!sealed)add(G?'void':'shrine',r.pending?310:r.zone?235:range<=3?164:128);
  if(diff!=='easy'&&q&&G&&!blue(b)&&r.zone&&!q.rev)add('reverse',180);
  if(diff!=='easy'&&q&&!G&&q.rad>Math.max(3,Math.ceil(minDist(q,b))))add('shrink',r.zone?174:133);
  if(diff!=='easy'&&q&&G&&!blue(b)&&r.zone&&q.rad>2&&minDist(q,b)<=2&&dist(q,u)<=2)add('shrink',132);
- if(sealed){if(wall(u))add('shell',181)}
+ if(sealed){const w=wall(u);if(w){
+   if(diff==='hard'&&!G){
+    const zone=w.j.zone,damage=inside(zone,u)!==!!zone.rev?18:180;
+    const attacks=Math.ceil(zone.hp/damage);
+    if(attacks<=ap||attacks<zone.ttl*2)add('shell',attacks<=ap?270:damage===180?196:86);
+   }else add('shell',181);
+ }}
  else{
   if(canPunch){
    const breakBonus=b.j?.charge?140:0;
@@ -9805,6 +9819,7 @@ function plan(u,all=false){
    if(punish&&(activeMaho||j.wheelOn||j.cd.fire===1||low||b.hp>360&&j.last==='cleave'))s+=185+Math.min(4,h)*4;
    else if(low)s+=114;
   }
+  if(dangerVoid&&!j.def&&inside(dangerVoid,a))s-=300;
   s-=Math.abs(want-h)*3+.8*m+.2*a.steps;
   if(q&&!inside(q,a))s-=220;
   if(r.zone&&!q&&!j.def&&inside(r.zone,a))s-=25;
@@ -10599,14 +10614,84 @@ function sign(G,p){
  M.drawImage(hands,G?0:half,0,half,hands.naturalHeight,-width/2,-h,width,h);
  M.restore();
 }
-function fist(t,G,s){
- const col=G?'#00d7ff':'#fc2838';
- glow(0,0,.9,col);
- M.save();M.rotate(-Math.PI/2);flame(t,G,.54);M.restore();
- for(let i=0;i<5;i++)line(-.13,i*.11-.25,-.35-s*(.32+rand(i)*.49),i*.13-.23,i%2?'#ffffff':col,.04);
- M.beginPath();M.roundRect(-.22,-.23,.45,.47,.13);M.fillStyle='#ffc797';M.fill();M.lineWidth=.055;M.strokeStyle='#201425';M.stroke();
- for(let i=0;i<4;i++){M.beginPath();M.roundRect(.005,i*.116-.24,.23-i*.012,.137,.06);M.fillStyle='#ffe1c6';M.fill();M.lineWidth=.028;M.stroke()}
- line(-.08,-.15,.11,-.08,'#201425',.17);line(-.08,-.15,.11,-.08,'#ffdbbb',.11);
+// Body and limb motion share one combat timeline. Geometry is measured in tile units.
+function meleeMotion(e,p){
+ const cl=e.k==='clash',peak=cl?.24:e.k==='heavy'?.52:.32;
+ const thrust=ease((p-peak+.16)/.16)*(1-ease((p-peak-.06)/.25));
+ const counter=cl?ease((p-.43)/.25)*(1-ease((p-.72)/.22)):0;
+ return {thrust,counter,attacker:.21*thrust-.13*counter,defender:(e.k==='黑闪'?.4:.13)*thrust-.21*counter,up:-.09*(thrust+counter)};
+}
+function handShape(open,G){
+ // Local +X points toward the opponent; the base of the wrist is at the origin.
+ const outline='#211c22',skin=G?'#ffe0ca':'#f4cdb6',shade=G?'#e9b7a0':'#dba491';
+ M.lineJoin='round';M.lineCap='round';M.lineWidth=.033;M.strokeStyle=outline;
+ M.fillStyle=skin;M.beginPath();
+ if(open){
+  // Vertical palm, gently curved fingertips and a separate sweeping thumb.
+  M.moveTo(-.11,-.065);M.quadraticCurveTo(-.09,-.12,-.055,-.15);
+  M.quadraticCurveTo(-.10,-.24,-.05,-.28);M.quadraticCurveTo(-.015,-.30,.005,-.245);
+  M.lineTo(.025,-.19);M.quadraticCurveTo(.054,-.31,.095,-.285);
+  M.quadraticCurveTo(.12,-.275,.11,-.18);M.quadraticCurveTo(.145,-.25,.18,-.205);
+  M.quadraticCurveTo(.187,-.17,.16,-.085);M.quadraticCurveTo(.21,-.13,.225,-.08);
+  M.quadraticCurveTo(.22,.02,.17,.08);M.quadraticCurveTo(.17,.14,.12,.155);
+  M.quadraticCurveTo(.065,.19,.025,.13);M.quadraticCurveTo(-.055,.115,-.11,.075);M.closePath();
+ }else{
+  // Round knuckles over a clenched palm, with thumb wrapped across the fingers.
+  M.moveTo(-.13,-.095);M.quadraticCurveTo(-.10,-.17,-.025,-.17);
+  M.quadraticCurveTo(.035,-.197,.075,-.16);M.quadraticCurveTo(.15,-.18,.18,-.12);
+  M.quadraticCurveTo(.24,-.115,.235,-.04);M.quadraticCurveTo(.27,.03,.215,.073);
+  M.quadraticCurveTo(.235,.14,.165,.16);M.quadraticCurveTo(.07,.20,-.045,.14);
+  M.quadraticCurveTo(-.10,.13,-.13,.075);M.closePath();
+ }
+ M.fill();M.stroke();
+ M.strokeStyle=shade;M.lineWidth=.026;M.beginPath();
+ if(open){M.moveTo(.032,.08);M.quadraticCurveTo(.13,.045,.10,-.045);M.moveTo(.04,-.06);M.lineTo(.062,-.16)}
+ else{M.moveTo(.06,-.13);M.quadraticCurveTo(.12,-.075,.15,-.025);M.moveTo(.03,-.052);M.quadraticCurveTo(.12,.02,.19,.045);M.moveTo(.045,.055);M.quadraticCurveTo(.13,.095,.17,.095)}
+ M.stroke();
+ if(!G){M.strokeStyle='#442b2d';M.lineWidth=.027;M.beginPath();M.moveTo(-.096,-.04);M.lineTo(-.083,.048);M.moveTo(-.052,-.061);M.lineTo(-.04,.066);M.stroke()}
+}
+function meleeArm(G,x,y,ex,ey,hx,hy,open=false){
+ // One continuous sleeve outline + fill with a fitted hand at the wrist, not disconnected cylinders.
+ M.save();M.lineCap='round';M.lineJoin='round';
+ const curve=()=>{M.beginPath();M.moveTo(x,y);M.quadraticCurveTo(ex,ey,hx,hy)};
+ M.strokeStyle='#211c24';M.lineWidth=.265;curve();M.stroke();
+ M.strokeStyle=G?'#34333e':'#272b3b';M.lineWidth=.197;curve();M.stroke();
+ M.strokeStyle=G?'#56535e':'#45495e';M.lineWidth=.036;M.beginPath();
+ M.moveTo(x,y-.05);M.quadraticCurveTo(ex,ey-.045,hx,hy-.045);M.stroke();
+ M.translate(hx,hy);M.rotate(Math.atan2(hy-ey,hx-ex));handShape(open,G);M.restore();
+}
+function meleeArms(e,p,d){
+ const {thrust,counter,attacker,defender,up}=meleeMotion(e,p),cl=e.k==='clash';
+ const theta=Math.atan2(e.b.r-e.a.r,e.b.c-e.a.c),dx=Math.sin(theta),dy=Math.cos(theta);
+ const style=cl?0:e.style||0,arc=style===1?-.34:style===2?.34:0;
+ const aX=attacker+up*dx,aY=up*dy,bX=d+defender+up*dx,bY=up*dy;
+ // The contact point sits between the two bodies, slightly toward the defender.
+ // Offset shoulders downward in world space so vertical/diagonal attacks never spawn from eyes.
+ const meetX=d*(cl&&p>=.46?.36:e.infinite?.47:.62)+up*dx,meetY=.13*dy;
+ const arm=(G,baseX,baseY,face,reach,bend,open,side=1)=>{
+  const sx=baseX+face*.16+.26*dx,sy=baseY+side*.12+.26*dy;
+  const restX=baseX+face*.31+.18*dx,restY=baseY+side*.19+.18*dy;
+  const hx=restX+(meetX-face*.10-restX)*reach,hy=restY+(meetY+bend-restY)*reach;
+  const ex=(sx+hx)*.5-face*.09*(1-reach),ey=(sy+hy)*.5+side*(.24-.18*reach)+bend*.6;
+  meleeArm(G,sx,sy,ex,ey,hx,hy,open);
+ };
+ if(cl){
+  // First exchange: straight punch meets open palm. Second exchange: one counter already resolved by parry().
+  const guarding=ease((p-.04)/.15)*(1-ease((p-.35)/.14));
+  const striking=ease((p-.43)/.25)*(1-ease((p-.72)/.22));
+  arm(e.G,aX,aY,1,.04,0,false,-1);
+  arm(e.G2,bX,bY,-1,.04,0,false,1);
+  arm(e.G,aX,aY,1,thrust,.02,false,1);
+  if(p<.46)arm(e.G2,bX,bY,-1,guarding,.03,true,-1);
+  else arm(e.G2,bX,bY,-1,striking,-.12,false,-1);
+ }else{
+  arm(e.G,aX,aY,1,.04,0,false,-1);
+  if(e.defenderDuel&&!e.infinite){
+   arm(e.G2,bX,bY,-1,.05,0,false,-1);
+   arm(e.G2,bX,bY,-1,.05+thrust*.2,.13,false,1);
+  }
+  arm(e.G,aX,aY,1,e.infinite?thrust*.8:thrust,e.infinite?arc*.2:arc*4*thrust*(1-thrust),false,1);
+ }
 }
 function shock(a,col,size){
  M.save();M.globalAlpha*=Math.max(0,1-a);
@@ -10627,27 +10712,15 @@ function sparks(a,col,n){
   line(Math.cos(th)*r,Math.sin(th)*r,Math.cos(th)*r2,Math.sin(th)*r2,i%3?col:'#ffffff',.05*(1-a)+.008);
  }
 }
-function guardArc(x,face,col,a){
- M.save();M.translate(x,0);M.scale(face,1);M.globalAlpha*=a;
- glow(.08,0,.55,col);
- for(const [r,w,c] of [[.52,.13,col],[.52,.045,'#ffffff'],[.66,.035,col]]){
-  M.beginPath();M.arc(-.18,0,r,-.95,.95);M.strokeStyle=c;M.lineWidth=w;M.lineCap='round';M.stroke();
- }
- M.restore();
-}
 function clash(e,p,d,t){
  const own=e.G?'#00d7ff':'#fc2838',their=e.G2?'#00d7ff':'#fc2838';
- const seg=(a,b)=>ease((p-a)/(b-a)),reach=d-.3;
- if(p<.62){
-  const x=p<.34?reach*seg(0,.24):reach*(1-seg(.34,.62));
-  M.save();M.translate(x,-.1);fist(t,e.G,p<.34?seg(0,.24):0);M.restore();
+ meleeArms(e,p,d);
+ if(p>.24&&p<.49){
+  const a=(p-.24)/.25;M.save();M.translate(d*.62,.08);shock(a,'#ffffff',.47);sparks(a,their,10);M.restore()
  }
- if(p>.2&&p<.55){const a=(p-.2)/.35;guardArc(d-.12,-1,their,1-a*.6);M.save();M.translate(d-.3,-.1);if(a<.6)shock(a/.6,'#ffffff',.8);sparks(a,their,14);M.restore()}
- if(p>.4&&p<.86){
-  const x=p<.72?d-reach*seg(.42,.68):d-reach*(1-seg(.72,.86));
-  M.save();M.translate(x,.16);M.rotate(Math.PI);fist(t,e.G2,seg(.42,.68));M.restore();
+ if(p>.68&&p<.96){
+  const a=(p-.68)/.28;M.save();M.translate(d*.43,.14);shock(a,their,.58);sparks(a,own,e.landed?13:6);M.restore()
  }
- if(p>.56){const a=(p-.56)/.44;guardArc(.14,1,own,1-a*.75);M.save();M.translate(.3,.14);if(a<.75){shock(a/.75,their,1);sparks(a/.75,own,e.landed?18:10)}M.restore()}
 }
 function orb(t,isBlue){
  const c=isBlue?'#1c8dff':'#ff2b45';
@@ -10665,7 +10738,7 @@ function orb(t,isBlue){
 }
 function punch(e,p,d,t){
  const hard=e.k==='heavy',black=e.k==='黑闪',style=e.style||0;
- const hitP=hard?.52:.32;
+ const hitP=hard?.52:.32,rawProgress=p;
  if((black||hard)&&p>hitP)p=p<hitP+.2?hitP+.012:hitP+.012+(p-hitP-.2)*(1-hitP)/(1-hitP-.2);
  const s=ease((p-hitP+.16)/.16)*(1-ease((p-hitP-.14)/.34)),z=d*s-.34*Math.sin(Math.min(p/hitP,1)*Math.PI);
  const bend=style===1?-.46:style===2?.54:.08,dy=bend*Math.sin(s*Math.PI),col=e.G?'#00d7ff':'#fc2838';
@@ -10697,10 +10770,7 @@ function punch(e,p,d,t){
   for(let i=0;i<5;i++)lightning(0,0,.28+p*2,2.4*i+t*.005,i+Math.floor(t/44),'#070211','#ff1331',.086);
   M.restore()
  }
- if(p<hitP+.21){
-  M.save();M.translate(z,dy);M.rotate(-bend*(s-.4)*2);M.scale(.75+s*.25,.75+s*.25);
-  fist(t,e.G,s);M.restore()
- }
+ if(p<hitP+.49)meleeArms(e,rawProgress,d);
  if(p<hitP)return;
  const a=(p-hitP)/(1-hitP);
  M.save();M.translate(d,0);
@@ -10751,7 +10821,7 @@ function action(e,p,t){
  const k=e.k,d=dist(e.a,e.b),col=e.G?'#62eaff':'#ff5662';
  place(e.a);M.globalAlpha=Math.min(1,(1-p)*4);
  M.save();M.rotate(Math.atan2(e.b.r-e.a.r,e.b.c-e.a.c));
- if(k==='clash'){clash(e,p,d,t);M.rotate(-Math.atan2(e.b.r-e.a.r,e.b.c-e.a.c));if(p>.2)text(p<.56?'架开':'收手防御',-.95,p<.56?(e.G2?'#62eaff':'#ff5662'):col)}
+ if(k==='clash'){clash(e,p,d,t);}
  else if(k==='pull'){
   for(let i=0;i<16;i++){
    const q=fract(p*1.7+rand(i)),x0=d*q,y=(rand(i+5)-.5)*.8*(1-q),len=.22+.35*rand(i+2);
@@ -10855,7 +10925,7 @@ function action(e,p,t){
   }
  }
  M.restore();
- if(!['spray','break','shrineBreak','shrine','void','clash','pull','dust','slam','fuse','nosebleed','wheelTurn','wheelDrop','shadowPop','interrupt'].includes(k))text(label(k),-.9-p*.5,k==='黑闪'?'#ff2233':col);
+ if(!['spray','break','shrineBreak','shrine','void','clash','pull','dust','slam','fuse','nosebleed','wheelTurn','wheelDrop','shadowPop','interrupt','fist','heavy'].includes(k))text(label(k),-.9-p*.5,k==='黑闪'?'#ff2233':col);
  M.restore()
 }
 const tau=Math.PI*2;
@@ -10987,12 +11057,10 @@ function draw(u,t,unclipped=false){
   if(!unclipped)for(const e of effects){
    if(e.striker==null||u.id!==e.striker&&u.id!==e.receiver)continue;
    const p=(t-e.start)/e.ms;if(p<0||p>=1)continue;
-   const attack=u.id===e.striker,cl=e.k==='clash',peak=cl?.24:e.k==='heavy'?.52:.32;
-   const thrust=ease((p-peak+.16)/.16)*(1-ease((p-peak-.06)/.25));
-   const counter=cl?ease((p-.43)/.25)*(1-ease((p-.72)/.22)):0;
-   const recoil=attack?.21*thrust-.13*counter:(e.k==='黑闪'?.4:.13)*thrust-.21*counter;
+   const attack=u.id===e.striker,pose=meleeMotion(e,p),{thrust,counter}=pose;
+   const recoil=attack?pose.attacker:pose.defender;
    const theta=Math.atan2(e.b.r-e.a.r,e.b.c-e.a.c);
-   M.translate(recoil*Math.cos(theta),recoil*Math.sin(theta)-.09*(thrust+counter));
+   M.translate(recoil*Math.cos(theta),recoil*Math.sin(theta)+pose.up);
    M.rotate((attack?1:-1)*Math.cos(theta)*(.22*thrust-.28*counter));
   }
   disc(0,.12,.45,'#13192e55',u.f==='black'?'#3169f7':'#e83146',.078);
@@ -12680,7 +12748,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.6',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.7',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
