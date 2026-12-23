@@ -19,7 +19,9 @@ with sync_playwright() as pw:
    s=path.read_text()
    if 'check' not in sys.argv:s=s.replace('function an(t, e, n, o) {','function an(t,e,n,o){if(t.j){if(!World.route(t,e,n))throw Error("route");window.trace.push("move");en(t);Duel.move(t,{c:e,r:n});o();return true}').replace('u.mana-=actionCost;','window.trace.push(k);u.mana-=actionCost;')
    s=s.replace('const lost=before-', 'if(b.hp<=0)window.lastLethal=k;const lost=before-')
-   if 'check' in sys.argv:s=s.replace('return {stage,busy,','return {events:()=>effects,scene:()=>scene,stage,busy,')
+   if 'check' not in sys.argv and 'function shikigamiAction(' in s:
+    a=s.index('function shikigamiAction('); b=s.index('\nfunction ',a+10); s=s[:a]+s[a:b].replace('m.actLeft--;',"window.trace.push('shiki:'+action);m.actLeft--;")+s[b:]
+   if 'check' in sys.argv:s=s.replace('return {stage,','return {events:()=>effects,scene:()=>scene,stage,',1)
    i=s.rfind('}();')
    return r.fulfill(content_type='text/javascript',body=s[:i]+'''window.api={P,T,ja,Duel,He,ze,Gn,lt,Nn,ao,zn,World,St,qe,an,en,bt,go,Jn,ro,setBoss:v=>bossPreset=v};'''+s[i:])
   r.fulfill(path=path)

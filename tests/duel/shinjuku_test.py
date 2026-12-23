@@ -41,8 +41,18 @@ def verify_spec():
     for ph, meta in ledger["byPhase"].items():
         assert by_phase.get(ph, 0) == meta["steps"], f"{ph} steps mismatch"
     assert ledger["byPhase"]["phase1"]["status"] == "enabled"
-    for ph in ("phase2", "phase3", "phase4"):
-        assert ledger["byPhase"][ph]["status"] == "pending", f"{ph} must remain pending"
+    allowed = {"pending", "mechanisms_enabled", "enabled"}
+    replay_states = {"pending", "verified_connected_fixture", "verified_end_to_end"}
+    for ph, meta in ledger["byPhase"].items():
+        assert meta["status"] in allowed, f"{ph}: invalid implementation status"
+        if "replayStatus" in meta:
+            assert meta["replayStatus"] in replay_states, f"{ph}: invalid replay status"
+            assert isinstance(meta.get("runtimeScope"), str) and meta["runtimeScope"], f"{ph}: runtime scope absent"
+            if meta["status"] == "enabled":
+                assert meta["replayStatus"] != "pending", f"{ph}: claim of complete implementation requires replay evidence"
+    if "replayStatus" in ledger:
+        assert ledger["replayStatus"] in {"partial_verified_fixtures", "verified_end_to_end"}, "invalid aggregate replay status"
+        assert ledger.get("runtimeScope"), "aggregate runtime scope absent"
     return spec
 
 
@@ -229,7 +239,7 @@ async()=>{const {P,D,ok,boot,fixture,idle}=qa;await boot();
 let [g,s]=fixture(5,4,6,4);
 let mana=g.mana,hp=s.hp;
 ok(D.cast(g,'fist',s),'Gojo blue-enhanced fist');
-ok(mana-g.mana===D.values.blueFistCost,'Blue CE ledger mismatch');
+ok(mana-g.mana===D.cePrice(g,D.values.blueFistCost)&&g.j.lastCE.nominal===D.values.blueFistCost,'Blue actual/nominal CE ledger mismatch');
 ok(hp-s.hp===g.dmg+D.values.blueFistBonus,'ordinary Blue component damage mismatch');
 ok(D.acting(),'landed fist must lock actions');
 ok(!D.cast(g,'brace'),'animation lock must reject new action');
@@ -237,7 +247,7 @@ await idle();
 [g,s]=fixture(5,4,6,4);s.j.amp=true;mana=g.mana;hp=s.hp;
 ok(D.cast(g,'fist',s),'Blue fist vs DA');
 ok(hp-s.hp===g.dmg,'DA should suppress only Blue component, not physical damage');
-ok(mana-g.mana===D.values.blueFistCost,'neutralized Blue still costs CE');
+ok(mana-g.mana===D.cePrice(g,D.values.blueFistCost),'neutralized Blue still costs CE');
 await idle();
 [g,s]=fixture(5,4,6,4);g.mana=0;hp=s.hp;
 ok(D.cast(g,'fist',s),'0 CE ordinary fist');
@@ -247,9 +257,9 @@ await idle();
 P.mobs.push(maho);s.j.adapts.blue=2;hp=maho.hp;mana=g.mana;
 ok(D.cast(g,'fist',maho),'attack fully Blue-adapted Mahoraga');
 ok(hp-maho.hp===g.dmg,'fully adapted Maho must take physical only, actual '+(hp-maho.hp));
-ok(mana-g.mana===D.values.blueFistCost,'adapted target still costs Blue CE');
+ok(mana-g.mana===D.cePrice(g,D.values.blueFistCost),'adapted target still costs Blue CE');
 await idle();
-return {physical:g.dmg,blueBonus:D.values.blueFistBonus,blueCost:D.values.blueFistCost};
+return {physical:g.dmg,blueBonus:D.values.blueFistBonus,blueNominalCost:D.values.blueFistCost,bluePaidCost:D.cePrice(g,D.values.blueFistCost)};
 }
 """,
 "fixture_real_UI_0AP_amp": """
@@ -285,16 +295,16 @@ const wall=D.spawnTerrain('building',6,4);
 g.j.orb={id:300001,c:8,r:4,out:100,ttl:2,hold:true};
 P.duelRubble=[{id:300002,c:5,r:4,n:'瓦砾',kind:'bridge',hp:1}];
 const hp=s.hp;
-D.pullRubble(g,g.j.orb,s);
+D.pullRubble(g,g.j.orb,300002);
 ok(s.hp===hp,'rubble cannot hit a fighter through intact terrain');
 ok(P.walls.includes(wall),'intact building must remain after a single collision');
 [g,s]=fixture(4,4,7,4);
 g.j.orb={id:300003,c:8,r:4,out:100,ttl:2,hold:true};
 P.duelRubble=[{id:300004,c:5,r:4,n:'瓦砾',kind:'bridge',hp:1}];
 const hp2=s.hp;
-D.pullRubble(g,g.j.orb,s);
+D.pullRubble(g,g.j.orb,300004);
 ok(hp2-s.hp===D.values.rubbleDmg&&P.duelRubble.length===0,'unblocked rubble must hit once and be consumed');
-D.pullRubble(g,g.j.orb,s);
+D.pullRubble(g,g.j.orb,300004);
 ok(hp2-s.hp===D.values.rubbleDmg,'rubble hit twice after consumption');
 return {blocked:true,unblockedDamage:hp2-s.hp};
 }
@@ -331,7 +341,7 @@ const [g,s]=fixture(5,4,6,4);
 const hp=s.hp,mana=g.mana;
 ok(D.cast(g,'reinforce',s),'paid reinforced physical punch');
 ok(hp-s.hp===g.dmg+D.values.reinforceDmg,'reinforce damage wrong');
-ok(mana-g.mana===D.values.reinforceCost&&P.pl.black.ap===1,'reinforce AP/CE ledger');
+ok(mana-g.mana===D.cePrice(g,D.values.reinforceCost)&&g.j.lastCE.nominal===D.values.reinforceCost&&P.pl.black.ap===1,'reinforce actual/nominal AP/CE ledger');
 await idle();
 ok(s.c===6+D.values.reinforcePush&&s.r===4,'reinforce must cause actual legal knockback');
 return {damage:hp-s.hp,cost:mana-g.mana,dest:[s.c,s.r]};
@@ -473,10 +483,12 @@ def main():
         failures = run_browser_phase1(args.repo, args.only)
     else:
         print("PHASE 1 BROWSER TESTS: SKIPPED (--spec-only)", flush=True)
-    for ph in ("phase2", "phase3", "phase4"):
+    for ph in ("phase1", "phase2", "phase3", "phase4"):
         meta = spec["ledger"]["byPhase"][ph]
-        print(f"{ph.upper()} (R{meta['rounds'][0]}-R{meta['rounds'][1]}, {meta['steps']} steps): PENDING (NOT IMPLEMENTED)")
-    print("Scope: real first-round turn/AP integration plus focused fixtures; not a scripted replay of all 32 rounds.")
+        print(f"{ph.upper()} (R{meta['rounds'][0]}-R{meta['rounds'][1]}, {meta['steps']} steps): implementation={meta['status']}, replay={meta.get('replayStatus','not_recorded')}")
+        if meta.get("runtimeScope"):
+            print(f"  recorded scope: {meta['runtimeScope']}")
+    print("Scope of this invocation: Phase 1 (R1–4 connected fixture plus actual first-round and independent cases); no assertion of a single R1–32 run.")
     if failures:
         print(f"PHASE 1 FAILED: {len(failures)} case(s): {', '.join(failures)}")
         sys.exit(1)

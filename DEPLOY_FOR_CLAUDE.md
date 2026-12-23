@@ -1,19 +1,27 @@
-# v2.4.18 · 第一阶段
+# v2.4.19 · 第二至第四阶段机制重构
 
-以公开 main 的 2.4.17（91e75fa8）为基线。保留原有资源、PWA 更新器与历史测试。请勿修改私有 -source 仓库。
+基于公开 main v2.4.18（e10184c6）增量开发。保留原有音频、贴图、CSS 和历史测试，不动私有 -source。
 
-- 主程序：play-50281e6b7575657e.js
-- SHA-256：50281e6b7575657ecd8929cdfbd5b09bfa51805eef0c3de858b106ba2310ee70
-- SRI：sha384-DItRwFlEvy5ZFaeQgc2BZAnpYpkvNfoHu5ez7sFaMkR8x8ILCfyP6ZAQKV0SHLl5
-- Service Worker：ink-f8c716bc482ccda4（67/67 项）
-- 第二至第四阶段待实现；32 回合整体规格并非已完成的游戏脚本。
+- 主程序：play-778de88ca694383a.js
+- SHA-256：778de88ca694383af2d05a478f80daa2168070a21d3f363d8f1f81b58db15983
+- SRI：sha384-449D/6vbDZkbtCuddlt0HM7I5lxkPL345jSwlO6gO0DRoUWkBxMEJAq68CIR4oGD
+- 缓存键：ink-75fb7e27e0e0385c（67/67）
+- 32回合146步分别在四段受控初始状态连续执行，不是单场剧情脚本或已验证的完整端到端对局。
 
-验证命令：
+验证命令（CHROMIUM 可指定本地 Chromium）：
 ```sh
-node --check play-50281e6b7575657e.js
+node --check play-778de88ca694383a.js
 node --check sw.js
 python tests/duel/run.py check
 python tests/duel/shinjuku_test.py
+python tests/duel/phase2_test.py
+python tests/duel/phase3_rescue_test.py
+python tests/duel/phase4_test.py
+python tests/duel/phase3_connected_test.py --repo . --seed 4983 --variant --tape '{"55":0.99,"73":0.01}'
+python tests/duel/phase4_connected_test.py --repo .
+python tests/duel/phase4_cognition_test.py .
 python tests/duel/run.py 200
 python tests/duel/run.py 200 --shinjuku
 ```
+
+阶段三使用固定合法随机带检验黑闪概率路径，不代表随机AI必然复刻；阶段四使用固定种子41，最终世界斩实际命中但不强制致死。

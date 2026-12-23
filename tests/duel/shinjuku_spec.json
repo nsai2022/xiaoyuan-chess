@@ -57,7 +57,9 @@
           4
         ],
         "steps": 16,
-        "status": "enabled"
+        "status": "enabled",
+        "replayStatus": "verified_connected_fixture",
+        "runtimeScope": "独立真实 PvP 开局与 AP 边界检查；合法固定几何中的 R1–4 连续16步，非跨阶段连线。"
       },
       "phase2": {
         "rounds": [
@@ -65,7 +67,9 @@
           18
         ],
         "steps": 61,
-        "status": "pending"
+        "status": "enabled",
+        "replayStatus": "verified_connected_fixture",
+        "runtimeScope": "明示 R5 初始站位及两处阻挡物后不再重置局面，R5–18 连续真实61步，含五次领域决策、预付救援、同拍崩溃与双边脑损；另有独立反例。"
       },
       "phase3": {
         "rounds": [
@@ -73,7 +77,9 @@
           27
         ],
         "steps": 47,
-        "status": "pending"
+        "status": "enabled",
+        "replayStatus": "verified_connected_fixture",
+        "runtimeScope": "独立R18结束状态起始，R19–27连续真实47步；固定合法随机带包含R26黑闪概率分支，R26强化拳与苍咏唱为同AP合法修订，非自主AI必然发生。 冻结版使用随机带55=0.99、73=0.01；R27末无下限4、苍2、赫1，宿傩影步选择实际合法路线。"
       },
       "phase4": {
         "rounds": [
@@ -81,9 +87,13 @@
           32
         ],
         "steps": 22,
-        "status": "pending"
+        "status": "enabled",
+        "replayStatus": "verified_connected_fixture",
+        "runtimeScope": "独立R27结束状态起始，固定种子41实际R28–32连续22步；四次黑闪、融合、魔虚罗死亡和世界斩命中，剩余HP决定是否终局，不强制五条死亡。"
       }
-    }
+    },
+    "replayStatus": "partial_verified_fixtures",
+    "runtimeScope": "四段分别从明示受控起点连续真实运行16+61+47+22=146步；不是单场从R1贯穿R32。AI自主决策另有观察隔离和200局对照。"
   },
   "keyCoordinates": {
     "round30_31_fusion_puzzle": {
@@ -921,8 +931,8 @@
         {
           "actor": "sukuna",
           "ap": 1,
-          "action": "reserveMahoSummon",
-          "desc": "预付1AP设置满足适应条件后的紧急召唤"
+          "action": "reserveShadowRescue",
+          "desc": "受控前预付未来回合1AP和实际咒力；可在前一己方回合末预约，R23账本扣1AP，适应完成且实际受控才触发"
         },
         {
           "actor": "sukuna",
@@ -934,7 +944,7 @@
           "actor": "sukuna",
           "ap": 0,
           "action": "ampOff",
-          "desc": "延迟赫爆发前解除展延(0AP)"
+          "desc": "在延迟赫爆发前解除展延(0AP)；回合制时可于R22末执行，作为R23因果链归属"
         }
       ]
     },
@@ -1026,14 +1036,14 @@
         {
           "actor": "gojo",
           "ap": 1,
-          "action": "fist",
-          "desc": "攻击颚吐触发第二发黑闪"
+          "action": "reinforce",
+          "desc": "付费强化拳攻击颚吐，合法随机命中第二发黑闪"
         },
         {
           "actor": "gojo",
           "ap": 1,
-          "action": "brace",
-          "desc": "强化防御"
+          "action": "prep",
+          "desc": "付费咏唱苍，为击杀颚吐做准备（替代全向防御；若使用满额强化防御，下一步空间斩不足以断臂）"
         },
         {
           "actor": "sukuna",
@@ -1050,14 +1060,14 @@
         {
           "actor": "mahoraga",
           "ap": 1,
-          "action": "spaceCut",
-          "desc": "发动二阶空间切割触发五条断臂"
+          "action": "spaceArm",
+          "desc": "实际二阶空间斩瞄准手臂，未充分防御且真实伤害达到断臂阈值"
         },
         {
           "actor": "agito",
           "ap": 1,
           "action": "regen",
-          "desc": "消耗自身再生池恢复生命"
+          "desc": "颚吐消耗自身再生池为宿傩治疗，受伤的颚吐自身并非免费满血"
         }
       ]
     },
