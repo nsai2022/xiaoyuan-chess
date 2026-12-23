@@ -1862,7 +1862,7 @@ function nn(t) {
 if (!qe()) {
 if (!Y()) {
 const e = P.pcs.find(e => e.id === t);
-e && (Tt(e)||Tank.canFree(e)) ? ("sans" === e.ut && "teleport" === P.sk && e.mana < 5 && (P.sk = "bone_wall"),
+e && (Tt(e)||Tank.canFree(e)||Duel.canFreeUnit(e)) ? ("sans" === e.ut && "teleport" === P.sk && e.mana < 5 && (P.sk = "bone_wall"),
 "king_slime" === e.ut && "ks_tp" === P.ksk && e.mana < 20 && (P.ksk = "slam"), P.selP = e.id,
 Nn(e), ao(e), Kn(), Un()) : Jn();
 }
@@ -2953,6 +2953,14 @@ const turn=AiTurn.current(t);
 if(turn.pending)return AiTurn.resume(turn);
 if(P.anim||pr()||Duel.acting())return AiTurn.defer(turn,()=>Gn(t),120);
 qa(t);
+{
+ const free=[];
+ for(const u of P.pcs)if(u.f===t&&!Tt(u)&&Duel.canFreeUnit(u))Duel.offerFreeAI(u,(score,name,p,args,run)=>{
+  if(Za(name,p,args)!==P.pl[t].ban)free.push({score,name,p,args,run});
+ });
+ free.sort((a,b)=>b.score-a.score);
+ if(free.length&&AiTurn.execute(t,free))return;
+}
 if (V() || function(t) {
 let e = P.wbs.find(e => e.f === t);
 if(!e&&P.pl[t].ap>0&&Civ.canPay(t,Civ.values.bench.cost)){
@@ -3666,7 +3674,7 @@ C = t, Yn(t), g("mCraft").classList.add("open");
 const s = lt(t, e) || P.pcs.find(n => "devourer" === n.ut && n.f === P.turn && Or(n).some(n => n.c === t && n.r === e));
 if (s?.f === P.turn) {
 if (s.gold) return It("金雕像 · 本回合禁锢");
-if (!Tt(s)&&!P.pcs.some(t=>Tank.canBoard(s,t))) return It(P.pl[P.turn].ap <= 0 ? "⚡ 行动点已耗尽，请结束回合" : "该棋子本回合已行动" + Ct(s) + "次" + ("xiaoyuan" === s.ut ? "（长按穿装备）" : ""));
+if (!Tt(s)&&!P.pcs.some(t=>Tank.canBoard(s,t))&&!Duel.canFreeUnit(s)) return It(P.pl[P.turn].ap <= 0 ? "⚡ 行动点已耗尽，请结束回合" : "该棋子本回合已行动" + Ct(s) + "次" + ("xiaoyuan" === s.ut ? "（长按穿装备）" : ""));
 P.selP === s.id ? Jn() : (Jn(), P.selP = s.id, "sans" === s.ut && (P.sk = "bone_wall"),
 "king_slime" === s.ut && (P.ksk = "slam"), Nn(s), ao(s), Kn(), Un(), he(520, 660, .05, "sine"));
 } else Jn();
@@ -4272,7 +4280,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.12</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.14</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -5564,7 +5572,7 @@ de();
 }(t), function(t = performance.now()) {
 if(Civ.watch(true))qe();
 Ne(t), Ge || P.inMenu || P.over || (De || Y() || P.anim || Duel.acting(t) || $a || hr(t) || !function(t) {
-return P.pl[P.turn].ap <= 0 || !(t < Ve) && (Ve = t + 180, (!P.tool || "inspect" === P.tool) && !P.gbs.some(t => t.f === P.turn && !t.acted && !t.ex) && !P.pcs.some(Ze) && !Civ.canAct(P.turn));
+return !Duel.canFreeTurn(P.turn) && (P.pl[P.turn].ap <= 0 || !(t < Ve) && (Ve = t + 180, (!P.tool || "inspect" === P.tool) && !P.gbs.some(t => t.f === P.turn && !t.acted && !t.ex) && !P.pcs.some(Ze) && !Civ.canAct(P.turn)));
 }(t) || (De = {
 sid: x,
 turn: P.turn
@@ -5839,7 +5847,10 @@ Ta = Pa = null;
 function Za(t, e, n) {
 if ("duelCast" === t) {
 const b = n[1];
-return JSON.stringify([ t, e.id, n[0], b?.id ?? (b && Number.isFinite(b.c) ? b.c + "," + b.r : null) ]);
+return JSON.stringify([ t, e.id, n[0], b?.id ?? (b && Number.isFinite(b.c) ? b.c + "," + b.r : null), n[3] ?? null ]);
+}
+if ("duelOrb" === t) {
+return JSON.stringify([ t, e.id, n[0], n[1], n[2] ?? null ]);
 }
 const o = n.filter(t => "function" != typeof t).map(t => t?.id ?? t);
 return "castWheel" === t && (o.length = 1), "fireLaser" !== t && "doGuard" !== t || (o[0] = Math.round(100 * Math.cos(o[0])) + "," + Math.round(100 * Math.sin(o[0]))),
@@ -6297,7 +6308,8 @@ fireDash: pn,
 castGravity: Cn,
 castWheel: An,
 tankBoard:Tank.board, tankExit:Tank.exit, tankTurn:Tank.turnTo,
-duelCast:(u,k,b,cell)=>Duel.cast(u,k,b,cell)
+duelCast:(u,k,b,cell,out)=>Duel.cast(u,k,b,cell,out),
+duelOrb:(u,kind,op,val)=>Duel.orbAct(u,kind,op,val)
 };
 for (const t of Object.keys(Va)) {
 const e = Va[t];
@@ -6324,7 +6336,7 @@ prev: r
 };
 }
 const i = e(n, ...o);
-return P.pl[n.f].ap !== s || n.ex || i===true&&t.startsWith("tank") ? Pa = null : Ta = r, i;
+return P.pl[n.f].ap !== s || n.ex || i===true&&(t.startsWith("tank")||t==="duelOrb") ? Pa = null : Ta = r, i;
 };
 }
 function za(t) {if(Duel.busy()||Duel.acting())return false;
@@ -6727,7 +6739,21 @@ fireTurns: "灶·开蓄力回合",
 purpleTurns: "虚式茈蓄力回合",
 breakWorld: "世界斩打断阈值",
 breakFire: "灶·开打断阈值",
-breakVow: "500%茈打断阈值"
+breakVow: "500%茈打断阈值",
+blueBaseCost: "苍基础耗蓝(50%)",
+blueBaseDmg: "苍基础伤害(50%)",
+blueBasePull: "苍基础牵引格数(50%)",
+redBaseCost: "赫基础耗蓝(50%)",
+redBaseDmg: "赫基础伤害(50%)",
+redBasePush: "赫基础击退格数(50%)",
+redSlamDmg: "赫基础撞墙伤(50%)",
+redLoopBaseDmg: "回旋赫基础伤害(50%)",
+orbHoldCost: "苍/赫不消失耗蓝",
+redLoopCost: "赫回旋耗蓝",
+orbBaseRad: "苍/赫场域半径(50%)",
+orbBaseSteps: "苍/赫场域推拉格数(50%)",
+chantRctPct: "宿傩承受200%茈反转回复伤害比例(%)",
+chantRctCost: "宿傩反转回复265血耗蓝"
 }, Ar = new Set("id oid aim inside deposit civ c r rx ry ang spin sc al ph arrival st start combo trail route portals gate phase leftAt departing away coilAt jaw jawAt aggroId fleeId relic hurtUntil hurtAt hurtT hurtStart gearCap".split(" "));
 function _r(t, e, n = {}, o = !1, after = null, schema = null) {
 const a = [];
@@ -6879,11 +6905,11 @@ _r("全局数值 · "+name,data,{},false,apply,{globalLock:[0,1],bonusMove:[0,14
 e.unshift(["黑闪概率 · "+Duel.values.fistCritPct+"%","黑闪 概率 暴击 五条悟 宿傩 black flash",()=>{
  const data={get fistCritPct(){return Duel.values.fistCritPct},set fistCritPct(v){Duel.values.fistCritPct=Math.max(0,Math.min(100,v))}};
  _r("黑闪概率 · 本局有效",data,{},false,null,{fistCritPct:[0,100,"any"]});
- g("devForm").insertAdjacentHTML("beforebegin",'<p style="font-size:13px;line-height:1.55">五条悟和宿傩共用。默认 15%，0% 禁用，100% 时每次满足条件的体术命中触发。被格挡或无下限阻挡时仍不触发。</p>');
+ g("devForm").insertAdjacentHTML("beforebegin",'<p style="font-size:13px;line-height:1.55">五条悟和宿傩共用，本局有效（重开会恢复默认 15%）。0% 禁用，100% 时跳过体术架开、每次有效命中必出黑闪；被无下限/护盾/闪避阻挡时仍不触发。</p>');
 }]);
 e.push(["全局数值 · 咒术对决（五条悟/宿傩）","gojo sukuna 五条 宿傩 领域 黑闪",()=>{
 const [data,apply]=Duel.editGlobal();
-_r("全局数值 · 咒术对决",data,{},false,apply,{gojoHp:[1,99999],gojoMana:[1,99999],gojoDmg:[1,99999],gojoMove:[1,14],sukunaHp:[1,99999],sukunaMana:[1,99999],sukunaDmg:[1,99999],sukunaMove:[1,14],domainHp:[1,99999],domainTtl:[1,99],hurtCollapse:[1,99999],fistCritPct:[0,100,"any"],parryPct:[0,100],counterPct:[0,200],mahoHp:[1,99999],agitoHp:[1,99999],burstDmg1:[1,99999],burstDmg2:[1,99999],burstRad1:[1,12,"any"],burstRad2:[1,18,"any"],vowTurns:[1,5],fireTurns:[1,5],purpleTurns:[0,5],breakWorld:[1,99999],breakFire:[1,99999],breakVow:[1,99999]});
+_r("全局数值 · 咒术对决",data,{},false,apply,{gojoHp:[1,99999],gojoMana:[1,99999],gojoDmg:[1,99999],gojoMove:[1,14],sukunaHp:[1,99999],sukunaMana:[1,99999],sukunaDmg:[1,99999],sukunaMove:[1,14],domainHp:[1,99999],domainTtl:[1,99],hurtCollapse:[1,99999],fistCritPct:[0,100,"any"],parryPct:[0,100],counterPct:[0,200],mahoHp:[1,99999],agitoHp:[1,99999],burstDmg1:[1,99999],burstDmg2:[1,99999],burstRad1:[1,12,"any"],burstRad2:[1,18,"any"],vowTurns:[1,5],fireTurns:[1,5],purpleTurns:[0,5],breakWorld:[1,99999],breakFire:[1,99999],breakVow:[1,99999],blueBaseCost:[1,500],blueBaseDmg:[1,99999],blueBasePull:[0,14],redBaseCost:[1,500],redBaseDmg:[1,99999],redBasePush:[0,14],redSlamDmg:[0,99999],redLoopBaseDmg:[1,99999],orbHoldCost:[0,200],redLoopCost:[0,200],orbBaseRad:[0,14,"any"],orbBaseSteps:[0,14],chantRctPct:[0,100,"any"],chantRctCost:[0,500]});
 }]);
 e.push(["回合测试 · 快速跳转","回合结算 生产 冷却",devTurnPanel]);
 if (Civ.state(P.turn)) e.push(["测试野生史莱姆王触发","史莱姆击杀 召唤 29 30",()=>{
@@ -8967,7 +8993,7 @@ function rangedDamage(base,d,range){
 return Math.round(base*(1-.3*Math.max(0,Math.min(1,(d-1)/Math.max(1,range-1)))));
 }
 const Duel=(()=>{
-const defaults={gojoHp:2500,gojoMana:250,gojoDmg:85,gojoMove:4,sukunaHp:2850,sukunaMana:500,sukunaDmg:90,sukunaMove:4,domainHp:600,domainTtl:5,hurtCollapse:420,fistCritPct:15,parryPct:40,counterPct:35,mahoHp:950,agitoHp:460,burstDmg1:320,burstDmg2:720,burstRad1:4.2,burstRad2:9.5,vowTurns:2,fireTurns:2,purpleTurns:0,breakWorld:320,breakFire:420,breakVow:520};
+const defaults={gojoHp:2500,gojoMana:250,gojoDmg:85,gojoMove:4,sukunaHp:2850,sukunaMana:500,sukunaDmg:90,sukunaMove:4,domainHp:600,domainTtl:5,hurtCollapse:420,fistCritPct:15,parryPct:40,counterPct:35,mahoHp:950,agitoHp:460,burstDmg1:320,burstDmg2:720,burstRad1:4.2,burstRad2:9.5,vowTurns:2,fireTurns:2,purpleTurns:0,breakWorld:320,breakFire:420,breakVow:520,blueBaseCost:15,blueBaseDmg:120,blueBasePull:2,redBaseCost:28,redBaseDmg:200,redBasePush:3,redSlamDmg:80,redLoopBaseDmg:145,orbHoldCost:6,redLoopCost:8,orbBaseRad:3,orbBaseSteps:1,chantRctPct:80,chantRctCost:36};
 const values={...defaults};
 function resetRules(){Object.assign(values,defaults)}
 const blue=u=>u.ut==='gojo';
@@ -9018,7 +9044,26 @@ const skillGroup={
 const tabMeta=[['atk','进攻'],['dom','领域'],['sup','辅助']];
 const tech=new Set('blue red purple burst warp chant vow void shrine cut cleave web fire world wheel agito'.split(' '));
 const label=k=>skills[k]?.[0]||k;
-function cost(u,k){return k==='amp'&&u.j.amp?0:skills[k][1]}
+let castPower={blue:50,red:50},castOutOverride=null,selOrb=null;
+const clampOut=(val,lo=1)=>Math.max(lo,Math.min(100,Math.round(Number.isFinite(val)?val:50)));
+const orbCost=(k,out)=>out<=0?0:Math.max(1,Math.round((k==='blue'?values.blueBaseCost:values.redBaseCost)*out/50));
+const orbDmg=(k,out)=>out<=0?0:Math.max(1,Math.round((k==='blue'?values.blueBaseDmg:values.redBaseDmg)*out/50));
+const redPushSteps=out=>out<=0?0:Math.round(values.redBasePush*out/50);
+const redSlam=out=>out<=0?0:Math.max(0,Math.round(values.redSlamDmg*out/50));
+const redLoopDmg=out=>out<=0?0:Math.max(1,Math.round(values.redLoopBaseDmg*out/50));
+const bluePullSteps=out=>out<=0?0:Math.round(values.blueBasePull*out/50);
+const orbFieldRad=out=>out<=0?0:Math.max(values.orbBaseRad/2,Math.round(values.orbBaseRad*out/5)/10);
+const orbFieldSteps=out=>out<=0||values.orbBaseSteps<=0?0:Math.max(1,Math.round(values.orbBaseSteps*out/50));
+const orbVisualScale=out=>Math.max(.28,clampOut(out,1)/50);
+function maxAffordableOut(u,k){
+ for(let o=100;o>=1;o--)if(u.mana>=orbCost(k,o))return o;
+ return 1;
+}
+function cost(u,k){
+ if(k==='amp'&&u.j.amp)return 0;
+ if(k==='blue'||k==='red')return orbCost(k,castOutOverride!=null?castOutOverride:castPower[k]);
+ return skills[k][1];
+}
 function keys(u){
  const j=u.j,q=j.zone,G=blue(u);
  return ['fist','heavy','heal','repair','shell',...(G?['simple','flower','void','blue','red','purple','warp','burst','vow',...(j.amp||P.pcs.some(w=>blue(w)&&!X(u.f,w))?['amp']:[])]:['basket','shrine','amp','cut','cleave','web','fire','wheel','agito','world']),...(q?[...(G?['reverse']:[]),'shrink','expand']:[]),'rest'];
@@ -9028,7 +9073,8 @@ function wall(u){return live().find(b=>blue(b)&&b!==u&&!X(u.f,b)&&World.canHit(u
 function valid(u,k){
  const j=u.j,q=j.zone;
  if(['burst','chant','vow'].includes(k)&&Lt(u)<2)return false;
- if(!Tt(u)||j.cd[k]>0||u.mana<cost(u,k)||j.pending||j.charge)return false;
+ const need=(k==='blue'||k==='red')&&castOutOverride==null?orbCost(k,1):cost(u,k);
+ if(!Tt(u)||j.cd[k]>0||u.mana<need||j.pending||j.charge)return false;
  if(tech.has(k)&&(j.burn||j.loan||j.amp))return false;
  switch(k){
  case 'shell':return !!wall(u);
@@ -9101,6 +9147,17 @@ function onDamage(a,b,lost,weapon){
   }
   if(!blue(b)&&b.j.wheelOn&&!b.j.amp&&!b.j.mahoDead&&!findShikigami(b,'mahoraga')&&a?.ut==='gojo'&&['blue','red','redLoop','purple','burst1','burst2','fist','heavy'].includes(weapon)){
    advanceAdapt1(b,a);
+  }
+  if(b.ut==='sukuna'&&a?.ut==='gojo'&&weapon==='chant'&&b.hp>0){
+   const need=Math.floor(lost*values.chantRctPct/100);
+   const rate=values.chantRctCost/265;
+   const affordable=rate>0?Math.floor(b.mana*265/values.chantRctCost):need;
+   const amt=Math.max(0,Math.min(need,affordable,Math.floor(b.mhp-b.hp)));
+   if(amt>0){
+    const cost=Math.ceil(amt*values.chantRctCost/265);
+    b.mana-=cost;b.hp+=amt;b.j.healedNow=true;b.j.rct=Math.max(35,(b.j.rct??100)-12);
+    Qt((b.c+.5)*v,(b.r+.08)*v,'反转术式 +'+amt+' · -'+cost+'咒力','#22c55e',true,0,'spark');
+   }
   }
  }
  if(b.mk==='shikigami'&&b.sk==='mahoraga'&&b.hp>0&&a?.ut==='gojo'){
@@ -9306,26 +9363,59 @@ function pullToward(b,p,steps=2){
  }
  return moved?cur:null;
 }
+function pushAway(b,p,steps=1,fallback=null){
+ let cur=point(b),moved=false;
+ for(let i=0;i<steps;i++){
+  let dc=Math.sign(cur.c-p.c),dr=Math.sign(cur.r-p.r);
+  if(!dc&&!dr&&fallback){dc=Math.sign(cur.c-fallback.c);dr=Math.sign(cur.r-fallback.r)}
+  if(!dc&&!dr)break;
+  let nxt=null;
+  for(const [x0,y0] of [[dc,dr],[dc,0],[0,dr]]){
+   if(!x0&&!y0)continue;
+   const q={c:cur.c+x0,r:cur.r+y0};
+   if(dist(q,p)>dist(cur,p)&&World.canStand(b,q.c,q.r)){nxt=q;break}
+  }
+  if(!nxt)break;
+  cur=nxt;moved=true;
+ }
+ return moved?cur:null;
+}
 function suction(u){
  const orb=u.j.orb;if(!orb)return;
+ const out=orb.out??50,rad=orbFieldRad(out),steps=orbFieldSteps(out);
  let pulled=false;
  for(const b of enemies(u)){
-  if(!movable(u,b)||dist(b,orb)>3)continue;
-  const q=stepToward(b,orb);
+  if(!movable(u,b)||dist(b,orb)>rad)continue;
+  const q=pullToward(b,orb,steps);
   if(q){const e=fx(u,'pull',orb,620);e.a=point(b);slide(b,q,420);pulled=true}
  }
  if(pulled&&P.snd)he(90,260,.3,'sine');
 }
-function dragIn(u,b){
+function repulsion(u){
+ const red=u.j.red;if(!red)return;
+ const out=red.out??50,rad=orbFieldRad(out),steps=orbFieldSteps(out);
+ let pushed=false;
+ for(const b of enemies(u)){
+  if(!movable(u,b)||dist(b,red)>rad)continue;
+  const q=pushAway(b,red,steps,u);
+  if(q){
+   const e=fx(u,'dust',q,620);e.a=point(b);
+   slide(b,q,180+90*steps);pushed=true;
+  }
+ }
+ if(pushed&&P.snd)he(240,80,.2,'sawtooth');
+}
+function dragIn(u,b,maxSteps=2){
  const from=point(b);let to=from;
- for(let i=0;i<2;i++){
+ for(let i=0;i<maxSteps;i++){
   const q={c:to.c-Math.sign(to.c-u.c),r:to.r-Math.sign(to.r-u.r)};
   if(!World.canStand(b,q.c,q.r))break;to=q;
  }
  if(to!==from){const e=fx(u,'pull',to,520);e.a=from;slide(b,to,380)}
  return to;
 }
-function knockback(u,b,maxSteps=3,delay=260,weapon='red'){
+function knockback(u,b,maxSteps=3,delay=260,weapon='red',slamDmg=80){
+ if(maxSteps<=0)return;
  const from=point(b),dc=Math.sign(b.c-u.c),dr=Math.sign(b.r-u.r);
  if(!dc&&!dr)return;
  let to=from,steps=0;
@@ -9336,7 +9426,7 @@ function knockback(u,b,maxSteps=3,delay=260,weapon='red'){
   slide(b,to,120+90*steps,delay);
  }
  if(slam){
-  hit(u,b,80,weapon);
+  hit(u,b,slamDmg,weapon);
   if(b.hp>0)interruptCharge(b,'撞墙打断!');
   const dMs=delay+(steps?120+90*steps:0);
   const e=fx(u,'slam',to,560);e.a={c:to.c+dc*.45,r:to.r+dr*.45};e.b=e.a;e.start+=dMs/J();
@@ -9435,7 +9525,10 @@ function triggerBurstStage2(hObj){
  Sh.add(12,560,1);
  if(P.snd){he(150,28,.65,'sawtooth');he(720,90,.28,'triangle')}
 }
-function cast(u,k,b,cell=null){
+function cast(u,k,b,cell=null,out=null){
+ const prevOut=castOutOverride;
+ if(k==='blue'||k==='red')castOutOverride=clampOut(out??50,1);
+ try{
  if(acting()||!keys(u).includes(k)||!valid(u,k))return false;
  const j=u.j,q=j.zone;
  if(k==='warp'){if(!b||split(u,b)||!World.here(u.f,b.c,b.r)||!World.canStand(u,b.c,b.r)||it(u,b)>8)return false}
@@ -9468,17 +9561,18 @@ function cast(u,k,b,cell=null){
  case 'simple':case 'basket':case 'flower':j.def=k;j.turns=k==='flower'?1:2;break;
  case 'warp':fx(u,k,b);move(u,b);return true;
  case 'fist':case 'heavy':{
-  if(k==='fist'&&canParry(u,b)&&Math.random()<values.parryPct/100){parry(u,b);return true}
-  let d=k==='heavy'?235:u.dmg;
-  const critPct=j.focus>0?Math.min(80,values.fistCritPct*2):values.fistCritPct;
+  const critPct=j.focus>0?Math.max(values.fistCritPct,Math.min(80,values.fistCritPct*2)):values.fistCritPct;
+  if(k==='fist'&&critPct<100&&canParry(u,b)&&Math.random()<values.parryPct/100){parry(u,b);return true}
   const isBF=(!infinity(b)||j.amp)&&Math.random()<critPct/100;
-  if(isBF){
-   d*=2;j.focus=3;u.mana=Math.min(u.mmana,u.mana+30);j.bfCount=(j.bfCount||0)+1;k='黑闪';
+  const d=(k==='heavy'?235:u.dmg)*(isBF?2:1);
+  const landed=hit(u,b,d,isBF?'黑闪':k,hitCell),bfLanded=isBF&&landed>0;
+  if(bfLanded){
+   k='黑闪';j.focus=3;u.mana=Math.min(u.mmana,u.mana+30);j.bfCount=(j.bfCount||0)+1;
    if(j.bfCount%2===0&&j.rct<100){j.rct=100;Qt((u.c+.5)*v,(u.r+.05)*v,'反转出力恢复!','#22c55e',true,0,'spark')}
   }
-  const landed=hit(u,b,d,k,hitCell),dur0=k==='heavy'?840:k==='黑闪'?1040:640,e=fx(u,k,loc,dur0);e.striker=u.id;e.receiver=b.id;
+  const dur0=k==='heavy'?840:k==='黑闪'?1040:640,e=fx(u,k,loc,dur0);e.striker=u.id;e.receiver=b.id;
   e.landed=landed;e.style=j.combo=((j.combo??-1)+1)%4;e.G2=blue(b);e.defenderDuel=!!b.j;e.infinite=!landed&&infinity(b)&&!j.amp;
-  if(isBF&&landed){
+  if(bfLanded){
    lockAction(dur0,u.id);
    if(b.hp>0){
     if(j.bfCount===1||Math.random()<.35){
@@ -9518,24 +9612,22 @@ function cast(u,k,b,cell=null){
   return true;
  }
  case 'blue':{
-  hit(u,b,120,k,hitCell);
-  const at0=movable(u,b)?dragIn(u,b):loc;
-  j.orb={...at0,ttl:3};suction(u);break;
+  const curOut=castOutOverride||50,dmg=orbDmg('blue',curOut),steps=bluePullSteps(curOut),paid=orbCost('blue',curOut);
+  hit(u,b,dmg,k,hitCell);
+  const at0=steps>0&&movable(u,b)?dragIn(u,b,steps):loc;
+  j.orb={...at0,ttl:1,out:curOut,hold:false,holdPaid:false,paid,pulsedRound:P.rnd,freshTurn:P.rnd};
+  suction(u);
+  const e=fx(u,k,at0);e.out=curOut;
+  if(P.snd)he(320,94,.12);
+  return true;
  }
  case 'red':{
-  const curved=b.type==='piece'&&(b.j?.amp||it(u,b)<=3&&!j.redLoop&&Math.random()<.32);
-  j.red={...loc,ttl:3};
-  if(curved){
-   hit(u,b,120,'red',hitCell);
-   j.redLoop={targetId:b.id,ttl:1,dmg:145};
-   Qt((loc.c+.5)*v,(loc.r+.15)*v,'回旋赫!','#f43f5e',true,0,'spark');
-   fx(u,k,loc);
-  }else{
-   hit(u,b,200,k,hitCell);
-   fx(u,k,loc);
-   if(movable(u,b))knockback(u,b);
-  }
-  Sh.add(4,200,1);if(P.snd)he(210,60,.22,'sawtooth');return true;
+  const curOut=castOutOverride||50,dmg=orbDmg('red',curOut),steps=redPushSteps(curOut),slam=redSlam(curOut),paid=orbCost('red',curOut);
+  hit(u,b,dmg,k,hitCell);
+  const e=fx(u,k,loc);e.out=curOut;
+  if(steps>0&&movable(u,b))knockback(u,b,steps,260,'red',slam);
+  j.red={...loc,ttl:1,out:curOut,hold:false,holdPaid:false,loop:false,targetId:b.id,paid,pulsedRound:P.rnd,freshTurn:P.rnd};
+  Sh.add(3+curOut/25,200,1);if(P.snd)he(210,60,.22,'sawtooth');return true;
  }
  case 'purple':{
   fuse(u,j.orb,j.red);j.orb=j.red=null;
@@ -9600,6 +9692,78 @@ function cast(u,k,b,cell=null){
  }
  }
  if(P.snd)he(k==='黑闪'?155:320,k==='黑闪'?30:94,k==='黑闪'?.24:.11);fx(u,k,loc);return true;
+ }finally{castOutOverride=prevOut}
+}
+function canControlOrbs(u){
+ return !!(u?.j&&P.pcs.includes(u)&&blue(u)&&u.hp>0&&!u.away&&u.f===P.turn&&!u.jStun&&!u.j.stun&&!u.j.burn&&!u.j.loan&&!u.j.amp&&!u.j.pending&&!u.j.charge&&!u.gold&&!P.over&&(u.j.orb||u.j.red));
+}
+function canFreeUnit(u){return canControlOrbs(u)}
+function canFreeTurn(f){
+ if(Y()||P.over||P.inMenu)return false;
+ if(selOrb){
+  const u=P.pcs.find(p=>p.id===selOrb.uid);
+  if(u&&u.f===f&&canControlOrbs(u)&&u.j[selOrb.kind])return true;
+ }
+ return P.pcs.some(u=>u.f===f&&canControlOrbs(u));
+}
+function orbAct(u,kind,op,val){
+ if(busy()||acting()||P.anim||P.inMenu||!canControlOrbs(u)||!['orb','red'].includes(kind))return false;
+ const j=u.j,o=j[kind];if(!o)return false;
+ const sk=kind==='orb'?'blue':'red',nm=kind==='orb'?'苍':'赫';
+ if(op==='out'){
+  const next=clampOut(val,0);
+  if(next===0){
+   j[kind]=null;
+   if(selOrb?.uid===u.id&&selOrb.kind===kind)selOrb=null;
+   Qt((o.c+.5)*v,(o.r+.15)*v,nm+' 已消散','#94a3b8',false,0,'spark');
+   if(P.snd)he(420,160,.12,'sine');
+   return true;
+  }
+  const curOut=o.out??50;
+  if(next===curOut)return false;
+  const newCost=orbCost(sk,next),paid=o.paid??orbCost(sk,curOut),delta=Math.max(0,newCost-paid);
+  if(u.mana<delta)return false;
+  u.mana-=delta;o.paid=Math.max(paid,newCost);o.out=next;
+  Qt((o.c+.5)*v,(o.r+.1)*v,nm+' '+next+'%',kind==='orb'?'#38bdf8':'#f43f5e',false,0,'spark');
+  if(P.snd)he(kind==='orb'?280+next*3:220+next*2.6,kind==='orb'?480+next*2:360+next*2,.11,'triangle');
+  if(next>curOut&&o.pulsedRound!==P.rnd){
+   o.pulsedRound=P.rnd;
+   if(kind==='orb')suction(u);else repulsion(u);
+  }
+  return true;
+ }
+ if(op==='hold'){
+  const want=val!=null?!!val:!o.hold;
+  if(want===!!o.hold)return false;
+  if(want){
+   if(u.mana<values.orbHoldCost)return false;
+   u.mana-=values.orbHoldCost;o.hold=true;o.holdPaid=true;
+   Qt((o.c+.5)*v,(o.r+.1)*v,nm+' · 维持不消失',kind==='orb'?'#0ea5e9':'#fb7185',false,0,'mana');
+   if(P.snd)he(360,540,.11,'sine');
+  }else{
+   o.hold=false;
+   Qt((o.c+.5)*v,(o.r+.1)*v,nm+' · 取消维持','#64748b',false,0,'mana');
+  }
+  return true;
+ }
+ if(op==='loop'){
+  if(kind!=='red')return false;
+  const want=val!=null?!!val:!o.loop;
+  if(want===!!o.loop)return false;
+  if(want){
+   if(u.mana<values.redLoopCost)return false;
+   const foes=enemies(u).filter(p=>!split(u,p));
+   const tgt=foes.find(p=>p.id===o.targetId)||foes.sort((a,b)=>dist(o,a)-dist(o,b))[0];
+   u.mana-=values.redLoopCost;o.loop=true;if(tgt)o.targetId=tgt.id;
+   Qt((o.c+.5)*v,(o.r+.1)*v,'赫 · 已设定回旋!','#f43f5e',true,0,'spark');
+   if(P.snd)he(320,660,.14,'triangle');
+  }else{
+   o.loop=false;
+   Qt((o.c+.5)*v,(o.r+.1)*v,'赫 · 取消回旋','#64748b',false,0,'spark');
+  }
+  return true;
+ }
+ return false;
 }
 function moveShikigamiToward(m,target){
  if(!target||m.hp<=0)return;
@@ -9674,10 +9838,56 @@ function tick(f){
   for(const k in j.cd)j.cd[k]=Math.max(0,j.cd[k]-1);
   for(const k of ['burn','stun','loan','focus'])if(j[k])j[k]--;
   if(j.turns&&!--j.turns)j.def=null;
-  if(j.orb&&!--j.orb.ttl)j.orb=null;
-  if(j.red&&!--j.red.ttl)j.red=null;
-  suction(u);
   u.mana=Math.min(u.mmana,u.mana+(j.loan?0:blue(u)?32:47)+(j.focus?20:0));
+  if(j.orb){
+   j.orb.freshTurn=0;j.orb.paid=orbCost('blue',j.orb.out??50);
+   if(j.burn>0||j.loan>0||!j.orb.hold){
+    j.orb=null;
+   }else if(j.orb.holdPaid){
+    j.orb.holdPaid=false;
+   }else if(u.mana>=values.orbHoldCost){
+    u.mana-=values.orbHoldCost;
+   }else{
+    j.orb=null;Qt((u.c+.5)*v,(u.r+.1)*v,'咒力不足·苍消散','#64748b',false,0,'mana');
+   }
+   if(j.orb)suction(u);
+  }
+  if(j.red){
+   let looped=false;
+   j.red.freshTurn=0;j.red.paid=orbCost('red',j.red.out??50);
+   if(j.red.loop){
+    looped=true;
+    const rObj=j.red;rObj.loop=false;
+    const foes=enemies(u).filter(p=>!split(u,p));
+    const tgt=foes.find(p=>p.id===rObj.targetId)||foes.sort((a,b)=>dist(rObj,a)-dist(rObj,b))[0];
+    if(tgt){
+     const curOut=rObj.out??50,lDmg=redLoopDmg(curOut),pSteps=orbFieldSteps(curOut);
+     const e=fx(u,'redLoop',tgt,640);e.a=point(rObj);e.out=curOut;
+     hit(u,tgt,lDmg,'redLoop');
+     if(tgt.hp>0&&movable(u,tgt)){const q=pullToward(tgt,u,pSteps);if(q)slide(tgt,q,280)}
+     Qt((tgt.c+.5)*v,(tgt.r+.1)*v,'背后回旋赫!','#ef4444',true,0,'boom');
+     rObj.c=tgt.c;rObj.r=tgt.r;
+    }
+    if(!rObj.hold||j.burn>0||j.loan>0){
+     j.red=null;
+    }else if(rObj.holdPaid){
+     rObj.holdPaid=false;
+    }else if(u.mana>=values.orbHoldCost){
+     u.mana-=values.orbHoldCost;
+    }else{
+     j.red=null;Qt((u.c+.5)*v,(u.r+.1)*v,'咒力不足·赫消散','#64748b',false,0,'mana');
+    }
+   }else if(j.burn>0||j.loan>0||!j.red.hold){
+    j.red=null;
+   }else if(j.red.holdPaid){
+    j.red.holdPaid=false;
+   }else if(u.mana>=values.orbHoldCost){
+    u.mana-=values.orbHoldCost;
+   }else{
+    j.red=null;Qt((u.c+.5)*v,(u.r+.1)*v,'咒力不足·赫消散','#64748b',false,0,'mana');
+   }
+   if(j.red&&!looped)repulsion(u);
+  }
   if(j.redLoop){
    const rl=j.redLoop;
    if(--rl.ttl<=0){
@@ -9707,8 +9917,9 @@ function tick(f){
  }
  if(own.some(u=>u.j.pending&&u.hp>0)){
   if(P.snd)he(65,360,.65);
+  const startedAt=performance.now();
   for(const u of list.filter(u=>u.j.pending&&u.hp>0)){
-   const j=u.j;j.pending=false;j.zone={...point(u),rad:blue(u)?4:7,hp:values.domainHp,hurt:0,depth:0,ttl:values.domainTtl,start:performance.now(),resized:false};
+   const j=u.j;j.pending=false;j.zone={...point(u),rad:blue(u)?4:7,hp:values.domainHp,hurt:0,depth:0,ttl:values.domainTtl,start:startedAt,resized:false};
    fx(u,blue(u)?'void':'shrine',u,950);
   }
   const d01=pendingDelay01;pendingDelay01=null;
@@ -9853,9 +10064,9 @@ function plan(u,all=false){
  const foeMaho=G?foes.find(w=>w.mk==='shikigami'&&w.sk==='mahoraga'):null;
  const foeAgito=G?foes.find(w=>w.mk==='shikigami'&&w.sk==='agito'):null;
  const inHazard=!G&&hazards().some(hz=>hz.f!==u.f&&dist(u,hz)<=hz.maxRad);
- function add(k,s,w,damage=0){
+ function add(k,s,w,damage=0,out=null){
   if(damage>=w?.hp&&damage>0)s+=finishBonus;
-  if(s>0&&valid(u,k)&&(!w||targetable(u,w,k)))opts.push({k,b:w,s:s+Math.random()*noise});
+  if(s>0&&valid(u,k)&&(!w||targetable(u,w,k)))opts.push({k,b:w,out,s:s+Math.random()*noise});
  }
  const hurt=u.mhp-u.hp,low=u.hp<(G?590:650);
  if(j.burn)add('repair',(G?228:j.brain<3?146:91)*(diff==='easy'?.6:1));
@@ -9922,10 +10133,22 @@ function plan(u,all=false){
     const wallShot=diff!=='easy'&&movable(u,b)&&!World.canStand(b,b.c+Math.sign(b.c-u.c),b.r+Math.sign(b.r-u.r));
     const burstVal=(packed?335:278)+(foeMaho&&j.orb&&minDist(j.orb,foeMaho)<=values.burstRad2?180:0);
     if(u.hp>Math.round(values.burstDmg1*.2)+50)add('burst',burstVal,b,values.burstDmg1+values.burstDmg2);
-    if(wallShot)add('red',(j.orb?230:173)+(b.j?.charge?120:0),b,280);
+    const pickOut=sk=>{
+     const maxO=maxAffordableOut(u,sk);
+     if(maxO<50)return maxO;
+     const d100=orbDmg(sk,100),d50=orbDmg(sk,50);
+     if(b.hp<=d100&&b.hp>d50&&u.mana>=orbCost(sk,100))return 100;
+     if(diff!=='easy'&&u.mana>=orbCost(sk,85)+95&&(r.stun||r.brain>=4||b.j?.charge||sk==='red'&&wallShot))return Math.min(maxO,85);
+     if(diff!=='easy'&&u.mana>=orbCost(sk,100)+145)return 100;
+     return 50;
+    };
+    const rOut=pickOut('red'),bOut=pickOut('blue'),rDmg=orbDmg('red',rOut),bDmg=orbDmg('blue',bOut);
+    if(u.mana>=orbCost('red',rOut)){
+     if(wallShot)add('red',(j.orb?230:173)+(b.j?.charge?120:0),b,rDmg+redSlam(rOut),rOut);
+     add('red',(j.red?104:j.orb?214:142)+(b.j?.charge?75:0),b,rDmg,rOut);
+    }
     if(!threat&&d===1&&diff!=='easy'&&Math.random()<.19)add('fist',184,b,u.dmg);
-    add('red',(j.red?104:j.orb?214:142)+(b.j?.charge?75:0),b,200);
-    add('blue',(foeAgito&&b===foeAgito?220:j.orb?92:j.red?212:ap>1&&d<=3?150:146)+(b.j?.charge?40:0),b,120);
+    if(u.mana>=orbCost('blue',bOut))add('blue',(foeAgito&&b===foeAgito?220:j.orb?92:j.red?212:ap>1&&d<=3?150:146)+(b.j?.charge?40:0),b,bDmg,bOut);
    }
   }else{
    if(j.worldReady||j.adapt>=4&&j.adapt2>=2){
@@ -9984,24 +10207,41 @@ function plan(u,all=false){
  opts.sort((a,b)=>b.s-a.s);
  return all?opts:opts[0];
 }
+function offerFreeAI(u,offer){
+ if(blue(u)&&canControlOrbs(u)){
+  const j=u.j,ap=Lt(u);
+  if(j.orb&&!j.orb.hold&&u.mana>=values.orbHoldCost+35&&(ap<=1||!j.red)){
+   offer(1950,'duelOrb',u,['orb','hold',true],done=>{Va.duelOrb(u,'orb','hold',true);zn();done()});
+  }
+  if(j.red){
+   if(!j.red.hold&&j.orb&&u.mana>=values.orbHoldCost+58&&ap<=1){
+    offer(1940,'duelOrb',u,['red','hold',true],done=>{Va.duelOrb(u,'red','hold',true);zn();done()});
+   }else if(!j.red.hold&&!j.red.loop&&u.mana>=values.redLoopCost+30&&enemies(u).some(p=>!split(u,p))){
+    offer(1930,'duelOrb',u,['red','loop',true],done=>{Va.duelOrb(u,'red','loop',true);zn();done()});
+   }
+  }
+ }
+}
 function offerAI(u,offer){
+ offerFreeAI(u,offer);
  const list=plan(u,true);if(!list.length)return;
  for(const a of list.slice(0,4)){
-  const {k,b}=a;
+  const {k,b,out}=a;
   if(k==='move'){
    offer(900+a.s,'doMove',u,[b.c,b.r],done=>an(u,b.c,b.r,done));
   }else{
-   offer(900+a.s,'duelCast',u,[k,b],done=>{
-    if(Va.duelCast(u,k,b)){zn();setTimeout(done,Math.max(70,(k==='heavy'?735:['purple','fire','world','burst'].includes(k)?760:520)/J(),settle()))}else done();
+   offer(900+a.s,'duelCast',u,[k,b,null,out??null],done=>{
+    if(Va.duelCast(u,k,b,null,out??null)){zn();setTimeout(done,Math.max(70,(k==='heavy'?735:['purple','fire','world','burst'].includes(k)?760:520)/J(),settle()))}else done();
    });
   }
  }
 }
 function preview(u){
+ if(!Tt(u))return {m:[],a:[]};
  const k=chosen||'fist',m=!chosen?World.routes(u):[],a=[];
  if(k==='warp'){
   for(let c=0;c<14;c++)for(let r=0;r<rows();r++)if(!split(u,{c,r})&&it(u,{c,r})<=8&&World.here(u.f,c,r)&&World.canStand(u,c,r))m.push({c,r});
- }else if(skills[k]?.[3]){
+ }else if(skills[k]?.[3]&&!((k==='blue'||k==='red')&&u.mana<orbCost(k,castPower[k]))){
   const rng=skills[k][3],seen=new Set();
   for(const w of enemies(u)){
    if(!targetable(u,w,k))continue;
@@ -10046,18 +10286,98 @@ function aiming(){
  return !!(u?.j&&aimRay.has(chosen)&&valid(u,chosen));
 }
 function hint(){
- if(!aiming())return '';
- return aimPt?'✨ 已锁定「'+label(chosen)+'」方向 · 点「确认发射」或再次点击同方向发射':'✨ 点击棋盘任意方向瞄准「'+label(chosen)+'」发射轨迹';
+ if(aiming())return aimPt?'✨ 已锁定「'+label(chosen)+'」方向 · 点「确认发射」或再次点击同方向发射':'✨ 点击棋盘任意方向瞄准「'+label(chosen)+'」发射轨迹';
+ if(selOrb){
+  const u=P.pcs.find(a=>a.id===selOrb.uid);
+  if(u?.j?.[selOrb.kind])return (selOrb.kind==='red'?'🔴 正在调控场上「赫」':'🔵 正在调控场上「苍」')+' · 免费调节输出(0-100%) / 不消失'+(selOrb.kind==='red'?' / 回旋':'')+'（不消耗行动点）';
+ }
+ if(!Y()&&!P.over&&P.pl[P.turn]?.ap<=0&&canFreeTurn(P.turn))return '⚡ 行动点已用完 · 可点击场上苍/赫免费调控输出/维持/回旋，完成后点「结束回合」';
+ return '';
 }
-function clear(){chosen='';aimPt=null;lastTabUnit=null;g('juBar').classList.remove('show')}
+function clear(){chosen='';aimPt=null;selOrb=null;lastTabUnit=null;g('juBar').classList.remove('show')}
 function use(u,k,b,cell=null){
  if(busy()||acting()||!Tt(u)||P.anim||P.over||Y()||P.selP!==u.id)return;
- if(Va.duelCast(u,k,b,cell)){chosen='';aimPt=null;if(acting()){Jn();zn()}else nn(u.id)}
+ const out=k==='blue'||k==='red'?castPower[k]:null;
+ if(Va.duelCast(u,k,b,cell,out)){chosen='';aimPt=null;selOrb=null;if(acting()){Jn();zn()}else nn(u.id)}
+}
+function renderOrbControl(bar,u,kind){
+ const o=u.j[kind];if(!o){selOrb=null;return}
+ const isRed=kind==='red',sk=isRed?'red':'blue',nm=isRed?'赫':'苍';
+ const box=document.createElement('div');
+ box.className='ju-ctrl'+(isRed?' red':'');
+ let draftOut=o.out??50;
+ const head=document.createElement('span');
+ head.style.fontWeight='800';
+ head.textContent=(isRed?'🔴 场上赫':'🔵 场上苍')+' · 0⚡';
+ const rng=document.createElement('input');
+ rng.type='range';rng.min='0';rng.max='100';rng.value=String(draftOut);
+ rng.setAttribute('aria-label',nm+'输出量');
+ const stat=document.createElement('span');
+ const applyBtn=document.createElement('button');
+ applyBtn.type='button';
+ const syncStat=()=>{
+  draftOut=clampOut(+rng.value,0);
+  if(draftOut===0){
+   stat.className='';stat.textContent='0% · 立即消散';
+   applyBtn.textContent='消散'+nm;applyBtn.disabled=false;applyBtn.className='aim';
+   return;
+  }
+  const curOut=o.out??50,newCost=orbCost(sk,draftOut),paid=o.paid??orbCost(sk,curOut),delta=Math.max(0,newCost-paid);
+  const lack=u.mana<delta;
+  stat.className=lack?'lack':'';
+  const extra=isRed?'排斥'+orbFieldRad(draftOut)+'格 · 回旋伤'+redLoopDmg(draftOut):'吸力'+orbFieldRad(draftOut)+'格 · 拉'+orbFieldSteps(draftOut)+'格';
+  stat.textContent=draftOut+'% · '+(delta?'补蓝'+delta:'免费')+' · '+extra+(lack?' (咒力不足)':'');
+  applyBtn.textContent='确认输出';applyBtn.disabled=lack||draftOut===curOut;applyBtn.className=applyBtn.disabled?'':'aim';
+ };
+ rng.oninput=syncStat;
+ applyBtn.onclick=()=>{
+  if(busy()||acting()||P.anim||P.over||Y())return;
+  if(Va.duelOrb(u,kind,'out',draftOut)){
+   if(!u.j[kind])selOrb=null;
+   panel(u);ao(u);zn();Un();
+  }else It('咒力不足');
+ };
+ const holdBtn=document.createElement('button');
+ holdBtn.type='button';
+ holdBtn.className=o.hold?'aim':'';
+ holdBtn.textContent=o.hold?'✓ 不消失（点取消）':'不消失 ('+values.orbHoldCost+'蓝)';
+ holdBtn.disabled=!o.hold&&u.mana<values.orbHoldCost;
+ holdBtn.onclick=()=>{
+  if(busy()||acting()||P.anim||P.over||Y())return;
+  if(Va.duelOrb(u,kind,'hold',!o.hold)){panel(u);ao(u);zn();Un()}else It('咒力不足');
+ };
+ box.append(head,rng,stat,applyBtn,holdBtn);
+ if(isRed){
+  const loopBtn=document.createElement('button');
+  loopBtn.type='button';
+  loopBtn.className=o.loop?'aim':'';
+  loopBtn.textContent=o.loop?'✓ 已回旋（点取消）':'回旋 ('+values.redLoopCost+'蓝)';
+  loopBtn.disabled=!o.loop&&u.mana<values.redLoopCost;
+  loopBtn.onclick=()=>{
+   if(busy()||acting()||P.anim||P.over||Y())return;
+   if(Va.duelOrb(u,'red','loop',!o.loop)){panel(u);ao(u);zn();Un()}else It('咒力不足');
+  };
+  box.append(loopBtn);
+ }
+ if(u.j.orb&&u.j.red){
+  const swBtn=document.createElement('button');
+  swBtn.type='button';
+  swBtn.textContent=isRed?'切到苍':'切到赫';
+  swBtn.onclick=()=>{selOrb={uid:u.id,kind:isRed?'orb':'red'};panel(u);Un()};
+  box.append(swBtn);
+ }
+ const closeBtn=document.createElement('button');
+ closeBtn.type='button';closeBtn.textContent='收起';
+ closeBtn.onclick=()=>{selOrb=null;panel(u);Un()};
+ box.append(closeBtn);
+ syncStat();
+ bar.append(box);
 }
 function panel(u){
  const bar=g('juBar');bar.classList.toggle('show',!!u.j);
  if(!u.j)return;
  const j=u.j,list=keys(u);
+ if(selOrb&&(selOrb.uid!==u.id||!j[selOrb.kind]||!canControlOrbs(u)))selOrb=null;
  if(lastTabUnit!==u.id){
   lastTabUnit=u.id;aimPt=null;
   activeTab=j.burn?'sup':live().some(w=>!X(u.f,w))||fighters().some(w=>!X(u.f,w)&&w.j.pending)?'dom':'atk';
@@ -10067,8 +10387,10 @@ function panel(u){
  const info=document.createElement('strong');
  const adaptTxt=blue(u)?(j.zone?' · 壳 '+j.zone.hp:''):(j.worldReady?' · 世界斩就绪':j.adapt>=4?' · 二阶 '+j.adapt2+'/2':' · 适应 '+j.adapt+'/4');
  const aimTxt=chosen?(aimRay.has(chosen)?(aimPt?' · 点确认发射或点别处改方向':' · 点击任意方向瞄准'):' · 点目标'):'';
- info.textContent='咒力 '+u.mana+' · 脑损 '+j.brain+'/4 · 反转 '+(j.rct??100)+'%'+(j.burn?' · 熔断 '+j.burn:'')+(j.amp?' · 展延中':'')+(j.def?' · '+label(j.def):'')+adaptTxt+(blue(u)?' · 苍'+(j.orb?'●':'○')+' 赫'+(j.red?'●':'○'):'')+aimTxt;
+ const orbBadge=blue(u)?' · 苍'+(j.orb?'●'+(j.orb.out??50)+'%':'○')+' 赫'+(j.red?'●'+(j.red.out??50)+'%':'○'):'';
+ info.textContent='咒力 '+u.mana+' · 脑损 '+j.brain+'/4 · 反转 '+(j.rct??100)+'%'+(j.burn?' · 熔断 '+j.burn:'')+(j.amp?' · 展延中':'')+(j.def?' · '+label(j.def):'')+adaptTxt+orbBadge+aimTxt;
  bar.append(info);
+ if(selOrb&&canControlOrbs(u))renderOrbControl(bar,u,selOrb.kind);
  const tabs=document.createElement('div');
  tabs.className='ju-tabs';tabs.setAttribute('role','tablist');
  const domAlert=!j.zone&&(live().some(w=>!X(u.f,w))||fighters().some(w=>!X(u.f,w)&&w.j.pending));
@@ -10087,17 +10409,58 @@ function panel(u){
  for(const k of list){
   const btn=document.createElement('button');
   btn.dataset.jusk=k;
-  btn.textContent=(k==='amp'&&j.amp?'解除展延':label(k))+(j.cd[k]?' ⏳'+j.cd[k]:cost(u,k)?' '+cost(u,k):'');
+  const cVal=k==='blue'||k==='red'?orbCost(k,castPower[k]):cost(u,k);
+  btn.textContent=(k==='amp'&&j.amp?'解除展延':label(k))+(j.cd[k]?' ⏳'+j.cd[k]:cVal?' '+cVal:'');
   if(['burst','chant','vow'].includes(k))btn.textContent+=' ⚡2';
   if(['purple','burst'].includes(k)&&!(j.orb&&j.red))btn.textContent+=' · 需苍+赫';
   btn.disabled=!valid(u,k);btn.classList.toggle('aim',chosen===k);
   if((skillGroup[k]||'atk')!==activeTab)btn.classList.add('ju-hide');
   btn.onclick=()=>{
    if(!skills[k][3]||k==='shell')return use(u,k);
-   chosen=k===chosen?'':k;aimPt=null;panel(u);ao(u);Un();
+   chosen=k===chosen?'':k;aimPt=null;selOrb=null;
+   if((chosen==='blue'||chosen==='red')&&u.mana<orbCost(chosen,castPower[chosen]))castPower[chosen]=maxAffordableOut(u,chosen);
+   panel(u);ao(u);Un();
    if(chosen&&!aimRay.has(chosen)&&!P.moves.length&&!P.atks.length)It(k==='heavy'?'需对手被定身或脑损达上限':'没有范围内的目标');
   };
   bar.append(btn);
+ }
+ if(blue(u)&&canControlOrbs(u)){
+  if(j.orb){
+   const ob=document.createElement('button');
+   ob.type='button';ob.className=selOrb?.kind==='orb'?'aim':'';
+   ob.textContent='🔵 调控苍 '+(j.orb.out??50)+'%'+(j.orb.hold?' ∞':'')+' (0⚡)';
+   ob.onclick=()=>{chosen='';aimPt=null;selOrb=selOrb?.kind==='orb'?null:{uid:u.id,kind:'orb'};panel(u);ao(u);Un()};
+   bar.append(ob);
+  }
+  if(j.red){
+   const rb=document.createElement('button');
+   rb.type='button';rb.className=selOrb?.kind==='red'?'aim':'';
+   rb.textContent='🔴 调控赫 '+(j.red.out??50)+'%'+(j.red.loop?' ↺':'')+(j.red.hold?' ∞':'')+' (0⚡)';
+   rb.onclick=()=>{chosen='';aimPt=null;selOrb=selOrb?.kind==='red'?null:{uid:u.id,kind:'red'};panel(u);ao(u);Un()};
+   bar.append(rb);
+  }
+ }
+ if((chosen==='blue'||chosen==='red')&&valid(u,chosen)){
+  const isRed=chosen==='red',box=document.createElement('div');
+  box.className='ju-ctrl'+(isRed?' red':'');
+  const lbl=document.createElement('span');lbl.style.fontWeight='800';lbl.textContent=isRed?'🔴 赫输出量':'🔵 苍输出量';
+  const rng=document.createElement('input');
+  rng.type='range';rng.min='1';rng.max='100';rng.value=String(castPower[chosen]);
+  rng.setAttribute('aria-label',label(chosen)+'输出量');
+  const stat=document.createElement('span');
+  const syncCast=()=>{
+   const v0=clampOut(+rng.value,1);castPower[chosen]=v0;
+   const mc=orbCost(chosen,v0),lack=u.mana<mc;
+   stat.className=lack?'lack':'';
+   stat.textContent=isRed?(v0+'% · 耗蓝'+mc+' · 伤'+orbDmg('red',v0)+' · 击退'+redPushSteps(v0)+'格'+(lack?' (咒力不足)':'')):(v0+'% · 耗蓝'+mc+' · 伤'+orbDmg('blue',v0)+' · 拉'+bluePullSteps(v0)+'格 · 吸力'+orbFieldRad(v0)+'格'+(lack?' (咒力不足)':''));
+   const skBtn=bar.querySelector('[data-jusk="'+chosen+'"]');
+   if(skBtn)skBtn.textContent=label(chosen)+' '+mc;
+   ao(u);Un();
+  };
+  rng.oninput=syncCast;
+  box.append(lbl,rng,stat);
+  syncCast();
+  bar.append(box);
  }
  if(aimRay.has(chosen)&&aimPt&&valid(u,chosen)){
   const fireBtn=document.createElement('button');
@@ -10106,6 +10469,20 @@ function panel(u){
   fireBtn.onclick=()=>use(u,chosen,aimPt);
   bar.append(fireBtn);
  }
+}
+function findOwnOrbAt(c,r){
+ for(const u of fighters()){
+  if(!canControlOrbs(u))continue;
+  const hitRed=u.j.red&&u.j.red.c===c&&u.j.red.r===r;
+  const hitOrb=u.j.orb&&u.j.orb.c===c&&u.j.orb.r===r;
+  if(hitRed&&hitOrb){
+   const kind=selOrb?.uid===u.id&&selOrb.kind==='red'?'orb':'red';
+   return {u,kind};
+  }
+  if(hitRed)return {u,kind:'red'};
+  if(hitOrb)return {u,kind:'orb'};
+ }
+ return null;
 }
 function click(c,r,px,py){
  const u=P.pcs.find(a=>a.id===P.selP);
@@ -10123,8 +10500,23 @@ function click(c,r,px,py){
    aimPt=pt;panel(u);Un();return true;
   }
   if(chosen==='warp'&&P.moves.some(p=>p.c===c&&p.r===r)){use(u,'warp',{c,r});return true}
+  if(!chosen){
+   const hitO=findOwnOrbAt(c,r);
+   if(hitO&&!P.atks.some(p=>p.c===c&&p.r===r)){
+    P.selP=hitO.u.id;selOrb={uid:hitO.u.id,kind:hitO.kind};panel(hitO.u);ao(hitO.u);Un();
+    if(P.snd)he(520,680,.06,'sine');
+    return true;
+   }
+  }
   const a=P.atks.find(p=>p.c===c&&p.r===r);
   if(a){use(u,chosen||'fist',bt(a.t,a.id),a);return true}
+ }else if(!P.tool){
+  const hitO=findOwnOrbAt(c,r);
+  if(hitO){
+   Jn();P.selP=hitO.u.id;selOrb={uid:hitO.u.id,kind:hitO.kind};Nn(hitO.u);ao(hitO.u);Kn();Un();
+   if(P.snd)he(520,680,.06,'sine');
+   return true;
+  }
  }
  if(P.tool)return false;
  const h=blueZoneHit(c,r);
@@ -10153,8 +10545,8 @@ function inspectRows(u){
  rowsOut.push(['脑损',j.brain+'/4'],['反转出力',(j.rct??100)+'%'],['黑闪累计',(j.bfCount||0)+' 次'],['熔断',j.burn?j.burn+' 回合':'无'],['领域展延',j.amp?'开启（苍/赫减伤45%）':'关闭'],['防域术式',j.def?label(j.def)+' ('+j.turns+'回合)':'无']);
  if(u.jStun)rowsOut.push(['过载/震晕',u.jStun+' 回合']);
  if(j.zone)rowsOut.push(['展开领域',(blue(u)?'无量空处':'伏魔御厨子')+' · 半径'+j.zone.rad+' · 剩'+j.zone.ttl+'回合'+(blue(u)?' · 壳'+j.zone.hp+(j.zone.rev?'(反转)':''):'')]);
- if(j.orb)rowsOut.push(['残留苍','('+(j.orb.c+1)+','+(j.orb.r+1)+') · 剩'+j.orb.ttl+'回合']);
- if(j.red)rowsOut.push(['残留赫','('+(j.red.c+1)+','+(j.red.r+1)+') · 剩'+j.red.ttl+'回合']);
+ if(j.orb)rowsOut.push(['残留苍','('+(j.orb.c+1)+','+(j.orb.r+1)+') · 输出'+(j.orb.out??50)+'% · '+(j.orb.hold?'不消失':'下回合消散')]);
+ if(j.red)rowsOut.push(['残留赫','('+(j.red.c+1)+','+(j.red.r+1)+') · 输出'+(j.red.out??50)+'%'+(j.red.loop?' · 已设定回旋':'')+' · '+(j.red.hold?'不消失':'下回合消散')]);
  if(j.redLoop)rowsOut.push(['回旋赫','下回合背后突袭（'+j.redLoop.dmg+'伤）']);
  const hz=hazards().find(q=>q.ownerId===u.id);
  if(hz)rowsOut.push(['无限制茈','膨胀中 · 范围内敌方位移-1 · 下回合二段引爆（半径'+hz.maxRad+' / '+hz.dmg2+'伤）']);
@@ -10201,7 +10593,9 @@ function developerPanel(u){
    '<label><input type="checkbox" name="mahoDead"'+(j.mahoDead?' checked':'')+'>魔虚罗已销毁</label>'+
    '<label><input type="checkbox" name="agitoDead"'+(j.agitoDead?' checked':'')+'>颚吐已销毁</label>':'')+
    '<label><input type="checkbox" name="amp"'+(j.amp?' checked':'')+'>领域展延</label>'+
-   (blue(u)?'<label><input type="checkbox" name="vowed"'+(j.vowed?' checked':'')+'>已使用束缚500%茈</label>':'<label><input type="checkbox" name="signed"'+(j.signed?' checked':'')+'>世界斩已首次瞬发</label>')+
+   (blue(u)?'<label><input type="checkbox" name="vowed"'+(j.vowed?' checked':'')+'>已使用束缚500%茈</label>'+
+    (j.orb?'<label>场上苍输出量 (0-100)<input name="orbOut" type="number" min="0" max="100" value="'+(j.orb.out??50)+'" required></label><label><input type="checkbox" name="orbHold"'+(j.orb.hold?' checked':'')+'>苍不消失</label>':'')+
+    (j.red?'<label>场上赫输出量 (0-100)<input name="redOut" type="number" min="0" max="100" value="'+(j.red.out??50)+'" required></label><label><input type="checkbox" name="redHold"'+(j.red.hold?' checked':'')+'>赫不消失</label><label><input type="checkbox" name="redLoop"'+(j.red.loop?' checked':'')+'>赫已设定回旋</label>':''):'<label><input type="checkbox" name="signed"'+(j.signed?' checked':'')+'>世界斩已首次瞬发</label>')+
    (j.zone?'<label>领域半径 (1-14)<input name="rad" type="number" min="1" max="14" value="'+j.zone.rad+'" required></label>'+
    '<label>结界耐久<input name="zhp" type="number" min="1" max="99999" value="'+j.zone.hp+'" required></label>'+
    (blue(u)?'<label><input type="checkbox" name="rev"'+(j.zone.rev?' checked':'')+'>内外反转</label>':''):'')+
@@ -10218,8 +10612,17 @@ function developerPanel(u){
    j.burn=Math.max(0,el.burn.valueAsNumber);
    u.jStun=Math.max(0,el.jStun.valueAsNumber);
    j.amp=el.amp.checked;
-   if(blue(u))j.vowed=el.vowed.checked;
-   else{
+   if(blue(u)){
+    j.vowed=el.vowed.checked;
+    if(j.orb&&el.orbOut){
+     const v0=clampOut(el.orbOut.valueAsNumber,0);
+     if(v0===0)j.orb=null;else{j.orb.out=v0;j.orb.hold=el.orbHold.checked;j.orb.holdPaid=j.orb.hold}
+    }
+    if(j.red&&el.redOut){
+     const v0=clampOut(el.redOut.valueAsNumber,0);
+     if(v0===0)j.red=null;else{j.red.out=v0;j.red.hold=el.redHold.checked;j.red.holdPaid=j.red.hold;j.red.loop=el.redLoop.checked}
+    }
+   }else{
     j.adapt=Math.max(0,Math.min(4,el.adapt.valueAsNumber));
     j.adapt2=Math.max(0,Math.min(2,el.adapt2.valueAsNumber));
     j.darkAdapt=Math.max(0,Math.min(4,el.darkAdapt.valueAsNumber));
@@ -10329,7 +10732,7 @@ const busy=()=>!!(scene&&scene.sid===x&&!P.inMenu&&!P.over);
 const ease=p=>(p=Math.max(0,Math.min(1,p)),p*p*(3-2*p));
 function reset(){
  if(scene){clearTimeout(scene.timer);for(const a of scene.voices)a.pause()}
- scene=null;effects=[];scars=[];callout=null;pendingDelay01=null;freeze=null;clearJolt();clearTimeout(lockTimer);actionLock=0;actionLockSid=-1;for(const q of slides){q.u.rx=q.u.c;q.u.ry=q.u.r}slides=[];opened.clear();chosen='';aimPt=null;lastTabUnit=null;
+ scene=null;effects=[];scars=[];callout=null;pendingDelay01=null;freeze=null;clearJolt();clearTimeout(lockTimer);actionLock=0;actionLockSid=-1;for(const q of slides){q.u.rx=q.u.c;q.u.ry=q.u.r}slides=[];opened.clear();chosen='';aimPt=null;lastTabUnit=null;castPower={blue:50,red:50};castOutOverride=null;selOrb=null;
 }
 function arrival(units=fighters().filter(blue)){
  if(busy()||P.inMenu||P.over)return;
@@ -11145,19 +11548,44 @@ function clash(e,p,d,t){
   M.restore();
  }
 }
-function orb(t,isBlue){
+function orb(t,isBlue,sc=1,meta=null){
+ M.save();M.scale(sc,sc);
  const c=isBlue?'#1c8dff':'#ff2b45';
  glow(0,0,.62+.06*Math.sin(t*.009),c);
  if(isBlue)for(let i=0;i<24;i++){
   const q=fract(t/1150+rand(i)),a=i*2.4+q*2,r=.2+2.75*(1-q)**2;
   M.save();M.globalAlpha*=.68*Math.sin(q*Math.PI);M.rotate(a);M.translate(r,0);M.rotate(q*4+i);
   M.fillStyle=i%3?'#2a568d':'#c6faff';M.fillRect(-.06,-.03,.125,.08);M.restore()
+ }else for(let i=0;i<12;i++){
+  const q=fract(t/820+rand(i+5)),a=i*2.4-q*1.6,r=.18+1.05*q;
+  M.save();M.globalAlpha*=.55*(1-q);M.rotate(a);M.translate(r,0);
+  M.fillStyle=i%2?'#ff4766':'#fff1f2';M.fillRect(-.04,-.025,.085,.05);M.restore();
  }
  for(let i=0;i<10;i++){
   const q=fract(t/(isBlue?720:560)+rand(i)),r=.18+(isBlue?1-q:q)*.6,th=i*2.39996+t*(isBlue?.004:-.003);
   line(Math.cos(th)*r,Math.sin(th)*r,Math.cos(th+.34)*r*.86,Math.sin(th+.34)*r*.86,i%3?c:'#ffffff',.032);
  }
  disc(0,0,.19,c,'#ffffff',.05);disc(0,0,.08,'#ffffff');
+ if(meta?.loop){
+  M.save();M.rotate(t*.006);M.setLineDash([.24,.14]);
+  disc(0,0,.48,null,'#fda4af',.045);M.setLineDash([]);M.restore();
+ }
+ if(meta?.hold){
+  disc(0,0,.36+.03*Math.sin(t*.008),null,isBlue?'#bae6fdcc':'#fecdd3cc',.03);
+ }
+ M.restore();
+ if(meta){
+  if(meta.selected){
+   M.save();M.setLineDash([.16,.12]);M.lineDashOffset=-t*.005;
+   disc(0,0,Math.max(.42,.36*sc),null,'#fde047',.055);
+   M.setLineDash([]);M.restore();
+  }
+  const tag=(meta.out??50)+'%'+(meta.loop?'↺':'')+(meta.hold?'∞':'');
+  M.save();M.font='900 .22px sans-serif';M.textAlign='center';M.textBaseline='middle';
+  M.lineWidth=.06;M.strokeStyle='#0f172acc';M.fillStyle=isBlue?'#bae6fd':'#fecdd3';
+  M.strokeText(tag,0,Math.max(.34,.28*sc));M.fillText(tag,0,Math.max(.34,.28*sc));
+  M.restore();
+ }
 }
 function hitTime(e,rawP){
  const hard=e.k==='heavy',black=e.k==='黑闪';
@@ -11480,13 +11908,14 @@ function action(e,p,t){
   }
  }else if(['red','redLoop','blue','warp','fire'].includes(k)){
   const fire=k==='fire',isB=k==='blue'||k==='warp',c=isB?'#108cff':fire?'#ff6113':'#fe223f',s=ease(2*p);
+  const osc=fire||k==='warp'?1:Math.max(.35,(e.out??50)/50);
   const X=k==='redLoop'?d*(1.35-.35*s):d*s,Y=k==='redLoop'?Math.sin(p*Math.PI)*1.25:0;
   if(k==='redLoop'){
    const tr=[];for(let i=0;i<=10;i++){const q=Math.max(0,p-i*.035),qs=ease(2*q);tr.push([d*(1.35-.35*qs),Math.sin(q*Math.PI)*1.25])}
-   taperedRibbon(tr,.24,.02,'#ff1e42cc');taperedRibbon(tr,.09,.01,'#ffffffdd');
-   if(p>.45)shock((p-.45)/.55,'#ff2444',2.1);
+   taperedRibbon(tr,.24*osc,.02,'#ff1e42cc');taperedRibbon(tr,.09*osc,.01,'#ffffffdd');
+   if(p>.45)shock((p-.45)/.55,'#ff2444',2.1*osc);
   }
-  glow(X,Y,1.35,c);
+  glow(X,Y,1.35*osc,c);
   if(fire){
    M.save();M.translate(X,0);M.rotate(-Math.PI/2);flame(t,false,.72);M.restore();
    line(X-1,0,X+.65,0,'#fff3a9',.105);
@@ -11495,10 +11924,11 @@ function action(e,p,t){
     for(let i=0;i<20;i++)glow(d+Math.cos(i*2.4)*2.7*(p-.35),Math.sin(i*2.4)*2.7*(p-.35),.98,i%2?'#ff3e06cc':'#ffd652dc');
    }
   }else{
-   disc(X,Y,.36,c,'white',.055);disc(X,Y,.14,'#fff');
+   disc(X,Y,.36*osc,c,'white',.055*Math.min(1.5,osc));disc(X,Y,.14*osc,'#fff');
+   if(k==='red'&&p>.28)shock((p-.28)/.72,'#ff2b45',1.65*osc);
    for(let i=0;i<19;i++){
-    const z0=isB?1-p:p,A=i*2.4,R=z0*(.74+rand(i)*.82);
-    line(d+Math.cos(A)*R,Math.sin(A)*R,d+Math.cos(A+.08)*R*1.5,Math.sin(A+.08)*R*1.5,i%2?c:'#fff',.045);
+    const z0=isB?1-p:p,A=i*2.4,R=z0*(.74+rand(i)*.82)*osc;
+    line(d+Math.cos(A)*R,Math.sin(A)*R,d+Math.cos(A+.08)*R*1.5,Math.sin(A+.08)*R*1.5,i%2?c:'#fff',.045*Math.min(1.5,osc));
    }
   }
  }else if(['fist','heavy','黑闪'].includes(k))punch(e,p,d,t);
@@ -11812,8 +12242,8 @@ function draw(u,t,unclipped=false){
   }
  };
  if(unclipped)paintUnit();else drawInZone(u,t,paintUnit);
- if(j.orb)drawInZone(j.orb,t,()=>{place(j.orb);orb(t,true);M.restore()});
- if(j.red)drawInZone(j.red,t,()=>{place(j.red);M.translate(.27,-.27);M.scale(.62,.62);orb(t,false);M.restore()});
+ if(j.orb)drawInZone(j.orb,t,()=>{place(j.orb);orb(t,true,orbVisualScale(j.orb.out??50),{out:j.orb.out??50,hold:!!j.orb.hold,selected:selOrb?.uid===u.id&&selOrb.kind==='orb'});M.restore()});
+ if(j.red)drawInZone(j.red,t,()=>{place(j.red);const same=j.orb&&j.orb.c===j.red.c&&j.orb.r===j.red.r;if(same)M.translate(.27,-.27);orb(t,false,orbVisualScale(j.red.out??50)*(same?.72:1),{out:j.red.out??50,hold:!!j.red.hold,loop:!!j.red.loop,selected:selOrb?.uid===u.id&&selOrb.kind==='red'});M.restore()});
 }
 function reducedImpact(cx,cy,age){
  if(!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)return false;
@@ -12264,7 +12694,7 @@ function front(t){
   }
  }
 }
-return {stage,busy,acting,lockEnd,aiming,hint,blackFlashFrame,arrival,gridSample,reset,pause,sound,inspect,make,makeShikigami,cast,guard,onDamage,onShikigamiDeath,onFighterDeath,tick,plan,move,speed,offerAI,click,panel,clear,preview,split,draw,drawShikigami,back,front,drawInZone,inspectRows,inspectShikigami,developerPanel,editGlobal,resetRules,reloadAssets,values};
+return {stage,busy,acting,lockEnd,aiming,hint,blackFlashFrame,arrival,gridSample,reset,pause,sound,inspect,make,makeShikigami,cast,orbAct,canFreeUnit,canFreeTurn,guard,onDamage,onShikigamiDeath,onFighterDeath,tick,plan,move,speed,offerAI,offerFreeAI,click,panel,clear,preview,split,draw,drawShikigami,back,front,drawInZone,inspectRows,inspectShikigami,developerPanel,editGlobal,resetRules,reloadAssets,values};
 })();
 const recruits = {
 sukuna:{price:260,age:5,make:(...a)=>Duel.make("sukuna",...a),card:"csukuna",cost:"sukunaCost",limit:"sukunaLim",name:"两面宿傩",ut:"sukuna"},
@@ -13771,7 +14201,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.12',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.14',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
