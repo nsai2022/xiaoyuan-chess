@@ -1,0 +1,1275 @@
+{
+  "version": "2.4.18",
+  "title": "新宿决战 32 回合可执行战斗推演规范",
+  "rules": {
+    "apPerRound": {
+      "gojo": 2,
+      "sukuna": 2,
+      "mahoraga": 1,
+      "agito": 1
+    },
+    "freeBlueMovePerTurnMax": 1,
+    "blueActivePullRanges": {
+      "low": 1,
+      "mid": 2,
+      "max": 3
+    },
+    "blueProjectileGravityDecoupled": true,
+    "orbsNonBlocking": true,
+    "chantRetention": "until_next_cast_or_next_own_turn_end_canceled_on_hard_cc_or_stagger",
+    "adaptationModel": "first_exposure_creates_slot_advances_by_unpaused_time_accelerated_by_repeat_exposure",
+    "noHardcodedScript": true,
+    "noForcedDefenseIgnoreOnVeil200Purple": true,
+    "noGuaranteedOneShotOnFirstWorldSlash": true,
+    "armRegenByRctAndManaNotFixedBlackFlashCount": true
+  },
+  "ledger": {
+    "totalRounds": 32,
+    "totalSteps": 146,
+    "totalAp": 134,
+    "totalZeroAp": 12,
+    "byActor": {
+      "gojo": {
+        "steps": 69,
+        "ap": 63,
+        "zeroAp": 6
+      },
+      "sukuna": {
+        "steps": 68,
+        "ap": 62,
+        "zeroAp": 6
+      },
+      "mahoraga": {
+        "steps": 7,
+        "ap": 7,
+        "zeroAp": 0
+      },
+      "agito": {
+        "steps": 2,
+        "ap": 2,
+        "zeroAp": 0
+      }
+    },
+    "byPhase": {
+      "phase1": {
+        "rounds": [
+          1,
+          4
+        ],
+        "steps": 16,
+        "status": "enabled"
+      },
+      "phase2": {
+        "rounds": [
+          5,
+          18
+        ],
+        "steps": 61,
+        "status": "pending"
+      },
+      "phase3": {
+        "rounds": [
+          19,
+          27
+        ],
+        "steps": 47,
+        "status": "pending"
+      },
+      "phase4": {
+        "rounds": [
+          28,
+          32
+        ],
+        "steps": 22,
+        "status": "pending"
+      }
+    }
+  },
+  "keyCoordinates": {
+    "round30_31_fusion_puzzle": {
+      "blue": [
+        6,
+        2
+      ],
+      "redMidFlight": [
+        6,
+        4
+      ],
+      "gojoStart": [
+        6,
+        5
+      ],
+      "gojoAfterFreeBlueMove": [
+        6,
+        3
+      ],
+      "mahoragaStart": [
+        7,
+        3
+      ],
+      "mahoragaAfterKnockback": [
+        8,
+        3
+      ],
+      "sukuna": [
+        9,
+        3
+      ],
+      "piercingWaterRayDistToBlue": 1.897,
+      "blueProjRadBase": 1.0,
+      "blueProjRadChant": 2.3
+    }
+  },
+  "counterexamples": [
+    {
+      "id": "CE-1",
+      "phase": "phase1",
+      "status": "enabled",
+      "desc": "宿傩主动提前强化防御承受200%茈可享完整减伤，不存在强制穿透50%防御"
+    },
+    {
+      "id": "CE-2",
+      "phase": "phase1",
+      "status": "enabled",
+      "desc": "咒力不足或行动点不足时反应防御、治疗或咏唱蓄势必须失败"
+    },
+    {
+      "id": "CE-3",
+      "phase": "phase1",
+      "status": "enabled",
+      "desc": "苍作用范围内存在多个有效目标或本回合已用过免费借苍位移时必须消耗1AP"
+    },
+    {
+      "id": "CE-4",
+      "phase": "phase1",
+      "status": "enabled",
+      "desc": "未咏唱苍(半径1.0)或绕路穿血或极高速穿血必须穿过引力区命中目标"
+    },
+    {
+      "id": "CE-5",
+      "phase": "phase2",
+      "status": "pending",
+      "desc": "五条摆脱接触后无量空处重新生效；同拍双崩先算齐双边伤害再同时置熔断"
+    },
+    {
+      "id": "CE-6",
+      "phase": "phase3",
+      "status": "pending",
+      "desc": "赫提前被破坏、未触发黑闪或适应未达标时魔虚罗救援不强制触发"
+    },
+    {
+      "id": "CE-7",
+      "phase": "phase4",
+      "status": "pending",
+      "desc": "魔虚罗留AP提前斩苍、五条不满足0AP条件或宿傩提前撤离均可改变无限制茈结果"
+    },
+    {
+      "id": "CE-8",
+      "phase": "phase4",
+      "status": "pending",
+      "desc": "首次束缚世界斩若被有效躲避或防御后伤害未致命，对局必须继续"
+    }
+  ],
+  "rounds": [
+    {
+      "round": 1,
+      "phase": "phase1",
+      "title": "200%茈",
+      "steps": [
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "prep",
+          "desc": "完整咏唱结印准备200%茈"
+        },
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "chant",
+          "desc": "发射帷幕隐匿200%茈"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "reactBrace",
+          "desc": "感知后消耗当回合1AP强化双臂反应防御"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "heal",
+          "desc": "受击后按80%实际伤势规则反转治疗"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "phase": "phase1",
+      "title": "进入城市地形",
+      "steps": [
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "move",
+          "desc": "移动接近宿傩"
+        },
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "red",
+          "desc": "近距离释放赫击退宿傩"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "cut",
+          "desc": "用解切断附近桥梁生成瓦砾并打开通道"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "move",
+          "desc": "移动拉开距离"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "phase": "phase1",
+      "title": "观察彼此的攻防效率",
+      "steps": [
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "blue",
+          "desc": "用苍牵引真实瓦砾和宿傩砸向附近建筑"
+        },
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "fist",
+          "desc": "发动苍拳"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "cut",
+          "desc": "用解切断五条身后建筑观察反应"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "amp",
+          "desc": "开启领域展延"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "phase": "phase1",
+      "title": "展开试探性体术",
+      "steps": [
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "move",
+          "desc": "移动突进"
+        },
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "fist",
+          "desc": "强化拳进攻"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "fist",
+          "desc": "依靠展延接触并反击五条"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "brace",
+          "desc": "拉开距离或调整防守位置"
+        }
+      ]
+    },
+    {
+      "round": 5,
+      "phase": "phase2",
+      "title": "第一次领域对决",
+      "steps": [
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "void",
+          "desc": "展开普通封闭式无量空处"
+        },
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "fist",
+          "desc": "领域内苍拳"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 0,
+          "action": "ampOff",
+          "desc": "解除展延(0AP)"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 0,
+          "action": "hiddenAdapt",
+          "desc": "开启隐蔽法轮适应(0AP耗资源)"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "shrine",
+          "desc": "展开开放式伏魔御厨子"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "fist",
+          "desc": "近身反击"
+        }
+      ]
+    },
+    {
+      "round": 6,
+      "phase": "phase2",
+      "title": "五条应对持续斩击",
+      "steps": [
+        {
+          "actor": "gojo",
+          "ap": 0,
+          "action": "rctStreamOn",
+          "desc": "开启持续肉体反转治疗(0AP)"
+        },
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "simple",
+          "desc": "展开有抵抗耐久的简易领域"
+        },
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "fist",
+          "desc": "普通咒力强化拳"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "fist",
+          "desc": "近身攻击"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "move",
+          "desc": "移动追击五条"
+        }
+      ]
+    },
+    {
+      "round": 7,
+      "phase": "phase2",
+      "title": "修复术式的冒险",
+      "steps": [
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "simple",
+          "desc": "再次开启简易领域"
+        },
+        {
+          "actor": "gojo",
+          "ap": 0,
+          "action": "rctStreamOff",
+          "desc": "停止持续肉体治疗(0AP)"
+        },
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "repair",
+          "desc": "反转修复熔断术式"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "fist",
+          "desc": "近身攻击"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "move",
+          "desc": "移动限制退路"
+        }
+      ]
+    },
+    {
+      "round": 8,
+      "phase": "phase2",
+      "title": "恢复后突然反击",
+      "steps": [
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "warp",
+          "desc": "苍付费突进接近宿傩"
+        },
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "red",
+          "desc": "贴近释放赫击退宿傩"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "brace",
+          "desc": "强化防御"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "heal",
+          "desc": "反转治疗"
+        }
+      ]
+    },
+    {
+      "round": 9,
+      "phase": "phase2",
+      "title": "第二次领域对决：反转外壳",
+      "steps": [
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "voidReverse",
+          "desc": "内外反转展开外强内弱无量空处"
+        },
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "fist",
+          "desc": "苍拳压制宿傩"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "expand",
+          "desc": "扩大存续御厨子覆盖范围"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "ampContact",
+          "desc": "1AP开启展延并保持相邻接触"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 0,
+          "action": "dropInnerSureHit",
+          "desc": "关闭内部必中换外侧破壳增强(0AP)"
+        }
+      ]
+    },
+    {
+      "round": 10,
+      "phase": "phase2",
+      "title": "落花之情",
+      "steps": [
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "flower",
+          "desc": "开启落花之情反制斩击"
+        },
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "repair",
+          "desc": "再次付费修复熔断"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "fist",
+          "desc": "近身攻击"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "move",
+          "desc": "移动追击"
+        }
+      ]
+    },
+    {
+      "round": 11,
+      "phase": "phase2",
+      "title": "第三次领域对决：极小结界",
+      "steps": [
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "voidMini",
+          "desc": "展开极小外壳无量空处"
+        },
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "fist",
+          "desc": "苍拳攻击"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "shrink",
+          "desc": "压缩御厨子范围集中威力"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "fist",
+          "desc": "近身反击"
+        }
+      ]
+    },
+    {
+      "round": 12,
+      "phase": "phase2",
+      "title": "双方同时崩溃",
+      "steps": [
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "red",
+          "desc": "释放赫"
+        },
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "fist",
+          "desc": "强化拳攻击"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "brace",
+          "desc": "强化防御"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "fist",
+          "desc": "近身反击"
+        }
+      ]
+    },
+    {
+      "round": 13,
+      "phase": "phase2",
+      "title": "双方修复",
+      "steps": [
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "repair",
+          "desc": "修复术式"
+        },
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "heal",
+          "desc": "反转治疗肉体"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "repair",
+          "desc": "修复术式"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "heal",
+          "desc": "反转治疗肉体"
+        }
+      ]
+    },
+    {
+      "round": 14,
+      "phase": "phase2",
+      "title": "第四次领域对决",
+      "steps": [
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "voidMini",
+          "desc": "再次展开极小结界"
+        },
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "fist",
+          "desc": "苍拳进攻"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "shrineCompact",
+          "desc": "展开集中范围御厨子"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "fist",
+          "desc": "近身反击"
+        }
+      ]
+    },
+    {
+      "round": 15,
+      "phase": "phase2",
+      "title": "再次同拍崩溃",
+      "steps": [
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "red",
+          "desc": "赫攻击"
+        },
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "fist",
+          "desc": "强化拳"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "fist",
+          "desc": "近身攻击"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "brace",
+          "desc": "强化防御"
+        }
+      ]
+    },
+    {
+      "round": 16,
+      "phase": "phase2",
+      "title": "恢复任务差",
+      "steps": [
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "repair",
+          "desc": "修复熔断术式并保留1AP不用"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "heal",
+          "desc": "集中治疗肉体"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "repair",
+          "desc": "修复熔断术式"
+        }
+      ]
+    },
+    {
+      "round": 17,
+      "phase": "phase2",
+      "title": "第五次领域对决",
+      "steps": [
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "void",
+          "desc": "先手完成无量空处"
+        },
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "fist",
+          "desc": "趁必中窗口强化攻击宿傩"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "reserveMahoRescue",
+          "desc": "受控前预付1AP锁定魔虚罗破域救援"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "shrine",
+          "desc": "准备御厨子"
+        }
+      ]
+    },
+    {
+      "round": 18,
+      "phase": "phase2",
+      "title": "脑损限制领域",
+      "steps": [
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "repair",
+          "desc": "修复熔断触发脑损超限"
+        },
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "void",
+          "desc": "尝试第六次开域失败"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "repair",
+          "desc": "修复熔断"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "shrineClosed",
+          "desc": "尝试封闭御厨子因信息损伤失败"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 0,
+          "action": "revealWheel",
+          "desc": "显化可见法轮并切换适应目标(0AP)"
+        }
+      ]
+    },
+    {
+      "round": 19,
+      "phase": "phase3",
+      "title": "苍拳与展延",
+      "steps": [
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "blueQuad",
+          "desc": "生成4颗低出力苍"
+        },
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "fist",
+          "desc": "发动苍拳"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "amp",
+          "desc": "开启展延"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "fist",
+          "desc": "利用展延接触反击"
+        }
+      ]
+    },
+    {
+      "round": 20,
+      "phase": "phase3",
+      "title": "多苍、瓦砾与位移",
+      "steps": [
+        {
+          "actor": "gojo",
+          "ap": 0,
+          "action": "blueMove",
+          "desc": "借唯一有效目标苍加速移动(0AP)"
+        },
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "blueQuad",
+          "desc": "再生成4颗低出力苍"
+        },
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "throw",
+          "desc": "抓住宿傩投向可破坏建筑"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 0,
+          "action": "ampOff",
+          "desc": "解除展延(0AP)"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "move",
+          "desc": "移动避开合成引力区域"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "brace",
+          "desc": "强化防御"
+        }
+      ]
+    },
+    {
+      "round": 21,
+      "phase": "phase3",
+      "title": "快速移动与适应倒计时",
+      "steps": [
+        {
+          "actor": "gojo",
+          "ap": 0,
+          "action": "blueMove",
+          "desc": "借另一颗唯一目标苍快速移动(0AP)"
+        },
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "blueSelectPull",
+          "desc": "1AP主动选定多目标中的宿傩拉近"
+        },
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "fist",
+          "desc": "发动苍拳"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "move",
+          "desc": "移动避开夹击路线"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "brace",
+          "desc": "强化防御"
+        }
+      ]
+    },
+    {
+      "round": 22,
+      "phase": "phase3",
+      "title": "延迟爆发的赫",
+      "steps": [
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "redDelayed",
+          "desc": "发射延迟爆发绕轨赫"
+        },
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "blueRubble",
+          "desc": "用苍牵引瓦砾干扰视野与退路"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "amp",
+          "desc": "开启展延降低赫接触伤害"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "heal",
+          "desc": "反转治疗"
+        }
+      ]
+    },
+    {
+      "round": 23,
+      "phase": "phase3",
+      "title": "回旋赫、第一发黑闪及魔虚罗救援",
+      "steps": [
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "move",
+          "desc": "接近宿傩"
+        },
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "fist",
+          "desc": "利用背击赫失衡命中第一发黑闪"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "reserveMahoSummon",
+          "desc": "预付1AP设置满足适应条件后的紧急召唤"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "brace",
+          "desc": "强化防御"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 0,
+          "action": "ampOff",
+          "desc": "延迟赫爆发前解除展延(0AP)"
+        }
+      ]
+    },
+    {
+      "round": 24,
+      "phase": "phase3",
+      "title": "脱兔保护魔虚罗及满象水攻击",
+      "steps": [
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "prep",
+          "desc": "咏唱恢复赫出力"
+        },
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "red",
+          "desc": "向魔虚罗释放赫"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "rabbits",
+          "desc": "召唤脱兔遮挡并拦截攻击"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "piercingWater",
+          "desc": "近距离满象压缩水攻击"
+        },
+        {
+          "actor": "mahoraga",
+          "ap": 1,
+          "action": "neutralizeStrike",
+          "desc": "近战制造短暂无下限中和窗口"
+        }
+      ]
+    },
+    {
+      "round": 25,
+      "phase": "phase3",
+      "title": "三打一",
+      "steps": [
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "move",
+          "desc": "移动避开协同进攻路线"
+        },
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "fist",
+          "desc": "强化拳反击"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "agito",
+          "desc": "召唤嵌合兽颚吐"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "shadowStep",
+          "desc": "移动至合法影子位置"
+        },
+        {
+          "actor": "mahoraga",
+          "ap": 1,
+          "action": "attack",
+          "desc": "近身攻击并分析二阶空间破解"
+        },
+        {
+          "actor": "agito",
+          "ap": 1,
+          "action": "attack",
+          "desc": "从另一方向攻击"
+        }
+      ]
+    },
+    {
+      "round": 26,
+      "phase": "phase3",
+      "title": "第二发黑闪、空间切割与断臂",
+      "steps": [
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "fist",
+          "desc": "攻击颚吐触发第二发黑闪"
+        },
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "brace",
+          "desc": "强化防御"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "piercingWater",
+          "desc": "满象水攻击施压"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "observeWorld",
+          "desc": "观察分析魔虚罗空间切割复制世界斩"
+        },
+        {
+          "actor": "mahoraga",
+          "ap": 1,
+          "action": "spaceCut",
+          "desc": "发动二阶空间切割触发五条断臂"
+        },
+        {
+          "actor": "agito",
+          "ap": 1,
+          "action": "regen",
+          "desc": "消耗自身再生池恢复生命"
+        }
+      ]
+    },
+    {
+      "round": 27,
+      "phase": "phase3",
+      "title": "颚吐被摧毁、断臂再生及苍的独立适应",
+      "steps": [
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "blueMax",
+          "desc": "单手释放最大出力苍一次性击杀颚吐"
+        },
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "heal",
+          "desc": "凭恢复的反转出力付费再生右臂与生命"
+        },
+        {
+          "actor": "gojo",
+          "ap": 0,
+          "action": "blueHold",
+          "desc": "设置最大出力苍继续存续(0AP耗咒力)"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "move",
+          "desc": "撤离最大苍主要范围"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "shadowStep",
+          "desc": "移动至合法影子位置"
+        },
+        {
+          "actor": "mahoraga",
+          "ap": 1,
+          "action": "guardOwner",
+          "desc": "挡在宿傩前承受苍完成独立苍适应"
+        }
+      ]
+    },
+    {
+      "round": 28,
+      "phase": "phase4",
+      "title": "第三发黑闪",
+      "steps": [
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "fist",
+          "desc": "强化拳命中魔虚罗触发第三发黑闪"
+        },
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "throw",
+          "desc": "抓住宿傩投向魔虚罗附近"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "brace",
+          "desc": "强化防御"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "move",
+          "desc": "调整站位"
+        },
+        {
+          "actor": "mahoraga",
+          "ap": 1,
+          "action": "move",
+          "desc": "调整位置继续牵制五条"
+        }
+      ]
+    },
+    {
+      "round": 29,
+      "phase": "phase4",
+      "title": "第四发黑闪",
+      "steps": [
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "fist",
+          "desc": "再次强化拳触发第四发黑闪"
+        },
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "prep",
+          "desc": "对赫进行咏唱提高出力"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "brace",
+          "desc": "强化防御"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "shadowStep",
+          "desc": "利用魔虚罗附近影子隐蔽位置"
+        },
+        {
+          "actor": "mahoraga",
+          "ap": 1,
+          "action": "guardOwner",
+          "desc": "1AP进入护卫格挡"
+        }
+      ]
+    },
+    {
+      "round": 30,
+      "phase": "phase4",
+      "title": "发现无限制茈威胁",
+      "steps": [
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "redToBlue",
+          "desc": "向残留最大出力苍发射已咏唱赫"
+        },
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "reservePurpleChant",
+          "desc": "预付1AP预约碰撞后的茈融合咏唱"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "shadowStep",
+          "desc": "推断融合意图调整影子位置"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "reservePiercingWater",
+          "desc": "1AP预约远距离穿血拦截赫"
+        },
+        {
+          "actor": "mahoraga",
+          "ap": 1,
+          "action": "move",
+          "desc": "消耗唯一1AP移至苍附近"
+        }
+      ]
+    },
+    {
+      "round": 31,
+      "phase": "phase4",
+      "title": "利用适应产生的反制反转",
+      "steps": [
+        {
+          "actor": "gojo",
+          "ap": 0,
+          "action": "blueMove",
+          "desc": "借苍从(6,5)高速移至(6,3)(0AP)"
+        },
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "fistKnockback",
+          "desc": "强化拳将魔虚罗从(7,3)击退至(8,3)"
+        },
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "blueChantBoost",
+          "desc": "快速追加苍咏唱吸走穿血并促成赫苍融合"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "heal",
+          "desc": "无限制茈重伤断臂后反转治疗(剩余1AP不用)"
+        }
+      ]
+    },
+    {
+      "round": 32,
+      "phase": "phase4",
+      "title": "最后的世界斩",
+      "steps": [
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "heal",
+          "desc": "付费反转治疗自身损伤"
+        },
+        {
+          "actor": "gojo",
+          "ap": 1,
+          "action": "move",
+          "desc": "向宿傩接近"
+        },
+        {
+          "actor": "sukuna",
+          "ap": 1,
+          "action": "worldVow",
+          "desc": "发动一次性束缚免结印世界斩"
+        }
+      ]
+    }
+  ]
+}

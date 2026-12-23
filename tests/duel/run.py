@@ -17,22 +17,24 @@ with sync_playwright() as pw:
   if path.name=='index.html':return r.fulfill(content_type='text/html',body=re.sub(' integrity="[^"]+"','',path.read_text()))
   if path.name.startswith('play-'):
    s=path.read_text()
-   if 'check' not in sys.argv:s=s.replace('function an(t, e, n, o) {','function an(t,e,n,o){if(t.j){if(!World.route(t,e,n))throw Error("route");window.trace.push("move");en(t);Duel.move(t,{c:e,r:n});o();return true}').replace('u.mana-=cost(u,k);','window.trace.push(k);u.mana-=cost(u,k);')
+   if 'check' not in sys.argv:s=s.replace('function an(t, e, n, o) {','function an(t,e,n,o){if(t.j){if(!World.route(t,e,n))throw Error("route");window.trace.push("move");en(t);Duel.move(t,{c:e,r:n});o();return true}').replace('u.mana-=actionCost;','window.trace.push(k);u.mana-=actionCost;')
    s=s.replace('const lost=before-', 'if(b.hp<=0)window.lastLethal=k;const lost=before-')
    if 'check' in sys.argv:s=s.replace('return {stage,busy,','return {events:()=>effects,scene:()=>scene,stage,busy,')
    i=s.rfind('}();')
-   return r.fulfill(content_type='text/javascript',body=s[:i]+'''window.api={P,T,ja,Duel,He,ze,Gn,lt,Nn,ao,zn,World,St,qe,an,en,bt,go,Jn,ro};'''+s[i:])
+   return r.fulfill(content_type='text/javascript',body=s[:i]+'''window.api={P,T,ja,Duel,He,ze,Gn,lt,Nn,ao,zn,World,St,qe,an,en,bt,go,Jn,ro,setBoss:v=>bossPreset=v};'''+s[i:])
   r.fulfill(path=path)
  p.route('**/*',serve)
  p.goto('https://nsai2022.github.io/xiaoyuan-chess/')
  p.evaluate("""()=>{let {P,T,ja,He}=api;P.snd=false;P.gameType='boss';P.mode='aivai';P.ad={black:'hard',red:'hard'};T.black=['gojo'];T.red=['sukuna'];ja();He();P.paused=true;}""")
  if 'check' in sys.argv:
   exec((HERE/'check.py').read_text());sys.exit()
- mirror=sys.argv[2] if len(sys.argv)>2 else ''
+ mirror=next((x for x in sys.argv[2:] if x in ('gojo','sukuna')),'')
+ shinjuku='--shinjuku' in sys.argv
+ if shinjuku:p.evaluate("()=>api.setBoss('shinjuku')")
  p.evaluate('k=>window.mirror=k',mirror)
  p.evaluate('n=>window.seedOffset=n',int(os.getenv('SEED_OFFSET','0')))
  data=p.evaluate((HERE/'league.js').read_text(),int(sys.argv[1]) if len(sys.argv)>1 else 200)
- (HERE/(mirror+'run.json')).write_text(json.dumps(data,ensure_ascii=False))
+ (HERE/((mirror or '')+('shinjuku-' if shinjuku else '')+'run.json')).write_text(json.dumps(data,ensure_ascii=False))
  print(collections.Counter((m['first'],m['win']) for m in data),sum(m['turn'] for m in data)/len(data))
  print(collections.Counter(a for m in data for a in m['log']))
  print(data[:1])

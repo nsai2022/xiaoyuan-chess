@@ -422,6 +422,8 @@ bws: [],
 gbs: [],
 mobs: [],
 duelHazards: [],
+duelRubble: [],
+duelEvents: [],
 selP: null,
 selG: null,
 moves: [],
@@ -1206,7 +1208,7 @@ clearTimeout(P.aiT), P.aiT = null;
 C = null, document.querySelectorAll(".modal").forEach(t => t.classList.remove("open"));
 };
 function Oe() {
-_a = [], Qa.innerHTML = Ra.innerHTML = "", mr(), x++, vn(), He(), ce(), P.inMenu = !0, P.duelHazards = [], Duel.reset(), window.dispatchEvent(new Event('xy-menu')), Camera.hide(), Civ.clear(), Civ.hud(),
+_a = [], Qa.innerHTML = Ra.innerHTML = "", mr(), x++, vn(), He(), ce(), P.inMenu = !0, P.duelHazards = [], P.duelRubble = [], P.duelEvents = [], Duel.reset(), window.dispatchEvent(new Event('xy-menu')), Camera.hide(), Civ.clear(), Civ.hud(),
 ei(), go(), P.anim = !1, $ = A = _ = E = I = Q = R = B = null, H = [], j = [], q = [],
 D = [], G = [], N = null, je(), Jn(), Fn(null), g("mainMenu").style.display = "flex";
 }
@@ -1274,17 +1276,19 @@ turn: P.turn
 if (De = null, Ge = !0, function() {
 for (const t of P.pcs) t.f === P.turn && (t.gold = !1);
 delete P.pl[P.turn].ban, Pa = Ta, Ta = null, Pa && (Pa.prev = null);
-}(), Civ.wrap(P.turn), P.pl[P.turn].saved = P.pl[P.turn].ap, Jn(), Fn(null), je(), qe()) return;
+}(), Duel.endTurn(P.turn), Civ.wrap(P.turn), P.pl[P.turn].saved = P.pl[P.turn].ap, P.pl[P.turn].turnDone = !0, Jn(), Fn(null), je(), qe()) return;
 const t = () => {
 if(Civ.launch(P.turn,t))return;
 Duel.stage(P.turn,()=>{Ge = !1, qe() || (Ea.clear(), function(t) {
 Ve = 0;
 Civ.turn(t);
-const e = P.pl[t], n = P.pcs.filter(e => e.f === t), {base: o, max: a} = St(t);
-e.carried = Math.min(e.saved, Math.max(0, a - o)), e.ap = Math.min(a, e.carried + o),
-e.saved = 0, e.carried > 0 && !Y() && It(`⚡ 结转 +${e.carried} 行动点，本回合共 ${e.ap} 点`);
+const e = P.pl[t], n = P.pcs.filter(e => e.f === t), {base: o, max: a} = St(t), rDebt = Math.max(0, e.reactDebt || 0);
+e.carried = Math.min(e.saved, Math.max(0, a - o)), e.ap = Math.max(0, Math.min(a, e.carried + o) - rDebt),
+e.saved = 0, e.reactDebt = 0, e.turnDone = !1, e.carried > 0 && !Y() && It(`⚡ 结转 +${e.carried} 行动点，本回合共 ${e.ap} 点`);
 for (const t of n) {
-if (t.acts = 0, Tank.resetPilot(t), "sans" === t.ut && (P.rnd >= 5 && fr(t, "late"), t.wheelCD = Math.max(0, (t.wheelCD || 0) - 1),
+const rActs = Math.max(0, t.j?.reactActs || 0);
+if (t.j) t.j.reactActs = 0;
+if (t.acts = Math.min(Ct(t), rActs), Tank.resetPilot(t), "sans" === t.ut && (P.rnd >= 5 && fr(t, "late"), t.wheelCD = Math.max(0, (t.wheelCD || 0) - 1),
 Pn(t)), "sans" === t.ut && t.mana < t.mmana) {
 const n = Math.min(3 + e.boost.regen, t.mmana - t.mana);
 t.mana += n, Qt((t.c + .5) * v, (t.r + .2) * v, `+${n}`, "#6366f1", !1, 0, "mana");
@@ -1674,22 +1678,22 @@ function tn(t,e,n,o,a,r,i,l,c,weapon,mode={}){
 if(!n||!t||mode?.area||!Number.isFinite(o)||o<=0||X(t.f,n))return damageEntity(t,e,n,o,a,r,i,l,c,weapon,false,false,mode);
 const target=containingBuilding(n), shell=target || (e==="wall"&&at(n)>1?n:null);
 const source=Number.isFinite(r)?dt(r,i):containingBuilding(t)||dt(t.c,t.r);
-if(!shell||shell===source)return damageEntity(t,e,n,o,a,r,i,l,c,weapon);
+if(!shell||shell===source)return damageEntity(t,e,n,o,a,r,i,l,c,weapon,false,false,mode);
 if(!World.canHit(t.f,n))return false;
 const ranged=mode?.ranged??(weapon==="rifle"||Number.isFinite(r)&&it({c:r,r:i},n)>1);
 const cover=ranged?Civ.values.interior.coverPct/100:1;
 // Never damage a friendly shell to remove a hostile occupant.
-if(X(t.f,shell))return cover>0&&damageEntity(t,e,n,o*cover,a,r,i,l,c,weapon);
+if(X(t.f,shell))return cover>0&&damageEntity(t,e,n,o*cover,a,r,i,l,c,weapon,false,false,mode);
 const factor=World.armor(t,"wall",weapon);
 const victims=target?[n]:[...P.pcs,...P.wbs].filter(u=>containingBuilding(u)===shell&&!X(t.f,u))
  .sort((a,b)=>it(a,c??{c:r??t.c,r:i??t.r})-it(b,c??{c:r??t.c,r:i??t.r})).slice(0,1);
 const left=factor>0?Math.max(0,o-shell.hp/factor):0;
-const destroyed=damageEntity(t,"wall",shell,o,a,r,i,l,null,weapon);
+const destroyed=damageEntity(t,"wall",shell,o,a,r,i,l,null,weapon,false,false,mode);
 if(destroyed&&left>0){
  const overflow=Math.round(left*cover*100)/100;
  if(overflow>0)for(const u of victims){
  if(ranged&&cover<1&&u.hp>0)Qt((u.c+.5)*v,(u.r+.12)*v,"掩体","#d8dee9",false,0,"shield");
- damageEntity(t,u.type,u,overflow,a,r,i,l,c,weapon,false,ranged&&cover<1);
+ damageEntity(t,u.type,u,overflow,a,r,i,l,c,weapon,false,ranged&&cover<1,mode);
 }
 }
 return n===shell?destroyed:n.hp<=0;
@@ -1699,7 +1703,7 @@ if(n&&!World.canHit(t?.f,n))return false;
 if(!environment&&(e==='wall'||e==='wb')&&weapon!=='tankCrush'){o=Math.round(o*World.armor(t,e,weapon)*100)/100;if(o<=0)return false;}
 if(Tank.is(n)){o=Math.round(o*Tank.damageScale(t,n,r,i,weapon,mode)*100)/100;if(o<=0)return false;}
 if (!n || n.away || n.hp <= 0 || X(t?.f, n) || !environment&&Xe(n)) return !1;
-if(!environment){o=Duel.guard(t,n,o,weapon);if(o<=0)return false}
+if(!environment){o=Duel.guard(t,n,o,weapon,mode);if(o<=0)return false}
 if(!environment&&n.reserveGuard&&o>0){
  delete n.reserveGuard;
  Qt((n.c+.5)*v,(n.r+.15)*v,'增援保护','#0284c7',true,0,'shield');
@@ -1732,7 +1736,7 @@ const f = Math.min(n.hp, o);
 const drops=n.ut==="xiaoyuan"&&f>=n.hp?Gear.snapshot(n):null;
 n.hp = Math.max(0, Math.round(100 * (n.hp - f)) / 100);
 if(n.ut==="xiaoyuan")Gear.damage(n,f);
-if(!environment&&f>0)Duel.onDamage(t,n,f,weapon);
+if(!environment&&f>0)Duel.onDamage(t,n,f,weapon,mode?.duelResolved);
 if ("devourer" === n.ut) {
 const t = performance.now();
 n.hp <= 0 ? function(t, e) {
@@ -1846,7 +1850,7 @@ fl && Da(t.f, "full", 1);
 }
 if("shikigami"===n.mk)Duel.onShikigamiDeath(n);
 P.mobs = P.mobs.filter(t => t.id !== n.id), Qe();
-} else "res" === e ? (P.res = P.res.filter(t => t.id !== n.id), Qe()) : "wb" === e ? P.wbs = P.wbs.filter(t => t.id !== n.id) : "wall" === e ? P.walls = P.walls.filter(t => t.id !== n.id) : "bw" === e && (P.bws = P.bws.filter(t => t.id !== n.id));
+} else "res" === e ? (P.res = P.res.filter(t => t.id !== n.id), Qe()) : "wb" === e ? P.wbs = P.wbs.filter(t => t.id !== n.id) : "wall" === e ? (P.walls = P.walls.filter(t => t.id !== n.id), n.duelKind && Duel.onTerrainDestroyed(n)) : "bw" === e && (P.bws = P.bws.filter(t => t.id !== n.id));
 if(e==="wall"&&at(n)>1){
  if(typeof LargeArt!=="undefined")LargeArt.collapse?.(n);
  if(Civ.values.interior.collapseDamage>0)for(const u of [...P.pcs,...P.wbs])if(!u.away&&rt(n,u.c,u.r))
@@ -2767,7 +2771,7 @@ const AiTurn=(()=>{
    u.j,u.pilot?.id,u.ring?.id,u.charge?.x,u.guard?.ang,u.wheelCD,u.cool,
    u.hullAng,u.turretAng,u.dodgeUntil,u.cr?.k,u.armorHp,u.helmHp,u.exoHp,
    u.hands?.map(q=>q&&[q.k,q.hp])];
-  return JSON.stringify([P.chart?.version,Tank.shotSerial?.(),P.duelHazards,team.g,c?.steel,c?.arms,c?.uranium,c?.bombs,
+  return JSON.stringify([P.chart?.version,Tank.shotSerial?.(),P.duelHazards,P.duelRubble,P.duelEvents,team.g,team.reactDebt||0,c?.steel,c?.arms,c?.uranium,c?.bombs,
    team.bag.map(q=>q&&[q.k,q.n]),...[P.pcs,P.res,P.mobs,P.walls,P.wbs,P.bws,P.gbs].map(a=>a.map(row))]);
  }
  const animate=()=>!!(Tank.flying()||$||A||_||E||I||Q||R||B||bn||H.length||q.length||Ur._q?.length);
@@ -4230,6 +4234,7 @@ Bo(t, 0, .3 * -e, 1.23 * e);
 }
 function zo(t) {
 if(t.fac)return Civ.draw(t);
+if(t.duelKind)return Duel.drawTerrain(t);
 const e = (t.c + .5) * v, n = (t.r + .5) * v;
 vo(e, n + .26 * v, .43 * v, .14 * v, t.f), Bo(t.wk + "_wall", e, n, .91 * v), M.save(),
 M.font = "900 " + Math.max(9, .28 * v) + "px sans-serif", M.textAlign = "center",
@@ -4281,7 +4286,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.17</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.18</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -5662,6 +5667,8 @@ g: 2,
 ap: 0,
 saved: 0,
 carried: 0,
+reactDebt: 0,
+turnDone: !1,
 bag: y()
 },
 red: {
@@ -5669,6 +5676,8 @@ g: 2,
 ap: 0,
 saved: 0,
 carried: 0,
+reactDebt: 0,
+turnDone: !1,
 bag: y()
 }
 }, function(t = [ 0, 0 ]) {
@@ -5687,10 +5696,10 @@ regen: 0
 yieldCarry: {}
 }));
 }(t), P.pcs = [], P.res = [], P.wbs = [], P.walls = [], P.bws = [], P.gbs = [],
-P.mobs = [], P.duelHazards = [], P.selP = P.selG = null, P.moves = [], P.atks = [], P.tool = null, P.guardAim = !1,
+P.mobs = [], P.duelHazards = [], P.duelRubble = [], P.duelEvents = [], P.selP = P.selG = null, P.moves = [], P.atks = [], P.tool = null, P.guardAim = !1,
 P.anim = !1, P.over = !1, $ = A = _ = E = I = Q = R = B = null, H = [], j = [],
 O = [], W = [], q = [], D = [], G = [], N = null, Civ.resetRules(), Duel.resetRules(), P.shinjuku = V() && "shinjuku" === bossPreset, V()) if (P.shinjuku) {
-P.pcs.push(Duel.make("gojo", "black", 1, 5), Duel.make("sukuna", "red", 12, 5));
+const g0=Duel.make("gojo", "black", 1, 5),s0=Duel.make("sukuna", "red", 12, 5);g0.j.openingVeil=true;P.pcs.push(g0,s0);Duel.setupShinjukuTerrain();
 } else for (const [t, e] of Object.entries(T)) {
 const n = o - 2 * e.length;
 e.forEach((o, a) => {
@@ -5854,6 +5863,10 @@ return JSON.stringify([ t, e.id, n[0], b?.orbTarget ? [b.ownerId,b.kind,b.c,b.r]
 }
 if ("duelOrb" === t) {
 return JSON.stringify([ t, e.id, n[0], n[1], n[2] ?? null ]);
+}
+if ("duelBlueMove" === t) {
+const p0 = n[0], orb=n[1];
+return JSON.stringify([ t, e.id, p0?.c ?? null, p0?.r ?? null, typeof orb==='number'?orb:orb?.id??e.j?.orb?.id??null, n[2]??e.id ]);
 }
 const o = n.filter(t => "function" != typeof t).map(t => t?.id ?? t);
 return "castWheel" === t && (o.length = 1), "fireLaser" !== t && "doGuard" !== t || (o[0] = Math.round(100 * Math.cos(o[0])) + "," + Math.round(100 * Math.sin(o[0]))),
@@ -6312,7 +6325,8 @@ castGravity: Cn,
 castWheel: An,
 tankBoard:Tank.board, tankExit:Tank.exit, tankTurn:Tank.turnTo,
 duelCast:(u,k,b,cell,out)=>Duel.cast(u,k,b,cell,out),
-duelOrb:(u,kind,op,val)=>Duel.orbAct(u,kind,op,val)
+duelOrb:(u,kind,op,val)=>Duel.orbAct(u,kind,op,val),
+duelBlueMove:(u,dest,orb,targetId)=>Duel.blueMove(u,dest,orb,targetId)
 };
 for (const t of Object.keys(Va)) {
 const e = Va[t];
@@ -6339,7 +6353,7 @@ prev: r
 };
 }
 const i = e(n, ...o);
-return P.pl[n.f].ap !== s || n.ex || i===true&&(t.startsWith("tank")||t==="duelOrb") ? Pa = null : Ta = r, i;
+return P.pl[n.f].ap !== s || n.ex || i===true&&(t.startsWith("tank")||t==="duelOrb"||t==="duelCast"||t==="duelBlueMove") ? Pa = null : Ta = r, i;
 };
 }
 function za(t) {if(Duel.busy()||Duel.acting())return false;
@@ -6539,6 +6553,8 @@ e("五条悟","gojo 五条悟","pcs",(f,c,r)=>Duel.make("gojo",f,c,r));
 e("两面宿傩","sukuna 两面宿傩","pcs",(f,c,r)=>Duel.make("sukuna",f,c,r));
 e("八握剑·魔虚罗","mahoraga 魔虚罗 式神","mobs",(f,c,r)=>Duel.makeShikigami("mahoraga",f,c,r));
 e("嵌合兽·颚吐","agito 颚吐 鵺 式神","mobs",(f,c,r)=>Duel.makeShikigami("agito",f,c,r));
+e("城市桥梁（可破坏）","bridge 桥梁 新宿 地形","walls",(f,c,r)=>Duel.makeTerrain("bridge",c,r));
+e("高楼建筑（可破坏）","building 建筑 新宿 地形","walls",(f,c,r)=>Duel.makeTerrain("building",c,r));
 e("坦克 · 空车", "tank 坦克", "pcs", (f,x,y)=>Tank.make(f,x,y,false),2);
 e("坦克 · 有驾驶员", "tank 坦克 车组", "pcs", (f,x,y)=>Tank.make(f,x,y,true),2);
 e("神明吞噬者 · 玩家阵营", "devourer dog 神吞 蓝方 红方", "pcs", Hr), e("神明吞噬者 · 敌对", "devourer dog 神吞", "pcs", (t, e, n) => Hr("hostile", e, n)),
@@ -6758,10 +6774,47 @@ orbBaseSteps: "苍/赫场域推拉格数(50%)",
 chantRctPct: "宿傩承受200%茈反转回复伤害比例(%)",
 chantRctCost: "宿傩反转回复265血耗蓝",
 armBreakDmg: "断臂单次承伤阈值",
+armRegenRctMin: "断臂再生最低反转出力(%)",
+armRegenCost: "断臂再生额外耗蓝",
+braceCost: "强化防御耗蓝",
+braceReducePct: "强化防御减伤(%)",
+braceLatePct: "迟滞反应减伤(%)",
+perceptionDist: "常规感知距离",
+veilPerceptionDist: "帷幕感知距离",
+healRctRatio: "反转实际伤势恢复率(%)",
+prepCost: "咏唱蓄势耗蓝",
+prepBoostPct: "咏唱蓄势增幅(%)",
+blueFistBonus: "苍拳术式附加伤害",
+blueFistCost: "苍拳附加咒力消耗",
+gojoOutputCap: "五条单次咒力输出上限",
+sukunaOutputCap: "宿傩单次咒力输出上限",
+gojoEfficiency: "五条咒力效率(%)",
+sukunaEfficiency: "宿傩咒力效率(%)",
+reinforceCost: "强化拳基础咒力消耗",
+reinforceDmg: "强化拳额外物理伤害",
+reinforcePush: "强化拳击退格数",
+blackFlashRctGain: "黑闪反转出力恢复(百分点)",
+ampTechniquePct: "展延对普通术式中和率(%)",
+rubbleDmg: "瓦砾撞击伤害",
+bridgeHp: "城市桥梁生命",
+buildingHp: "高楼建筑生命",
+bluePullLowRange: "低出力苍主动引力距离",
+bluePullMidRange: "普通苍主动引力距离",
+bluePullMaxRange: "最大苍主动引力距离",
+blueProjRadBase: "苍被动吸投射物半径(常态)",
+blueProjRadChant: "苍被动吸投射物半径(咏唱)",
+blueProjGravBase: "苍被动投射物引力(常态)",
+blueProjGravChant: "苍被动投射物引力(咏唱)",
 shinjuku: "新宿决战规则(0自由/1原著)",
 armLost: "断臂状态",
 shellBroken: "结界被外破次数",
-adapts: "魔虚罗分项适应"
+adapts: "魔虚罗分项适应",
+brace: "强化防御",
+stagger: "失衡状态",
+chantBoost: "咏唱蓄势",
+freeBlueUsed: "本回合免费借苍已用",
+reactDebt: "跨回合反应防御AP预支",
+reactActs: "跨回合反应防御次数"
 }, Ar = new Set("id oid aim inside deposit civ c r rx ry ang spin sc al ph arrival st start combo trail route portals gate phase leftAt departing away coilAt jaw jawAt aggroId fleeId relic hurtUntil hurtAt hurtT hurtStart gearCap".split(" "));
 function _r(t, e, n = {}, o = !1, after = null, schema = null) {
 const a = [];
@@ -6923,7 +6976,7 @@ e.unshift(["黑闪概率 · "+Duel.values.fistCritPct+"%","黑闪 概率 暴击 
 }]);
 e.push(["全局数值 · 咒术对决（五条悟/宿傩）","gojo sukuna 五条 宿傩 领域 黑闪",()=>{
 const [data,apply]=Duel.editGlobal();
-_r("全局数值 · 咒术对决",data,{},false,apply,{gojoHp:[1,99999],gojoMana:[1,99999],gojoDmg:[1,99999],gojoMove:[1,14],sukunaHp:[1,99999],sukunaMana:[1,99999],sukunaDmg:[1,99999],sukunaMove:[1,14],domainHp:[1,99999],domainTtl:[1,99],hurtCollapse:[1,99999],fistCritPct:[0,100,"any"],parryPct:[0,100],counterPct:[0,200],mahoHp:[1,99999],agitoHp:[1,99999],burstDmg1:[1,99999],burstDmg2:[1,99999],burstRad1:[1,12,"any"],burstRad2:[1,18,"any"],vowTurns:[1,5],fireTurns:[1,5],purpleTurns:[0,5],breakWorld:[1,99999],breakFire:[1,99999],breakVow:[1,99999],blueBaseCost:[1,500],blueBaseDmg:[1,99999],blueBasePull:[0,14],redBaseCost:[1,500],redBaseDmg:[1,99999],redBasePush:[0,14],redSlamDmg:[0,99999],redLoopBaseDmg:[1,99999],orbHoldCost:[0,200],redLoopCost:[0,200],orbBaseRad:[0,14,"any"],orbBaseSteps:[0,14],chantRctPct:[0,100,"any"],chantRctCost:[0,500],armBreakDmg:[50,99999]});
+_r("全局数值 · 咒术对决",data,{},false,apply,{gojoHp:[1,99999],gojoMana:[1,99999],gojoDmg:[1,99999],gojoMove:[1,14],sukunaHp:[1,99999],sukunaMana:[1,99999],sukunaDmg:[1,99999],sukunaMove:[1,14],domainHp:[1,99999],domainTtl:[1,99],hurtCollapse:[1,99999],fistCritPct:[0,100,"any"],parryPct:[0,100],counterPct:[0,200],mahoHp:[1,99999],agitoHp:[1,99999],burstDmg1:[1,99999],burstDmg2:[1,99999],burstRad1:[1,12,"any"],burstRad2:[1,18,"any"],vowTurns:[1,5],fireTurns:[1,5],purpleTurns:[0,5],breakWorld:[1,99999],breakFire:[1,99999],breakVow:[1,99999],blueBaseCost:[1,500],blueBaseDmg:[1,99999],blueBasePull:[0,14],redBaseCost:[1,500],redBaseDmg:[1,99999],redBasePush:[0,14],redSlamDmg:[0,99999],redLoopBaseDmg:[1,99999],orbHoldCost:[0,200],redLoopCost:[0,200],orbBaseRad:[0,14,"any"],orbBaseSteps:[0,14],chantRctPct:[0,100,"any"],chantRctCost:[0,500],armBreakDmg:[50,99999],armRegenRctMin:[35,100],armRegenCost:[0,200],braceCost:[0,200],braceReducePct:[0,90],braceLatePct:[0,90],perceptionDist:[1,20],veilPerceptionDist:[1,20],healRctRatio:[10,100],prepCost:[0,200],prepBoostPct:[0,200],blueFistBonus:[0,999],blueFistCost:[0,100],rubbleDmg:[0,999],bridgeHp:[10,9999],buildingHp:[10,9999],bluePullLowRange:[1,8],bluePullMidRange:[1,8],bluePullMaxRange:[1,8],blueProjRadBase:[0.2,8,"any"],blueProjRadChant:[0.2,10,"any"],blueProjGravBase:[0,100,"any"],blueProjGravChant:[0,100,"any"],gojoOutputCap:[1,1000],sukunaOutputCap:[1,1000],gojoEfficiency:[25,500],sukunaEfficiency:[25,500],reinforceCost:[1,200],reinforceDmg:[0,999],reinforcePush:[0,4],blackFlashRctGain:[0,100],ampTechniquePct:[0,100]});
 }]);
 e.push(["回合测试 · 快速跳转","回合结算 生产 冷却",devTurnPanel]);
 if (Civ.state(P.turn)) e.push(["测试野生史莱姆王触发","史莱姆击杀 召唤 29 30",()=>{
@@ -9007,7 +9060,7 @@ function rangedDamage(base,d,range){
 return Math.round(base*(1-.3*Math.max(0,Math.min(1,(d-1)/Math.max(1,range-1)))));
 }
 const Duel=(()=>{
-const defaults={gojoHp:2500,gojoMana:250,gojoDmg:85,gojoMove:4,sukunaHp:2850,sukunaMana:500,sukunaDmg:90,sukunaMove:4,domainHp:600,domainTtl:5,hurtCollapse:420,fistCritPct:15,parryPct:40,counterPct:35,mahoHp:950,agitoHp:460,burstDmg1:320,burstDmg2:720,burstRad1:4.2,burstRad2:9.5,vowTurns:2,fireTurns:2,purpleTurns:0,breakWorld:320,breakFire:420,breakVow:520,blueBaseCost:15,blueBaseDmg:120,blueBasePull:2,redBaseCost:28,redBaseDmg:200,redBasePush:3,redSlamDmg:80,redLoopBaseDmg:145,orbHoldCost:6,redLoopCost:8,orbBaseRad:3,orbBaseSteps:1,chantRctPct:80,chantRctCost:36,armBreakDmg:380};
+const defaults={gojoHp:2500,gojoMana:250,gojoDmg:85,gojoMove:4,sukunaHp:2850,sukunaMana:500,sukunaDmg:90,sukunaMove:4,domainHp:600,domainTtl:5,hurtCollapse:420,fistCritPct:15,parryPct:40,counterPct:35,mahoHp:950,agitoHp:460,burstDmg1:320,burstDmg2:720,burstRad1:4.2,burstRad2:9.5,vowTurns:2,fireTurns:2,purpleTurns:0,breakWorld:320,breakFire:420,breakVow:520,blueBaseCost:15,blueBaseDmg:120,blueBasePull:2,redBaseCost:28,redBaseDmg:200,redBasePush:3,redSlamDmg:80,redLoopBaseDmg:145,orbHoldCost:6,redLoopCost:8,orbBaseRad:3,orbBaseSteps:1,chantRctPct:80,chantRctCost:36,armBreakDmg:380,armRegenRctMin:75,armRegenCost:20,braceCost:8,braceReducePct:45,braceLatePct:18,perceptionDist:10,veilPerceptionDist:4,healRctRatio:80,prepCost:18,prepBoostPct:35,blueFistBonus:25,blueFistCost:6,rubbleDmg:75,bridgeHp:90,buildingHp:160,bluePullLowRange:1,bluePullMidRange:2,bluePullMaxRange:3,blueProjRadBase:1,blueProjRadChant:2.3,blueProjGravBase:4,blueProjGravChant:26,gojoOutputCap:200,sukunaOutputCap:220,gojoEfficiency:100,sukunaEfficiency:100,reinforceCost:8,reinforceDmg:35,reinforcePush:1,blackFlashRctGain:25,ampTechniquePct:45};
 const values={...defaults};
 function resetRules(){Object.assign(values,defaults)}
 const blue=u=>u.ut==='gojo';
@@ -9016,6 +9069,8 @@ const art={gojo:new Image,sukuna:new Image};
 art.gojo.src='icons/gojo.webp';art.sukuna.src='icons/sukuna.webp';
 const fighters=()=>P.pcs.filter(u=>u.j&&u.hp>0), live=()=>fighters().filter(u=>u.j.zone);
 const hazards=()=>P.duelHazards||(P.duelHazards=[]);
+const rubbles=()=>P.duelRubble||(P.duelRubble=[]);
+const events=()=>P.duelEvents||(P.duelEvents=[]);
 const dist=(a,b)=>Math.hypot(a.c-b.c,a.r-b.r);
 const cellsOf=b=>!b||!Number.isFinite(b.c)?[]:b.ut==='devourer'?Or(b):b.type?World.cells(b):[b];
 const closestCell=(a,b)=>{
@@ -9027,38 +9082,108 @@ const closestCell=(a,b)=>{
 const minDist=(a,b)=>{const p=closestCell(a,b);return p?dist(a,p):Infinity};
 const inside=(q,b)=>cellsOf(b).some(p=>dist(q,p)<=q.rad);
 const split=(a,b)=>a&&b&&Number.isFinite(a.c)&&P.pcs.some(u=>u.j?.zone&&u.hp>0&&blue(u)&&inside(u.j.zone,a)!==inside(u.j.zone,b));
-const enemies=u=>[...P.pcs,...P.mobs,...P.walls,...P.wbs,...P.bws].filter(b=>b.hp>0&&!b.away&&!X(u.f,b)&&World.canHit(u.f,b));
+const enemies=u=>[...P.pcs,...P.mobs,...P.walls.filter(w=>!w.duelKind),...P.wbs,...P.bws].filter(b=>b.hp>0&&!b.away&&!X(u.f,b)&&World.canHit(u.f,b));
+const attackables=u=>[...enemies(u),...P.walls.filter(w=>w.duelKind&&w.hp>0&&World.canHit(u.f,w))];
 const infinity=b=>b.ut==='gojo'&&!b.j.burn&&!b.j.loan&&!b.j.amp;
 const findShikigami=(u,sk)=>P.mobs.find(m=>m.mk==='shikigami'&&m.sk===sk&&m.hp>0&&(m.ownerId===u.id||!m.ownerId&&m.f===u.f))||null;
 const ownerOf=m=>P.pcs.find(u=>u.id===m.ownerId&&u.j&&u.hp>0)||P.pcs.find(u=>u.f===m.f&&u.ut==='sukuna'&&u.hp>0)||null;
+function makeCognition(){
+ return {known:{infinity:true,amp:true,shrine:true,tenShadows:true},observed:{ampTested:false,bluePunchSeen:false,repairSeen:false,wheelVisible:false,mahoSpaceCutSeen:false,openingVeilSeen:false}};
+}
+function makePhenomena(){
+ return {inf:{seen:false,progress:0,done:false},blue:{seen:false,progress:0,done:false},red:{seen:false,progress:0,done:false},void:{seen:false,progress:0,done:false}};
+}
 function make(id,f,c,r){
  const [name,h,m,dmg]=specFor(id);
  return {...Pe(f,c,r),ut:id,n:name,hp:h,mhp:h,mana:m,mmana:m,dmg,move:id==='gojo'?values.gojoMove:values.sukunaMove,rng:1,mass:135,int:180,
- j:{cd:{},brain:0,burn:0,stun:0,adapt:0,adapt2:0,darkAdapt:0,adapts:{inf:0,blue:0,red:0,void:0},shellBroken:0,armLost:false,amp:false,loan:0,focus:0,rct:100,bfCount:0,wheelOn:false,mahoDead:false,agitoDead:false,worldReady:false,voidAdapted:false,healedPrev:false,healedNow:false,recentHurt:0}};
+ j:{cd:{},brain:0,repairBrain:0,infoBrain:0,vowBrain:0,ceLedger:null,burn:0,stun:0,stagger:0,adapt:0,adapt2:0,darkAdapt:0,adapts:{inf:0,blue:0,red:0,void:0},phenomena:makePhenomena(),shellBroken:0,armLost:false,amp:false,loan:0,focus:0,rct:100,bfCount:0,wheelOn:false,mahoDead:false,agitoDead:false,worldReady:false,voidAdapted:false,healedPrev:false,healedNow:false,recentHurt:0,actualDamage:0,brace:null,reactArmed:null,chantBoost:null,freeBlueUsed:false,reactActs:0,openingVeil:false,cognition:makeCognition()}};
 }
 function makeShikigami(sk,f,c,r,owner=null){
  const maho=sk==='mahoraga',hp=maho?values.mahoHp:values.agitoHp;
  return {id:k++,type:'mob',mk:'shikigami',sk,enh:true,f,ownerId:owner?.id||null,n:maho?'八握剑·魔虚罗':'嵌合兽·颚吐',c,r,rx:c,ry:r,hp,mhp:hp,dmg:maho?155:80,mass:maho?160:110,stam:100,mstam:100,spd:maho?3:4,dice:1,int:maho?120:40,mana:0,adaptStage:maho?1:0,ph:6.28*Math.random()};
 }
+function makeTerrain(kind,c,r,hpOverride=null){
+ const isBridge=kind==='bridge',hp0=hpOverride!=null?hpOverride:isBridge?values.bridgeHp:values.buildingHp;
+ return {id:k++,type:'wall',wk:isBridge?'stone':'iron',duelKind:isBridge?'bridge':'building',n:isBridge?'城市桥梁':'高楼建筑',f:'neutral',c,r,hp:hp0,mhp:hp0,mass:isBridge?40:80};
+}
+function spawnTerrain(kind,c,r,hpOverride=null){
+ if(!['bridge','building'].includes(kind)||!Number.isInteger(c)||!Number.isInteger(r)||!z(c,r)||!pt(c,r)||Wr(c,r))return null;
+ if(hpOverride!=null&&(!Number.isFinite(hpOverride)||hpOverride<=0))return null;
+ const w=makeTerrain(kind,c,r,hpOverride);
+ P.walls.push(w);
+ return w;
+}
+function setupShinjukuTerrain(){
+ for(const [kind,c,r] of [['bridge',5,3],['bridge',8,6],['building',4,2],['building',9,2],['building',4,7],['building',9,7]])spawnTerrain(kind,c,r);
+}
+function onTerrainDestroyed(w){
+ if(!w?.duelKind||w.hp>0||w.rubbleSpawned||P.walls.includes(w))return;
+ w.rubbleSpawned=true;
+ const rb={id:k++,sourceId:w.id,c:w.c,r:w.r,kind:w.duelKind,n:'瓦砾',hp:1};
+ rubbles().push(rb);
+ fx(w,'shrineBreak',w,460).rad=1.05;
+ Qt((w.c+.5)*v,(w.r+.15)*v,'地形崩塌·瓦砾','#94a3b8',false,0,'boom');
+}
+function scheduleEvent(ev){
+ if(!ev||!['brace','reaction','rayImpact'].includes(ev.kind))return null;
+ const phase=['start','action','end'].includes(ev.phase)?ev.phase:'start';
+ const dueRnd=Number.isInteger(ev.dueRnd)?Math.max(P.rnd,ev.dueRnd):P.rnd;
+ const dueTurn=ev.dueTurn==='black'||ev.dueTurn==='red'?ev.dueTurn:P.turn;
+ const item={id:k++,order:Number.isFinite(ev.order)?ev.order:50,dueRnd,dueTurn,phase,batch:ev.batch??null,kind:ev.kind,ownerId:ev.ownerId??null,f:ev.f??P.turn,payload:JSON.parse(JSON.stringify(ev.payload||{}))};
+ events().push(item);
+ return item;
+}
+function resolveEvents(f,phase='start',batch=null){
+ const list=events(),due=list.filter(ev=>ev.dueRnd<=P.rnd&&ev.dueTurn===f&&(ev.phase||'start')===phase&&(batch==null||ev.batch===batch));
+ due.sort((a,b)=>a.dueRnd-b.dueRnd||a.order-b.order||a.id-b.id);
+ let ran=0;
+ for(const ev of due){
+  const i=list.findIndex(e=>e.id===ev.id);if(i<0)continue;
+  list.splice(i,1);
+  const u=P.pcs.find(p=>p.id===ev.ownerId&&p.hp>0&&!p.away);
+  if(!u?.j)continue;
+  const p=ev.payload||{};
+  if(ev.kind==='brace'||ev.kind==='reaction'){
+   const attacker=P.pcs.find(w=>w.id===p.attackerId&&w.hp>0&&!w.away);
+   if(ev.kind==='reaction'&&!attacker)continue;
+   if(reactBrace(u,attacker,!!p.veiled))ran++;
+  }else if(ev.kind==='rayImpact'&&Number.isFinite(p.c)&&Number.isFinite(p.r)&&Number.isFinite(p.damage)&&p.damage>0&&['purple','chant','vow','world'].includes(p.skill)){
+   rayImpact(u,{c:p.c,r:p.r},p.damage,p.skill);ran++;
+  }
+ }
+ return ran;
+}
+function endTurn(f){
+ resolveEvents(f,'end');
+ for(const u of fighters().filter(p=>p.f===f)){
+  const prep=u.j.chantBoost;if(!prep)continue;
+  if(!Number.isFinite(prep.ownEnds)){if(P.rnd>=prep.expiresRnd)u.j.chantBoost=null}
+  else if(--prep.ownEnds<=0)u.j.chantBoost=null;
+ }
+}
 const skills={
- fist:['体术',0,0,1],heavy:['蓄力重拳',0,0,1],heal:['反转治疗',36,2],repair:['修复术式',45,0],shell:['破壁',0,0,1],
+ fist:['体术',0,0,1],reinforce:['强化拳',8,0,1],heavy:['蓄力重拳',0,0,1],heal:['反转治疗',36,2],repair:['修复术式',45,0],shell:['破壁',0,0,1],
  simple:['简易领域',20,2],flower:['落花之情',12,1],basket:['彌虚葛笼',30,2],
  void:['无量空处',75,4],shrine:['伏魔御厨子',110,4],reverse:['内外反转',15,1],shrink:['缩小领域',14,1],expand:['扩大领域',18,1],
  blue:['苍',15,1,6],red:['赫',28,2,6],purple:['虚式·茈',68,4,14],burst:['无限制茈',58,4,14],warp:['瞬移',10,1,8],
  chant:['咏唱·200%茈',120,5,14],vow:['束缚·500%茈',190,9,14],
  amp:['领域展延',10,0],wheel:['魔虚罗',75,5],agito:['嵌合兽·颚吐',60,5],
- cut:['解',12,0,7],cleave:['捌',22,0,1],web:['蜘蛛之丝',26,2,3],fire:['灶·开',80,4,8],world:['世界斩',85,4,12],rest:['凝神',0,1]
+ cut:['解',12,0,7],cleave:['捌',22,0,1],web:['蜘蛛之丝',26,2,3],fire:['灶·开',80,4,8],world:['世界斩',85,4,12],
+ brace:['强化防御',8,0],reserveBrace:['预留反应防御',8,0],prep:['咏唱蓄势',18,0],rest:['凝神',0,1]
 };
 const aimRay=new Set(['purple','chant','vow']);
 const skillGroup={
- fist:'atk',heavy:'atk',blue:'atk',red:'atk',purple:'atk',burst:'atk',warp:'atk',chant:'atk',vow:'atk',cut:'atk',cleave:'atk',web:'atk',fire:'atk',world:'atk',
+ fist:'atk',reinforce:'atk',heavy:'atk',blue:'atk',red:'atk',purple:'atk',burst:'atk',warp:'atk',chant:'atk',vow:'atk',cut:'atk',cleave:'atk',web:'atk',fire:'atk',world:'atk',
  void:'dom',shrine:'dom',reverse:'dom',shrink:'dom',expand:'dom',shell:'dom',simple:'dom',flower:'dom',basket:'dom',amp:'dom',
- heal:'sup',repair:'sup',wheel:'sup',agito:'sup',rest:'sup'
+ heal:'sup',repair:'sup',wheel:'sup',agito:'sup',brace:'sup',reserveBrace:'sup',prep:'sup',rest:'sup'
 };
 const tabMeta=[['atk','进攻'],['dom','领域'],['sup','辅助']];
+const prepSkills=u=>blue(u)?['chant','blue','red','purple','burst']:['world','cut','cleave','web','fire'];
+const prepSkill=(u,key)=>prepSkills(u).includes(key)?key:key==null?prepSkills(u)[0]:null;
+const preparedFor=(u,key)=>!!u.j.chantBoost&&(u.j.chantBoost.skill||prepSkills(u)[0])===key;
 const tech=new Set('blue red purple burst warp chant vow void shrine cut cleave web fire world wheel agito'.split(' '));
 const label=k=>skills[k]?.[0]||k;
-let castPower={blue:50,red:50},castOutOverride=null,selOrb=null;
+let castPower={blue:50,red:50},castOutOverride=null,selOrb=null,blueMoveAim=false;
 const clampOut=(val,lo=1)=>Math.max(lo,Math.min(100,Math.round(Number.isFinite(val)?val:50)));
 const orbCost=(k,out)=>out<=0?0:Math.max(1,Math.round((k==='blue'?values.blueBaseCost:values.redBaseCost)*out/50));
 const orbDmg=(k,out)=>out<=0?0:Math.max(1,Math.round((k==='blue'?values.blueBaseDmg:values.redBaseDmg)*out/50));
@@ -9066,38 +9191,92 @@ const redPushSteps=out=>out<=0?0:Math.round(values.redBasePush*out/50);
 const redSlam=out=>out<=0?0:Math.max(0,Math.round(values.redSlamDmg*out/50));
 const redLoopDmg=out=>out<=0?0:Math.max(1,Math.round(values.redLoopBaseDmg*out/50));
 const bluePullSteps=out=>out<=0?0:Math.round(values.blueBasePull*out/50);
+const bluePullRange=out=>out<=33?values.bluePullLowRange:out<75?values.bluePullMidRange:values.bluePullMaxRange;
 const orbFieldRad=out=>out<=0?0:Math.max(values.orbBaseRad/2,Math.round(values.orbBaseRad*out/5)/10);
 const orbFieldSteps=out=>out<=0||values.orbBaseSteps<=0?0:Math.max(1,Math.round(values.orbBaseSteps*out/50));
 const orbVisualScale=out=>Math.max(.28,clampOut(out,1)/50);
 function maxAffordableOut(u,k){
- for(let o=100;o>=1;o--)if(u.mana>=orbCost(k,o))return o;
+ for(let o=100;o>=1;o--)if(orbCost(k,o)<=outputCap(u)&&u.mana>=cePrice(u,orbCost(k,o)))return o;
  return 1;
 }
-function cost(u,k){
+function outputCap(u){return Math.max(0,blue(u)?values.gojoOutputCap:values.sukunaOutputCap)}
+function cePrice(u,nominal){return nominal>0?Math.max(1,Math.ceil(nominal*100/Math.max(1,blue(u)?values.gojoEfficiency:values.sukunaEfficiency))):0}
+function ledgerCategory(k){
+ return ['brace','reserveBrace','amp','simple','flower','basket','void','shrine','reverse','expand','shrink'].includes(k)?'defense':['warp','blueMove'].includes(k)?'move':['heal','repair','prep','rest','wheel','agito'].includes(k)?'support':'attack';
+}
+function recordCE(u,category,amount,nominal=amount){
+ if(!u?.j)return;
+ const j=u.j;
+ if(j.ceLedger?.rnd!==P.rnd)j.ceLedger={rnd:P.rnd,attack:0,defense:0,move:0,support:0,peak:0};
+ const acc=j.ceLedger;acc[category]=(acc[category]||0)+Math.max(0,amount);
+ acc.peak=Math.max(acc.peak,nominal);
+ j.lastCE={category,amount,nominal,cap:outputCap(u)};
+}
+function addBrain(u,kind,amount){
+ const j=u.j,old=Math.max(0,Math.min(4,j.brain||0));
+ if(j.repairBrain==null){j.repairBrain=old;j.infoBrain=0;j.vowBrain=0}
+ const sum=(j.repairBrain||0)+(j.infoBrain||0)+(j.vowBrain||0);
+ if(Math.min(4,sum)!==old){j.repairBrain=old;j.infoBrain=0;j.vowBrain=0}
+ j[kind]=Math.max(0,(j[kind]||0)+amount);
+ j.brain=Math.min(4,(j.repairBrain||0)+(j.infoBrain||0)+(j.vowBrain||0));
+}
+function healingQuote(u){
+ const j=u.j,missing=Math.max(0,u.mhp-u.hp),rct=(j.rct??100)/100;
+ const base=skills.heal[1],baseCost=cePrice(u,base),priceArm=cePrice(u,values.armRegenCost);
+ const fullArm=missing<=0&&!!j.armLost;
+ if(!P.shinjuku){
+  const amount=Math.min(missing,Math.round((blue(u)?230:330)*rct*(j.armLost?.85:1)));
+  return {amount,bodyCost:baseCost,nominal:base,armCost:priceArm,fullArm,cost:baseCost+(fullArm?priceArm:0)};
+ }
+ const need=Math.min(missing,Math.round(missing*values.healRctRatio/100*rct));
+ const rate=values.chantRctCost/265;
+ const eff=Math.max(1,blue(u)?values.gojoEfficiency:values.sukunaEfficiency)/100;
+ const affordable=rate>0?Math.floor(Math.min(outputCap(u),Math.max(0,u.mana)*eff)/rate):need;
+ const amount=Math.max(0,Math.min(need,affordable));
+ const nominal=Math.max(base,Math.ceil(amount*rate-1e-9));
+ const bodyCost=cePrice(u,nominal);
+ return {amount,bodyCost,nominal,armCost:priceArm,fullArm,cost:bodyCost+(fullArm?priceArm:0)};
+}
+function nominalCost(u,k){
  if(k==='amp'&&u.j.amp)return 0;
+ if(k==='brace'||k==='reserveBrace')return values.braceCost;
+ if(k==='prep')return values.prepCost;
+ if(k==='heal')return healingQuote(u).nominal+(u.hp>=u.mhp&&u.j.armLost?values.armRegenCost:0);
+ if(k==='reinforce')return values.reinforceCost;
  if(k==='blue'||k==='red')return orbCost(k,castOutOverride!=null?castOutOverride:castPower[k]);
  return skills[k][1];
 }
+function cost(u,k){return k==='heal'?healingQuote(u).cost:cePrice(u,nominalCost(u,k))}
 function ensureAdapts(j){
  if(!j.adapts)j.adapts={inf:j.adapt||0,blue:0,red:0,void:j.darkAdapt||0};
+ if(!j.phenomena)j.phenomena=makePhenomena();
+ if(!j.cognition)j.cognition=makeCognition();
  return j.adapts;
 }
 function keys(u){
  const j=u.j,q=j.zone,G=blue(u);
- return ['fist','heavy','heal','repair','shell',...(G?['simple','flower','void','blue','red','purple','warp','burst',...(P.shinjuku?[]:['vow']),...(j.amp||P.pcs.some(w=>blue(w)&&!X(u.f,w))?['amp']:[])]:['basket','shrine','amp','cut','cleave','web','fire','wheel','agito','world']),...(q?[...(G?['reverse']:[]),'shrink','expand']:[]),'rest'];
+ return ['fist','heavy','heal','repair','shell',...(G?['simple','flower','void','blue','red','purple','warp','burst','chant',...(P.shinjuku?[]:['vow']),...(j.amp||P.pcs.some(w=>blue(w)&&!X(u.f,w))?['amp']:[])]:['basket','shrine','amp','cut','cleave','web','fire','wheel','agito','world']),...(q?[...(G?['reverse']:[]),'shrink','expand']:[]),'brace','prep','reinforce','rest','reserveBrace'];
 }
 const targetable=(u,b,k)=>b?.orbTarget?(['cut','cleave'].includes(k)&&!split(u,b)&&it(u,b)<=skills[k][3]):aimRay.has(k)?(!!b&&Number.isFinite(b.c)&&Number.isFinite(b.r)&&Math.hypot(b.c-u.c,b.r-u.r)>.05&&(!b.type||!split(u,b))):(!split(u,b)&&it(u,b)<=skills[k][3]&&(k!=='heavy'||b.j?.stun||b.j?.brain>=4||b.jStun>0)&&(k!=='burst'||minDist(u.j.orb,b)<=values.burstRad2));
 function wall(u){return live().find(b=>blue(b)&&b!==u&&!X(u.f,b)&&World.canHit(u.f,b)&&Math.abs(dist(u,b.j.zone)-b.j.zone.rad)<=1.42)}
 function valid(u,k){
+ if(!u?.j||!P.pcs.includes(u)||u.hp<=0||u.f!==P.turn||u.jStun||u.j.stun||u.gold||u.away||P.over||P.inMenu||!skills[k])return false;
  const j=u.j,q=j.zone;
- if(['burst','chant','vow'].includes(k)&&Lt(u)<2)return false;
- const need=(k==='blue'||k==='red')&&castOutOverride==null?orbCost(k,1):cost(u,k);
- if(!Tt(u)||j.cd[k]>0||u.mana<need||j.pending||j.charge)return false;
+ const isFreeAmp=k==='amp'&&j.amp;
+ const chantNeedAp=k==='chant'&&preparedFor(u,k)?1:2;
+ if(k==='chant'&&Lt(u)<chantNeedAp)return false;
+ if(['burst','vow'].includes(k)&&Lt(u)<2)return false;
+ const nominal=(k==='blue'||k==='red')&&castOutOverride==null?orbCost(k,1):nominalCost(u,k);
+ const need=(k==='blue'||k==='red')&&castOutOverride==null?cePrice(u,nominal):cost(u,k);
+ if(nominal>outputCap(u))return false;
+ if(!isFreeAmp&&!Tt(u))return false;
+ if(isFreeAmp&&(u.f!==P.turn||u.jStun||j.stun||u.gold||u.away||P.over))return false;
+ if(j.cd[k]>0||u.mana<need||j.pending||j.charge)return false;
  if(tech.has(k)&&(j.burn||j.loan||j.amp))return false;
  if(['void','shrine','simple','basket'].includes(k)&&j.armLost)return false;
  switch(k){
  case 'shell':return !!wall(u);
- case 'heal':return u.hp<u.mhp||!!j.armLost;
+ case 'heal':return u.hp<u.mhp||(!!j.armLost&&(j.rct??100)>=values.armRegenRctMin);
  case 'repair':return j.burn&&j.brain<4;
  case 'void':case 'shrine':return !q&&j.brain<4;
  case 'reverse':return !!q;
@@ -9105,12 +9284,15 @@ function valid(u,k){
  case 'shrink':return q&&q.rad>(blue(u)?1:3)&&(!blue(u)||dist(q,u)<=q.rad/2);
  case 'purple':return !!(j.orb&&j.red);
  case 'burst':return !!(j.orb&&j.red)&&!j.cd.purple&&!hazards().some(h=>h.ownerId===u.id);
+ case 'chant':return !q&&(!P.shinjuku||preparedFor(u,k)||!!j.openingVeil);
  case 'vow':return !P.shinjuku&&!j.vowed&&!q&&u.hp>350;
  case 'amp':return !j.burn||j.amp;
  case 'wheel':return !j.wheelOn&&!j.mahoDead&&!findShikigami(u,'mahoraga');
  case 'agito':return !j.agitoDead&&!findShikigami(u,'agito');
  case 'world':return !!(j.worldReady||j.adapt>=4&&j.adapt2>=2)&&(!j.signed||!j.armLost);
  case 'fire':return !!(j.cut&&j.cleave);
+ case 'brace':case 'reserveBrace':return !j.brace&&!j.reactArmed&&!j.stagger&&!j.stun&&!u.jStun;
+ case 'prep':return !j.chantBoost&&!j.burn&&!j.loan&&!j.amp&&!j.stagger&&!j.stun&&!u.jStun;
  case 'rest':return u.mana<u.mmana;
  default:return true;
  }
@@ -9141,7 +9323,11 @@ function spawnShikigami(owner,sk,ref=owner){
  return s;
 }
 function interruptCharge(u,msg='打断!'){
- if(!u?.j?.charge)return false;
+ if(!u?.j)return false;
+ let did=false;
+ if(u.j.chantBoost){u.j.chantBoost=null;did=true}
+ if(u.jStun||u.j.stun||u.j.stagger)clearDefensiveState(u);
+ if(!u.j.charge)return did;
  const k=u.j.charge.k;
  u.j.charge=null;
  fx(u,'interrupt',u,420);
@@ -9149,38 +9335,150 @@ function interruptCharge(u,msg='打断!'){
  if(P.snd)he(240,90,.16,'sawtooth');
  return k;
 }
+function applyStagger(b,turns=1){
+ if(!b?.j)return;
+ b.j.stagger=Math.max(b.j.stagger||0,turns);
+ clearDefensiveState(b);
+ b.j.chantBoost=null;
+ interruptCharge(b,'失衡打断!');
+}
+function exposePhenomenon(u,key,boost=1,ref=u){
+ if(!u?.j||blue(u)||u.j.mahoDead)return;
+ const ad=ensureAdapts(u.j),ph=u.j.phenomena[key];
+ if(!ph)return;
+ ph.seen=true;
+ if(u.j.amp||ph.done)return;
+ ph.progress+=boost;
+ const need=key==='inf'?4:2;
+ if(ph.progress>=need){
+  ph.progress=need;ph.done=true;
+  ad[key]=need;
+  if(key==='inf')u.j.adapt=4;
+  if(key==='void'){u.j.darkAdapt=2;u.j.voidAdapted=true}
+ }else{
+  ad[key]=Math.max(ad[key]||0,Math.floor(ph.progress));
+  if(key==='void')u.j.darkAdapt=ad.void;
+ }
+}
 function advanceTechAdapt(u,techKey,ref=u){
  if(!u?.j||blue(u)||u.j.mahoDead)return;
  const ad=ensureAdapts(u.j);
  if(!['blue','red','void'].includes(techKey)||ad[techKey]>=2)return;
- ad[techKey]=Math.min(2,(ad[techKey]||0)+1);
+ exposePhenomenon(u,techKey,1,ref);
+ ad[techKey]=Math.min(2,Math.max(ad[techKey]||0,Math.floor(u.j.phenomena[techKey].progress)));
  if(techKey==='void')u.j.darkAdapt=ad.void;
  const nm=techKey==='blue'?'苍':techKey==='red'?'赫':'无量空处';
  if(ad[techKey]>=2)Qt((ref.c+.5)*v,(ref.r+.08)*v,'魔虚罗·已适应'+nm+'!','#fbbf24',true,0,'spark');
 }
-function guard(a,b,d,k){
+function clearDefensiveState(u){
+ if(!u?.j)return;
+ u.j.brace=null;u.j.reactArmed=null;u.j.chantBoost=null;
+}
+function triggerReservedBrace(defender,attacker){
+ if(!defender?.j?.reactArmed||!P.pcs.includes(defender)||defender.hp<=0||defender.away||P.over||P.inMenu)return false;
+ if(defender.jStun||defender.j.stun||defender.j.stagger){clearDefensiveState(defender);return false}
+ if(defender.j.brace)return true;
+ if(!attacker||attacker.hp<=0||attacker.away||X(defender.f,attacker))return false;
+ const slot=defender.j.reactArmed;
+ if(slot.kind!=='brace'){defender.j.reactArmed=null;return false}
+ defender.j.reactArmed=null;
+ defender.j.brace={pct:values.braceReducePct,late:false,setRnd:P.rnd,reserved:true};
+ defender.j.lastReaction={kind:'brace',late:false,prepaid:true,rnd:P.rnd,offTurn:defender.f!==P.turn};
+ Qt((defender.c+.5)*v,(defender.r+.08)*v,'预留防御触发!','#38bdf8',true,0,'shield');
+ return true;
+}
+function perceptionWindow(defender,attacker,veiled=false){
+ const distance=attacker?dist(attacker,defender):0;
+ const sight=Math.max(0,veiled?values.veilPerceptionDist:values.perceptionDist);
+ const seenAt=Math.max(0,distance-sight);
+ const warning=distance-seenAt;
+ // One logical pre-impact observation window: if launch is already perceptible, the full warning is available; otherwise the projectile is seen only after it reaches the sensor radius.
+ return {distance,seenAt,warning,late:seenAt>1e-8};
+}
+function reactBrace(defender,attacker,veiled=false){
+ if(!defender?.j||!P.pcs.includes(defender)||defender.hp<=0||defender.away||defender.gold||defender.jStun||defender.j.stun||defender.j.stagger||P.over||P.inMenu)return false;
+ if(attacker&&(!P.pcs.includes(attacker)||attacker.hp<=0||attacker.away||X(defender.f,attacker)||split(attacker,defender)))return false;
+ if(defender.j.brace)return true;
+ if(defender.j.reactArmed&&triggerReservedBrace(defender,attacker))return true;
+ const pl=P.pl[defender.f],price=cePrice(defender,values.braceCost);
+ if(!pl||defender.mana<price||values.braceCost>outputCap(defender))return false;
+ const offTurn=defender.f!==P.turn,oldDebt=Math.max(0,pl.reactDebt||0),oldActs=Math.max(0,defender.j.reactActs||0);
+ if(offTurn){
+  const {base,max}=St(defender.f);
+  const carried=Math.min(pl.saved||0,Math.max(0,max-base));
+  const upcoming=Math.min(max,base+carried);
+  if(upcoming-oldDebt<=0||Ct(defender)-oldActs<=0)return false;
+  if(!pl.turnDone&&(pl.ap<=0||Ct(defender)-defender.acts<=0))return false;
+ }else if(pl.ap<=0||Ct(defender)-defender.acts<=0)return false;
+ defender.mana-=price;
+ recordCE(defender,'defense',price,values.braceCost);
+ if(offTurn){pl.reactDebt=oldDebt+1;defender.j.reactActs=oldActs+1}
+ if(!offTurn||!pl.turnDone)en(defender);else if(V())Wa(defender.f,2);
+ const glimpse=perceptionWindow(defender,attacker,veiled),late=glimpse.late;
+ defender.j.brace={pct:late?values.braceLatePct:values.braceReducePct,late,setRnd:P.rnd};
+ defender.j.lastReaction={kind:'brace',late,dist:Math.round(glimpse.distance*100)/100,seenAt:glimpse.seenAt,warning:glimpse.warning,rnd:P.rnd,offTurn};
+ if(veiled&&defender.j.cognition)defender.j.cognition.observed.openingVeilSeen=true;
+ Qt((defender.c+.5)*v,(defender.r+.08)*v,late?'仓促防御!':'强化防御!','#38bdf8',true,0,'shield');
+ return true;
+}
+const physicalWeapons=new Set(['fist','heavy','reinforce','counter','黑闪','rubble','collision']);
+const phenomenaWeapons=new Set(['void','world','adapted','mahoSlash','self']);
+function damagePacket(d,k){
+ if(d&&typeof d==='object'&&Array.isArray(d.parts))return {kind:k,parts:d.parts.map(p=>({kind:p.kind,phenomenon:p.phenomenon??null,amount:Math.max(0,Number(p.amount)||0)}))};
+ return {kind:k,parts:[{kind:physicalWeapons.has(k)?'physical':phenomenaWeapons.has(k)?'phenomenon':'technique',phenomenon:k,amount:Math.max(0,Number(d)||0)}]};
+}
+function guard(a,b,d,k,mode={}){
  if(split(a,b)&&k!=='shrine'&&k!=='burst1'&&k!=='burst2')return 0;
- if(b.j?.amp&&['blue','red','redLoop'].includes(k))d=Math.round(d*.55);
- if(b.mk==='shikigami'&&b.sk==='mahoraga'){
-  const ow=ownerOf(b),ad=ow?.j?ensureAdapts(ow.j):null;
-  if(ad){
-   if(k==='blue'){
-    if(ad.blue>=2){Qt((b.c+.5)*v,(b.r+.12)*v,'已适应苍!','#fbbf24',true,0,'spark');fx(b,'wheelTurn',b,420);return 0}
-    if(ad.blue===1){d=Math.round(d*.55);Qt((b.c+.5)*v,(b.r+.12)*v,'适应苍中','#fde68a',false,0,'spark')}
-   }else if(k==='red'||k==='redLoop'){
-    if(ad.red>=2){Qt((b.c+.5)*v,(b.r+.12)*v,'已适应赫!','#fbbf24',true,0,'spark');fx(b,'wheelTurn',b,420);return 0}
-    if(ad.red===1){d=Math.round(d*.55);Qt((b.c+.5)*v,(b.r+.12)*v,'适应赫中','#fde68a',false,0,'spark')}
+ const packet=mode.duelPacket??damagePacket(d,k),nominal=packet.parts.reduce((sum,p)=>sum+p.amount,0),scale=nominal>0?d/nominal:0;
+ const maho=b.mk==='shikigami'&&b.sk==='mahoraga';
+ const ad=maho&&ownerOf(b)?.j?ensureAdapts(ownerOf(b).j):null;
+ const resolved=packet.parts.map(p=>{
+  let amount=p.amount*scale;
+  if(p.kind==='technique'){
+   const which=p.phenomenon==='redLoop'?'red':p.phenomenon;
+   if(b.j?.amp&&['blue','red'].includes(which)){
+    const attached=p.phenomenon==='blue'&&physicalWeapons.has(k);
+    amount=attached?0:Math.round(amount*(1-values.ampTechniquePct/100));
+   }
+   if(ad&&['blue','red'].includes(which)){
+    if(ad[which]>=2){
+     amount=0;
+     Qt((b.c+.5)*v,(b.r+.12)*v,'已适应'+(which==='blue'?'苍':'赫')+'!','#fbbf24',true,0,'spark');fx(b,'wheelTurn',b,420);
+    }else if(ad[which]===1){
+     amount=Math.round(amount*.55);
+     Qt((b.c+.5)*v,(b.r+.12)*v,'适应'+(which==='blue'?'苍':'赫')+'中','#fde68a',false,0,'spark');
+    }
    }
   }
+  return {...p,amount};
+ });
+ d=resolved.reduce((sum,p)=>sum+p.amount,0);
+ if(d<=0){mode.duelResolved={kind:k,parts:resolved};return 0}
+ if(infinity(b)&&!['void','shrine','world','adapted','mahoSlash','burst1','burst2','self'].includes(k)&&!(a?.j?.amp&&it(a,b)<=1)&&!(a?.mk==='shikigami'&&a.sk==='mahoraga')){
+  if(a?.j&&!blue(a)&&a.j.wheelOn)exposePhenomenon(a,'inf',a.j.amp?0:1,a);
+  mode.duelResolved={kind:k,parts:resolved.map(p=>({...p,amount:0}))};return 0;
  }
- if(infinity(b)&&!['void','shrine','world','adapted','mahoSlash','burst1','burst2','self'].includes(k)&&!(a?.j?.amp&&it(a,b)<=1)&&!(a?.mk==='shikigami'&&a.sk==='mahoraga'))return 0;
+ if(a?.j?.amp&&b.ut==='gojo'&&b.j){
+  ensureAdapts(a.j);ensureAdapts(b.j);
+  a.j.cognition.observed.ampTested=true;
+  b.j.cognition.observed.ampTested=true;
+ }
+ if(d>0&&k!=='self'&&k!=='void'&&b.j?.reactArmed&&!b.j.brace)triggerReservedBrace(b,a);
+ if(b.j?.brace&&!b.j.stagger&&!b.j.stun&&!b.jStun&&k!=='self'&&k!=='void'){
+  const pct=Math.max(0,Math.min(90,b.j.brace.pct??values.braceReducePct));
+  const prior=d;d=Math.max(1,Math.round(d*(1-pct/100)));
+  for(const p of resolved)p.amount*=d/prior;
+  Qt((b.c+.5)*v,(b.r+.18)*v,b.j.brace.late?'仓促格挡':'防御减伤','#93c5fd',false,0,'shield');
+ }
+ mode.duelResolved={kind:k,parts:resolved};
  if(b.j?.zone&&d>0){b.j.zone.hurt+=d;if(b.j.zone.hurt>=values.hurtCollapse)collapse(b)}
  return d;
 }
-function onDamage(a,b,lost,weapon){
+function onDamage(a,b,lost,weapon,packet=null){
  if(!b||lost<=0)return;
  if(b.j){
   b.j.recentHurt=(b.j.recentHurt||0)+lost;
+  b.j.actualDamage=(b.j.actualDamage||0)+lost;
   if(b.hp>0&&!b.j.armLost&&a&&a!==b&&weapon!=='self'&&(lost>=values.armBreakDmg||weapon==='黑闪'&&b.hp<b.mhp*.45&&lost>=165)){
    b.j.armLost=true;
    if(b.j.charge?.k==='world'&&b.j.signed)interruptCharge(b,'断臂·结印打断!');
@@ -9191,19 +9489,20 @@ function onDamage(a,b,lost,weapon){
    b.j.charge.taken=(b.j.charge.taken||0)+lost;
    if(b.j.charge.taken>=b.j.charge.breakDmg)interruptCharge(b,['fist','heavy','counter'].includes(weapon)?null:'蓄力打断!');
   }
+  if(packet?.parts)b.j.lastDamage={kind:weapon,actual:lost,parts:packet.parts.map(p=>({...p}))};
   if(!blue(b)&&b.j.wheelOn&&!b.j.amp&&!b.j.mahoDead&&!findShikigami(b,'mahoraga')&&a?.ut==='gojo'&&['blue','red','redLoop','purple','burst1','burst2','fist','heavy'].includes(weapon)){
-   if(weapon==='blue')advanceTechAdapt(b,'blue',b);
+   if(weapon==='blue'||packet?.parts.some(p=>p.kind==='technique'&&p.phenomenon==='blue'&&p.amount>0))advanceTechAdapt(b,'blue',b);
    else if(weapon==='red'||weapon==='redLoop')advanceTechAdapt(b,'red',b);
    advanceAdapt1(b,a);
   }
-  if(b.ut==='sukuna'&&a?.ut==='gojo'&&weapon==='chant'&&b.hp>0){
+  if(!P.shinjuku&&b.ut==='sukuna'&&a?.ut==='gojo'&&weapon==='chant'&&b.hp>0){
    const need=Math.floor(lost*values.chantRctPct/100);
    const rate=values.chantRctCost/265;
    const affordable=rate>0?Math.floor(b.mana*265/values.chantRctCost):need;
    const amt=Math.max(0,Math.min(need,affordable,Math.floor(b.mhp-b.hp)));
    if(amt>0){
     const cost=Math.ceil(amt*values.chantRctCost/265);
-    b.mana-=cost;b.hp+=amt;if(amt>=need||amt>=values.armBreakDmg)b.j.armLost=false;b.j.healedNow=true;b.j.rct=Math.max(35,(b.j.rct??100)-12);
+    b.mana-=cost;recordCE(b,'support',cost,cost);b.hp+=amt;b.j.actualDamage=Math.max(0,(b.j.actualDamage||0)-amt);const armCost=cePrice(b,values.armRegenCost);if(b.j.armLost&&(amt>=need||amt>=values.armBreakDmg)&&(b.j.rct??100)>=values.armRegenRctMin&&b.mana>=armCost){b.mana-=armCost;recordCE(b,'support',armCost,values.armRegenCost);b.j.armLost=false}b.j.healedNow=true;b.j.rct=Math.max(35,(b.j.rct??100)-12);
     Qt((b.c+.5)*v,(b.r+.08)*v,'反转术式 +'+amt+' · -'+cost+'咒力','#22c55e',true,0,'spark');
    }
   }
@@ -9211,7 +9510,7 @@ function onDamage(a,b,lost,weapon){
  if(b.mk==='shikigami'&&b.sk==='mahoraga'&&b.hp>0&&a?.ut==='gojo'){
   const ow=ownerOf(b);
   if(ow){
-   if(weapon==='blue')advanceTechAdapt(ow,'blue',b);
+   if(weapon==='blue'||packet?.parts.some(p=>p.kind==='technique'&&p.phenomenon==='blue'&&p.amount>0))advanceTechAdapt(ow,'blue',b);
    else if(weapon==='red'||weapon==='redLoop')advanceTechAdapt(ow,'red',b);
    if(infinity(a)||['blue','red','redLoop','purple','burst1','burst2'].includes(weapon))advanceAdapt2(ow,b,a);
   }
@@ -9322,7 +9621,7 @@ function lockAction(ms,uid){
   if(P.over){zn();return}
   if(!Y()){
    const actor=P.pcs.find(q=>q.id===uid);
-   if(P.turn===side&&actor&&Tt(actor))nn(uid);
+   if(P.turn===side&&actor&&(Tt(actor)||canFreeUnit(actor)))nn(uid);
    else zn();
   }else zn();
  },Math.max(40,actionLock-performance.now()+20));
@@ -9336,7 +9635,11 @@ function fx(u,k,b=u,ms=520){
 function hit(u,b,d,k,cell=null){
  if(!(b.hp>0&&u.hp>0))return 0;
  const before=b.hp,atHit=cell?point(cell):point(b);
- tn(u,b.type,b,d,false,u.c,u.r,false,cell,k);
+ const packet=damagePacket(d,k),mode={duelPacket:packet};
+ const total=packet.parts.reduce((sum,p)=>sum+p.amount,0);
+ if(total<=0)return 0;
+ tn(u,b.type,b,total,false,u.c,u.r,false,cell,k,mode);
+ if(u.j?.lastStrike&&typeof d==='object'&&physicalWeapons.has(k))u.j.lastStrike.resolved=mode.duelResolved?.parts??[];
  const lost=before-Math.max(0,b.hp);
  if(lost>0&&['cut','cleave','web','shrine','world','adapted','mahoSlash'].includes(k)&&
  (b.type==='mob'||b.type==='piece'&&b.ut!=='tank')){
@@ -9350,6 +9653,7 @@ function selfHit(u,d,k){
  if(!u||u.hp<=0||d<=0)return 0;
  const dmg=Math.min(u.hp,Math.round(d));
  u.hp=Math.max(0,u.hp-dmg);
+ onDamage(u,u,dmg,'self',damagePacket(dmg,'self'));
  Qt((u.c+.5)*v,(u.r+.25)*v,String(dmg),'#d8dee9',false,1);
  if(u.j?.zone){u.j.zone.hurt+=dmg;if(u.j.zone.hurt>=values.hurtCollapse)collapse(u)}
  if(u.hp<=0){
@@ -9369,18 +9673,21 @@ function collapse(u){
 }
 function move(u,p){u.c=u.rx=p.c;u.r=u.ry=p.r;World.arrive(u)}
 let slides=[];
-function slide(u,p,ms=300,delay=0){
+function slide(u,p,ms=300,delay=0,path=null){
  const from={c:u.rx,r:u.ry};move(u,p);
  u.rx=from.c;u.ry=from.r;
  slides=slides.filter(q=>q.u!==u);
- slides.push({u,from,to:point(u),start:performance.now()+delay/J(),ms:ms/J()});
+ slides.push({u,from,to:point(u),start:performance.now()+delay/J(),ms:ms/J(),path:path?.map(point)||null});
 }
 function animate(t){
  slides=slides.filter(q=>{
   const u=q.u,p=(t-q.start)/q.ms;
   if(u.c!==q.to.c||u.r!==q.to.r||p>=1){u.rx=u.c;u.ry=u.r;return false}
   const k=1-Math.pow(1-Math.max(0,p),3);
-  u.rx=q.from.c+(q.to.c-q.from.c)*k;u.ry=q.from.r+(q.to.r-q.from.r)*k;return true;
+  if(q.path?.length>1){
+   const step=k*(q.path.length-1),i=Math.min(q.path.length-2,Math.floor(step)),f=step-i,a=q.path[i],b=q.path[i+1];
+   u.rx=a.c+(b.c-a.c)*f;u.ry=a.r+(b.r-a.r)*f;
+  }else{u.rx=q.from.c+(q.to.c-q.from.c)*k;u.ry=q.from.r+(q.to.r-q.from.r)*k}return true;
  });
 }
 function settle(){
@@ -9434,10 +9741,191 @@ function pushAway(b,p,steps=1,fallback=null){
  }
  return moved?cur:null;
 }
+function gridCrossings(from,to){
+ let x=Math.round(from.c),y=Math.round(from.r);
+ const tx=Math.round(to.c),ty=Math.round(to.r),dx=tx-x,dy=ty-y;
+ const sx=Math.sign(dx),sy=Math.sign(dy),ax=Math.abs(dx),ay=Math.abs(dy);
+ let ix=0,iy=0;
+ const out=[];
+ while(ix<ax||iy<ay){
+  const a=(2*ix+1)*ay,b=(2*iy+1)*ax;
+  if(ix<ax&&iy<ay&&a===b){
+   out.push({c:x+sx,r:y+sy,corners:[{c:x+sx,r:y},{c:x,r:y+sy}]});
+   x+=sx;y+=sy;ix++;iy++;
+  }else if(ix<ax&&(iy>=ay||a<b)){
+   x+=sx;ix++;out.push({c:x,r:y,corners:[]});
+  }else{
+   y+=sy;iy++;out.push({c:x,r:y,corners:[]});
+  }
+ }
+ return out;
+}
+function rubbleOccupants(c,r){
+ const all=[...World.occupantsAt(c,r),Wr(c,r)];
+ return [...new Set(all.filter(w=>w&&w.hp>0&&!w.away))];
+}
+function rubbleStepBlocked(u,rb,p){
+ return !z(p.c,p.r)||!World.here(u.f,p.c,p.r)||split(rb,p)||rubbleOccupants(p.c,p.r).length>0;
+}
+function pullRubble(u,orb){
+ if(!u||u.hp<=0||!orb||!Number.isInteger(orb.c)||!Number.isInteger(orb.r))return 0;
+ const rad=orbFieldRad(orb.out??50),list=rubbles();
+ let hits=0;
+ for(const rb of [...list]){
+  if(!list.includes(rb)||split(u,rb)||dist(rb,orb)>rad)continue;
+  const from=point(rb),path=[from],traversed=gridCrossings(from,orb);
+  let target=null,cell=null;
+  // A fragment crosses occupied cells one at a time. At a diagonal corner
+  // both adjoining cells must be open, just as for a unit's displacement.
+  for(const p of traversed){
+   if(!z(p.c,p.r)||!World.here(u.f,p.c,p.r)||split(rb,p)||p.corners.some(c=>rubbleStepBlocked(u,rb,c)))break;
+   const occupants=rubbleOccupants(p.c,p.r);
+   if(occupants.length){
+    if(occupants.length===1&&occupants[0]!==u&&!X(u.f,occupants[0])&&!['wall','wb','bw','res'].includes(occupants[0].type)&&enemies(u).includes(occupants[0])){
+     target=occupants[0];cell=point(p);path.push(cell);
+    }
+    break;
+   }
+   rb.c=p.c;rb.r=p.r;path.push(point(p));
+  }
+  rb.lastPath=path;
+  if(target&&target.hp>0&&list.includes(rb)){
+   const e=fx(u,'pull',cell,540);e.a=from;
+   // Consume before damage: destruction callbacks may add fragments.
+   list.splice(list.indexOf(rb),1);
+   const lost=hit(u,target,values.rubbleDmg,'rubble',at(target)>1||target.ut==='devourer'?cell:null);
+   if(lost>0){Qt((cell.c+.5)*v,(cell.r+.14)*v,'瓦砾砸击!','#60a5fa',false,0,'boom');hits++}
+  }else if(path.length>1){const e=fx(u,'pull',point(rb),420);e.a=from}
+ }
+ return hits;
+}
+function makeBlueOrb(p,extra){return {...p,id:k++,...extra}}
+function currentBlueOrb(u,ref=null){
+ const orb=u?.j?.orb;
+ if(!orb||!P.pcs.includes(u)||!Number.isInteger(orb.c)||!Number.isInteger(orb.r)||!z(orb.c,orb.r)||!(orb.out??50))return null;
+ return ref==null||ref===orb||typeof ref==='number'&&ref===orb.id?orb:null;
+}
+function blueValidTargets(u,orb){
+ if(!u||currentBlueOrb(u,orb)!==orb)return [];
+ const rng=bluePullRange(orb.out??50),out=[];
+ for(const w of [...P.pcs,...P.mobs]){
+  if(w.hp<=0||w.away||at(w)!==1||w.ut==='devourer'||split(orb,w)||dist(w,orb)>rng)continue;
+  if(w.mk==='shikigami'&&w.sk==='mahoraga'){
+   const ad=ownerOf(w)?.j?.adapts;
+   if((ad?.blue||0)>=2)continue;
+  }
+  if(w!==u&&infinity(w))continue;
+  out.push(w);
+ }
+ return out;
+}
+function bluePath(u,from,to,orb){
+ if(!u||!from||!to||!orb||!Number.isInteger(to.c)||!Number.isInteger(to.r)||!z(to.c,to.r)||split(u,to))return null;
+ if(from.c===to.c&&from.r===to.r||dist(to,orb)>=dist(from,orb)-1e-8)return null;
+ const open=[[point(from)]],seen=new Set([from.c+','+from.r]);
+ const allow=(c,r)=>z(c,r)&&World.here(u.f,c,r)&&!Wr(c,r)&&World.canStand(u,c,r)&&!split(u,{c,r});
+ while(open.length){
+  const path=open.shift(),cur=path[path.length-1],d=dist(cur,orb);
+  if(cur.c===to.c&&cur.r===to.r)return path;
+  const neighbors=[];
+  for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){
+   if(!dc&&!dr)continue;
+   const c=cur.c+dc,r=cur.r+dr,key=c+','+r;
+   if(seen.has(key)||dist({c,r},orb)>=d-1e-8||!allow(c,r)||dc&&dr&&(!allow(cur.c+dc,cur.r)||!allow(cur.c,cur.r+dr)))continue;
+   neighbors.push({c,r});
+  }
+  neighbors.sort((a,b)=>dist(a,to)-dist(b,to)||dist(a,orb)-dist(b,orb));
+  for(const q of neighbors){seen.add(q.c+','+q.r);open.push([...path,q])}
+ }
+ return null;
+}
+function hasClearBluePath(u,from,to){
+ return !!bluePath(u,from,to,currentBlueOrb(u));
+}
+function orbCEPrice(u,nominal){return cePrice(u,nominal)}
+function orbOutputCap(u){return outputCap(u)}
+function orbCanSpend(u,nominal){return nominal<=orbOutputCap(u)&&u.mana>=orbCEPrice(u,nominal)}
+function spendOrb(u,nominal,category){if(!orbCanSpend(u,nominal))return false;const cost=orbCEPrice(u,nominal);u.mana-=cost;recordCE(u,category,cost,nominal);return true}
+function orbTuneQuote(u,kind,out,paid){const total=orbCost(kind,out),deltaNominal=Math.max(0,total-paid);return {total,deltaNominal,delta:orbCEPrice(u,deltaNominal),can:total<=orbOutputCap(u)&&u.mana>=orbCEPrice(u,deltaNominal)}}
+function canAimBlue(u,orb){
+ return !!(u?.j&&blue(u)&&orb&&currentBlueOrb(u,orb)===orb&&u.hp>0&&!u.away&&u.f===P.turn&&!u.jStun&&!u.j.stun&&!u.j.stagger&&!u.j.burn&&!u.j.loan&&!u.j.amp&&!u.j.pending&&!u.j.charge&&!u.gold&&!P.over&&orbCanSpend(u,values.orbHoldCost));
+}
+function blueMove(u,dest,orbRef=null,targetId=u?.id){
+ if(busy()||acting()||P.anim||P.inMenu||!u?.j)return false;
+ const orb=currentBlueOrb(u,orbRef);
+ if(!orb||!canAimBlue(u,orb))return false;
+ const validTgts=blueValidTargets(u,orb),target=validTgts.find(w=>w.id===targetId);
+ if(!target||!World.canHit(u.f,target)||!dest||!Number.isInteger(dest.c)||!Number.isInteger(dest.r)||!World.here(u.f,dest.c,dest.r))return false;
+ const path=bluePath(target,point(target),dest,orb);
+ if(!path)return false;
+ const isFree=target===u&&validTgts.length===1&&!u.j.freeBlueUsed;
+ if(!isFree&&!Tt(u))return false;
+ const need=orbCEPrice(u,values.orbHoldCost);
+ if(!spendOrb(u,values.orbHoldCost,'move'))return false;
+ if(isFree)u.j.freeBlueUsed=true;else en(u);
+ const from=point(target);
+ u.j.lastBlueMove={free:isFree,cost:need,targetId:target.id,orbId:orb.id??null,from,to:point(dest),targets:validTgts.length,range:bluePullRange(orb.out??50),path:path.map(point)};
+ const e=fx(u,'warp',dest,340);e.a=from;
+ slide(target,dest,220,0,path);
+ if(P.snd)he(420,920,.1,'sine');
+ return true;
+}
+function segmentDisk(a,b,c,r){
+ const dx=b.c-a.c,dy=b.r-a.r,fx=a.c-c.c,fy=a.r-c.r,A=dx*dx+dy*dy;
+ const C=fx*fx+fy*fy-r*r;
+ if(C<=0)return 0;
+ if(A<=1e-12)return Infinity;
+ const B=2*(fx*dx+fy*dy),disc=B*B-4*A*C;
+ if(disc<0)return Infinity;
+ const t=(-B-Math.sqrt(disc))/(2*A);return t>=0&&t<=1?t:Infinity;
+}
+function segmentDistance(a,b,c){
+ const dx=b.c-a.c,dy=b.r-a.r,L=dx*dx+dy*dy;
+ const t=L?Math.max(0,Math.min(1,((c.c-a.c)*dx+(c.r-a.r)*dy)/L)):0;
+ return Math.hypot(a.c+t*dx-c.c,a.r+t*dy-c.r);
+}
+function simulateProjectileGravity(fromPt,targetPt,speed,orbPt,chanted=false,options={}){
+ if(![fromPt,targetPt,orbPt].every(p=>p&&Number.isFinite(p.c)&&Number.isFinite(p.r))||!Number.isFinite(speed)||speed<=0){
+  return {intercepted:false,hitTarget:false,blocked:false,invalid:true,minBlueDist:null,minTargetDist:null,end:null,path:[]};
+ }
+ let x=fromPt.c,y=fromPt.r,tx=targetPt.c,ty=targetPt.r;
+ const dx=tx-x,dy=ty-y,d0=Math.hypot(dx,dy)||1;
+ let vx=dx/d0*speed,vy=dy/d0*speed;
+ const rad=Math.max(0,chanted?values.blueProjRadChant:values.blueProjRadBase);
+ const grav=Math.max(0,chanted?values.blueProjGravChant:values.blueProjGravBase);
+ const dt=Math.min(.02,.20/speed),maxSteps=Math.min(10000,Math.ceil(5/dt)),path=[{c:x,r:y}];
+ let minBlueDist=Math.hypot(x-orbPt.c,y-orbPt.r),minTargetDist=Math.hypot(x-tx,y-ty);
+ let intercepted=false,hitTarget=false,blocked=false;
+ for(let step=0;step<maxSteps;step++){
+  const a={c:x,r:y},bx=orbPt.c-x,by=orbPt.r-y,bd=Math.hypot(bx,by);
+  if(bd<=.48){intercepted=true;break}
+  if(Math.hypot(x-tx,y-ty)<=.42){hitTarget=true;break}
+  if(bd<=rad&&bd>1e-6&&rad>0){
+   const pull=grav*(1+1.2*(1-bd/rad));
+   vx+=bx/bd*pull*dt;vy+=by/bd*pull*dt;
+   const cs=Math.hypot(vx,vy);
+   if(cs>speed*1.45){vx=vx/cs*speed*1.45;vy=vy/cs*speed*1.45}
+  }
+  const next={c:x+vx*dt,r:y+vy*dt};
+  const aBlue=segmentDisk(a,next,orbPt,.48),aTarget=segmentDisk(a,next,targetPt,.42),first=Math.min(1,aBlue,aTarget);
+  const end={c:x+(next.c-x)*first,r:y+(next.r-y)*first};
+  // Optional real-world collision callback for future physical projectiles.
+  if(typeof options.blocked==='function'&&options.blocked(a,end)){blocked=true;break}
+  minBlueDist=Math.min(minBlueDist,segmentDistance(a,end,orbPt));minTargetDist=Math.min(minTargetDist,segmentDistance(a,end,targetPt));
+  x=end.c;y=end.r;
+  if(step%5===0)path.push({c:Math.round(x*100)/100,r:Math.round(y*100)/100});
+  if(aBlue<=1&&aBlue<=aTarget){intercepted=true;break}
+  if(aTarget<=1){hitTarget=true;break}
+  if(x<-1||x>n+1||y<-1||y>rows()+1)break;
+ }
+ const end={c:Math.round(x*100)/100,r:Math.round(y*100)/100};
+ if(path[path.length-1].c!==end.c||path[path.length-1].r!==end.r)path.push(end);
+ return {intercepted,hitTarget,blocked,minBlueDist:Math.round(minBlueDist*1000)/1000,minTargetDist:Math.round(minTargetDist*1000)/1000,end,path};
+}
 function suction(u){
  const orb=u.j.orb;if(!orb)return;
  const out=orb.out??50,rad=orbFieldRad(out),steps=orbFieldSteps(out);
- let pulled=false;
+ let pulled=pullRubble(u,orb)>0;
  for(const b of enemies(u)){
   if(!movable(u,b,'blue')||dist(b,orb)>rad)continue;
   const q=pullToward(b,orb,steps);
@@ -9518,7 +10006,7 @@ function rayEnd(u,p,extra=1.8){
  const d0=Math.min(tx,ty);
  return {c:u.c+nx*d0,r:u.r+ny*d0};
 }
-function rayHits(u,p,k,list=enemies(u)){
+function rayHits(u,p,k,list=attackables(u)){
  const dx=p.c-u.c,dy=p.r-u.r,len=Math.hypot(dx,dy),hw=rayHalf(k),out=[];
  for(const b of list){
   if(split(u,b))continue;
@@ -9536,20 +10024,31 @@ function rayHits(u,p,k,list=enemies(u)){
  }
  return out;
 }
-function ray(u,p,d,k){
+function rayImpact(u,p,d,k){
  for(const {b,cell} of rayHits(u,p,k))hit(u,b,d,k,b.ut==='devourer'||at(b)>1?cell:null);
  const e=fx(u,k,rayEnd(u,p,1.8),k==='world'?760:920);e.focus=point(p);
+}
+function ray(u,p,d,skill,opts={}){
+ const batch=k++;
+ const affected=rayHits(u,p,skill);
+ for(const {b:target} of affected){
+  if(target.j&&!target.j.brace&&!target.j.reactArmed&&P.shinjuku&&skill==='chant'){
+   scheduleEvent({kind:'reaction',ownerId:target.id,phase:'action',batch,order:10,payload:{attackerId:u.id,veiled:!!opts.veiled}});
+  }
+ }
+ scheduleEvent({kind:'rayImpact',ownerId:u.id,phase:'action',batch,order:50,payload:{c:p.c,r:p.r,damage:d,skill}});
+ resolveEvents(P.turn,'action',batch);
 }
 function fuse(u,a,b,target=null){
  const meet=target?point(target):{c:u.c,r:u.r};
  const e=fx(u,'fuse',meet,520);e.a=meet;e.b=meet;e.p=point(a);e.q=point(b);
  if(P.snd)he(110,620,.45,'sine');
 }
-function triggerBurstStage1(u){
+function triggerBurstStage1(u,mult=1){
  const j=u.j,orb=j.orb,redPos=j.red||j.orb;
  fuse(u,orb,redPos,orb);
  j.orb=j.red=null;j.cd.purple=4;j.cd.burst=4;
- const hObj={id:k++,f:u.f,ownerId:u.id,c:orb.c,r:orb.r,stage:1,rad:values.burstRad1,maxRad:values.burstRad2,dmg1:values.burstDmg1,dmg2:values.burstDmg2,dueTurn:u.f,start:performance.now()+420/J()};
+ const hObj={id:k++,f:u.f,ownerId:u.id,c:orb.c,r:orb.r,stage:1,rad:values.burstRad1,maxRad:values.burstRad2,dmg1:Math.round(values.burstDmg1*mult),dmg2:Math.round(values.burstDmg2*mult),dueTurn:u.f,start:performance.now()+420/J()};
  hazards().push(hObj);
  for(const w of enemies(u)){
   const tCell=closestCell(orb,w);
@@ -9583,7 +10082,7 @@ function cast(u,k,b,cell=null,out=null){
  const prevOut=castOutOverride;
  if(k==='blue'||k==='red')castOutOverride=clampOut(out??50,1);
  try{
- if(acting()||!keys(u).includes(k)||!valid(u,k))return false;
+ if(busy()||acting()||P.anim||P.inMenu||P.over||!u?.j||!P.pcs.includes(u)||!keys(u).includes(k)||!valid(u,k))return false;
  const j=u.j,q=j.zone;
  const isOrbTgt=!!(b?.orbTarget&&['cut','cleave'].includes(k));
  const orbOwner=isOrbTgt&&['orb','red'].includes(b.kind)?P.pcs.find(p=>p.id===b.ownerId&&p.ut==='gojo'&&p.hp>0&&!p.away&&!X(u.f,p)&&p.j?.[b.kind]&&World.canHit(u.f,p)):null;
@@ -9591,23 +10090,58 @@ function cast(u,k,b,cell=null,out=null){
  if(k==='warp'){if(!b||split(u,b)||!World.here(u.f,b.c,b.r)||!World.canStand(u,b.c,b.r)||it(u,b)>8)return false}
  else if(isOrbTgt){if(!orbObj||orbObj.c!==b.c||orbObj.r!==b.r||!World.here(u.f,b.c,b.r)||split(u,orbObj)||it(u,orbObj)>skills[k][3])return false}
  else if(aimRay.has(k)){if(!targetable(u,b,k))return false}
- else if(k!=='shell'&&skills[k][3]&&(!enemies(u).includes(b)||!targetable(u,b,k)))return false;
- u.mana-=cost(u,k);j.cd[k]=skills[k][2];en(u);if(['burst','chant','vow'].includes(k))en(u);
+ else if(k!=='shell'&&skills[k][3]&&(!attackables(u).includes(b)||!targetable(u,b,k)))return false;
+ const isFreeAmp=k==='amp'&&j.amp;
+ const prepTarget=k==='prep'?prepSkill(u,out):null;
+ if(k==='prep'&&!prepTarget)return false;
+ const hadPrep=preparedFor(u,k);
+ const prepVeiled=hadPrep&&!!j.chantBoost.veil;
+ const prepMult=hadPrep?1+(j.chantBoost.pct??values.prepBoostPct)/100:1;
+ const fullHpArmHeal=k==='heal'&&u.hp>=u.mhp&&!!j.armLost;
+ const manaBefore=u.mana,healQuote=k==='heal'?healingQuote(u):null,nominal=nominalCost(u,k),actionCost=cost(u,k);
+ u.mana-=actionCost;recordCE(u,ledgerCategory(k),actionCost,nominal);j.cd[k]=skills[k][2];if(!isFreeAmp){en(u);if(['burst','vow'].includes(k)||k==='chant'&&!hadPrep)en(u)}
+ const paidCost=manaBefore-u.mana;
+ if(hadPrep)j.chantBoost=null;
  const multi=b&&(b.ut==='devourer'||at(b)>1);
  const hitCell=multi?(cell||closestCell(u,b)):null;
  const loc=hitCell?point(hitCell):point(b||u);
  j.last=k;
  switch(k){
  case 'heal':{
-  const hadArm=!!j.armLost,base=blue(u)?185:265,amt=Math.round(base*(j.rct??100)/100*(hadArm?.8:1));
-  u.hp=Math.min(u.mhp,u.hp+amt);
-  if(hadArm){j.armLost=false;Qt((u.c+.5)*v,(u.r+.05)*v,'反转再生断臂!','#22c55e',true,0,'spark')}
-  j.rct=Math.max(35,(j.rct??100)-12);
-  j.healedNow=true;
+  const hadArm=!!j.armLost,missing=Math.max(0,u.mhp-u.hp),amt=Math.min(missing,healQuote.amount);
+  let armRegenPaid=0;
+  u.hp=Math.min(u.mhp,u.hp+amt);j.actualDamage=Math.max(0,(j.actualDamage||0)-amt);
+  if(hadArm){
+   if((j.rct??100)>=values.armRegenRctMin){
+    if(healQuote.fullArm||u.mana>=healQuote.armCost&&healQuote.nominal+values.armRegenCost<=outputCap(u)){
+     armRegenPaid=healQuote.armCost;
+     if(!healQuote.fullArm){u.mana-=armRegenPaid;recordCE(u,'support',armRegenPaid,healQuote.nominal+values.armRegenCost)}
+     j.armLost=false;
+     Qt((u.c+.5)*v,(u.r+.05)*v,'反转再生断臂!','#22c55e',true,0,'spark');
+    }else Qt((u.c+.5)*v,(u.r+.05)*v,'咒力不足·断臂未愈','#f59e0b',false,0,'warn');
+   }else Qt((u.c+.5)*v,(u.r+.05)*v,'反转出力不足·断臂未愈','#f59e0b',false,0,'warn');
+  }
+  j.lastHeal={amt,ratio:P.shinjuku?values.healRctRatio:100,rct:j.rct??100,armRegen:hadArm&&!j.armLost,armRegenCost:armRegenPaid,totalManaCost:manaBefore-u.mana};
+  j.rct=Math.max(35,(j.rct??100)-12);j.healedNow=true;
+  break;
+ }
+ case 'brace':{
+  j.brace={pct:values.braceReducePct,late:false,setRnd:P.rnd};
+  Qt((u.c+.5)*v,(u.r+.1)*v,'强化防御!','#38bdf8',true,0,'shield');
+  break;
+ }
+ case 'reserveBrace':{
+  j.reactArmed={kind:'brace',paid:paidCost,setRnd:P.rnd};
+  Qt((u.c+.5)*v,(u.r+.1)*v,'已预留反应防御','#38bdf8',true,0,'shield');
+  break;
+ }
+ case 'prep':{
+  j.chantBoost={skill:prepTarget,pct:values.prepBoostPct,veil:prepTarget==='chant'&&!!j.openingVeil,ownEnds:2,expiresRnd:P.rnd+1};
+  Qt((u.c+.5)*v,(u.r+.1)*v,'咏唱蓄势·'+label(prepTarget)+'!','#a855f7',true,0,'spark');
   break;
  }
  case 'repair':{
-  j.burn=0;j.brain=Math.min(4,j.brain+1);j.rct=Math.max(35,(j.rct??100)-10);
+  j.burn=0;addBrain(u,'repairBrain',1);j.rct=Math.max(35,(j.rct??100)-10);for(const w of fighters())if(!X(u.f,w)){ensureAdapts(w.j);w.j.cognition.observed.repairSeen=true}
   if(j.brain>=4){fx(u,'nosebleed',u,760);Qt((u.c+.5)*v,(u.r+.1)*v,'脑损极限!','#dc2626',true,0,'warn')}
   break;
  }
@@ -9619,20 +10153,31 @@ function cast(u,k,b,cell=null,out=null){
  case 'expand':q.rad=blue(u)?q.rad*2:q.rad+1;if(!blue(u))q.resized=true;break;
  case 'simple':case 'basket':case 'flower':j.def=k;j.turns=k==='flower'?1:2;break;
  case 'warp':fx(u,k,b);move(u,b);return true;
- case 'fist':case 'heavy':{
+ case 'fist':case 'heavy':case 'reinforce':{
   const critPct=j.focus>0?Math.max(values.fistCritPct,Math.min(80,values.fistCritPct*2)):values.fistCritPct;
-  if(k==='fist'&&critPct<100&&canParry(u,b)&&Math.random()<values.parryPct/100){parry(u,b);return true}
+  if((k==='fist'||k==='reinforce')&&critPct<100&&canParry(u,b)&&Math.random()<values.parryPct/100){parry(u,b);return true}
   const isBF=(!infinity(b)||j.amp)&&Math.random()<critPct/100;
-  const d=Math.round((k==='heavy'?235:u.dmg)*(j.armLost?.8:1)*(isBF?2:1));
-  const landed=hit(u,b,d,isBF?'黑闪':k,hitCell),bfLanded=isBF&&landed>0;
+  const reinforced=k==='reinforce',physD=Math.round((k==='heavy'?235:u.dmg)*(j.armLost?.8:1)*(isBF?2:1));
+  const reinforcement=reinforced?Math.round(values.reinforceDmg*(j.armLost?.8:1)*(isBF?2:1)):0;
+  const wantBlueFist=k==='fist'&&blue(u)&&!j.burn&&!j.loan&&!j.amp;
+  const blueManaPrice=cePrice(u,values.blueFistCost);
+  const useBlueFist=wantBlueFist&&u.mana>=blueManaPrice&&values.blueFistCost<=outputCap(u);
+  const blueManaPaid=useBlueFist?blueManaPrice:0;
+  if(blueManaPaid>0){u.mana-=blueManaPaid;recordCE(u,'attack',blueManaPaid,values.blueFistCost)}
+  const rawBlueD=useBlueFist?Math.round(values.blueFistBonus*(j.armLost?.8:1)*(isBF?1.5:1)):0;
+  const packet={parts:[{kind:'physical',phenomenon:k,amount:physD},{kind:'reinforcement',phenomenon:k,amount:reinforcement},{kind:'technique',phenomenon:'blue',amount:rawBlueD}].filter(p=>p.amount>0)};
+  j.lastStrike={phys:physD,reinforcement,tech:rawBlueD,neutralized:false,manaCost:blueManaPaid+(reinforced?paidCost:0),blueUsed:useBlueFist,isBF};
+  if(useBlueFist&&b.j){ensureAdapts(b.j);b.j.cognition.observed.bluePunchSeen=true}
+  const landed=hit(u,b,packet,isBF?'黑闪':k,hitCell),bfLanded=isBF&&landed>0;
+  if(useBlueFist){j.lastStrike.tech=Math.round(j.lastStrike.resolved?.find(p=>p.phenomenon==='blue'&&p.kind==='technique')?.amount??0);j.lastStrike.neutralized=rawBlueD>0&&j.lastStrike.tech===0}
   if(bfLanded){
    k='黑闪';j.focus=3;u.mana=Math.min(u.mmana,u.mana+30);j.bfCount=(j.bfCount||0)+1;
-   if(j.bfCount%2===0&&(j.rct<100||j.armLost)){
-    const hadArm=!!j.armLost;j.rct=100;j.armLost=false;
-    Qt((u.c+.5)*v,(u.r+.05)*v,hadArm?'反转恢复·再生断臂!':'反转出力恢复!','#22c55e',true,0,'spark');
+   if((j.rct??100)<100){
+    j.rct=Math.min(100,(j.rct??100)+values.blackFlashRctGain);
+    Qt((u.c+.5)*v,(u.r+.05)*v,'反转出力恢复!','#22c55e',true,0,'spark');
    }
   }
-  const dur0=k==='heavy'?840:k==='黑闪'?1040:640,e=fx(u,k,loc,dur0);e.striker=u.id;e.receiver=b.id;
+  const dur0=k==='heavy'?840:k==='黑闪'?1040:640,e=fx(u,k==='reinforce'?'fist':k,loc,dur0);e.striker=u.id;e.receiver=b.id;
   e.landed=landed;e.style=j.combo=((j.combo??-1)+1)%4;e.G2=blue(b);e.defenderDuel=!!b.j;e.infinite=!landed&&infinity(b)&&!j.amp;
   if(bfLanded){
    lockAction(dur0,u.id);
@@ -9641,7 +10186,7 @@ function cast(u,k,b,cell=null,out=null){
      if(b.type==='piece')b.jStun=Math.max(b.jStun||0,2);
      if(b.j)b.j.stun=Math.max(b.j.stun||0,2);
     }
-    interruptCharge(b,'黑闪震晕!');
+    applyStagger(b,1);
     if(!blue(b)&&b.j?.wheelOn&&!b.j.mahoDead&&!findShikigami(b,'mahoraga')){
      if(b.j.adapt>=3)fx(b,'wheelDrop',b,680);
      if(!b.j.amp||b.j.adapt>=3)advanceAdapt1(b,u);
@@ -9650,7 +10195,8 @@ function cast(u,k,b,cell=null,out=null){
     if(canPush)knockback(u,b,1,468,'黑闪');
    }
   }else if(landed&&k==='heavy')lockAction(680,u.id);
-  else if(landed&&k==='fist')lockAction(500,u.id);
+  else if(landed&&(k==='fist'||k==='reinforce'))lockAction(500,u.id);
+  if(reinforced&&!bfLanded&&landed>0&&b.hp>0&&(b.type==='piece'||b.mk==='shikigami')&&at(b)===1&&b.ut!=='devourer'&&enemies(u).includes(b)&&values.reinforcePush>0)knockback(u,b,values.reinforcePush,260,'reinforce',0);
   const sid=x;
   if(landed){
    if(k==='黑闪'){
@@ -9674,48 +10220,62 @@ function cast(u,k,b,cell=null,out=null){
   return true;
  }
  case 'blue':{
-  const curOut=castOutOverride||50,dmg=orbDmg('blue',curOut),steps=bluePullSteps(curOut),paid=orbCost('blue',curOut);
+  const curOut=castOutOverride||50,dmg=Math.round(orbDmg('blue',curOut)*prepMult),steps=bluePullSteps(curOut),paid=orbCost('blue',curOut);
   hit(u,b,dmg,k,hitCell);
   const at0=steps>0&&movable(u,b,'blue')?dragIn(u,b,steps):loc;
-  j.orb={...at0,ttl:1,out:curOut,hold:false,holdPaid:false,paid,pulsedRound:P.rnd,freshTurn:P.rnd};
+  j.orb=makeBlueOrb(at0,{ttl:1,out:curOut,chanted:hadPrep,hold:false,holdPaid:false,paid,pulsedRound:P.rnd,freshTurn:P.rnd});
   suction(u);
   const e=fx(u,k,at0);e.out=curOut;
   if(P.snd)he(320,94,.12);
   return true;
  }
  case 'red':{
-  const curOut=castOutOverride||50,dmg=orbDmg('red',curOut),steps=redPushSteps(curOut),slam=redSlam(curOut),paid=orbCost('red',curOut);
+  const curOut=castOutOverride||50,dmg=Math.round(orbDmg('red',curOut)*prepMult),steps=redPushSteps(curOut),slam=redSlam(curOut),paid=orbCost('red',curOut);
   hit(u,b,dmg,k,hitCell);
   const e=fx(u,k,loc);e.out=curOut;
   if(steps>0&&movable(u,b,'red'))knockback(u,b,steps,260,'red',slam);
-  j.red={...loc,ttl:1,out:curOut,hold:false,holdPaid:false,loop:false,targetId:b.id,paid,pulsedRound:P.rnd,freshTurn:P.rnd};
+  j.red={...loc,ttl:1,out:curOut,chanted:hadPrep,hold:false,holdPaid:false,loop:false,targetId:b.id,paid,pulsedRound:P.rnd,freshTurn:P.rnd};
   Sh.add(3+curOut/25,200,1);if(P.snd)he(210,60,.22,'sawtooth');return true;
  }
  case 'purple':{
   fuse(u,j.orb,j.red);j.orb=j.red=null;
+  const pDmg=Math.round(700*prepMult);
   if(values.purpleTurns<=0){
-   const before=effects.length;ray(u,loc,700,k);
+   const before=effects.length;ray(u,loc,pDmg,k);
    for(const e of effects.slice(before))if(e.k===k||e.k==='spray')e.start+=480/J();
    return true;
   }
-  j.charge={...loc,k:'purple',turns:values.purpleTurns,taken:0,breakDmg:values.breakWorld};
+  j.charge={...loc,k:'purple',dmg:pDmg,turns:values.purpleTurns,taken:0,breakDmg:values.breakWorld};
   return true;
  }
- case 'burst':triggerBurstStage1(u);return true;
- case 'chant':case 'vow':{
-  if(k==='vow'){j.vowed=true;j.loan=4;u.hp-=350;j.brain=Math.min(4,j.brain+2)}
-  j.charge={...loc,k,turns:k==='vow'?values.vowTurns:1,taken:0,breakDmg:k==='vow'?values.breakVow:values.breakWorld};
+ case 'burst':triggerBurstStage1(u,prepMult);return true;
+ case 'chant':{
+  const veiled=!!(prepVeiled||j.openingVeil);
+  j.openingVeil=false;
+  if(hadPrep){
+   const cDmg=Math.round(1140*(veiled?1:prepMult));
+   ray(u,loc,cDmg,'chant',{veiled});
+   Sh.add(9,360,1);
+   if(P.snd)he(180,32,.42,'sawtooth');
+   return true;
+  }
+  j.charge={...loc,k:'chant',veiled,turns:1,taken:0,breakDmg:values.breakWorld};
+  return true;
+ }
+ case 'vow':{
+  j.vowed=true;j.loan=4;selfHit(u,350,'vow');addBrain(u,'vowBrain',2);
+  j.charge={...loc,k,turns:values.vowTurns,taken:0,breakDmg:values.breakVow};
   return true;
  }
  case 'amp':j.amp=!j.amp;break;
  case 'wheel':j.wheelOn=true;fx(u,'wheelTurn',u,560);break;
  case 'agito':spawnShikigami(u,'agito',enemies(u)[0]||u);break;
  case 'world':{
-  if(j.signed){j.charge={...loc,k:'world',turns:1,taken:0,breakDmg:values.breakWorld};return true}
+  if(j.signed){j.charge={...loc,k:'world',dmg:Math.round(1050*prepMult),turns:1,taken:0,breakDmg:values.breakWorld};return true}
   j.signed=true;
   Sh.add(8,320,1);
   if(P.snd){he(120,24,.34,'sawtooth');he(980,70,.16,'square')}
-  ray(u,loc,1050,'world');
+  ray(u,loc,Math.round(1050*prepMult),'world');
   lockAction(460,u.id);
   return true;
  }
@@ -9731,7 +10291,7 @@ function cast(u,k,b,cell=null,out=null){
    Qt((loc.c+.5)*v,(loc.r+.1)*v,'解斩碎残留'+(b.kind==='red'?'赫!':'苍!'),'#f43f5e',true,0,'boom');
    return true;
   }
-  const before=effects.length,landed=hit(u,b,100,k,hitCell);
+  const before=effects.length,landed=hit(u,b,Math.round(100*prepMult),k,hitCell);
   for(const sp of effects.slice(before))if(sp.k==='spray')sp.start+=Math.round(cutDur*hitP)/J();
   if(P.snd)he(560,72,.1,'sawtooth');
   const e=fx(u,k,loc,cutDur);e.tilt=(Math.random()<.5?-1:1)*(.16+Math.random()*.18);e.flip=Math.random()<.5?-1:1;e.landed=landed;e.hitP=hitP;
@@ -9750,7 +10310,7 @@ function cast(u,k,b,cell=null,out=null){
    if(P.snd)he(420,64,.1,'sawtooth');
    return true;
   }
-  const before=effects.length,landed=hit(u,b,180,k,hitCell);
+  const before=effects.length,landed=hit(u,b,Math.round(180*prepMult),k,hitCell);
   for(const sp of effects.slice(before))if(sp.k==='spray')sp.start+=72/J();
   const e=fx(u,k,loc,520);e.landed=landed;e.seed=seed0;e.angles=[-.58,.52,-1.24,.18];
   if(landed){
@@ -9762,14 +10322,14 @@ function cast(u,k,b,cell=null,out=null){
  }
  case 'web':{
   let landed=0;
-  for(const w of enemies(u)){const tCell=closestCell(loc,w);if(tCell&&dist(loc,tCell)<=2)landed+=hit(u,w,145,'web',w.ut==='devourer'||at(w)>1?tCell:null)}
+  for(const w of enemies(u)){const tCell=closestCell(loc,w);if(tCell&&dist(loc,tCell)<=2)landed+=hit(u,w,Math.round(145*prepMult),'web',w.ut==='devourer'||at(w)>1?tCell:null)}
   if(P.snd)he(240,56,.22,'sawtooth');
   const e=fx(u,k,loc,760);e.landed=landed;
   return true;
  }
  case 'fire':{
   const ft=q&&!q.resized?Math.max(1,values.fireTurns-1):values.fireTurns;
-  j.charge={...loc,k:'fire',turns:ft,taken:0,breakDmg:values.breakFire};
+  j.charge={...loc,k:'fire',dmg:Math.round(580*prepMult),turns:ft,taken:0,breakDmg:values.breakFire};
   return true;
  }
  }
@@ -9777,16 +10337,16 @@ function cast(u,k,b,cell=null,out=null){
  }finally{castOutOverride=prevOut}
 }
 function canControlOrbs(u){
- return !!(u?.j&&P.pcs.includes(u)&&blue(u)&&u.hp>0&&!u.away&&u.f===P.turn&&!u.jStun&&!u.j.stun&&!u.j.burn&&!u.j.loan&&!u.j.amp&&!u.j.pending&&!u.j.charge&&!u.gold&&!P.over&&(u.j.orb||u.j.red));
+ return !!(u?.j&&P.pcs.includes(u)&&blue(u)&&u.hp>0&&!u.away&&u.f===P.turn&&!u.jStun&&!u.j.stun&&!u.j.stagger&&!u.j.burn&&!u.j.loan&&!u.j.amp&&!u.j.pending&&!u.j.charge&&!u.gold&&!P.over&&(u.j.orb||u.j.red));
 }
-function canFreeUnit(u){return canControlOrbs(u)}
+function canFreeUnit(u){return canControlOrbs(u)||!!(u?.j&&P.pcs.includes(u)&&u.hp>0&&!u.away&&u.f===P.turn&&!u.jStun&&!u.j.stun&&!u.j.pending&&!u.j.charge&&!u.gold&&!P.over&&u.j.amp)}
 function canFreeTurn(f){
  if(Y()||P.over||P.inMenu)return false;
  if(selOrb){
   const u=P.pcs.find(p=>p.id===selOrb.uid);
   if(u&&u.f===f&&canControlOrbs(u)&&u.j[selOrb.kind])return true;
  }
- return P.pcs.some(u=>u.f===f&&canControlOrbs(u));
+ return P.pcs.some(u=>u.f===f&&canFreeUnit(u));
 }
 function orbAct(u,kind,op,val){
  if(busy()||acting()||P.anim||P.inMenu||!canControlOrbs(u)||!['orb','red'].includes(kind))return false;
@@ -9803,9 +10363,9 @@ function orbAct(u,kind,op,val){
   }
   const curOut=o.out??50;
   if(next===curOut)return false;
-  const newCost=orbCost(sk,next),paid=o.paid??orbCost(sk,curOut),delta=Math.max(0,newCost-paid);
-  if(u.mana<delta)return false;
-  u.mana-=delta;o.paid=Math.max(paid,newCost);o.out=next;
+  const paid=o.paid??orbCost(sk,curOut),q=orbTuneQuote(u,sk,next,paid);
+  if(!q.can||!spendOrb(u,q.deltaNominal,'attack'))return false;
+  o.paid=Math.max(paid,q.total);o.out=next;
   Qt((o.c+.5)*v,(o.r+.1)*v,nm+' '+next+'%',kind==='orb'?'#38bdf8':'#f43f5e',false,0,'spark');
   if(P.snd)he(kind==='orb'?280+next*3:220+next*2.6,kind==='orb'?480+next*2:360+next*2,.11,'triangle');
   if(next>curOut&&o.pulsedRound!==P.rnd){
@@ -9818,8 +10378,8 @@ function orbAct(u,kind,op,val){
   const want=val!=null?!!val:!o.hold;
   if(want===!!o.hold)return false;
   if(want){
-   if(u.mana<values.orbHoldCost)return false;
-   u.mana-=values.orbHoldCost;o.hold=true;o.holdPaid=true;
+   if(!spendOrb(u,values.orbHoldCost,'support'))return false;
+   o.hold=true;o.holdPaid=true;
    Qt((o.c+.5)*v,(o.r+.1)*v,nm+' · 维持不消失',kind==='orb'?'#0ea5e9':'#fb7185',false,0,'mana');
    if(P.snd)he(360,540,.11,'sine');
   }else{
@@ -9833,10 +10393,11 @@ function orbAct(u,kind,op,val){
   const want=val!=null?!!val:!o.loop;
   if(want===!!o.loop)return false;
   if(want){
-   if(u.mana<values.redLoopCost)return false;
+   if(!orbCanSpend(u,values.redLoopCost))return false;
    const foes=enemies(u).filter(p=>!split(u,p));
    const tgt=foes.find(p=>p.id===o.targetId)||foes.sort((a,b)=>dist(o,a)-dist(o,b))[0];
-   u.mana-=values.redLoopCost;o.loop=true;if(tgt)o.targetId=tgt.id;
+   if(!spendOrb(u,values.redLoopCost,'attack'))return false;
+   o.loop=true;if(tgt)o.targetId=tgt.id;
    Qt((o.c+.5)*v,(o.r+.1)*v,'赫 · 已设定回旋!','#f43f5e',true,0,'spark');
    if(P.snd)he(320,660,.14,'triangle');
   }else{
@@ -9949,6 +10510,8 @@ function mahoDomainRescue(sukuna,gojo){
 }
 function tick(f){
  const list=fighters(),own=list.filter(u=>u.f===f);
+ for(const u of own)if(u.hp>0){u.j.brace=null;u.j.reactArmed=null}
+ resolveEvents(f);
  for(let i=hazards().length-1;i>=0;i--){
   const hObj=hazards()[i];
   if(hObj.dueTurn===f){hazards().splice(i,1);triggerBurstStage2(hObj)}
@@ -9956,19 +10519,21 @@ function tick(f){
  for(const u of own){
   if(u.hp<=0)continue;
   const j=u.j;
-  j.healedPrev=!!j.healedNow;j.healedNow=false;j.recentHurt=0;
+  j.healedPrev=!!j.healedNow;j.healedNow=false;j.recentHurt=0;j.freeBlueUsed=false;
+  if(j.stagger)j.stagger--;
+  if(j.chantBoost&&(!Number.isFinite(j.chantBoost.ownEnds)&&P.rnd>j.chantBoost.expiresRnd||j.stun||j.stagger||u.jStun))j.chantBoost=null;
+  if(P.rnd>1)j.openingVeil=false;
   for(const k in j.cd)j.cd[k]=Math.max(0,j.cd[k]-1);
   for(const k of ['burn','stun','loan','focus'])if(j[k])j[k]--;
   if(j.turns&&!--j.turns)j.def=null;
   u.mana=Math.min(u.mmana,u.mana+(j.loan?0:blue(u)?32:47)+(j.focus?20:0));
   if(j.orb){
    j.orb.freshTurn=0;j.orb.paid=orbCost('blue',j.orb.out??50);
-   if(j.burn>0||j.loan>0||!j.orb.hold){
+   if(j.burn>0||j.loan>0||!j.orb.hold||j.orb.paid>orbOutputCap(u)){
     j.orb=null;
    }else if(j.orb.holdPaid){
     j.orb.holdPaid=false;
-   }else if(u.mana>=values.orbHoldCost){
-    u.mana-=values.orbHoldCost;
+   }else if(spendOrb(u,values.orbHoldCost,'support')){
    }else{
     j.orb=null;Qt((u.c+.5)*v,(u.r+.1)*v,'咒力不足·苍消散','#64748b',false,0,'mana');
    }
@@ -9990,21 +10555,19 @@ function tick(f){
      Qt((tgt.c+.5)*v,(tgt.r+.1)*v,'背后回旋赫!','#ef4444',true,0,'boom');
      rObj.c=tgt.c;rObj.r=tgt.r;
     }
-    if(!rObj.hold||j.burn>0||j.loan>0){
+    if(!rObj.hold||j.burn>0||j.loan>0||rObj.paid>orbOutputCap(u)){
      j.red=null;
     }else if(rObj.holdPaid){
      rObj.holdPaid=false;
-    }else if(u.mana>=values.orbHoldCost){
-     u.mana-=values.orbHoldCost;
+    }else if(spendOrb(u,values.orbHoldCost,'support')){
     }else{
      j.red=null;Qt((u.c+.5)*v,(u.r+.1)*v,'咒力不足·赫消散','#64748b',false,0,'mana');
     }
-   }else if(j.burn>0||j.loan>0||!j.red.hold){
+   }else if(j.burn>0||j.loan>0||!j.red.hold||j.red.paid>orbOutputCap(u)){
     j.red=null;
    }else if(j.red.holdPaid){
     j.red.holdPaid=false;
-   }else if(u.mana>=values.orbHoldCost){
-    u.mana-=values.orbHoldCost;
+   }else if(spendOrb(u,values.orbHoldCost,'support')){
    }else{
     j.red=null;Qt((u.c+.5)*v,(u.r+.1)*v,'咒力不足·赫消散','#64748b',false,0,'mana');
    }
@@ -10028,10 +10591,10 @@ function tick(f){
    if(j.charge.turns<=0){
     const p=j.charge;j.charge=null;
     if(p.k==='fire'){
-     for(const w of enemies(u)){const tCell=closestCell(p,w);if(tCell&&dist(p,tCell)<=3)hit(u,w,580,'fire',w.ut==='devourer'||at(w)>1?tCell:null)}
+     for(const w of enemies(u)){const tCell=closestCell(p,w);if(tCell&&dist(p,tCell)<=3)hit(u,w,p.dmg||580,'fire',w.ut==='devourer'||at(w)>1?tCell:null)}
      fx(u,'fire',p,840);Sh.add(9,420,1);if(P.snd)he(180,45,.45,'sawtooth');
     }else{
-     ray(u,p,p.k==='world'?1050:p.k==='purple'?700:p.k==='chant'?1140:2850,p.k);
+     ray(u,p,p.dmg||(p.k==='world'?1050:p.k==='purple'?700:p.k==='chant'?1140:2850),p.k,{veiled:!!p.veiled});
      Sh.add(p.k==='vow'?13:8,420,1);
     }
    }
@@ -10050,8 +10613,8 @@ function tick(f){
    if(fast&&slow&&inside(fast.j.zone,slow)){
     if(blue(fast)){
      callout={text:'你中招了!!「无量空处」!!!',start:performance.now(),ms:1350/J()};
-     slow.jStun=Math.max(slow.jStun||0,2);slow.j.stun=Math.max(slow.j.stun||0,2);
-     slow.j.brain=Math.min(4,slow.j.brain+1);slow.j.rct=Math.max(35,(slow.j.rct??100)-12);
+     slow.jStun=Math.max(slow.jStun||0,2);slow.j.stun=Math.max(slow.j.stun||0,2);clearDefensiveState(slow);
+     addBrain(slow,'infoBrain',1);slow.j.rct=Math.max(35,(slow.j.rct??100)-12);
      hit(fast,slow,125,'void');
      if(slow.j.zone){slow.j.zone.hurt+=220;if(slow.j.zone.hurt>=values.hurtCollapse)collapse(slow)}
      if(slow.j.brain>=4)fx(slow,'nosebleed',slow,760);
@@ -10065,7 +10628,7 @@ function tick(f){
  for(const u of own){
   if(u.hp<=0)continue;
   const j=u.j,q=j.zone,foes=enemies(u).sort((a,b)=>it(u,a)-it(u,b)),b=foes.find(b=>!split(u,b));
-  if(!blue(u)&&!j.amp&&j.wheelOn&&b&&(it(u,b)<=6||b.j?.orb)&&(infinity(b)||b.j?.zone))advanceAdapt1(u,b);
+  if(!blue(u)&&!j.amp&&j.wheelOn){const ph=ensureAdapts(j)&&j.phenomena;for(const pk of ["inf","blue","red","void"])if(ph[pk]?.seen&&!ph[pk].done)exposePhenomenon(u,pk,.5,u);if(b&&(it(u,b)<=6||b.j?.orb)&&(infinity(b)||b.j?.zone))advanceAdapt1(u,b)}
   if(!q||u.hp<=0)continue;
   if(!inside(q,u)||!--q.ttl){collapse(u);continue}
   q.hurt=0;q.depth+=2;
@@ -10092,7 +10655,7 @@ function tick(f){
     if(!blue(w)&&w.j&&!w.j.mahoDead&&(w.j.darkAdapt>=2||w.j.voidAdapted)){
      if(mahoDomainRescue(w,u))break;
     }
-    if(w.type==='piece'){w.jStun=Math.max(w.jStun||0,2);if(w.j){w.j.stun=2;w.j.brain=Math.min(4,w.j.brain+1);w.j.rct=Math.max(35,(w.j.rct??100)-10)}}
+    if(w.type==='piece'){w.jStun=Math.max(w.jStun||0,2);if(w.j){w.j.stun=2;addBrain(w,'infoBrain',1);w.j.rct=Math.max(35,(w.j.rct??100)-10)}}
     hit(u,w,125,'void',wCell);
     interruptCharge(w,'领域定身打断!');
    }else if(minDist(q,w)>=q.rad-q.depth){
@@ -10198,6 +10761,29 @@ function plan(u,all=false){
  const foeAdapts=G&&mainFoe.j?ensureAdapts(mainFoe.j):null;
  const foeOrbThreat=!G&&mainFoe.j&&(mainFoe.j.orb&&mainFoe.j.red||mainFoe.j.orb?.hold&&mainFoe.j.red?.hold);
  const repairSafe=j.brain<3||threat||mainFoe.hp<=650;
+ if(P.shinjuku&&diff!=='easy'){
+  const visibleThreat=foes.some(w=>w.j&&(w.j.charge||w.j.chantBoost||w.j.pending||w.j.zone&&inside(w.j.zone,u)));
+  const exposed=foes.some(w=>it(u,w)<=Math.max(1,w.move||1)+1&&!split(u,w)&&(!infinity(u)||w.j?.amp));
+  if(!j.brace&&!j.stagger&&(danger>0||visibleThreat||exposed&&low)){
+   const lethalThreat=foes.some(w=>w.j?.charge&&u.hp<=700);
+   add(visibleThreat||danger>0?'brace':'reserveBrace',Math.max(0,(lethalThreat?405:visibleThreat?192:low?155:110)-(ap>1?20:0)));
+  }
+  if(G&&!sealed&&!q&&!blocked){
+   const shot=bestRay(u,'chant',foes,1140);
+   if(shot&&shot.hitsMain){
+    const reachableThreat=foes.some(w=>!split(u,w)&&it(u,w)<=Math.max(1,w.move||1)+1);
+    const prepSafe=!reachableThreat||j.openingVeil||j.focus>0;
+    if(j.chantBoost&&valid(u,'chant'))add('chant',j.openingVeil?465:285,shot.pt,0);
+    else if(ap>=2&&prepSafe&&u.mana>=cost(u,'prep')+cost(u,'chant')&&!j.cd.chant&&valid(u,'prep')){
+     add('prep',j.openingVeil?450:225);
+    }
+   }
+  }
+  if(canPunch&&!sealed&&d===1&&skills.reinforce&&u.mana>25){
+   const knockbackUseful=!!b.j?.charge||danger>0||low;
+   if(knockbackUseful||b.hp<=u.dmg*1.5)add('reinforce',knockbackUseful?237:163,b,Math.round(u.dmg*1.5));
+  }
+ }
  if(j.burn)add('repair',(repairSafe?(G?228:j.brain<3?152:118):78)*(diff==='easy'?.6:1));
  if(j.armLost)add('heal',threat?285:248);
  else if(hurt>=(G?175:220)||low&&hurt>100)add('heal',low?215:G?106:130);
@@ -10381,6 +10967,14 @@ function plan(u,all=false){
  return all?opts:opts[0];
 }
 function offerFreeAI(u,offer){
+ if(P.shinjuku&&(P.ad[u.f]||'hard')!=='easy'&&u.j?.amp&&canFreeUnit(u)&&valid(u,'amp')){
+  const j=u.j,foes=enemies(u),ap=Lt(u);
+  const needsContact=foes.some(w=>!split(u,w)&&infinity(w)&&it(u,w)<=1&&ap>0);
+  const visibleDomain=foes.some(w=>w.j?.pending||w.j?.zone&&inside(w.j.zone,u));
+  if(!needsContact&&(ap===0||visibleDomain||j.wheelOn||j.worldReady||findShikigami(u,'mahoraga'))){
+   offer(1960,'duelCast',u,['amp',null,null,null],done=>{Va.duelCast(u,'amp',null,null,null);zn();done()});
+  }
+ }
  if(blue(u)&&canControlOrbs(u)){
   const j=u.j,ap=Lt(u);
   if(j.orb&&!j.orb.hold&&u.mana>=values.orbHoldCost+35&&(ap<=1||!j.red)){
@@ -10410,13 +11004,22 @@ function offerAI(u,offer){
  }
 }
 function preview(u){
+ if(blueMoveAim&&blue(u)&&u.j.orb){
+  const aim=blueMoveAim,orb=currentBlueOrb(u,aim.orbRef),m=[];
+  if(!orb||aim.ownerId!==u.id||!canAimBlue(u,orb)){blueMoveAim=false;return {m,a:[]}}
+  const tgs=blueValidTargets(u,orb),target=tgs.find(w=>w.id===aim.targetId);
+  if(!target||!World.canHit(u.f,target)){blueMoveAim=false;return {m,a:[]}}
+  const canMv=(target===u&&tgs.length===1&&!u.j.freeBlueUsed)||Tt(u);
+  if(canMv)for(let c=0;c<n;c++)for(let r=0;r<rows();r++)if(World.here(u.f,c,r)&&bluePath(target,point(target),{c,r},orb))m.push({c,r});
+  return {m,a:[]};
+ }
  if(!Tt(u))return {m:[],a:[]};
  const k=chosen||'fist',m=!chosen?World.routes(u):[],a=[];
  if(k==='warp'){
   for(let c=0;c<14;c++)for(let r=0;r<rows();r++)if(!split(u,{c,r})&&it(u,{c,r})<=8&&World.here(u.f,c,r)&&World.canStand(u,c,r))m.push({c,r});
- }else if(skills[k]?.[3]&&!((k==='blue'||k==='red')&&u.mana<orbCost(k,castPower[k]))){
+ }else if(skills[k]?.[3]&&!((k==='blue'||k==='red')&&!orbCanSpend(u,orbCost(k,castPower[k])))){
   const rng=skills[k][3],seen=new Set();
-  for(const w of enemies(u)){
+  for(const w of attackables(u)){
    if(!targetable(u,w,k))continue;
    const cs=cellsOf(w);
    let pushed=false;
@@ -10470,18 +11073,19 @@ function aiming(){
 }
 function hint(){
  if(aiming())return aimPt?'✨ 已锁定「'+label(chosen)+'」方向 · 点「确认发射」或再次点击同方向发射':'✨ 点击棋盘任意方向瞄准「'+label(chosen)+'」发射轨迹';
+ if(blueMoveAim)return '🔵 点击朝向苍的合法空格，确认选中目标位移';
  if(selOrb){
   const u=P.pcs.find(a=>a.id===selOrb.uid);
   if(u?.j?.[selOrb.kind])return (selOrb.kind==='red'?'🔴 正在调控场上「赫」':'🔵 正在调控场上「苍」')+' · 免费调节输出(0-100%) / 不消失'+(selOrb.kind==='red'?' / 回旋':'')+'（不消耗行动点）';
  }
- if(!Y()&&!P.over&&P.pl[P.turn]?.ap<=0&&canFreeTurn(P.turn))return '⚡ 行动点已用完 · 可点击场上苍/赫免费调控输出/维持/回旋，完成后点「结束回合」';
+ if(!Y()&&!P.over&&P.pl[P.turn]?.ap<=0&&canFreeTurn(P.turn))return '⚡ 行动点已用完 · 可调控苍/赫或解除领域展延（0⚡），完成后点「结束回合」';
  return '';
 }
-function clear(){chosen='';aimPt=null;selOrb=null;lastTabUnit=null;g('juBar').classList.remove('show')}
-function use(u,k,b,cell=null){
- if(busy()||acting()||!Tt(u)||P.anim||P.over||Y()||P.selP!==u.id)return;
- const out=k==='blue'||k==='red'?castPower[k]:null;
- if(Va.duelCast(u,k,b,cell,out)){chosen='';aimPt=null;selOrb=null;if(acting()){Jn();zn()}else nn(u.id)}
+function clear(){chosen='';aimPt=null;selOrb=null;blueMoveAim=false;lastTabUnit=null;g('juBar').classList.remove('show')}
+function use(u,k,b,cell=null,prepTarget=null){
+ if(busy()||acting()||(!(k==='amp'&&u.j.amp)&&!Tt(u))||P.anim||P.over||Y()||P.selP!==u.id)return;
+ const out=k==='blue'||k==='red'?castPower[k]:k==='prep'?prepTarget:null;
+ if(Va.duelCast(u,k,b,cell,out)){chosen='';aimPt=null;selOrb=null;blueMoveAim=false;if(acting()){Jn();zn()}else nn(u.id)}
 }
 function renderOrbControl(bar,u,kind){
  const o=u.j[kind];if(!o){selOrb=null;return}
@@ -10505,8 +11109,8 @@ function renderOrbControl(bar,u,kind){
    applyBtn.textContent='消散'+nm;applyBtn.disabled=false;applyBtn.className='aim';
    return;
   }
-  const curOut=o.out??50,newCost=orbCost(sk,draftOut),paid=o.paid??orbCost(sk,curOut),delta=Math.max(0,newCost-paid);
-  const lack=u.mana<delta;
+  const curOut=o.out??50,paid=o.paid??orbCost(sk,curOut),q=orbTuneQuote(u,sk,draftOut,paid),delta=q.delta;
+  const lack=!q.can;
   stat.className=lack?'lack':'';
   const extra=isRed?'排斥'+orbFieldRad(draftOut)+'格 · 回旋伤'+redLoopDmg(draftOut):'吸力'+orbFieldRad(draftOut)+'格 · 拉'+orbFieldSteps(draftOut)+'格';
   stat.textContent=draftOut+'% · '+(delta?'补蓝'+delta:'免费')+' · '+extra+(lack?' (咒力不足)':'');
@@ -10523,19 +11127,46 @@ function renderOrbControl(bar,u,kind){
  const holdBtn=document.createElement('button');
  holdBtn.type='button';
  holdBtn.className=o.hold?'aim':'';
- holdBtn.textContent=o.hold?'✓ 不消失（点取消）':'不消失 ('+values.orbHoldCost+'蓝)';
- holdBtn.disabled=!o.hold&&u.mana<values.orbHoldCost;
+ holdBtn.textContent=o.hold?'✓ 不消失（点取消）':'不消失 ('+orbCEPrice(u,values.orbHoldCost)+'蓝)';
+ holdBtn.disabled=!o.hold&&!orbCanSpend(u,values.orbHoldCost);
  holdBtn.onclick=()=>{
   if(busy()||acting()||P.anim||P.over||Y())return;
   if(Va.duelOrb(u,kind,'hold',!o.hold)){panel(u);ao(u);zn();Un()}else It('咒力不足');
  };
  box.append(head,rng,stat,applyBtn,holdBtn);
+ if(!isRed&&canAimBlue(u,o)){
+  const tgs=blueValidTargets(u,o),visible=tgs.filter(w=>World.canHit(u.f,w));
+  if(visible.length){
+   const select=document.createElement('select');
+   select.setAttribute('aria-label','选择苍引力目标');
+   for(const target of visible){
+    const opt=document.createElement('option');opt.value=String(target.id);opt.textContent=target===u?'自己':target.n||'目标 '+target.id;select.append(opt);
+   }
+   const isActive=blueMoveAim?.ownerId===u.id&&currentBlueOrb(u,blueMoveAim.orbRef)===o;
+   const initial=visible.find(w=>w.id===blueMoveAim?.targetId)||visible.find(w=>w===u)||visible[0];
+   select.value=String(initial.id);
+   const mvBtn=document.createElement('button');mvBtn.type='button';
+   const refresh=()=>{
+    const target=visible.find(w=>String(w.id)===select.value),isFree=target===u&&tgs.length===1&&!u.j.freeBlueUsed;
+    mvBtn.className=isActive?'aim':'';
+    mvBtn.textContent=isActive?'取消苍位移':(target===u?'借苍位移':'牵引目标')+(isFree?' (0⚡)':' (1⚡)');
+    mvBtn.disabled=!target||(!isFree&&!Tt(u));
+   };
+   select.onchange=()=>{if(isActive){blueMoveAim={ownerId:u.id,orbRef:o.id??o,targetId:Number(select.value)};panel(u);ao(u);Un()}else refresh()};
+   mvBtn.onclick=()=>{
+    if(busy()||acting()||P.anim||P.over||Y()||currentBlueOrb(u,o)!==o)return;
+    blueMoveAim=isActive?false:{ownerId:u.id,orbRef:o.id??o,targetId:Number(select.value)};
+    chosen='';aimPt=null;panel(u);ao(u);Un();
+   };
+   refresh();if(visible.length>1)box.append(select);box.append(mvBtn);
+  }
+ }
  if(isRed){
   const loopBtn=document.createElement('button');
   loopBtn.type='button';
   loopBtn.className=o.loop?'aim':'';
-  loopBtn.textContent=o.loop?'✓ 已回旋（点取消）':'回旋 ('+values.redLoopCost+'蓝)';
-  loopBtn.disabled=!o.loop&&u.mana<values.redLoopCost;
+  loopBtn.textContent=o.loop?'✓ 已回旋（点取消）':'回旋 ('+orbCEPrice(u,values.redLoopCost)+'蓝)';
+  loopBtn.disabled=!o.loop&&!orbCanSpend(u,values.redLoopCost);
   loopBtn.onclick=()=>{
    if(busy()||acting()||P.anim||P.over||Y())return;
    if(Va.duelOrb(u,'red','loop',!o.loop)){panel(u);ao(u);zn();Un()}else It('咒力不足');
@@ -10551,7 +11182,7 @@ function renderOrbControl(bar,u,kind){
  }
  const closeBtn=document.createElement('button');
  closeBtn.type='button';closeBtn.textContent='收起';
- closeBtn.onclick=()=>{selOrb=null;panel(u);Un()};
+ closeBtn.onclick=()=>{selOrb=null;blueMoveAim=false;panel(u);ao(u);Un()};
  box.append(closeBtn);
  syncStat();
  bar.append(box);
@@ -10560,9 +11191,10 @@ function panel(u){
  const bar=g('juBar');bar.classList.toggle('show',!!u.j);
  if(!u.j)return;
  const j=u.j,list=keys(u);
+ let prepSelection=prepSkills(u)[0];
  if(selOrb&&(selOrb.uid!==u.id||!j[selOrb.kind]||!canControlOrbs(u)))selOrb=null;
  if(lastTabUnit!==u.id){
-  lastTabUnit=u.id;aimPt=null;
+  lastTabUnit=u.id;aimPt=null;blueMoveAim=false;
   activeTab=j.burn?'sup':live().some(w=>!X(u.f,w))||fighters().some(w=>!X(u.f,w)&&w.j.pending)?'dom':'atk';
  }
  if(chosen&&skillGroup[chosen])activeTab=skillGroup[chosen];
@@ -10572,7 +11204,7 @@ function panel(u){
  const adaptTxt=blue(u)?(j.zone?' · 壳 '+j.zone.hp:''):(j.worldReady?' · 世界斩就绪':j.adapt>=4?' · 空间 '+j.adapt2+'/2':' · 适应 '+j.adapt+'/4')+(ad0&&(ad0.blue||ad0.red)?' (苍'+ad0.blue+' 赫'+ad0.red+')':'');
  const aimTxt=chosen?(aimRay.has(chosen)?(aimPt?' · 点确认发射或点别处改方向':' · 点击任意方向瞄准'):' · 点目标'):'';
  const orbBadge=blue(u)?' · 苍'+(j.orb?'●'+(j.orb.out??50)+'%':'○')+' 赫'+(j.red?'●'+(j.red.out??50)+'%':'○'):'';
- info.textContent='咒力 '+u.mana+' · 脑损 '+j.brain+'/4 · 反转 '+(j.rct??100)+'%'+(j.armLost?' · 断臂':'')+(j.burn?' · 熔断 '+j.burn:'')+(j.amp?' · 展延中':'')+(j.def?' · '+label(j.def):'')+adaptTxt+orbBadge+aimTxt;
+ info.textContent='咒力 '+u.mana+' · 脑损 '+j.brain+'/4 · 反转 '+(j.rct??100)+'%'+(j.armLost?' · 断臂':'')+(j.brace?' · 防御':j.reactArmed?' · 已预留防御':'')+(j.chantBoost?' · 蓄势':'')+(j.stagger?' · 失衡':'')+(j.burn?' · 熔断 '+j.burn:'')+(j.amp?' · 展延中':'')+(j.def?' · '+label(j.def):'')+adaptTxt+orbBadge+aimTxt;
  bar.append(info);
  if(selOrb&&canControlOrbs(u))renderOrbControl(bar,u,selOrb.kind);
  const tabs=document.createElement('div');
@@ -10593,35 +11225,41 @@ function panel(u){
  for(const k of list){
   const btn=document.createElement('button');
   btn.dataset.jusk=k;
-  const cVal=k==='blue'||k==='red'?orbCost(k,castPower[k]):cost(u,k);
-  btn.textContent=(k==='amp'&&j.amp?'解除展延':label(k))+(j.cd[k]?' ⏳'+j.cd[k]:cVal?' '+cVal:'');
-  if(['burst','chant','vow'].includes(k))btn.textContent+=' ⚡2';
+  const cVal=k==='blue'||k==='red'?orbCEPrice(u,orbCost(k,castPower[k])):cost(u,k);
+  btn.textContent=(k==='amp'&&j.amp?'解除展延 (0⚡)':label(k))+(j.cd[k]?' ⏳'+j.cd[k]:cVal?' '+cVal:'');
+  if(['burst','vow'].includes(k)||k==='chant'&&!preparedFor(u,k))btn.textContent+=' ⚡2';
   if(['purple','burst'].includes(k)&&!(j.orb&&j.red))btn.textContent+=' · 需苍+赫';
   if(j.armLost&&(['void','shrine','simple','basket'].includes(k)||k==='world'&&j.signed))btn.textContent+=' · 断臂';
   btn.disabled=!valid(u,k);btn.classList.toggle('aim',chosen===k);
   if((skillGroup[k]||'atk')!==activeTab)btn.classList.add('ju-hide');
   btn.onclick=()=>{
+   if(k==='prep')return use(u,k,null,null,prepSelection);
    if(!skills[k][3]||k==='shell')return use(u,k);
-   chosen=k===chosen?'':k;aimPt=null;selOrb=null;
-   if((chosen==='blue'||chosen==='red')&&u.mana<orbCost(chosen,castPower[chosen]))castPower[chosen]=maxAffordableOut(u,chosen);
+   chosen=k===chosen?'':k;aimPt=null;selOrb=null;blueMoveAim=false;
+   if((chosen==='blue'||chosen==='red')&&!orbCanSpend(u,orbCost(chosen,castPower[chosen])))castPower[chosen]=maxAffordableOut(u,chosen);
    panel(u);ao(u);Un();
    if(chosen&&!aimRay.has(chosen)&&!P.moves.length&&!P.atks.length)It(k==='heavy'?'需对手被定身或脑损达上限':'没有范围内的目标');
   };
   bar.append(btn);
+ }
+ if(activeTab==='sup'&&valid(u,'prep')){
+  const chooser=document.createElement('select');chooser.setAttribute('aria-label','选择咏唱蓄势术式');
+  for(const skill of prepSkills(u)){const op=document.createElement('option');op.value=skill;op.textContent='蓄势：'+label(skill);chooser.append(op)}
+  chooser.onchange=()=>{prepSelection=chooser.value};bar.append(chooser);
  }
  if(blue(u)&&canControlOrbs(u)){
   if(j.orb){
    const ob=document.createElement('button');
    ob.type='button';ob.className=selOrb?.kind==='orb'?'aim':'';
    ob.textContent='🔵 调控苍 '+(j.orb.out??50)+'%'+(j.orb.hold?' ∞':'')+' (0⚡)';
-   ob.onclick=()=>{chosen='';aimPt=null;selOrb=selOrb?.kind==='orb'?null:{uid:u.id,kind:'orb'};panel(u);ao(u);Un()};
+   ob.onclick=()=>{chosen='';aimPt=null;blueMoveAim=false;selOrb=selOrb?.kind==='orb'?null:{uid:u.id,kind:'orb'};panel(u);ao(u);Un()};
    bar.append(ob);
   }
   if(j.red){
    const rb=document.createElement('button');
    rb.type='button';rb.className=selOrb?.kind==='red'?'aim':'';
    rb.textContent='🔴 调控赫 '+(j.red.out??50)+'%'+(j.red.loop?' ↺':'')+(j.red.hold?' ∞':'')+' (0⚡)';
-   rb.onclick=()=>{chosen='';aimPt=null;selOrb=selOrb?.kind==='red'?null:{uid:u.id,kind:'red'};panel(u);ao(u);Un()};
+   rb.onclick=()=>{chosen='';aimPt=null;blueMoveAim=false;selOrb=selOrb?.kind==='red'?null:{uid:u.id,kind:'red'};panel(u);ao(u);Un()};
    bar.append(rb);
   }
  }
@@ -10635,7 +11273,7 @@ function panel(u){
   const stat=document.createElement('span');
   const syncCast=()=>{
    const v0=clampOut(+rng.value,1);castPower[chosen]=v0;
-   const mc=orbCost(chosen,v0),lack=u.mana<mc;
+   const nominal=orbCost(chosen,v0),mc=orbCEPrice(u,nominal),lack=!orbCanSpend(u,nominal);
    stat.className=lack?'lack':'';
    stat.textContent=isRed?(v0+'% · 耗蓝'+mc+' · 伤'+orbDmg('red',v0)+' · 击退'+redPushSteps(v0)+'格'+(lack?' (咒力不足)':'')):(v0+'% · 耗蓝'+mc+' · 伤'+orbDmg('blue',v0)+' · 拉'+bluePullSteps(v0)+'格 · 吸力'+orbFieldRad(v0)+'格'+(lack?' (咒力不足)':''));
    const skBtn=bar.querySelector('[data-jusk="'+chosen+'"]');
@@ -10683,6 +11321,11 @@ function click(c,r,px,py){
     if(sameDir){use(u,chosen,aimPt);return true}
    }
    aimPt=pt;panel(u);Un();return true;
+  }
+  if(blueMoveAim){
+   const aim=blueMoveAim;
+   if(P.moves.some(p=>p.c===c&&p.r===r)&&Va.duelBlueMove(u,{c,r},aim.orbRef,aim.targetId)){blueMoveAim=false;selOrb=null;nn(u.id)}
+   return true;
   }
   if(chosen==='warp'&&P.moves.some(p=>p.c===c&&p.r===r)){use(u,'warp',{c,r});return true}
   if(!chosen){
@@ -10733,7 +11376,7 @@ function click(c,r,px,py){
 function inspectRows(u){
  const j=u.j,rowsOut=[];
  if(blue(u))rowsOut.push(['无下限',infinity(u)?'生效中':'停用（熔断/禁术/展延）']);
- rowsOut.push(['伤势',j.armLost?'断臂（无法结印/架开，体术-20%，反转治疗可再生）':'完好'],['脑损',j.brain+'/4'],['反转出力',(j.rct??100)+'%'],['黑闪累计',(j.bfCount||0)+' 次'],['熔断',j.burn?j.burn+' 回合':'无'],['领域展延',j.amp?'开启（苍/赫减伤45%）':'关闭'],['防域术式',j.def?label(j.def)+' ('+j.turns+'回合)':'无']);
+ rowsOut.push(['伤势',j.armLost?'断臂（无法结印/架开，体术-20%，反转出力≥'+values.armRegenRctMin+'%且另付'+values.armRegenCost+'蓝可再生）':'完好'],['防御/蓄势',(j.brace?'强化防御(-'+j.brace.pct+'%)':j.reactArmed?'反应防御已预付':'无')+' / '+(j.chantBoost?'咏唱蓄势(+'+j.chantBoost.pct+'%)':'无')+(j.stagger?' · 失衡':'')],['脑损',j.brain+'/4 (修复 '+(j.repairBrain??j.brain)+' / 信息 '+(j.infoBrain||0)+' / 束缚 '+(j.vowBrain||0)+')'],['咒力输出上限 / 效率',outputCap(u)+' / '+(blue(u)?values.gojoEfficiency:values.sukunaEfficiency)+'%'],['本轮实际耗蓝',j.ceLedger?.rnd===P.rnd?'进攻 '+j.ceLedger.attack+' / 防御 '+j.ceLedger.defense+' / 位移 '+j.ceLedger.move+' / 辅助 '+j.ceLedger.support:'未消耗'],['反转出力',(j.rct??100)+'%'],['黑闪累计',(j.bfCount||0)+' 次'],['熔断',j.burn?j.burn+' 回合':'无'],['领域展延',j.amp?'开启（苍/赫减伤45%）':'关闭'],['防域术式',j.def?label(j.def)+' ('+j.turns+'回合)':'无']);
  if(blue(u)&&(j.shellBroken||0)>0)rowsOut.push(['外破记录','结界已从外部破碎 '+j.shellBroken+' 次']);
  if(u.jStun)rowsOut.push(['过载/震晕',u.jStun+' 回合']);
  if(j.zone)rowsOut.push(['展开领域',(blue(u)?'无量空处':'伏魔御厨子')+' · 半径'+j.zone.rad+' · 剩'+j.zone.ttl+'回合'+(blue(u)?' · 壳'+j.zone.hp+(j.zone.rev?'(反转)':''):'')]);
@@ -10773,12 +11416,14 @@ function developerPanel(u){
  btn.onclick=()=>{
   const j=u.j;
   Cr(u.n+' · 咒术状态','<form id="duelDevForm">'+
-   '<label>脑损 (0-4)<input name="brain" type="number" min="0" max="4" value="'+j.brain+'" required></label>'+
+   '<label>修复脑损<input name="repairBrain" type="number" min="0" max="99" value="'+(j.repairBrain??j.brain)+'" required></label>'+
+   '<label>信息脑损<input name="infoBrain" type="number" min="0" max="99" value="'+(j.infoBrain||0)+'" required></label>'+
+   '<label>束缚脑损<input name="vowBrain" type="number" min="0" max="99" value="'+(j.vowBrain||0)+'" required></label>'+
    '<label>反转出力 (35-100%)<input name="rct" type="number" min="35" max="100" value="'+(j.rct??100)+'" required></label>'+
    '<label>黑闪累计<input name="bfCount" type="number" min="0" max="99" value="'+(j.bfCount||0)+'" required></label>'+
    '<label>熔断回合<input name="burn" type="number" min="0" max="99" value="'+j.burn+'" required></label>'+
    '<label>过载/震晕回合<input name="jStun" type="number" min="0" max="99" value="'+(u.jStun||0)+'" required></label>'+
-   '<label><input type="checkbox" name="armLost"'+(j.armLost?' checked':'')+'>断臂状态（禁结印/架开）</label>'+
+   '<label><input type="checkbox" name="armLost"'+(j.armLost?' checked':'')+'>断臂状态（禁结印/架开）</label>'+ '<label><input type="checkbox" name="brace"'+(j.brace?' checked':'')+'>强化防御姿态</label>'+ '<label><input type="checkbox" name="chantBoost"'+(j.chantBoost?' checked':'')+'>咏唱蓄势增益</label>'+ '<label>失衡回合<input name="stagger" type="number" min="0" max="9" value="'+(j.stagger||0)+'" required></label>'+
    (blue(u)?'<label>结界外破次数<input name="shellBroken" type="number" min="0" max="99" value="'+(j.shellBroken||0)+'" required></label>':'<label>魔虚罗·无下限适应 (0-4)<input name="adapt" type="number" min="0" max="4" value="'+j.adapt+'" required></label>'+
    '<label>魔虚罗·苍适应 (0-2)<input name="adaptBlue" type="number" min="0" max="2" value="'+(ensureAdapts(j).blue||0)+'" required></label>'+
    '<label>魔虚罗·赫适应 (0-2)<input name="adaptRed" type="number" min="0" max="2" value="'+(ensureAdapts(j).red||0)+'" required></label>'+
@@ -10802,13 +11447,16 @@ function developerPanel(u){
   g('duelDevForm').onsubmit=e=>{
    e.preventDefault();if(!Sr()||!P.pcs.includes(u))return;
    const el=e.currentTarget.elements;
-   j.brain=Math.max(0,Math.min(4,el.brain.valueAsNumber));
+   j.repairBrain=Math.max(0,Math.min(99,el.repairBrain.valueAsNumber));j.infoBrain=Math.max(0,Math.min(99,el.infoBrain.valueAsNumber));j.vowBrain=Math.max(0,Math.min(99,el.vowBrain.valueAsNumber));j.brain=Math.min(4,j.repairBrain+j.infoBrain+j.vowBrain);
    j.rct=Math.max(35,Math.min(100,el.rct.valueAsNumber));
    j.bfCount=Math.max(0,el.bfCount.valueAsNumber);
    j.burn=Math.max(0,el.burn.valueAsNumber);
    u.jStun=Math.max(0,el.jStun.valueAsNumber);
    j.amp=el.amp.checked;
    j.armLost=el.armLost.checked;
+   j.brace=el.brace.checked?{pct:values.braceReducePct,late:false,setRnd:P.rnd}:null;
+   j.chantBoost=el.chantBoost.checked?{skill:prepSkills(u)[0],pct:values.prepBoostPct,veil:!!j.openingVeil,ownEnds:2,expiresRnd:P.rnd+1}:null;
+   j.stagger=Math.max(0,el.stagger.valueAsNumber);
    if(j.armLost){if(j.charge?.k==='world'&&j.signed)interruptCharge(u,'断臂·结印打断!');j.pending=false}
    if(blue(u)){
     j.vowed=el.vowed.checked;
@@ -10934,10 +11582,10 @@ const busy=()=>!!(scene&&scene.sid===x&&!P.inMenu&&!P.over);
 const ease=p=>(p=Math.max(0,Math.min(1,p)),p*p*(3-2*p));
 function reset(){
  if(scene){clearTimeout(scene.timer);for(const a of scene.voices)a.pause()}
- scene=null;effects=[];scars=[];callout=null;pendingDelay01=null;freeze=null;clearJolt();clearTimeout(lockTimer);actionLock=0;actionLockSid=-1;for(const q of slides){q.u.rx=q.u.c;q.u.ry=q.u.r}slides=[];opened.clear();chosen='';aimPt=null;lastTabUnit=null;castPower={blue:50,red:50};castOutOverride=null;selOrb=null;
+ scene=null;effects=[];scars=[];callout=null;pendingDelay01=null;freeze=null;clearJolt();clearTimeout(lockTimer);actionLock=0;actionLockSid=-1;for(const q of slides){q.u.rx=q.u.c;q.u.ry=q.u.r}slides=[];opened.clear();chosen='';aimPt=null;lastTabUnit=null;castPower={blue:50,red:50};castOutOverride=null;selOrb=null;blueMoveAim=false;
 }
 function arrival(units=fighters().filter(blue)){
- if(busy()||P.inMenu||P.over)return;
+ if(busy()||P.inMenu||P.over||P.shinjuku)return;
  const shots=[],events=[];
  for(const u of units){
   const list=enemies(u).filter(b=>!split(u,b)&&cellsOf(b).length);
@@ -12332,6 +12980,16 @@ function back(t){
    try{paintScar()}finally{M.restore()}
   }else drawInZone(s.a,t,paintScar);
  }
+ for(const rb of rubbles()){
+  drawInZone(rb,t,()=>{
+   place(rb);
+   M.fillStyle='#64748b';M.strokeStyle='#1e293b';M.lineWidth=.05;
+   for(const [ox,oy,sz] of [[-.22,.16,.18],[.12,.2,.15],[-.04,.02,.16],[.2,-.06,.12]]){
+    M.beginPath();M.moveTo(ox-sz,oy+sz*.5);M.lineTo(ox-sz*.3,oy-sz*.7);M.lineTo(ox+sz*.8,oy-sz*.2);M.lineTo(ox+sz*.6,oy+sz*.7);M.closePath();M.fill();M.stroke();
+   }
+   M.restore();
+  });
+ }
  for(const u of live().filter(h=>!blue(h))){
   const q=u.j.zone;
   if(radius(q,t)<q.rad)continue;
@@ -12350,6 +13008,24 @@ function back(t){
    M.restore();
   });
  }
+}
+function drawTerrain(w){
+ const cx=(w.c+.5)*v,cy=(w.r+.5)*v,isBridge=w.duelKind==='bridge';
+ M.save();M.translate(cx,cy);M.scale(v,v);
+ M.fillStyle=isBridge?'#94a3b8':'#475569';M.strokeStyle='#1e293b';M.lineWidth=.06;
+ M.beginPath();M.roundRect(-.45,-.42,.9,.84,.1);M.fill();M.stroke();
+ M.fillStyle=isBridge?'#cbd5e1':'#64748b';
+ M.fillRect(-.38,-.34,.76,isBridge?.18:.24);
+ if(isBridge){
+  M.strokeStyle='#334155';M.lineWidth=.05;
+  M.beginPath();M.moveTo(-.36,-.08);M.lineTo(.36,-.08);M.moveTo(-.36,.16);M.lineTo(.36,.16);M.stroke();
+ }else{
+  M.fillStyle='#bae6fd';
+  for(const wx of [-.24,.04])for(const wy of [-.24,.02])M.fillRect(wx,wy,.18,.14);
+ }
+ M.restore();
+ M.save();M.font='900 '+Math.max(9,.26*v)+'px sans-serif';M.textAlign='center';
+ M.strokeStyle='#0f172a';M.lineWidth=3;M.strokeText(w.hp,cx,cy+.34*v);M.fillStyle='#f8fafc';M.fillText(w.hp,cx,cy+.34*v);M.restore();
 }
 function drawWheel(adapt,paused,t){
  M.save();M.translate(0,-.82);M.rotate(adapt*Math.PI/4+(paused?0:Math.sin(t*.002)*.05));M.scale(1,.53);
@@ -12959,7 +13635,7 @@ function front(t){
   }
  }
 }
-return {stage,busy,acting,lockEnd,aiming,hint,blackFlashFrame,arrival,gridSample,reset,pause,sound,inspect,make,makeShikigami,cast,orbAct,canFreeUnit,canFreeTurn,guard,onDamage,onShikigamiDeath,onFighterDeath,tick,plan,move,speed,offerAI,offerFreeAI,click,panel,clear,preview,split,draw,drawShikigami,back,front,drawInZone,inspectRows,inspectShikigami,developerPanel,editGlobal,resetRules,reloadAssets,values};
+return {stage,busy,acting,lockEnd,aiming,hint,blackFlashFrame,arrival,gridSample,reset,pause,sound,inspect,make,makeShikigami,makeTerrain,spawnTerrain,setupShinjukuTerrain,onTerrainDestroyed,drawTerrain,cast,orbAct,blueMove,bluePullRange,blueValidTargets,simulateProjectileGravity,pullRubble,reactBrace,applyStagger,exposePhenomenon,scheduleEvent,resolveEvents,endTurn,perceptionWindow,triggerReservedBrace,canFreeUnit,canFreeTurn,damagePacket,cePrice,recordCE,outputCap,healingQuote,guard,onDamage,onShikigamiDeath,onFighterDeath,tick,plan,move,speed,offerAI,offerFreeAI,click,panel,clear,preview,split,draw,drawShikigami,back,front,drawInZone,inspectRows,inspectShikigami,developerPanel,editGlobal,resetRules,reloadAssets,values};
 })();
 const recruits = {
 sukuna:{price:260,age:5,make:(...a)=>Duel.make("sukuna",...a),card:"csukuna",cost:"sukunaCost",limit:"sukunaLim",name:"两面宿傩",ut:"sukuna"},
@@ -14477,7 +15153,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.17',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.18',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
@@ -14485,56 +15161,68 @@ function(){
  }
  const sw=navigator.serviceWorker;
  if(!sw||!window.isSecureContext){btn.textContent='当前环境不支持离线更新';return}
- let reg,ready=false,pending=false,bytes=0,last=0,watch,version='',timer;
+ let reg,ready=false,pending=false,bytes=0,last=0,watch,version='',timer,handshake,lastError='';
  const size=n=>n>=1048576?(n/1048576).toFixed(2)+' MB':Math.ceil(n/1024)+' KB';
  function show(label,highlight=false){
   btn.textContent=label;btn.style.background=highlight?'#ffdc68':'';
  }
  function done(v){
   if(ready)return;
-  clearTimeout(timer);pending=false;ready=repair||!!v&&v!==current;
+  clearTimeout(timer);clearTimeout(handshake);pending=false;ready=repair||!!v&&v!==current;
   show(ready?'进入 '+(v||'新版')+(bytes?' · 已下载 '+size(bytes):''):'已是最新版本'+(bytes?' · '+size(bytes):'')+' · 点击检查',ready);
  }
- function fail(){
-  if(ready)return;pending=false;clearTimeout(timer);show('更新检查或下载失败 · 点击重试',true);
+ function fail(reason='更新响应超时'){
+  if(ready)return;pending=false;clearTimeout(timer);clearTimeout(handshake);lastError=reason;
+  show('更新检查或下载失败 · '+reason+' · 点击重试',true);
  }
- function timeout(){clearTimeout(timer);timer=setTimeout(fail,55000)}
+ function timeout(){clearTimeout(timer);timer=setTimeout(()=>fail('更新响应超时，请保持网络连接'),120000)}
  function inspect(){
-  if(reg?.installing){observe(reg.installing);return}
-  if(!sw.controller){if(reg?.active)reg.active.postMessage('xy-version');return}
-  sw.controller.postMessage('xy-version');
-  clearTimeout(timer);timer=setTimeout(()=>{if(repair)fail();else done(version||current)},2800);
+  if(ready||!pending)return;
+  clearTimeout(handshake);
+  if(reg?.installing||reg?.waiting){observe(reg.installing||reg.waiting);return}
+  const worker=reg?.active||sw.controller;
+  if(!worker||worker.state!=='activated'){handshake=setTimeout(inspect,500);return}
+  worker.postMessage('xy-version');
+  handshake=setTimeout(inspect,2000);
  }
  function observe(worker){
   if(!worker||watch===worker)return;
   watch=worker;pending=true;bytes=0;timeout();show('正在核对更新资源…');
   worker.addEventListener('statechange',()=>{
-   if(worker.state==='redundant')fail();
+   if(worker.state==='redundant'&&pending)fail(lastError||'新版本安装未完成');
    if(worker.state==='activated')inspect();
   });
  }
  sw.addEventListener('message',ev=>{
   const m=ev.data;
   if(!m||ready)return;
-  if(m.kind==='xy-version'&&ev.source===(sw.controller||reg?.active)&&!reg?.installing){done(m.version);return}
+  if(m.kind==='xy-version'&&ev.source===(reg?.active||sw.controller)&&ev.source?.state==='activated'&&!reg?.installing&&!reg?.waiting){
+   const versionCode=v=>String(v||'').split('.').reduce((n,x)=>n*1000+(Number(x)||0),0);
+   if(versionCode(m.version)<versionCode(current)){fail('服务器版本尚未同步，请稍后重试');return}
+   done(m.version);return
+  }
   if(m.kind!=='xy-install')return;
-  if(m.error){fail();return}
+  if(m.error){fail(m.detail||'资源下载或校验失败');return}
   version=m.version;bytes=m.bytes;pending=true;timeout();
-  show('下载 '+version+' · '+size(bytes)+(m.total?' / '+size(m.total):'')+' ('+m.count+'/'+m.files+')',true);
+  if(m.phase==='verify')show('正在核对已缓存资源 ('+m.count+'/'+m.files+')');
+  else show('下载 '+version+' · '+size(bytes)+(m.total?' / '+size(m.total):'')+' ('+m.count+'/'+m.files+')',true);
  });
  sw.addEventListener('controllerchange',inspect);
  async function check(force=false){
   if(ready||pending||!force&&(Date.now()-last<45000||document.hidden||!repair&&!P.inMenu))return;
-  last=Date.now();pending=true;timeout();show('正在检查更新…');
+  last=Date.now();pending=true;lastError='';watch=null;timeout();show('正在检查更新…');
   try{
    if(!navigator.onLine)throw Error('offline');
+   async function retry(fn){
+    try{return await fn()}catch(err){if(!navigator.onLine)throw err;await new Promise(r=>setTimeout(r,800));return await fn()}
+   }
    if(!reg){
-    reg=await sw.register('sw.js',{updateViaCache:'none'});
+    reg=await retry(()=>sw.register('sw.js',{updateViaCache:'none'}));
     reg.addEventListener('updatefound',()=>observe(reg.installing));
    }
-   if(!reg.installing)await reg.update();
+   if(!reg.installing&&!reg.waiting)await retry(()=>reg.update());
    inspect();
-  }catch(e){fail()}
+  }catch(e){fail(!navigator.onLine?'网络未连接':'无法检查更新，请重试')}
  }
  btn.onclick=()=>{if(ready){if(repair)location.replace('./');else location.reload()}else check(true)};
  window.addEventListener('xy-menu',()=>check());
