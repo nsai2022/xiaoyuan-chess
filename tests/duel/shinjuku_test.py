@@ -397,8 +397,9 @@ ok(s.hp===2622&&s.j.healedNow,'free mode auto RCT opening HP regression: '+s.hp)
 ok(s.mana===376-D.values.armRegenCost,'expected paid arm regeneration in free mode: '+s.mana);
 ok(typeof D.offerFreeAI==='function','legacy AI orb API absent');
 select(g);
-const btn=document.querySelectorAll('#juBar button')[7];
-ok(btn?.dataset.jusk==='void','legacy #juBar button index7 regression');
+document.querySelector('#juBar [data-duel-family=domain]').click();
+const btn=document.querySelector('#juBar [data-jusk=void]');
+ok(btn?.getClientRects().length&&!btn.disabled,'visible legal Unlimited Void control');
 return {sukunaHP:s.hp,sukunaCE:s.mana,cityWalls:0};
 }
 """,
@@ -450,7 +451,9 @@ def run_browser_phase1(repo_root, only=None):
                 if name == "fixture_real_UI_0AP_amp":
                     # The actual panel button is activated through its visible DOM control,
                     # not by invoking the cast function or resetting the render/action lock.
-                    page.locator("#juBar [role=tab]").nth(1).click()
+                    tab = page.locator("#juBar [data-duel-family=amp]")
+                    if not tab.count(): tab = page.locator("#juBar [data-duel-family=domain]")
+                    if tab.get_attribute("aria-selected") != "true": tab.click()
                     button = page.locator('#juBar button[data-jusk="amp"]')
                     assert button.is_visible() and button.is_enabled(), "0AP release button unavailable"
                     button.click()

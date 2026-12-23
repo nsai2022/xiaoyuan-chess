@@ -6,7 +6,10 @@ const [a,b]=P.pcs;
 function ok(v,msg){if(!v)throw Error(msg)}
 D.move(a,{c:5,r:4});D.move(b,{c:7,r:4});
 ro(5,4);ok(P.selP===a.id,'click');
-document.querySelectorAll('#juBar button')[7].click();
+document.querySelector('#juBar [data-duel-family=domain]').click();
+const voidBtn=document.querySelector('#juBar [data-jusk=void]');
+ok(voidBtn&&voidBtn.getClientRects().length&&!voidBtn.disabled,'visible legal Unlimited Void control');
+voidBtn.click();
 ok(a.j.pending&&!a.j.zone,'prep');
 P.turn='red';ok(D.cast(b,'shrine'),'response');
 P.turn='black';a.acts=0;P.pl.black.ap=2;D.tick('black');

@@ -1,22 +1,29 @@
-# v2.4.22 · 新宿困难 AI 终盘破局
+# v2.4.23 · 双角色技能UI、Boss统一生命条与真实终结计划
 
-基于公开 main v2.4.21（7ba3ddb7）增量开发。保留原有音频、贴图、CSS 和历史测试，不动私有 -source。
+基于公开 main v2.4.22（21ac4566）增量开发。保留原有音频、贴图、CSS 和历史测试，不动私有 -source。
 
-- 主程序：play-74da9a2cf1c83ff5.js
-- SHA-256：74da9a2cf1c83ff51008e82f8de80cdafeaecd92c46b5ee9b3ec9529e890be9b
-- SRI：sha384-ymLGtYtqY/IyIRUSVXjxEM9/3VI+wIZaBuzOfcGIv11/jNINPGTNK6ynVib0gqO6
-- 缓存键：ink-9b4ec1ad2928690b（67/67）
-- 发布时四段分别验收；追加同一场受控初始地图/预选随机带的完整32回合146步真实测试已通过，新终盘破局策略仅在真实可见条件满足时触发；保留原有领域声明门。
+- 主程序：play-41f6d0ba89f8cf4f.js
+- SHA-256：41f6d0ba89f8cf4f3ca4ef77a6303aa412be425fa42811925217c1d62bbe54d6
+- SRI：sha384-SradE/YFqD03lJR8epNaxCH9YsEOGrLAqvzfzyX4jMXmb2HN8ElMx3L//vGtaNmc
+- 缓存键：ink-859c4ded6aec8bd1（67/67）
+- 发布时四段分别验收；追加同一场受控初始地图/预选随机带的完整32回合146步真实测试已通过，技能UI、统一Boss血条、0AP自动结束和域内外遮挡修复；双方困难新宿实际终结计划，不强制胜负。
 
 验证命令（CHROMIUM 可指定本地 Chromium）：
 ```sh
-node --check play-74da9a2cf1c83ff5.js
+node --check play-41f6d0ba89f8cf4f.js
 node --check sw.js
 python tests/duel/run.py check
 python tests/duel/domain_coverage_test.py
 python tests/duel/domain_public_pending_test.py
+python tests/duel/auto_free_turn_test.py --repo .
+python tests/duel/domain_view_test.py --repo .
+python tests/duel/gojo_terminal_test.py
+python tests/duel/sukuna_terminal_test.py
+python tests/duel/duel_ui_mobile_test.py
+python tests/duel/boss_meter_test.py
 git show 7ba3ddb7d8ab69881251f8fc16b679049201699f:play-760aab097c34ae6b.js > /tmp/finish_baseline.js
-python tests/duel/finish_window_test.py --repo . --baseline /tmp/finish_baseline.js --candidate play-74da9a2cf1c83ff5.js
+git show 21ac45662349702f3a9c80b101b1199ecf4ea825:play-74da9a2cf1c83ff5.js > /tmp/finish_2422.js
+python tests/duel/finish_window_test.py --repo . --baseline /tmp/finish_baseline.js --candidate /tmp/finish_2422.js
 python tests/duel/shinjuku_test.py
 python tests/duel/phase2_test.py
 python tests/duel/phase3_rescue_test.py

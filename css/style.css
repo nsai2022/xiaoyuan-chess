@@ -298,3 +298,83 @@ body #stage.survey #boardScroll .cframe{background:transparent!important;box-sha
 #civil>.civTrack{min-width:10px}
 #civil>.civAid{flex:0 1 39%;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:.84em;line-height:1;color:inherit}
 @media(max-width:440px){#civil:not([hidden]){gap:4px}#civil>.civAid{flex-basis:35%}}
+/* Duel command sheet, built from panel()'s existing executable controls. */
+#juBar.duel-dock.show{--duel-accent:#1d6497;--duel-tint:#e3f4ff;display:flex;flex-direction:column;width:min(100%,540px);max-height:none;overflow:visible;gap:4px;padding:4px 7px 7px;align-items:stretch;justify-content:flex-start;background:#fcfaf2}
+#juBar.duel-dock.duel-red{--duel-accent:#a82e48;--duel-tint:#ffe5e8}
+#juBar .duel-status{flex:none;color:#414552;font-size:11px;font-weight:800;text-align:center;max-height:65px;overflow:auto}
+#juBar .duel-status summary{cursor:pointer;list-style:none;min-height:23px;padding:4px;background:#f1ecdf;border-radius:7px;white-space:normal}
+#juBar .duel-status summary::-webkit-details-marker{display:none}
+#juBar .duel-status .duel-info{display:block;padding:4px;line-height:1.4;font-size:11px}
+#juBar .duel-context[hidden]{display:none}
+#juBar .duel-context{display:flex;flex-direction:column;align-items:stretch;gap:6px;height:clamp(128px,20dvh,190px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;border:2px solid #252431;border-radius:12px;padding:6px;background:#fffdf5}
+#juBar .duel-context-title{display:flex;align-items:center;gap:5px;position:sticky;top:-6px;z-index:2;background:#fffdf5;padding:3px 0 5px;min-height:33px}
+#juBar .duel-context-title b{font-size:15px;color:var(--duel-accent)}
+#juBar .duel-context-title span{margin-left:auto;color:var(--duel-accent);background:var(--duel-tint);border-radius:7px;padding:4px 5px;font-size:11px;font-weight:800}
+#juBar .duel-context-title button{min-height:31px;background:#fffdf5;white-space:nowrap}
+#juBar .duel-cards,#juBar .duel-options{display:flex;flex-wrap:wrap;gap:5px;align-items:stretch}
+#juBar .duel-options:empty{display:none}
+#juBar .duel-options .ju-ctrl{min-width:0;flex:1 0 100%;background:var(--duel-tint);font-weight:800}
+#juBar .duel-options .ju-ctrl input[type=range]{flex:1;min-width:90px;max-width:180px;min-height:28px}
+#juBar .duel-options .ju-ctrl span{max-width:100%;overflow-wrap:anywhere}
+#juBar .duel-options select{max-width:100%;font-size:12px;padding:7px;border:2px solid #252431;border-radius:8px;background:#fffdf5}
+#juBar .duel-options button{min-height:34px;flex:auto;background:#fffdf5}
+#juBar .duel-cards button[data-jusk]{min-width:0;flex:1 0 30%;min-height:44px;text-align:left;line-height:1.18;font-size:12px;font-weight:800;background:#fffdf5}
+#juBar .duel-cards button[data-jusk].aim,#juBar .duel-options button.aim{background:#ffd158}
+#juBar .duel-cards button[data-jusk]:disabled{opacity:1;background:#f1efe9;border-color:#b6b5b1;color:#666}
+#juBar .duel-cost{display:block;font-weight:700;color:var(--duel-accent);font-size:10px;line-height:1.35;margin-top:3px;overflow-wrap:anywhere}
+#juBar .duel-cards button:disabled .duel-cost{color:#8e5356}
+#juBar .duel-families{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;flex:none;padding-bottom:2px}
+#juBar .duel-family{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:0;min-height:60px;padding:3px 1px;background:#fffdf5;border:2px solid #252431;border-radius:11px;box-shadow:0 2px #252431;color:#252431}
+#juBar .duel-family.on{border-color:var(--duel-accent);background:var(--duel-tint);box-shadow:0 2px var(--duel-accent);color:var(--duel-accent)}
+#juBar .duel-family.alert:not(.on){border-color:#db445c;background:#ffe5e8}
+#juBar .duel-family b{font-size:clamp(10px,2.9vw,12px);white-space:nowrap}
+#juBar .duel-family small{font-size:9px;font-weight:700;opacity:.8}
+#juBar .duel-icon{width:26px;height:26px;display:grid;place-items:center;border:2px solid #252431;border-radius:50%;font-size:17px;line-height:1;font-style:normal;font-weight:900}
+#juBar .duel-icon.blue{background:radial-gradient(circle at 34% 30%,#fff 0,#93daff 17%,#269fe9 43%,#133180 80%)}
+#juBar .duel-icon.red{background:radial-gradient(circle at 34% 30%,#fff 0,#ffbac9 17%,#f4506d 43%,#7f123a 80%)}
+#juBar .duel-icon.purple{background:radial-gradient(circle at 34% 30%,#fff 0,#d6afff 17%,#9e61e8 43%,#34245f 80%)}
+#juBar .duel-icon.fist,#juBar .duel-icon.slash{border:none;background:transparent center/contain no-repeat}
+#juBar .duel-icon.fist{background-image:url('../duel/punch_blue.webp')}
+#juBar.duel-red .duel-icon.fist{background-image:url('../duel/punch_red.webp')}
+#juBar .duel-icon.slash{background-image:url('../duel/slashes.webp')}
+#juBar .duel-icon.amp,#juBar .duel-icon.shadow{background:#f7dedf;color:#8e263d}
+#juBar .duel-icon.heal{background:#eeefe4;color:#377349}
+@media(max-width:350px){#juBar .duel-families{gap:3px}#juBar .duel-context{height:clamp(105px,20dvh,180px)}#juBar .duel-cards button[data-jusk]{flex-basis:44%}}
+@media(min-aspect-ratio:115/100) and (max-height:660px){#juBar .duel-context{height:clamp(92px,25dvh,150px)}#juBar .duel-family{min-height:45px}#juBar .duel-icon{width:21px;height:21px;font-size:14px}}
+/* Health cards are pinned above the board while a duel interface is active,
+   never over a bottom-row pawn when the command sheet opens. */
+body:has(#juBar.duel-dock.show) #bossMeters{top:3px;bottom:auto}
+/* The sheet and expanded status overlay the board instead of participating in
+   the flex layout. Opening or closing any family keeps the stage's rectangle,
+   Camera transform, scroll position and dock stable. */
+#juBar.duel-dock.show{position:relative;z-index:16}
+#juBar .duel-context{position:absolute;bottom:calc(100% + 2px);left:7px;right:7px;box-shadow:0 3px #25243155;z-index:4}
+#juBar .duel-status{overflow:visible;max-height:none}
+#juBar .duel-status .duel-info{position:absolute;bottom:calc(100% + 2px);left:7px;right:7px;z-index:5;background:#fffdf5;border:2px solid #252431;border-radius:10px;padding:10px;max-height:120px;overflow:auto;box-shadow:0 3px #25243155}
+#juBar:has(.duel-status[open]) .duel-context{visibility:hidden}
+#juBar .duel-cards.duel-cast-strip{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior:contain;flex:none;min-height:47px;scrollbar-width:thin}
+#juBar .duel-cards.duel-cast-strip button[data-jusk]{flex:1 0 30%;min-width:91px}
+#juBar .duel-context:has(.duel-cast-strip) .duel-options{flex:none}
+#juBar .duel-context:has(.duel-cast-strip) .duel-options .ju-ctrl{padding:3px 5px;gap:3px}
+/* One shared health HUD for every Boss, always screen-top and outside the
+   canvas transform. Cards do not add layout height or resize the board. */
+#stage.withBoss{padding-bottom:4px}
+#bossMeters{top:3px;bottom:auto;align-items:stretch;height:59px;gap:6px;padding:2px 7px 5px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:thin}
+#bossMeters:empty{display:none}
+#bossMeters .bossMeter{flex:1 0 max(145px,calc((100% - 6px)/2));max-width:none;min-width:0;height:49px;margin:0;border:2px solid #20202b;border-radius:12px;box-shadow:0 2px #191826a6;background:#fffcf3;padding:3px 7px;display:grid;grid-template-rows:14px 10px 11px;gap:2px;font:800 11px/14px system-ui}
+#bossMeters .bossMeter:only-child{flex:1 0 100%}
+#bossMeters .bossMeter b{min-width:0;display:flex;align-items:center;gap:4px}
+#bossMeters .bossMeter b:before{flex:none;width:8px;height:8px}
+#bossMeters .bossName{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px}
+#bossMeters .bossHP{flex:none;white-space:nowrap;font-size:10px}
+#bossMeters .bossHealth{height:10px}
+#bossMeters .bossExtra{display:flex;align-items:center;gap:5px;min-width:0;font-size:9px;line-height:11px}
+#bossMeters .bossExtra small{font-size:9px;white-space:nowrap;color:#7b581b}
+#bossMeters .bossExtra i{flex:1;min-width:12px;height:7px;border-width:1px;--fill:#efb42d}
+#bossMeters .bossExtraEmpty{visibility:hidden}
+#stage.withBoss .toasts{top:61px}
+body #stage.withBoss #drops{bottom:8px}
+@media(max-width:360px){#bossMeters .bossMeter{padding-inline:5px}#bossMeters .bossName{font-size:10px}#bossMeters .bossHP{font-size:9px}}
+/* The standard game has atlas controls at the top-right. They must not hide
+   the HP number on the now-top-aligned shared meter. */
+#stage.withBoss #atlasTools{top:65px}

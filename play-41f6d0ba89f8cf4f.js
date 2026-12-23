@@ -3169,7 +3169,7 @@ return n ? ico + (n > 1 ? "×" + n : "") : "";
 }).join("");
 }
 function Vn() {
-const t = P.pcs.filter(t => t.f === P.turn && (f.includes(t.ut) || "devourer" === t.ut)), e = t.find(t => t.id === P.selP), n = t => "sans" === t.ut ? `💀🔮${Math.floor(t.mana)}🍗${Math.floor(t.stam)}` : `${"gojo" === t.ut ? "✨" : "sukuna" === t.ut ? "🔥" : "👑"}❤️${t.hp}🔮${Math.floor(t.mana)}${"devourer" === t.ut ? "🍗" + Math.floor(t.stam) : ""}`, o = V() && t.length > 1 ? e ? n(e) : Zn(t) : t.map(n).join(" ");
+const t = P.pcs.filter(t => t.f === P.turn && (f.includes(t.ut) || "devourer" === t.ut)), e = t.find(t => t.id === P.selP), n = t => `${"sans" === t.ut ? "💀" : "gojo" === t.ut ? "✨" : "sukuna" === t.ut ? "🔥" : "👑"}🔮${Math.floor(t.mana)}`, o = V() && t.length > 1 ? e ? n(e) : Zn(t) : t.map(n).join(" ");
 g("hBoss").classList.toggle("hidden", !o), StI(g("hBossTxt"), o);
 }
 function zn() {
@@ -3725,56 +3725,60 @@ const n = P.pcs.find(t => t.id === P.selP);
 n && Mn && !Cn(n, Mn, t, e) && It("该方向受阻，换个方向");
 }
 const po = new Map;
-function go() {
-const t = us.length ? P.pcs.concat(us.filter(t => performance.now() - t.st < zs).map(t => t.p)) : P.pcs;
-let e = 0, n = !1;
-if (!P.inMenu) for (const o of t) {
-if (o.hp <= 0 || !f.includes(o.ut) && !Ys.has(o.ut)) continue;
-e++;
-const t = po.get(o.id);
-t && t.p === o && t.team === o.f && t.phase === o.phase && t.hp === o.hp && t.maxHp === o.mhp && ("sans" !== o.ut || t.value === o.stam && t.max === o.mstam) || (n = !0);
+let bossAssetSignature='',bossHudSignature=null;
+function bossMeterVisible(u){
+ if(P.inMenu||u.hp<=0||!f.includes(u.ut)&&!Ys.has(u.ut))return false;
+ // Own boss state is public to its player. A fog-hidden opponent must not
+ // gain a new globally visible HP/status card through the shared HUD.
+ const viewer=P.mode==='pve'?P.pf:P.turn;
+ return P.mode==='aivai'||!World.active()||u.f===viewer||World.canHit(viewer,u);
 }
-if (!n && e === po.size) return;
-ei();
-const o = g("bossMeters");
-g("stage").classList.toggle("withBoss", !!e);
-const a = new Map, r = new Set;
-if (e) for (const e of t) {
-if (e.hp <= 0 || !f.includes(e.ut) && !Ys.has(e.ut)) continue;
-const t = e.f + "/" + e.ut;
-a.has(t) || a.set(t, []), a.get(t).push(e), r.add(e.id);
+function bossMeterNumber(v){return Number.isFinite(v)?Number(Math.max(0,v).toFixed(1)):0}
+function bossMeterFill(el,value,max){
+ el.setAttribute('aria-valuemin','0');el.setAttribute('aria-valuenow',value);el.setAttribute('aria-valuemax',max);
+ el.style.setProperty('--amount',(max>0?Math.max(0,Math.min(100,100*value/max)):0)+'%');
 }
-for (const [t, e] of po) r.has(t) || (e.el.remove(), po.delete(t));
-for (const t of a.values()) t.forEach((e, n) => {
-const a = "sans" === e.ut, r = a ? e.stam : e.hp, s = a ? e.mstam : e.mhp, l = e.n + (e.dying ? " · 死亡演出" : 2 === e.phase ? " Ⅱ" : "") + (t.length > 1 ? " " + (n + 1) : "");
-let c = po.get(e.id);
-if (!c) {
-const t = document.createElement("div");
-t.className = "bossMeter", t.id = "meter" + e.id, t.innerHTML = "<b><span></span><small></small></b><i></i>",
-t.setAttribute("role", "meter"), o.appendChild(t), c = {
-el: t
-}, po.set(e.id, c);
-}
-const {el: f} = c;
-c.p === e && c.name === l && c.team === e.f || (f.querySelector("span").textContent = l,
-f.setAttribute("aria-label", ({
-black: "蓝方",
-red: "红方"
-}[e.f] || "野生") + l + (a ? "体力" : "生命")), f.style.setProperty("--team", i(e.f)),
-f.style.setProperty("--fill", a ? "#29c7ff" : "devourer" === e.ut ? "#e449c1" : "gojo" === e.ut ? "#38bdf8" : "sukuna" === e.ut ? "#e11d48" : "#ff575e")),
-c.p === e && c.value === r && c.max === s || (StI(f.querySelector("small"), (a ? "体力 " : "♥ ") + Number(r.toFixed(1)) + "/" + s),
-f.setAttribute("aria-valuenow", r), f.setAttribute("aria-valuemax", s), f.style.setProperty("--amount", Math.max(0, Math.min(100, 100 * r / s)) + "%")),
-Object.assign(c, {
-p: e,
-name: l,
-team: e.f,
-phase: e.phase,
-hp: e.hp,
-maxHp: e.mhp,
-value: r,
-max: s
-});
-});
+function go(){
+ const all=us.length?P.pcs.concat(us.filter(d=>performance.now()-d.st<zs).map(d=>d.p)):P.pcs;
+ const roster=P.inMenu?[]:all.filter(u=>u.hp>0&&(f.includes(u.ut)||Ys.has(u.ut)));
+ // Asset residency depends on the full game roster, not fog-filtered HUD.
+ const assets=P.inMenu?'':P.pcs.filter(u=>Ys.has(u.ut)).map(u=>u.id+':'+u.phase+':'+(u.away||u.departing||u.hp<=.8*u.mhp?2:1)).join('|')+'#'+us.map(d=>d.p.id+':'+d.p.phase).join('|');
+ if(assets!==bossAssetSignature){bossAssetSignature=assets;ei()}
+ const visible=roster.filter(bossMeterVisible),host=g('bossMeters');
+ const signature=visible.map(u=>[u.id,u.ut,u.n,u.f,u.hp,u.mhp,u.phase,!!u.dying,!!u.away,!!u.departing,(u.ut==='sans'||u.ut==='devourer')?u.stam:0,(u.ut==='sans'||u.ut==='devourer')?u.mstam:0].join(':')).join('|');
+ if(signature===bossHudSignature)return;bossHudSignature=signature;
+ g('stage').classList.toggle('withBoss',visible.length>0);
+ const ids=new Set(visible.map(u=>u.id));
+ for(const [id,c] of po)if(!ids.has(id)){c.el.remove();po.delete(id)}
+ const totals=new Map,seen=new Map;
+ for(const u of visible){const key=u.f+'/'+u.ut;totals.set(key,(totals.get(key)||0)+1)}
+ for(const u of visible){
+  const key=u.f+'/'+u.ut,index=(seen.get(key)||0)+1;seen.set(key,index);
+  const team=u.f==='black'?'蓝方':u.f==='red'?'红方':'野生';
+  const name=u.n+(totals.get(key)>1?' '+index:'')+(u.dying?' · 死亡演出':u.ut==='devourer'&&(u.away||u.departing)?' · 转场':u.phase>1?' · '+(u.phase===2?'Ⅱ':'阶段'+u.phase):'');
+  const hp=bossMeterNumber(u.hp),max=bossMeterNumber(u.mhp);
+  // Sans survival depends on stamina despite its genuine 1 HP; keep both.
+  const stamina=u.ut==='sans'||u.ut==='devourer',st=bossMeterNumber(u.stam),stmax=bossMeterNumber(u.mstam);
+  let c=po.get(u.id);
+  if(!c){
+   const el=document.createElement('div');el.className='bossMeter';el.id='meter'+u.id;
+   el.innerHTML='<b><span class="bossName"></span><small class="bossHP"></small></b><i class="bossHealth" role="meter"></i><div class="bossExtra"><small></small><i role="meter"></i></div>';
+   c={el,heading:el.querySelector('.bossName'),hp:el.querySelector('.bossHP'),health:el.querySelector('.bossHealth'),extra:el.querySelector('.bossExtra'),st:el.querySelector('.bossExtra small'),stbar:el.querySelector('.bossExtra i')};
+   po.set(u.id,c);host.append(el);
+  }
+  const fill=u.ut==='devourer'?'#e449c1':u.ut==='sans'?'#29c7ff':u.ut==='gojo'?'#38bdf8':u.ut==='sukuna'?'#e11d48':u.f==='black'?'#38bdf8':u.f==='red'?'#e11d48':'#ac6cda';
+  if(c.team!==u.f||c.name!==name||c.fill!==fill||c.unit!==u){
+   StI(c.heading,name);c.heading.title=team+' · '+name;c.el.setAttribute('aria-label',team+' '+name);
+   c.el.style.setProperty('--team',i(u.f));c.el.style.setProperty('--fill',fill);
+   c.health.setAttribute('aria-label',name+' 生命');c.stbar.setAttribute('aria-label',name+' 体力');
+  }
+  if(c.value!==hp||c.max!==max||c.unit!==u){StI(c.hp,'♥ '+hp+'/'+max);bossMeterFill(c.health,hp,max)}
+  if(c.stamina!==stamina){c.extra.classList.toggle('bossExtraEmpty',!stamina);c.stbar.setAttribute('aria-hidden',String(!stamina))}
+  if(stamina&&(c.stValue!==st||c.stMax!==stmax||c.unit!==u)){
+   StI(c.st,'体力 '+st+'/'+stmax);bossMeterFill(c.stbar,st,stmax);
+  }
+  Object.assign(c,{unit:u,team:u.f,name,fill,value:hp,max,stamina,stValue:st,stMax:stmax});
+ }
 }
 let bo = !0, Mo = null;
 function yo() {
@@ -4302,7 +4306,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.22</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.23</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -4978,12 +4982,13 @@ M.fillRect(-1,-1,2,2),M.restore();
 }
 M.restore();
 }
-for(const b of P.walls)if(LargeArt.is(b)&&visible(b.c+(at(b)-1)/2,b.r+(at(b)-1)/2,at(b)/2+.55))LargeArt.floor(b,t);
+
+for(const b of P.walls)if(LargeArt.is(b)&&visible(b.c+(at(b)-1)/2,b.r+(at(b)-1)/2,at(b)/2+.55))Duel.drawInZone(b,t,()=>LargeArt.floor(b,t));
 if (Civ.guides(t), ["ks","tank"].includes(P.tool) || "devSpawn" === P.tool && 2 === wr.size) for (let t = 0; t < 13; t++) for (let e = 0; e < rows()-1; e++) (P.tool==="tank"?Tank.deployable(P.turn,t,e):P.tool==="ks"?World.spawn(P.turn,t,e,true):gt(t,e)) && (M.fillStyle = "rgba(37,99,235,.12)",
 M.fillRect(t * v, e * v, 2 * v, 2 * v)); else if (P.tool && (P.tool.startsWith("build") || Object.hasOwn(recruits, P.tool) || "devSpawn" === P.tool)) for (let t = 0; t < n; t++) for (let e = 0; e < o; e++) ("devSpawn" === P.tool && wr.facility ? Civ.dev.eligible(wr.f,wr.facility,t,e) : P.tool==="devSpawn"?("wbs"===wr.group?World.canPlaceBench(wr.f,t,e):(!["walls","bws"].includes(wr.group)||World.canBuild(t,e))&&pt(t,e)):Object.hasOwn(recruits,P.tool)?World.spawn(P.turn,t,e):"build_wb"===P.tool?World.near(P.turn,t,e)&&World.canPlaceBench(P.turn,t,e):World.canBuild(t,e)&&World.near(P.turn,t,e)&&pt(t,e)) && (M.fillStyle = "rgba(22,163,74,.12)",
 M.fillRect(t * v, e * v, v, v));
 const f = P.pcs.find(t => t.id === P.selP);
-if (f) {
+if (f&&!Duel.hiddenInClosedDomain(f)) {
 const t = at(f);
 M.save(), M.strokeStyle = "#38bdf8", M.lineWidth = 2, M.setLineDash([ 4, 3 ]), M.strokeRect(f.c * v + 2, f.r * v + 2, v * t - 4, v * t - 4),
 M.restore();
@@ -8698,7 +8703,7 @@ const Camera=(()=>{
    ctx.fillStyle='#fff5dc';ctx.fillRect(i%14*10,Math.floor(i/14)*10,10,10);
   });
   for(const u of [...P.walls,...P.wbs,...P.pcs]){
-   if(u.away)continue;
+   if(u.away||u.type==='piece'&&Duel.hiddenInClosedDomain(u))continue;
    ctx.fillStyle=u.type==='piece'?i(u.f):'#efa718';
    // Draw only visible cells; an explored corner does not expose other
    // quarters, and an unseen anchor cannot hide explored quarters.
@@ -9409,6 +9414,97 @@ function sukunaFusionThreat(u,foe){
  const styleWater=water&&water.clear>values.blueProjRadBase+.4;
  return {red,blues,risk,optionsAt,now,styleWater,recallCut};
 }
+function sukunaWorldQuote(u,foe,p=u){
+ if(!P.shinjuku||u?.ut!=='sukuna'||!foe||foe.known!==true||foe.concealed||!Number.isFinite(foe.hp)||foe.hp<=0||split(p,foe)||dist(p,foe)<.05||dist(p,foe)>skills.worldVow[3]+.01||!rayHits(p,foe,'world',[foe]).length)return null;
+ const j=u.j,prepared=preparedFor(u,'world'),damage=Math.round(1050*(j.signed&&prepared?1+values.prepBoostPct/100:1));
+ const brace=foe.action?.kind==='brace'||foe.action?.kind==='reserveBrace',observed=beliefProbe(u,foe,'world'),vowObserved=beliefProbe(u,foe,'worldVow');
+ const prior=j.signed?observed:vowObserved,defense=brace?1-values.braceReducePct/100:1;
+ const projected=Math.round(damage*defense*(prior.n?Math.max(.3,Math.min(1,prior.mean)):1));
+ const evade=beliefMemory(u).observations.some(e=>e.other===foe.id&&e.kind==='probe'&&['world','worldVow'].includes(e.skill)&&e.lost===0);
+ const chance=foe.stunned?.97:Math.max(.4,(j.signed?.58:.84)-(evade?.16:0)-(brace?.04:0));
+ const lethal=projected>=foe.hp&&chance>=.56;
+ const hostileCast=!!foe.action&&['chant','purple','burst','world'].includes(foe.action.kind);
+ const urgent=u.hp<Math.max(250,Math.min(u.mhp*.28,projected*.75))||hostileCast&&u.hp<u.mhp*.43;
+ return {projected,chance,lethal,urgent,distance:dist(p,foe),brace,prepared};
+}
+function sukunaMahoRisk(u,m,foe,p=m){
+ if(!foe||foe.known!==true||foe.concealed)return 0;
+ let risk=0;
+ for(const h of hazards())if(h.f!==u.f&&dist(p,h)<=h.maxRad)risk=Math.max(risk,Math.max(0,h.dmg2||values.burstDmg2));
+ const orbs=foe.orbs||[],red=orbs.find(o=>o.kind==='red'&&o.moving),blues=orbs.filter(o=>o.kind==='orb');
+ if(red&&blues.some(o=>dist(p,o)<=values.burstRad2))risk=Math.max(risk,values.burstDmg1+values.burstDmg2);
+ const action=foe.action;
+ if(action?.aim&&['purple','chant','burst'].includes(action.kind)){
+  const dx=action.aim.c-foe.c,dy=action.aim.r-foe.r,L=Math.hypot(dx,dy)||1,xx=p.c-foe.c,yy=p.r-foe.r;
+  if(dx*xx+dy*yy>0&&Math.abs(dx*yy-dy*xx)/L<.85)risk=Math.max(risk,action.kind==='chant'?1140:action.kind==='purple'?700:values.burstDmg2);
+ }
+ if(it(p,foe)<=1)risk=Math.max(risk,(values.gojoDmg+values.blueFistBonus)*2);
+ else if(it(p,foe)<=skills.red[3]&&(u.j.adapts?.red||0)<2)risk=Math.max(risk,orbDmg('red',100)*((u.j.adapts?.red||0)===1?.55:1));
+ return risk;
+}
+function sukunaFinalGoal(u,foe){
+ if(!P.shinjuku||u?.ut!=='sukuna'||(P.ad[u.f]||'hard')!=='hard'||!foe)return null;
+ const j=u.j,mem=beliefMemory(u),prev=mem.sukunaFinisherGoal,m=findShikigami(u,'mahoraga'),quote=sukunaWorldQuote(u,foe);
+ const seen=foe.known===true&&!foe.concealed;
+ const domainNow=!!(j.zone||j.pending||seen&&(foe.zone||foe.action&&['void','voidMini','voidReverse'].includes(foe.action.kind)&&!foe.burn));
+ let stage='approach',reason='build a real adaptation advantage';
+ if(j.mahoDead&&!j.worldReady&&!j.spaceObserved){stage='fallback';reason='Mahoraga destroyed before observation'}
+ else if(j.worldReady){stage=j.signed?'charge':'vow';reason='observed space solution learned'}
+ else if(j.spaceObserved){stage='observe';reason='actual spatial demonstration'}
+ else if(m){stage=m.adaptStage>=2?'demonstrate':'analyze';reason='keep the live Mahoraga effective'}
+ else if(domainNow){stage='domain';reason='active domain contest'}
+ else if(j.hiddenAdapt?.active){stage='hidden';reason='hidden adaptation still active'}
+ else if(j.wheelOn){stage=(j.adapt||0)>=4?'manifest':'probe';reason='visible wheel and real analysis'}
+ if(!seen){reason='target currently unobserved';stage=stage==='fallback'?stage:'search'}
+ if(domainNow&&['vow','charge'].includes(stage)&&!quote?.lethal){reason='contest currently outweighs a speculative finisher';stage='domain'}
+ const worldNeed=cost(u,j.signed?'world':'worldVow')+(j.signed&&!preparedFor(u,'world')?cost(u,'prep'):0);
+ const learnNeed=j.worldReady?0:(j.spaceObserved?cost(u,'observeSpace'):(m?0:cost(u,'manifestMaho')));
+ const safety=Math.max(cost(u,'brace'),Math.ceil(Math.min(healingQuote(u).bodyCost||0,u.hp<u.mhp*.45?48:20)));
+ const planned={kind:'world',stage,targetId:foe.id,mahoId:m?.id??null,createdRnd:prev?.targetId===foe.id?prev.createdRnd:P.rnd,
+  reason,budget:{ce:worldNeed+learnNeed+safety,reserve:worldNeed+safety,world:worldNeed,learn:learnNeed,safety,ap:j.signed?2:1},quote:quote?{...quote}:null,
+  evidence:[j.worldReady?1:0,j.spaceObserved?1:0,j.adapt||0,j.adapt2||0,j.mahoDead?1:0,m?.id??null,m?.actLeft??null],mahoRisk:m?sukunaMahoRisk(u,m,foe):0};
+ // An intent snapshot is only updated when actual state/public observation changes.
+ const signature=JSON.stringify([P.rnd,P.turn,u.acts,u.mana,u.hp,u.c,u.r,foe.id,seen?[foe.c,foe.r,foe.hp,foe.stunned,foe.action?.kind]:null,stage,planned.evidence,planned.mahoRisk,quote?.projected,quote?.chance,j.signed,!!j.amp]);
+ if(prev?.signature===signature)return prev;
+ planned.signature=signature;planned.changedRnd=P.rnd;mem.sukunaFinisherGoal=planned;return planned;
+}
+function sukunaGoalOffer(u,foe,goal,attempt,routes,opts,fusionDanger){
+ if(!goal||!foe||foe.known!==true||foe.concealed||goal.stage==='fallback'||goal.stage==='domain'||goal.stage==='search')return;
+ const j=u.j,ap=Lt(u),q=goal.quote,m=findShikigami(u,'mahoraga'),mustRecall=tenShadowsActive(u),severeFusion=!!(fusionDanger&&fusionDanger.risk(u)>0);
+ if(goal.stage==='observe'&&valid(u,'observeSpace')){
+  // The demonstrated solution is already available without guessing a counter.
+  attempt('observeSpace',null,severeFusion?390:545);
+ }
+ if(goal.stage==='manifest'&&!m&&!j.mahoRescue&&!severeFusion&&valid(u,'manifestMaho')&&u.mana>=cost(u,'manifestMaho')+goal.budget.safety)
+  attempt('manifestMaho',null,455);
+ if(!['vow','charge'].includes(goal.stage))return;
+ if(!q){if(j.worldReady&&!j.burn&&!j.loan&&!j.amp&&!severeFusion&&ap>=1){
+  const best=routes.filter(p=>!p.unknown).map(p=>({p,h:sukunaWorldQuote(u,foe,p)})).filter(o=>o.h&&o.h.lethal).sort((a,b)=>b.h.chance-a.h.chance||dist(a.p,u)-dist(b.p,u))[0];
+  if(best&&u.mana>=goal.budget.world&&(ap>=2&&!mustRecall||u.hp>u.mhp*.5))opts.push({k:'move',b:best.p,s:365+best.h.chance*80,estimate:{price:0,damage:0,meta:null,targetId:null}});
+ }return;}
+ if(j.burn||j.loan||j.amp||j.charge||j.pending)return;
+ const strong=q.lethal||q.urgent&&q.projected>=foe.hp*.65,canSoften=!beliefInfinity(foe)||j.amp;
+ const safePrep=u.hp>Math.max(u.mhp*.32,goal.mahoRisk*.72);
+ // A learned finisher need not be used immediately; preserve the real first vow
+ // until the target is reachable and the observed opening is worth its cost.
+ if(!strong&&!j.signed){
+  if(!severeFusion&&u.mana<goal.budget.reserve&&u.hp>u.mhp*.4&&!canSoften&&ap>=1)attempt('rest',null,205);
+  return;
+ }
+ if(mustRecall){
+  const need=j.signed?goal.budget.world:cost(u,'worldVow');
+  const viable=!j.signed?strong&&ap>=2&&!j.cd.world:!j.armLost&&!j.cd.world&&!j.stagger&&(strong||q.projected>=foe.hp*.65)&&safePrep;
+  if(viable&&u.mana>=need&&(!severeFusion||q.lethal&&ap>=2))attempt('recallShadows',null,q.lethal&&!j.signed?890:j.signed?445:530);
+  return;
+ }
+ if(!j.signed){
+  if(strong&&valid(u,'worldVow'))attempt('worldVow',foe,q.lethal?670:430,q.projected);
+ }else if(!j.armLost&&!j.cd.world){
+  if(preparedFor(u,'world')&&valid(u,'world')&&(strong||q.projected>=foe.hp*.55))attempt('world',foe,q.lethal?575:380,q.projected);
+  else if(!j.chantBoost&&safePrep&&!severeFusion&&u.mana>=goal.budget.world&&(strong||q.projected>=foe.hp*.65))attempt('prep',null,q.lethal?420:300,0,'world');
+ }
+ if(!severeFusion&&u.mana<goal.budget.reserve&&u.hp>u.mhp*.42&&(strong||j.signed)&&ap>=1)attempt('rest',null,290);
+}
 function beliefPlan(u,all=false){
  if(!Tt(u)||u.j.charge)return all?[]:undefined;
  const j=u.j,G=blue(u),ap=Lt(u),diff=P.ad[u.f]||'hard',skillKeys=new Set(keys(u));
@@ -9539,7 +9635,7 @@ function beliefPlan(u,all=false){
   if(score>0)opts.push({k,b:target,out,s:score,estimate:{damage:expectedDamage,price,targetId:w?.id??null,meta}});
  };
  const danger=obsThreat(u),hurt=u.mhp-u.hp,low=u.hp<u.mhp*.3;
- const fusionDanger=sukunaFusionThreat(u,main);
+ const fusionDanger=sukunaFusionThreat(u,main),sukunaGoal=sukunaFinalGoal(u,main);
  const fusionReach=fusionDanger&&ap>=2?routes.filter(p=>!p.unknown&&fusionDanger.optionsAt(p)):[];
 
  const ampChange=j.cognition?.lastAmpChange,ampLocked=ampChange?.rnd===P.rnd&&ampChange.turn===P.turn;
@@ -9732,7 +9828,7 @@ function beliefPlan(u,all=false){
   }
   if(maho&&!j.amp){
    if(!P.shinjuku)attempt('agito',null,143+(maho.hp<maho.mhp*.5?60:0));
-   else if(!fusing&&!threatenedByBurst&&u.mana>=cost(u,'agito')+(j.worldReady?90:38))attempt('agito',null,230+(u.hp<u.mhp*.65?70:0)+(j.adapt2>=1?30:0));
+   else if(!fusing&&!threatenedByBurst&&u.mana>=cost(u,'agito')+(j.worldReady?90:38)&&(!sukunaGoal||u.hp<u.mhp*.46||maho.hp<maho.mhp*.55||u.mana>=cost(u,'agito')+sukunaGoal.budget.reserve))attempt('agito',null,230+(u.hp<u.mhp*.65?70:0)+(j.adapt2>=1?30:0));
   }
   if(main.orbs.length>0&&!j.amp&&!main.concealed){
    for(const o of main.orbs){
@@ -9822,7 +9918,7 @@ function beliefPlan(u,all=false){
     if(d<=3)attempt('web',w,140,145);
     if(d<=8&&w.stunned)attempt('fire',w,150,580);
    }
-   if(j.worldReady||j.adapt>=4&&j.adapt2>=2){
+   if((j.worldReady||j.adapt>=4&&j.adapt2>=2)&&!(sukunaGoal&&w.id===main.id)){
     if(P.shinjuku){
      const seenBrace=w.action?.kind==='brace',expectedWorld=Math.round(1050*(seenBrace?(1-values.braceReducePct/100):1));
      const lethal=w.hp<=expectedWorld,urgent=u.hp<u.mhp*.37||u.j.armLost||j.mahoDead||hazards().some(h=>h.f!==u.f&&dist(u,h)<=h.maxRad)||w.action&&['purple','chant','burst'].includes(w.action.kind);
@@ -10025,6 +10121,104 @@ function beliefPlan(u,all=false){
    }
   }
  }
+
+ // A scoped, paid multiaction goal. Only accepted actions bind IDs; a quote is
+ // not an orb, and changing observations may invalidate the continuation.
+ if(P.shinjuku&&G&&diff==='hard'){
+  const c=mem,prior=c.gojoFinisherGoal;
+  const endWindow=(domainHistory||forcedEndgame)&&currentlyKnown&&!j.zone&&!main.zone&&!j.pending&&!declarationThreat&&!j.burn&&!j.loan&&!j.amp&&!j.stagger&&!j.stun;
+  const seen=foes.filter(w=>w.known&&!w.concealed&&w.hp>0&&w.sk!=='rabbit');
+  const safety=Math.max(18,Math.ceil(cost(u,'heal')*.6),j.rctStream?cost(u,'heal'):0);
+  const hold=cePrice(u,values.orbHoldCost),reserve=cost(u,'reservePurpleChant'),outRed=Math.min(100,maxAffordableOut(u,'red'));
+  const blocked=p=>!World.here(u.f,p.c,p.r)||seen.some(w=>cellsOf(w).some(q=>dist(q,p)<.01))||
+    World.occupantsAt(p.c,p.r).some(w=>w!==u&&w.hp>0&&!w.away&&(X(u.f,w)||['wall','wb','bw','res'].includes(w.type))&&World.canHit(u.f,w));
+  const flightPath=(from,o)=>{const path=gridCrossings(from,o);return path.length>=2&&it(from,o)<=skills.red[3]&&!publicSplit(from,o)&&path.every(p=>!blocked(p)&&!(p.corners||[]).some(blocked)&&!ownBlue.some(b=>b.id!==o.id&&dist(b,p)<.01))?path:null};
+  const projected=(o,bo,ro,origin)=>{
+   const scale=Math.sqrt(bo*ro)/100,rad=values.burstRad2*scale,nominal=(values.burstDmg1+values.burstDmg2)*scale*(1+values.prepBoostPct/100);
+   const victims=seen.filter(w=>dist(w,o)<=rad&&!publicSplit(o,w));
+   const harm=w=>Math.max(0,nominal*(1-values.fusionFalloffPct/100*dist(w,o)/rad));
+   const self=dist(origin,o)<=rad?harm(origin)*values.fusionSelfPct/100:0;
+   const payoff=victims.reduce((sum,w)=>sum+Math.min(w.hp,harm(w))+(w.sk==='mahoraga'||w.sk==='agito'?180:0)+(harm(w)>=w.hp?170:0),0);
+   return {rad,nominal,victims,damage:payoff,self,lethal:victims.some(w=>w.id===main.id&&harm(w)>=w.hp)};
+  };
+  const stateLost=reason=>{if(prior?.kind==='fusion'&&prior.stage!=='abandoned'&&prior.stage!=='complete')c.gojoFinisherGoal={...prior,stage:'abandoned',abandonReason:reason,lastConfirmedEvent:mem.sequence}};
+  const active=prior?.kind==='fusion'&&!['abandoned','complete'].includes(prior.stage);
+  const liveAnchor=active&&prior.anchorId!=null?ownBlue.find(o=>o.id===prior.anchorId):null;
+  const proposal=(q,k,b,score,out=null,dmg=0)=>{
+   const start=opts.length;
+   if(k==='move'){
+    if(!routes.some(p=>!p.unknown&&p.c===b.c&&p.r===b.r))return;
+    opts.push({k,b,s:score,estimate:{price:0,damage:0,targetId:null}});
+   }else attempt(k,b,score,dmg,out);
+   if(opts.length===start)return;
+   opts.at(-1).terminalGoal={kind:'fusion',stage:q.stage,targetId:main.id,anchorId:q.o.id??null,origin:point(q.origin),anchor:point(q.o),redId:ownRed?.flight?ownRed.id:null,
+    createdByEvent:active?prior.createdByEvent:mem.sequence,lastConfirmedEvent:mem.sequence,uncertainty:Math.round((1-q.survival)*100),budget:{ce:q.ce,ap:q.steps,upkeep:q.upkeep,safety},projectedDamage:Math.round(q.damage),danger:Math.round(q.danger),abandonReason:null};
+  };
+  if(active&&prior.anchorId!=null&&!liveAnchor){
+   if(j.lastFusion?.blueId===prior.anchorId&&j.lastFusion?.redId===prior.redId)c.gojoFinisherGoal={...prior,stage:'complete',lastConfirmedEvent:mem.sequence};
+   else stateLost('anchor lost or consumed');
+  }
+  else if(!endWindow)stateLost('opening/domain/threat or visibility changed');
+  else if(u.hp<=Math.max(300,observedBurst*1.15))stateLost('survival reserve');
+  else if(active&&prior.redId!=null&&ownRed?.id!==prior.redId)stateLost('red lost or detonated');
+  else if(ownRed?.flight?.kind==='delayed'){
+   const o=fusionTarget(u),left=ownRed.flight.path.slice(ownRed.flight.index);
+   if(o&&left.length&&left.every((p,i)=>{const from=i?left[i-1]:ownRed;return !blocked(p)&&!split(from,p)&&!ownBlue.some(b=>b.id!==o.id&&dist(b,p)<.01)&&(p.c===from.c||p.r===from.r||!blocked({c:p.c,r:from.r})&&!blocked({c:from.c,r:p.r}))})){
+    const p=projected(o,o.out??50,ownRed.out??50,u);
+    const q={...p,o,origin:u,stage:'flight',ce:reserve+safety,steps:1,upkeep:0,danger:obsThreat(u),survival:.8};
+    const maho=seen.find(w=>w.sk==='mahoraga'&&dist(w,o)<=values.mahoBreakRange);
+    // A real observed water aimed at this exact Red is actionable only if
+    // boosted gravity changes the simulation result.
+    const shot=main.action?.kind==='water'&&main.action.aim&&projectiles().find(pr=>pr.kind==='water'&&pr.ownerId===main.id&&pr.targetOrbId===ownRed.id&&pr.dueTurn===u.f&&pr.setRnd===main.action.rnd&&dist(pr.to,main.action.aim)<.01);
+    if(shot&&!gravityChanted(o)&&!simulateProjectileGravity(shot.from,shot.to,shot.speed,o,false).intercepted&&simulateProjectileGravity(shot.from,shot.to,shot.speed,o,true).intercepted&&u.mana>=cost(u,'blueChantBoost')+safety)
+      proposal({...q,stage:'protect'},'blueChantBoost',{c:o.c,r:o.r,orbId:o.id},750);
+    else if(maho&&ap>=1&&it(u,maho)<=1&&u.mana>=cost(u,'reinforce')+safety){
+     const real=byId.get(maho.id),dx=Math.sign(maho.c-u.c),dy=Math.sign(maho.r-u.r);let dest=point(maho);
+     for(let step=0;step<values.reinforcePush;step++){const t={c:dest.c+dx,r:dest.r+dy};if(!World.canStand(real,t.c,t.r))break;dest=t}
+     if(dist(dest,o)>values.mahoBreakRange)proposal({...q,stage:'protect'},'reinforce',maho,590, null,u.dmg+values.reinforceDmg);
+    }else if(!j.fusionReserve&&p.victims.length&&p.damage>200&&u.mana>=q.ce&&u.hp>p.self+180&&(!maho||ownRed.flight.ends<=1)){
+     proposal({...q,stage:'reserve'},'reservePurpleChant',{c:o.c,r:o.r,orbId:o.id},540+Math.min(170,p.damage*.12));
+    }
+   }else stateLost('flight path no longer viable');
+  }else if(!ownRed&&outRed>=65){
+   const qlist=[];
+   const quote=(o,origin,placed,out)=>{
+    const path=flightPath(origin,o);if(!path)return;
+    const p=projected(o,out,outRed,origin);if(!p.victims.length||p.damage<420||u.hp<=p.self+220)return;
+    const move=dist(origin,u)>.01,steps=2+(move?1:0)+(placed?0:1);
+    const upkeep=placed&&o.hold?0:hold,ce=cePrice(u,orbCost('red',outRed))+reserve+upkeep+safety+(placed?0:cePrice(u,orbCost('blue',out)));
+    if(u.mana<ce||steps>ap+2||ap===1&&!move&&placed&&values.redFlightEnds<=1)return;
+    const vulnerable=!main.stunned&&!main.burn&&Math.min(it(main,o),it(main,path[0]))<=skills.cut[3];
+    const water=publicShadows&&!main.stunned&&!main.burn&&it(main,path[0])<=skills.water[3]?simulateProjectileGravity(main,path[0],values.waterSpeed,o,false):null;
+    const caught=water?.hitTarget&&!water.intercepted&&simulateProjectileGravity(main,path[0],values.waterSpeed,o,true).intercepted;
+    const maho=seen.some(w=>w.sk==='mahoraga'&&dist(w,o)<=values.mahoBreakRange);
+    if(maho&&!placed)return;
+    const survival=Math.max(.15,1-(vulnerable?(publicShadows?.25:.55):0)-(water?.hitTarget&&!water.intercepted?(caught?.08:.22):0)-(maho?.42:0));
+    const danger=obsThreat(origin);
+    const utility=(p.damage*.78-p.self*.62)*survival-steps*80-ce*.7-danger*.45;
+    if(utility<140||p.victims.length===1&&!p.lethal&&p.damage<650)return;
+    qlist.push({...p,o,origin,placed,out,move,steps,ce,upkeep,survival,danger,utility:utility+(liveAnchor?.id===o.id&&o.id!=null?90:0)});
+   };
+   const origins=[u,...routes.filter(p=>!p.unknown).sort((a,b)=>obsThreat(a)-obsThreat(b)||dist(b,main)-dist(a,main)).slice(0,12)];
+   for(const o of ownBlue.filter(o=>(o.out??50)>=65))for(const origin of origins)quote(o,origin,true,o.out??50);
+   if(!liveAnchor&&legal('blue')&&blueAllowed(u,65)){
+    const out=Math.min(100,blueRoom(u),maxAffordableOut(u,'blue')),sites=[];
+    for(let dr=-skills.blue[3];dr<=skills.blue[3];dr++)for(let dc=-skills.blue[3];dc<=skills.blue[3];dc++){
+     const o={c:u.c+dc,r:u.r+dr};
+     if(!blueGroundOK(u,o)||!blueGroundOK(u,o,'red')||blocked(o)||ownBlue.some(b=>dist(b,o)<.01))continue;
+     const p=projected(o,out,outRed,u);if(p.victims.length&&p.damage>=420)sites.push({o,rank:p.damage-p.self*.5});
+    }
+    for(const {o} of sites.sort((a,b)=>b.rank-a.rank).slice(0,8))quote(o,u,false,out);
+   }
+   const q=qlist.sort((a,b)=>b.utility-a.utility)[0];
+   if(q){
+    const score=360+Math.min(300,q.utility*.55)+(active&&q.o.id===prior.anchorId?85:0);
+    if(!q.placed)proposal({...q,stage:'anchor'},'blue',{blueGroup:true,points:[point(q.o)]},score,q.out);
+    else if(q.move)proposal({...q,stage:'position'},'move',q.origin,score);
+    else if(legal('red'))proposal({...q,stage:'flight'},'red',{c:q.o.c,r:q.o.r,delayedRed:true},score+80,outRed);
+   }else stateLost('no affordable viable anchor or trajectory');
+  }else if(active&&!ownRed?.flight)stateLost('red unavailable');
+ }
  const moveCandidates=[];
  for(const a of routes){
   if(a.unknown)continue;
@@ -10068,6 +10262,7 @@ function beliefPlan(u,all=false){
  }
  if(gojoDomainFight&&!j.zone&&!j.pending&&j.brain+1<brainLimit()&&!low&&u.mana<cost(u,gojoDomainMode)+(j.burn?cost(u,'repair'):0)+12&&u.mana<u.mmana-45)attempt('rest',null,main.zone?275:300);
  attempt('rest',null,u.mana<45?200:G&&hasOrbs&&u.mana<cePrice(u,skills.purple[1])+25?280:G&&(ownBlue.length||ownRed)&&u.mana<95?165:45);
+ if(sukunaGoal)sukunaGoalOffer(u,main,sukunaGoal,attempt,routes,opts,fusionDanger);
  // Only own remaining resources and observed opponent state enter the bounded second-action estimate.
  opts.sort((a,b)=>b.s-a.s);
  const shortlist=opts.slice(0,6);
@@ -10092,7 +10287,7 @@ function beliefPlan(u,all=false){
   return next;
  }
  for(const o of shortlist)o.s+=follow(o)*.65;
- const result=shortlist.sort((a,b)=>b.s-a.s).map(o=>({k:o.k,b:o.b,out:o.out??null,s:o.s+(Math.random()-.5)*rng}));
+ const result=shortlist.sort((a,b)=>b.s-a.s).map(o=>({k:o.k,b:o.b,out:o.out??null,s:o.s+(Math.random()-.5)*rng,...(o.terminalGoal?{terminalGoal:o.terminalGoal}:{})}));
  result.sort((a,b)=>b.s-a.s);
  return all?result:result[0];
 }
@@ -11109,19 +11304,26 @@ function blueValidTargets(u,orb){
  }
  return out;
 }
+function blueRouteTile(u,c,r){
+ return z(c,r)&&World.here(u.f,c,r)&&!Wr(c,r)&&World.canStand(u,c,r)&&!split(u,{c,r});
+}
+function blueRouteStep(u,from,to,orb){
+ const dc=to.c-from.c,dr=to.r-from.r;
+ return dist(to,orb)<dist(from,orb)-1e-8&&blueRouteTile(u,to.c,to.r)&&
+  (!dc||!dr||blueRouteTile(u,from.c+dc,from.r)&&blueRouteTile(u,from.c,from.r+dr));
+}
 function bluePath(u,from,to,orb){
  if(!u||!from||!to||!orb||!Number.isInteger(to.c)||!Number.isInteger(to.r)||!z(to.c,to.r)||split(u,to))return null;
  if(from.c===to.c&&from.r===to.r||dist(to,orb)>=dist(from,orb)-1e-8)return null;
  const open=[[point(from)]],seen=new Set([from.c+','+from.r]);
- const allow=(c,r)=>z(c,r)&&World.here(u.f,c,r)&&!Wr(c,r)&&World.canStand(u,c,r)&&!split(u,{c,r});
  while(open.length){
-  const path=open.shift(),cur=path[path.length-1],d=dist(cur,orb);
+  const path=open.shift(),cur=path[path.length-1];
   if(cur.c===to.c&&cur.r===to.r)return path;
   const neighbors=[];
   for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){
    if(!dc&&!dr)continue;
    const c=cur.c+dc,r=cur.r+dr,key=c+','+r;
-   if(seen.has(key)||dist({c,r},orb)>=d-1e-8||!allow(c,r)||dc&&dr&&(!allow(cur.c+dc,cur.r)||!allow(cur.c,cur.r+dr)))continue;
+   if(seen.has(key)||!blueRouteStep(u,cur,{c,r},orb))continue;
    neighbors.push({c,r});
   }
   neighbors.sort((a,b)=>dist(a,to)-dist(b,to)||dist(a,orb)-dist(b,orb));
@@ -12109,13 +12311,57 @@ function canControlOrbs(u){
  return !!(u?.j&&P.pcs.includes(u)&&blue(u)&&u.hp>0&&!u.away&&u.f===P.turn&&!u.jStun&&!u.j.stun&&!u.j.stagger&&!u.j.burn&&!u.j.loan&&!u.j.amp&&!u.j.pending&&!u.j.charge&&!u.gold&&!P.over&&(u.j.orb||u.j.red));
 }
 function canFreeUnit(u){return readyShikigami(u).some(m=>['move','attack','breakOrb','regen','guardOwner','spaceArm'].some(a=>{const q=shikiTargets(u,m,a);return q.m.length||q.a.length}))||canControlOrbs(u)||!!(u?.j&&['dropInnerSureHit','restoreInnerSureHit'].some(key=>isFreeDomainAction(u,key)&&valid(u,key)))||!!(u?.j&&P.pcs.includes(u)&&u.hp>0&&!u.away&&u.f===P.turn&&!u.jStun&&!u.j.stun&&!u.j.pending&&!u.j.charge&&!u.gold&&!P.over&&(u.j.amp||P.shinjuku&&['hiddenWheel','revealWheel','rctStream','reserveShadowRescue'].some(k=>valid(u,k))))}
+// The AI still uses canFreeUnit to enumerate all optional zero-AP
+// support/orb actions. Human auto-end needs a narrower predicate: a passive
+// field object is not outstanding work.
+function blueHasDestination(target,orb,owner=target){
+ // A longer monotone Blue route necessarily begins with a legal adjacent
+ // step, so existence needs at most eight path probes, not a board scan.
+ for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){
+  if(!dc&&!dr)continue;
+  const dest={c:target.c+dc,r:target.r+dr};
+  if(World.here(owner.f,dest.c,dest.r)&&blueRouteStep(target,point(target),dest,orb))return true;
+ }
+ return false;
+}
+function freeBlueOpportunity(u){
+ if(u.j?.freeBlueUsed||!canControlOrbs(u)||!World.canHit(u.f,u))return false;
+ return blueOrbs(u).some(orb=>{
+  if(!canAimBlue(u,orb))return false;
+  const targets=blueValidTargets(u,orb);
+  return targets.length===1&&targets[0]===u&&blueHasDestination(u,orb);
+ });
+}
+function freeTacticalOpportunity(u){
+ if(!u?.j||!P.pcs.includes(u)||u.hp<=0||u.away||u.f!==P.turn)return false;
+ if(freeBlueOpportunity(u))return true;
+ if(readyShikigami(u).some(m=>['move','attack','breakOrb','regen','guardOwner','spaceArm'].some(a=>{
+  const q=shikiTargets(u,m,a);return q.m.length||q.a.length;
+ })))return true;
+ if(u.j.amp&&valid(u,'amp'))return true;
+ if(P.shinjuku&&['hiddenWheel','revealWheel','reserveShadowRescue','dropInnerSureHit','restoreInnerSureHit'].some(k=>valid(u,k)))return true;
+ return false;
+}
+ // Only an explicitly opened orb editor earns an inactivity window. This is
+ // transient UI state, not part of match state/undo, and is never AI-visible.
+ const ORB_EDIT_IDLE=3500;
+ let orbEditWindow=null;
+ function touchOrbEdit(u){
+  if(!u||Y()||P.over||P.inMenu||!selOrb||selOrb.uid!==u.id||!canControlOrbs(u)||!currentFieldOrb(u,selOrb.kind,selOrb.id??null))return;
+  if(P.pl[u.f].ap>0){orbEditWindow=null;return}
+  orbEditWindow={sid:x,rnd:P.rnd,turn:P.turn,uid:selOrb.uid,kind:selOrb.kind,id:selOrb.id??null,until:performance.now()+ORB_EDIT_IDLE};
+ }
+ function explicitOrbEdit(f){
+  const selected=selOrb&&P.pcs.find(p=>p.id===selOrb.uid&&p.f===f);
+  if(!selected||!canControlOrbs(selected)||!currentFieldOrb(selected,selOrb.kind,selOrb.id??null)){orbEditWindow=null;return false}
+  if(P.pl[f].ap>0){orbEditWindow=null;return true}
+  const old=orbEditWindow;
+  if(!old||old.sid!==x||old.rnd!==P.rnd||old.turn!==f||old.uid!==selOrb.uid||old.kind!==selOrb.kind||old.id!==(selOrb.id??null))touchOrbEdit(selected);
+  return !!orbEditWindow&&performance.now()<orbEditWindow.until;
+ }
 function canFreeTurn(f){
  if(Y()||P.over||P.inMenu)return false;
- if(selOrb){
-  const u=P.pcs.find(p=>p.id===selOrb.uid);
-  if(u&&u.f===f&&canControlOrbs(u)&&currentFieldOrb(u,selOrb.kind,selOrb.id??null))return true;
- }
- return P.pcs.some(u=>u.f===f&&canFreeUnit(u));
+ return explicitOrbEdit(f)||P.pcs.some(u=>u.f===f&&freeTacticalOpportunity(u));
 }
 function orbAct(u,kind,op,val,orbId=null){
  if(busy()||acting()||P.anim||P.inMenu||!canControlOrbs(u)||!['orb','red'].includes(kind))return false;
@@ -13145,8 +13391,13 @@ function beliefFreeAI(u,offer){
    }
   }
   if(!action&&m.sk==='mahoraga'&&!u.j.worldReady&&rival&&beliefInfinity(rival)&&!rival.concealed){
+   const goal=sukunaFinalGoal(u,rival),currentRisk=goal?.mahoRisk||0;
+   if(goal&&currentRisk>=m.hp&&m.adaptStage<2){
+    const safer=mv.map(p=>({p,risk:sukunaMahoRisk(u,m,rival,p)})).filter(o=>o.risk<currentRisk&&o.risk<m.hp&&it(o.p,rival)<=Math.max(2,it(m,rival)+1)).sort((a,b)=>a.risk-b.risk||dist(a.p,rival)-dist(b.p,rival))[0];
+    if(safer)action=['move',safer.p];
+   }
    const lethalThreat=rival.action&&['purple','chant','burst'].includes(rival.action.kind)&&u.hp<750;
-   if(lethalThreat){const guards=shikiTargets(u,m,'guardOwner').m;if(guards.length)action=['guardOwner',guards[0]]}
+   if(!action&&lethalThreat){const guards=shikiTargets(u,m,'guardOwner').m;if(guards.length)action=['guardOwner',guards[0]]}
    const canArm=m.adaptStage>=2&&!rival.injuredArm&&rival.hp>0&&rival.action?.kind!=='brace';
    if(!action&&canArm){const target=shikiTargets(u,m,'spaceArm').a.find(q=>q.id===rival.id);if(target)action=['spaceArm',target]}
    const targets=shikiTargets(u,m,'attack').a.filter(q=>q.id===rival.id);
@@ -13203,6 +13454,7 @@ function beliefFreeAI(u,offer){
   const activeMaho=findShikigami(u,'mahoraga'),analysisNeed=P.shinjuku&&!j.mahoDead&&(j.wheelOn&&j.adapt<4||activeMaho&&activeMaho.actLeft>0);
   const response=P.shinjuku&&!G&&domainThreat&&!j.zone&&j.brain<brainLimit()&&ap>0&&u.mana>=cost(u,'shrine');
   if(fusionCanStop)free('amp',2200);
+  else if(!G&&main&&P.shinjuku&&(P.ad[u.f]||'hard')==='hard'&&ap>0&&!domainThreat&&(()=>{const q=sukunaWorldQuote(u,main);return j.worldReady&&q&&(q.lethal||q.urgent)&&u.mana>=cost(u,j.signed?'world':'worldVow')})())free('amp',2180);
   else if(response||(!preserve&&(domainThreat||j.wheelOn||j.worldReady||activeMaho)&&ap>0)||analysisNeed&&!j.ampContact&&u.hp>u.mhp*.25&&!j.zone)free('amp',1960);
  }
  if(G&&canControlOrbs(u)){
@@ -13249,8 +13501,11 @@ function beliefFreeAI(u,offer){
   }
   const offerOrb=(kind,o,op,score)=>offer(score,'duelOrb',u,[kind,op,true,o.id??null],done=>{Va.duelOrb(u,kind,op,true,o.id??null);zn();done()});
   if(own.length&&u.mana>=values.orbHoldCost+35&&(ap<=1||!red)){
-   const goal=P.shinjuku?beliefMemory(u).fusionGoal:null;
-   const o=(goal&&own.find(w=>w.id===goal.orbId&&!w.hold))||own.find(w=>!w.hold);if(o)offerOrb('orb',o,'hold',1950);
+   const mem=beliefMemory(u),terminal=P.shinjuku&&(P.ad[u.f]||'hard')==='hard'&&mem.gojoFinisherGoal;
+   const active=terminal&&!['abandoned','complete'].includes(terminal.stage);
+   const goal=P.shinjuku?mem.fusionGoal:null;
+   const o=active?own.find(w=>w.id===terminal.anchorId&&!w.hold):(goal&&own.find(w=>w.id===goal.orbId&&!w.hold))||own.find(w=>!w.hold);
+   if(o&&(!active||u.mana>=terminal.budget.ce-terminal.budget.upkeep+cePrice(u,values.orbHoldCost)))offerOrb('orb',o,'hold',1950);
   }
   if(red&&!red.flight&&!red.hold&&own.length&&u.mana>=values.orbHoldCost+58&&ap<=1)offerOrb('red',red,'hold',1940);
   else if(red&&!red.flight&&!red.hold&&!red.loop&&u.mana>=values.redLoopCost+30&&foes.some(w=>!split(u,w)))offerOrb('red',red,'loop',1930);
@@ -13301,16 +13556,31 @@ function offerFreeAI(u,offer){
   }
  }
 }
+function confirmGojoGoal(u,a,before){
+ const q=a.terminalGoal;if(!q||!P.shinjuku||!blue(u)||(P.ad[u.f]||'hard')!=='hard')return;
+ const mem=beliefMemory(u),next={...q,lastConfirmedEvent:mem.sequence};
+ if(a.k==='blue'){
+  const orb=blueOrbs(u).find(o=>!before.includes(o.id)&&dist(o,q.anchor)<.01);
+  if(!orb)return;
+  next.anchorId=orb.id;next.stage='position';
+ }else if(a.k==='red'){
+  const red=u.j.red,orb=fusionTarget(u);
+  if(!red?.flight||!orb||orb.id!==q.anchorId)return;
+  next.redId=red.id;next.stage='flight';
+ }else if(a.k==='reservePurpleChant'&&u.j.fusionReserve?.blueId!==q.anchorId)return;
+ mem.gojoFinisherGoal=next;
+}
 function offerAI(u,offer){
  offerFreeAI(u,offer);
  const list=plan(u,true);if(!list.length)return;
  for(const a of list.slice(0,4)){
   const {k,b,out}=a;
   if(k==='move'){
-   offer(900+a.s,'doMove',u,[b.c,b.r],done=>an(u,b.c,b.r,done));
+   offer(900+a.s,'doMove',u,[b.c,b.r],done=>an(u,b.c,b.r,()=>{if(u.c===b.c&&u.r===b.r)confirmGojoGoal(u,a,[]);done()}));
   }else{
    offer(900+a.s,'duelCast',u,[k,b,null,out??null],done=>{
-    if(aiGojoCanDeclare(u,k)&&Va.duelCast(u,k,b,null,out??null)){zn();setTimeout(done,Math.max(70,(k==='heavy'?735:['purple','fire','world','burst'].includes(k)?760:520)/J(),settle()))}else done();
+    const before=a.terminalGoal&&k==='blue'?blueOrbs(u).map(o=>o.id):[];
+    if(aiGojoCanDeclare(u,k)&&Va.duelCast(u,k,b,null,out??null)){confirmGojoGoal(u,a,before);zn();setTimeout(done,Math.max(70,(k==='heavy'?735:['purple','fire','world','burst'].includes(k)?760:520)/J(),settle()))}else done();
    });
   }
  }
@@ -13371,7 +13641,7 @@ function blueZoneHit(c,r){
  let best=null;
  for(const h of live()){
   if(!blue(h))continue;
-  if(dist({c,r},h.j.zone)<=h.j.zone.rad+.35){
+  if(dist({c,r},h.j.zone)<=visualBlueRadius(h.j.zone,h)+.35){
    if(!best||h.j.zone.rad<best.j.zone.rad)best=h;
   }
  }
@@ -13399,10 +13669,10 @@ function hint(){
   const u=P.pcs.find(a=>a.id===selOrb.uid);
   if(u?.j?.[selOrb.kind])return (selOrb.kind==='red'?'🔴 正在调控场上「赫」':'🔵 正在调控场上「苍」')+' · 免费调节输出(0-100%) / 不消失'+(selOrb.kind==='red'?' / 回旋':'')+'（不消耗行动点）';
  }
- if(!Y()&&!P.over&&P.pl[P.turn]?.ap<=0&&canFreeTurn(P.turn))return '⚡ 行动点已用完 · 仍可调控场上术式或状态（0⚡），完成后点「结束回合」';
+ if(!Y()&&!P.over&&P.pl[P.turn]?.ap<=0&&canFreeTurn(P.turn))return '⚡ 行动点已用完 · 仍有免费操作或独立式神行动，完成后点「结束回合」';
  return '';
 }
-function clear(){chosen='';aimPt=null;selOrb=null;blueMoveAim=false;blueGroupAim=null;redDelayAim=false;shikiAim=null;lastTabUnit=null;g('juBar').classList.remove('show')}
+function clear(){chosen='';aimPt=null;selOrb=null;orbEditWindow=null;blueMoveAim=false;blueGroupAim=null;redDelayAim=false;shikiAim=null;lastTabUnit=null;g('juBar').classList.remove('show')}
 function use(u,k,b,cell=null,prepTarget=null){
  if(busy()||acting()||(!(k==='amp'&&u.j.amp)&&!isFreeDomainAction(u,k)&&!isFreeSupportAction(u,k)&&!Tt(u))||P.anim||P.over||Y()||P.selP!==u.id)return;
  const out=k==='blue'||k==='red'?castPower[k]:k==='prep'||k==='hiddenWheel'?prepTarget:null;
@@ -13430,6 +13700,7 @@ function renderOrbControl(bar,u,kind,orbId=null){
    applyBtn.textContent='消散'+nm;applyBtn.disabled=false;applyBtn.className='aim';
    return;
   }
+  if(o.flight){stat.className='lack';stat.textContent='飞行中的赫不可调非零输出 · 可消散或引爆';applyBtn.textContent='飞行中';applyBtn.disabled=true;applyBtn.className='';return}
   const curOut=o.out??50,paid=o.paid??orbCost(sk,curOut),q=orbTuneQuote(u,sk,draftOut,paid),delta=q.delta;
   const lack=!q.can;
   stat.className=lack?'lack':'';
@@ -13437,10 +13708,11 @@ function renderOrbControl(bar,u,kind,orbId=null){
   stat.textContent=draftOut+'% · '+(delta?'补蓝'+delta:'免费')+' · '+extra+(lack?' (咒力不足)':'');
   applyBtn.textContent='确认输出';applyBtn.disabled=lack||draftOut===curOut;applyBtn.className=applyBtn.disabled?'':'aim';
  };
- rng.oninput=syncStat;
+ rng.oninput=()=>{touchOrbEdit(u);syncStat()};
  applyBtn.onclick=()=>{
   if(busy()||acting()||P.anim||P.over||Y())return;
   if(Va.duelOrb(u,kind,'out',draftOut,o.id??null)){
+   touchOrbEdit(u);
    if(!currentFieldOrb(u,kind,o.id??null))selOrb=null;
    panel(u);ao(u);zn();Un();
   }else It('咒力不足');
@@ -13452,7 +13724,7 @@ function renderOrbControl(bar,u,kind,orbId=null){
  holdBtn.disabled=!o.hold&&!orbCanSpend(u,values.orbHoldCost);
  holdBtn.onclick=()=>{
   if(busy()||acting()||P.anim||P.over||Y())return;
-  if(Va.duelOrb(u,kind,'hold',!o.hold,o.id??null)){panel(u);ao(u);zn();Un()}else It('咒力不足');
+  if(Va.duelOrb(u,kind,'hold',!o.hold,o.id??null)){touchOrbEdit(u);panel(u);ao(u);zn();Un()}else It('咒力不足');
  };
  box.append(head,rng,stat,applyBtn,holdBtn);
  if(!isRed&&canAimBlue(u,o)){
@@ -13471,19 +13743,19 @@ function renderOrbControl(bar,u,kind,orbId=null){
     const target=visible.find(w=>String(w.id)===select.value),isFree=target===u&&tgs.length===1&&!u.j.freeBlueUsed;
     mvBtn.className=isActive?'aim':'';
     mvBtn.textContent=isActive?'取消苍位移':(target===u?'借苍位移':'牵引目标')+(isFree?' (0⚡)':' (1⚡)');
-    mvBtn.disabled=!target||(!isFree&&!Tt(u));
+    mvBtn.disabled=!target||(!isFree&&!Tt(u))||!blueHasDestination(target,o,u);
    };
-   select.onchange=()=>{if(isActive){blueMoveAim={ownerId:u.id,orbRef:o.id??o,targetId:Number(select.value)};panel(u);ao(u);Un()}else refresh()};
+   select.onchange=()=>{touchOrbEdit(u);if(isActive){blueMoveAim={ownerId:u.id,orbRef:o.id??o,targetId:Number(select.value)};panel(u);ao(u);Un()}else refresh()};
    mvBtn.onclick=()=>{
     if(busy()||acting()||P.anim||P.over||Y()||currentBlueOrb(u,o)!==o)return;
-    blueMoveAim=isActive?false:{ownerId:u.id,orbRef:o.id??o,targetId:Number(select.value)};
+    touchOrbEdit(u);blueMoveAim=isActive?false:{ownerId:u.id,orbRef:o.id??o,targetId:Number(select.value)};
     chosen='';aimPt=null;panel(u);ao(u);Un();
    };
    refresh();if(visible.length>1)box.append(select);box.append(mvBtn);
   }
  }
  if(isRed&&o.flight){
-  const db=document.createElement('button');db.type='button';db.textContent='提前引爆赫 (0⚡)';db.onclick=()=>{if(!Y()&&Va.duelOrb(u,'red','detonate',null,o.id??null)){panel(u);ao(u);zn();Un()}};box.append(db);
+  const db=document.createElement('button');db.type='button';db.textContent='提前引爆赫 (0⚡)';db.onclick=()=>{if(!Y()&&Va.duelOrb(u,'red','detonate',null,o.id??null)){touchOrbEdit(u);panel(u);ao(u);zn();Un()}};box.append(db);
  }
  if(isRed&&!o.flight){
   const loopBtn=document.createElement('button');
@@ -13493,7 +13765,7 @@ function renderOrbControl(bar,u,kind,orbId=null){
   loopBtn.disabled=!o.loop&&!orbCanSpend(u,values.redLoopCost);
   loopBtn.onclick=()=>{
    if(busy()||acting()||P.anim||P.over||Y())return;
-   if(Va.duelOrb(u,'red','loop',!o.loop,o.id??null)){panel(u);ao(u);zn();Un()}else It('咒力不足');
+   if(Va.duelOrb(u,'red','loop',!o.loop,o.id??null)){touchOrbEdit(u);panel(u);ao(u);zn();Un()}else It('咒力不足');
   };
   box.append(loopBtn);
  }
@@ -13506,46 +13778,122 @@ function renderOrbControl(bar,u,kind,orbId=null){
  }
  const closeBtn=document.createElement('button');
  closeBtn.type='button';closeBtn.textContent='收起';
- closeBtn.onclick=()=>{selOrb=null;blueMoveAim=false;panel(u);ao(u);Un()};
+ closeBtn.onclick=()=>{selOrb=null;orbEditWindow=null;blueMoveAim=false;panel(u);ao(u);Un()};
  box.append(closeBtn);
  syncStat();
  bar.append(box);
 }
+const duelFamilies=G=>G?[
+ ['body','体术','fist',['fist','reinforce','heavy','throw','brace','reserveBrace','reserveDodge']],
+ ['blue','苍','blue',['blue','warp','blueChantBoost']],
+ ['red','赫','red',['red']],
+ ['purple','茈','purple',['purple','burst','chant','vow','reservePurpleChant','prep']],
+ ['domain','领域','domain',['void','voidReverse','voidMini','reverse','shrink','expand','shell','simple','flower','amp']],
+ ['heal','反转','heal',['heal','repair','rctStream','rest']]
+]:[
+ ['body','体术','fist',['fist','reinforce','heavy','throw','brace','reserveBrace','reserveDodge']],
+ ['slash','斩击','slash',['cut','cleave','web','fire','world','worldVow','prep']],
+ ['shadows','十影','shadow',['wheel','manifestMaho','agito','rabbit','water','shadowStep','hiddenWheel','revealWheel','observeSpace','reserveRescue','reserveShadowRescue','recallShadows']],
+ ['domain','御厨子','domain',['shrine','shrineCompact','shrineClosed','shrink','expand','shell','basket','dropInnerSureHit','restoreInnerSureHit']],
+ ['amp','展延','amp',['amp','ampContact']],
+ ['heal','反转','heal',['heal','repair','rctStream','rest']]
+];
+function duelFamily(u,k){const groups=duelFamilies(blue(u));return groups.find(f=>f[3].includes(k))?.[0]||(skillGroup[k]==='dom'?'domain':skillGroup[k]==='sup'?'heal':'body')}
+function duelAp(u,k){
+ if(k==='amp'&&u.j.amp||isFreeDomainAction(u,k)||isFreeSupportAction(u,k))return 0;
+ return ['burst','vow'].includes(k)||k==='chant'&&!preparedFor(u,k)?2:1;
+}
+function duelWhy(u,k){
+ const j=u.j,q=j.zone;
+ if(P.turn!==u.f)return '非己方回合';
+ if(j.stun||u.jStun||u.away)return '受控中';
+ if(j.charge)return '咏唱蓄力中';
+ if(j.pending&&!(P.shinjuku&&domainPhysical.has(k)))return '领域展开中';
+ if(tech.has(k)&&j.burn)return '术式熔断 '+j.burn+' 回合';
+ if(tech.has(k)&&j.amp)return '先解除展延';
+ if(tech.has(k)&&j.loan)return '束缚限制中';
+ if(personalShrine.has(k)&&tenShadowsActive(u))return '先收回十影';
+ if(j.armLost&&(domainSkills.has(k)||['simple','basket','throw','world'].includes(k)))return '断臂限制';
+ if(j.cd[k]>0)return '冷却 '+j.cd[k]+' 回合';
+ if(duelAp(u,k)>Lt(u))return '行动点不足';
+ if(u.mana<cost(u,k))return '咒力不足';
+ if(['purple','burst'].includes(k)&&!(j.orb&&j.red))return '需场上苍与赫';
+ if(['purple','burst'].includes(k)&&j.red?.flight)return '赫飞行中';
+ if(k==='burst'&&P.shinjuku||k==='vow'&&P.shinjuku)return '此模式不可用';
+ if(domainSkills.has(k)&&q)return '领域已展开';
+ if(k==='heal'&&u.hp>=u.mhp&&!j.armLost)return '生命已满';
+ if(k==='rest'&&u.mana>=u.mmana)return '咒力已满';
+ if(k==='repair'&&!j.burn)return '无需修复术式';
+ if(k==='red'&&j.red?.flight)return '场上赫正在飞行';
+ if(k==='world'&&!j.worldReady&&P.shinjuku||k==='worldVow'&&!j.worldReady)return '尚未完成空间斩适应';
+ if(k==='world'&&P.shinjuku&&!preparedFor(u,'world')||k==='chant'&&P.shinjuku&&!preparedFor(u,k)&&!j.openingVeil)return '先咏唱蓄势';
+ if(k==='reservePurpleChant')return '需飞行中的赫和可融合苍';
+ if(k==='blueChantBoost')return '需可追加咏唱的场上苍';
+ if(k==='manifestMaho')return '需法轮完成适应';
+ if(k==='observeSpace')return '需见证空间斩';
+ if(k==='revealWheel')return '需隐蔽法轮且离开领域';
+ if(k==='hiddenWheel')return '需适应条件且十影未显化';
+ if(k==='heavy')return '需可攻击的失衡目标';
+ if(k==='shell')return '附近无可破坏结界';
+ if(k==='fire')return '需先使用解与捌';
+ if(k==='prep'&&!prepSkills(u).length)return '先收回十影';
+ return '当前状态、目标或前置条件不足';
+}
+let duelFamilyTab=null;
 function panel(u){
  const bar=g('juBar');bar.classList.toggle('show',!!u.j);
  if(!u.j)return;
  const j=u.j,list=keys(u);
  let prepSelection=prepSkills(u)[0],hiddenSelection='void';
+ const families=duelFamilies(blue(u));
  if(selOrb&&(selOrb.uid!==u.id||!currentFieldOrb(u,selOrb.kind,selOrb.id??null)||!canControlOrbs(u)))selOrb=null;
  if(lastTabUnit!==u.id){
   lastTabUnit=u.id;aimPt=null;blueMoveAim=false;blueGroupAim=null;redDelayAim=false;
-  activeTab=j.burn?'sup':live().some(w=>!X(u.f,w))||fighters().some(w=>!X(u.f,w)&&w.j.pending)?'dom':'atk';
+  duelFamilyTab=j.burn?'heal':live().some(w=>!X(u.f,w))||fighters().some(w=>!X(u.f,w)&&w.j.pending)?'domain':null;
  }
- if(chosen&&skillGroup[chosen])activeTab=skillGroup[chosen];
+ if(chosen)duelFamilyTab=duelFamily(u,chosen);
+ if(selOrb)duelFamilyTab=selOrb.kind==='red'?'red':'blue';
+ if(shikiAim)duelFamilyTab='shadows';
+ const oldScroll=bar.dataset.openFamily===duelFamilyTab?bar.querySelector('.duel-context')?.scrollTop||0:0;bar.dataset.openFamily=duelFamilyTab||'';
  bar.replaceChildren();
+ bar.classList.toggle('duel-red',!blue(u));bar.classList.add('duel-dock');
+ const ctx=document.createElement('section');ctx.className='duel-context';ctx.hidden=!duelFamilyTab;
+ const title=document.createElement('div');title.className='duel-context-title';
+ const nm=document.createElement('b');nm.textContent=families.find(x=>x[0]===duelFamilyTab)?.[1]||'术式';
+ const ap=document.createElement('span');ap.textContent='⚡ '+Lt(u)+' · 咒力 '+u.mana;
+ const close=document.createElement('button');close.type='button';close.textContent='收起';close.setAttribute('aria-label','收起术式菜单');
+ close.onclick=()=>pickFamily(null);
+ title.append(nm,ap,close);
+ const cards=document.createElement('div');cards.className='duel-cards';
+ const opts=document.createElement('div');opts.className='duel-options';
+ ctx.append(title,cards,opts);
+ function pickFamily(id){
+  chosen='';aimPt=null;selOrb=null;blueMoveAim=false;blueGroupAim=null;redDelayAim=false;shikiAim=null;
+  duelFamilyTab=id;panel(u);ao(u);Un();
+ }
  const info=document.createElement('strong');
  const ad0=!blue(u)?ensureAdapts(j):null;
  const adaptTxt=blue(u)?(j.zone?' · 壳 '+j.zone.hp:''):(j.worldReady?' · 世界斩就绪':j.adapt>=4?' · 空间 '+j.adapt2+'/2':' · 适应 '+j.adapt+'/4')+(ad0&&(ad0.blue||ad0.red)?' (苍'+ad0.blue+' 赫'+ad0.red+')':'');
  const aimTxt=chosen?(isAimRay(chosen)?(aimPt?' · 点确认发射或点别处改方向':' · 点击任意方向瞄准'):' · 点目标'):'';
  const orbBadge=blue(u)?' · 苍'+(j.orb?'●'+blueOrbs(u).length+'个/'+blueTotal(u)+'%':'○')+' 赫'+(j.red?'●'+(j.red.out??50)+'%':'○'):'';
  info.textContent='咒力 '+u.mana+' · 脑损 '+j.brain+'/'+brainLimit()+' · 反转 '+(j.rct??100)+'%'+(j.armLost?' · 断臂':'')+(j.brace?' · 防御':j.reactArmed?' · 已预留防御':'')+(j.chantBoost?' · 蓄势':'')+(j.rctStream?' · 持续反转':'')+(j.hiddenAdapt?.active?' · 隐蔽法轮 '+hiddenStatus(j.hiddenAdapt):'')+(j.mahoRescue?' · 已预留破域':'')+(j.stagger?' · 失衡':'')+(j.burn?' · 熔断 '+j.burn:'')+(j.amp?' · 展延中':'')+(j.def?' · '+label(j.def):'')+adaptTxt+orbBadge+aimTxt;
- bar.append(info);
- if(selOrb&&canControlOrbs(u))renderOrbControl(bar,u,selOrb.kind,selOrb.id??null);
- const tabs=document.createElement('div');
- tabs.className='ju-tabs';tabs.setAttribute('role','tablist');
+ info.className='duel-info';info.setAttribute('aria-label',info.textContent);info.title=info.textContent;
+ const status=document.createElement('details');status.className='duel-status';
+ const statusHead=document.createElement('summary');statusHead.textContent='咒力 '+u.mana+' · 脑损 '+j.brain+'/'+brainLimit()+' · 反转 '+(j.rct??100)+'%'+(j.armLost?' · 断臂':'')+(j.burn?' · 熔断':'')+(j.amp?' · 展延':'')+'  ▾';
+ status.append(statusHead,info);bar.append(status);
+ if(selOrb&&canControlOrbs(u))renderOrbControl(opts,u,selOrb.kind,selOrb.id??null);
+ const tabs=document.createElement('div');tabs.className='duel-families';tabs.setAttribute('role','tablist');
  const domAlert=!j.zone&&(live().some(w=>!X(u.f,w))||fighters().some(w=>!X(u.f,w)&&w.j.pending));
- for(const [id,name] of tabMeta){
-  const avail=list.filter(k=>(skillGroup[k]||'atk')===id&&valid(u,k)).length;
-  const tab=document.createElement('span');
-  tab.className='ju-tab'+(activeTab===id?' on':'')+(id==='dom'&&domAlert?' alert':'');
-  tab.setAttribute('role','tab');tab.setAttribute('tabindex','0');tab.setAttribute('aria-selected',String(activeTab===id));
-  tab.textContent=name+'('+avail+')';
-  const pick=()=>{activeTab=id;panel(u)};
-  tab.onclick=pick;
-  tab.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick()}};
-  tabs.append(tab);
+ for(const [id,name,icon] of families){
+  const avail=list.filter(k=>duelFamily(u,k)===id&&valid(u,k)).length;
+  const tab=document.createElement('button');tab.type='button';tab.className='duel-family'+(duelFamilyTab===id?' on':'')+(id==='domain'&&domAlert?' alert':'');
+  tab.dataset.duelFamily=id;tab.setAttribute('role','tab');tab.setAttribute('aria-selected',String(duelFamilyTab===id));tab.setAttribute('aria-label',name+'（'+avail+'项当前可用）');
+  const art=document.createElement('i');art.className='duel-icon '+icon;art.textContent=({shadow:'影',domain:'域',amp:'盾',heal:'✚'})[icon]||'';
+  const lbl=document.createElement('b');lbl.textContent=name;tab.append(art,lbl);
+  const count=document.createElement('small');count.textContent=avail+'项';tab.append(count);
+  tab.onclick=()=>pickFamily(duelFamilyTab===id?null:id);tabs.append(tab);
  }
- bar.append(tabs);
+ bar.append(ctx,tabs);
  for(const k of list){
   const btn=document.createElement('button');
   btn.dataset.jusk=k;
@@ -13554,8 +13902,12 @@ function panel(u){
   if(['burst','vow'].includes(k)||k==='chant'&&!preparedFor(u,k))btn.textContent+=' ⚡2';
   if(['purple','burst'].includes(k)&&!(j.orb&&j.red))btn.textContent+=' · 需苍+赫';
   if(j.armLost&&(['void','shrine','simple','basket'].includes(k)||k==='world'&&j.signed))btn.textContent+=' · 断臂';
-  btn.disabled=!valid(u,k);btn.classList.toggle('aim',chosen===k);
-  if((skillGroup[k]||'atk')!==activeTab)btn.classList.add('ju-hide');
+  btn.disabled=!valid(u,k)||k==='prep'&&!prepSkills(u).length;btn.classList.toggle('aim',chosen===k);
+  btn.title=label(k)+' · '+duelAp(u,k)+'⚡ · 咒力 '+cVal+(skills[k][3]&&!['reserveDodge'].includes(k)?' · 射程 '+skills[k][3]+' 格':'')+(btn.disabled?' · '+duelWhy(u,k):'');
+  const sub=document.createElement('small');sub.className='duel-cost';
+  sub.textContent=btn.disabled?duelWhy(u,k):duelAp(u,k)+'⚡ · '+cVal+'咒力'+(skills[k][3]&&k!=='reserveDodge'?' · '+skills[k][3]+'格':'');
+  btn.append(sub);
+  if(duelFamily(u,k)!==duelFamilyTab)btn.classList.add('ju-hide');
   btn.onclick=()=>{
    shikiAim=null;
    if(k==='prep')return use(u,k,null,null,prepSelection);
@@ -13566,9 +13918,9 @@ function panel(u){
    panel(u);ao(u);Un();
    if(chosen&&!isAimRay(chosen)&&!P.moves.length&&!P.atks.length)It(k==='heavy'?(P.shinjuku?'需对手失衡、受控或正在蓄力':'需对手被定身或脑损达上限'):'没有范围内的目标');
   };
-  bar.append(btn);
+  cards.append(btn);
  }
- if(P.shinjuku&&!blue(u)){
+ if(P.shinjuku&&!blue(u)&&duelFamilyTab==='shadows'){
   const summons=P.mobs.filter(m=>m.mk==='shikigami'&&m.ownerId===u.id&&m.hp>0);
   for(const m of summons){
    const box=document.createElement('div');box.className='ju-ctrl';
@@ -13579,47 +13931,47 @@ function panel(u){
     const q=shikiTargets(u,m,act);b.disabled=!q.m.length&&!q.a.length;b.classList.toggle('aim',shikiAim?.id===m.id&&shikiAim.action===act);
     b.onclick=()=>{chosen='';aimPt=null;selOrb=null;blueMoveAim=false;shikiAim={ownerId:u.id,id:m.id,action:act};panel(u);ao(u);Un()};box.append(b);
    }
-   bar.append(box);
+   opts.append(box);
   }
  }
- if(activeTab==='sup'&&valid(u,'hiddenWheel')){
+ if(duelFamilyTab==='shadows'&&valid(u,'hiddenWheel')){
   const chooser=document.createElement('select');chooser.setAttribute('aria-label','选择隐蔽法轮适应对象');
   for(const [key,name] of Object.entries(hiddenPhenomena)){const op=document.createElement('option');op.value=key;op.textContent='隐蔽适应：'+name;chooser.append(op)}
-  chooser.onchange=()=>{hiddenSelection=chooser.value};bar.append(chooser);
+  chooser.onchange=()=>{hiddenSelection=chooser.value};opts.append(chooser);
  }
- if(activeTab==='sup'&&valid(u,'prep')){
+ if(duelFamilyTab===duelFamily(u,'prep')&&valid(u,'prep')){
   const chooser=document.createElement('select');chooser.setAttribute('aria-label','选择咏唱蓄势术式');
   for(const skill of prepSkills(u)){const op=document.createElement('option');op.value=skill;op.textContent='蓄势：'+label(skill);chooser.append(op)}
-  chooser.onchange=()=>{prepSelection=chooser.value};bar.append(chooser);
+  chooser.onchange=()=>{prepSelection=chooser.value};opts.append(chooser);
  }
  if(blue(u)&&canControlOrbs(u)){
-  for(const orb of blueOrbs(u)){
+  for(const orb of duelFamilyTab==='blue'?blueOrbs(u):[]){
    const ob=document.createElement('button');ob.type='button';ob.className=selOrb?.kind==='orb'&&(selOrb.id==null?orb===j.orb:selOrb.id===orb.id)?'aim':'';
    ob.textContent='🔵 调控苍 ('+(orb.c+1)+','+(orb.r+1)+') '+(orb.out??50)+'%'+(orb.hold?' ∞':'')+' (0⚡)';
    ob.onclick=()=>{chosen='';aimPt=null;blueMoveAim=false;blueGroupAim=null;redDelayAim=false;selOrb=ob.className==='aim'?null:{uid:u.id,kind:'orb',id:orb.id??null};panel(u);ao(u);Un()};
-   bar.append(ob);
+   opts.append(ob);
   }
-  if(j.red){
+  if(j.red&&duelFamilyTab==='red'){
    const rb=document.createElement('button');
    rb.type='button';rb.className=selOrb?.kind==='red'?'aim':'';
    rb.textContent='🔴 调控赫 '+(j.red.out??50)+'%'+(j.red.loop?' ↺':'')+(j.red.hold?' ∞':'')+' (0⚡)';
    rb.onclick=()=>{chosen='';aimPt=null;blueMoveAim=false;blueGroupAim=null;redDelayAim=false;selOrb=selOrb?.kind==='red'?null:{uid:u.id,kind:'red',id:j.red.id??null};panel(u);ao(u);Un()};
-   bar.append(rb);
+   opts.append(rb);
   }
  }
  if(P.shinjuku&&chosen==='blue'&&valid(u,'blue')){
   const groupBtn=document.createElement('button');groupBtn.type='button';
-  groupBtn.textContent=blueGroupAim?'取消多苍布置':'多苍布置（1⚡）';groupBtn.onclick=()=>{blueGroupAim=blueGroupAim?null:[];redDelayAim=false;panel(u);ao(u);Un()};bar.append(groupBtn);
+  groupBtn.textContent=blueGroupAim?'取消多苍布置':'多苍布置（1⚡）';groupBtn.onclick=()=>{blueGroupAim=blueGroupAim?null:[];redDelayAim=false;panel(u);ao(u);Un()};opts.append(groupBtn);
   if(blueGroupAim){
    const confirm=document.createElement('button');confirm.type='button';confirm.className='aim';confirm.dataset.blueGroupConfirm='1';confirm.textContent='确认布置 '+blueGroupAim.length+' 颗 '+blueGroupAim.map(p=>'('+(p.c+1)+','+(p.r+1)+')').join(' ');
    confirm.disabled=!blueGroupAim.length||!blueAllowed(u,castPower.blue,blueGroupAim.length)||!orbCanSpend(u,orbCost('blue',castPower.blue)*blueGroupAim.length);
-   confirm.onclick=()=>{use(u,'blue',{blueGroup:true,points:blueGroupAim.map(point)})};bar.append(confirm);
+   confirm.onclick=()=>{use(u,'blue',{blueGroup:true,points:blueGroupAim.map(point)})};opts.append(confirm);
   }
  }
  if(P.shinjuku&&chosen==='red'&&valid(u,'red')){
   const delayBtn=document.createElement('button');delayBtn.type='button';delayBtn.className=redDelayAim?'aim':'';
-  delayBtn.textContent=redDelayAim===true?'取消延迟赫':'延迟赫（选落点）';delayBtn.onclick=()=>{redDelayAim=redDelayAim===true?false:true;blueGroupAim=null;panel(u);ao(u);Un()};bar.append(delayBtn);
-  const loopBtn=document.createElement('button');loopBtn.type='button';loopBtn.textContent=(redDelayAim==='loop'?'取消回旋赫':'回旋赫（下回合，追加'+cePrice(u,values.redLoopCost)+'蓝）');loopBtn.onclick=()=>{redDelayAim=redDelayAim==='loop'?false:'loop';blueGroupAim=null;panel(u);ao(u);Un()};bar.append(loopBtn);
+  delayBtn.textContent=redDelayAim===true?'取消延迟赫':'延迟赫（选落点）';delayBtn.onclick=()=>{redDelayAim=redDelayAim===true?false:true;blueGroupAim=null;panel(u);ao(u);Un()};opts.append(delayBtn);
+  const loopBtn=document.createElement('button');loopBtn.type='button';loopBtn.textContent=(redDelayAim==='loop'?'取消回旋赫':'回旋赫（下回合，追加'+cePrice(u,values.redLoopCost)+'蓝）');loopBtn.onclick=()=>{redDelayAim=redDelayAim==='loop'?false:'loop';blueGroupAim=null;panel(u);ao(u);Un()};opts.append(loopBtn);
  }
  if((chosen==='blue'||chosen==='red')&&valid(u,chosen)){
   const isRed=chosen==='red',box=document.createElement('div');
@@ -13631,26 +13983,30 @@ function panel(u){
   const stat=document.createElement('span');
   const syncCast=()=>{
    const v0=clampOut(+rng.value,1);castPower[chosen]=v0;
-   const groupCount=chosen==='blue'?Math.max(1,blueGroupAim?.length||1):1,nominal=orbCost(chosen,v0)*groupCount,mc=orbCEPrice(u,nominal),lack=!orbCanSpend(u,nominal)||chosen==='blue'&&!blueAllowed(u,v0,groupCount);
+   const groupCount=chosen==='blue'?Math.max(1,blueGroupAim?.length||1):1,nominal=orbCost(chosen,v0)*groupCount+(isRed&&redDelayAim==='loop'?values.redLoopCost:0),mc=orbCEPrice(u,nominal),lack=!orbCanSpend(u,nominal)||chosen==='blue'&&!blueAllowed(u,v0,groupCount);
    const groupConfirm=bar.querySelector('[data-blue-group-confirm]');if(groupConfirm)groupConfirm.disabled=lack||!blueGroupAim?.length;
    stat.className=lack?'lack':'';
    stat.textContent=isRed?(v0+'% · 耗蓝'+mc+' · 伤'+orbDmg('red',v0)+' · 击退'+redPushSteps(v0)+'格'+(lack?' (咒力不足)':'')):(v0+'% · 耗蓝'+mc+' · 伤'+orbDmg('blue',v0)+' · 拉'+bluePullSteps(v0)+'格 · 吸力'+orbFieldRad(v0)+'格'+(lack?' (咒力不足)':''));
    const skBtn=bar.querySelector('[data-jusk="'+chosen+'"]');
-   if(skBtn)skBtn.textContent=label(chosen)+' '+mc;
+   if(skBtn){skBtn.firstChild.nodeValue=label(chosen)+' '+mc;const detail=skBtn.querySelector('.duel-cost');if(detail)detail.textContent='1⚡ · '+mc+'咒力 · '+skills[chosen][3]+'格'}
    ao(u);Un();
   };
   rng.oninput=syncCast;
   box.append(lbl,rng,stat);
   syncCast();
-  bar.append(box);
+  opts.prepend(box);
  }
  if(isAimRay(chosen)&&aimPt&&valid(u,chosen)){
   const fireBtn=document.createElement('button');
   fireBtn.type='button';fireBtn.className='aim';
   fireBtn.textContent='确认发射「'+label(chosen)+'」';
   fireBtn.onclick=()=>use(u,chosen,aimPt);
-  bar.append(fireBtn);
+  opts.append(fireBtn);
  }
+ ctx.scrollTop=oldScroll;
+ // Aiming controls remain at the top of the contextual sheet so the map and
+ // slider are both immediately visible, even on a short mobile viewport.
+ if(chosen==='blue'||chosen==='red'){cards.classList.add('duel-cast-strip')}else if(selOrb||shikiAim)ctx.insertBefore(opts,cards);
 }
 function findOwnOrbAt(c,r){
  for(const u of fighters()){
@@ -14005,7 +14361,7 @@ const busy=()=>!!(scene&&scene.sid===x&&!P.inMenu&&!P.over);
 const ease=p=>(p=Math.max(0,Math.min(1,p)),p*p*(3-2*p));
 function reset(){
  if(scene){clearTimeout(scene.timer);for(const a of scene.voices)a.pause()}
- scene=null;effects=[];scars=[];callout=null;pendingDelay01=null;freeze=null;clearJolt();clearTimeout(lockTimer);actionLock=0;actionLockSid=-1;for(const q of slides){q.u.rx=q.u.c;q.u.ry=q.u.r}slides=[];opened.clear();chosen='';aimPt=null;lastTabUnit=null;castPower={blue:50,red:50};castOutOverride=null;selOrb=null;blueMoveAim=false;blueGroupAim=null;redDelayAim=false;shikiAim=null;
+ scene=null;effects=[];scars=[];callout=null;pendingDelay01=null;freeze=null;clearJolt();clearTimeout(lockTimer);actionLock=0;actionLockSid=-1;for(const q of slides){q.u.rx=q.u.c;q.u.ry=q.u.r}slides=[];opened.clear();chosen='';aimPt=null;lastTabUnit=null;castPower={blue:50,red:50};castOutOverride=null;selOrb=null;orbEditWindow=null;blueMoveAim=false;blueGroupAim=null;redDelayAim=false;shikiAim=null;
 }
 function arrival(units=fighters().filter(blue)){
  if(busy()||P.inMenu||P.over||P.shinjuku)return;
@@ -15413,30 +15769,41 @@ function visualBlueRadius(q,h,t){
  const logical=Math.max(.01,q.rad),extent=q.batched&&!open(q,h)?domainShellRad(q):logical;
  return t==null?extent:radius(q,t)*extent/logical;
 }
+// Domain membership follows the actual simulation's logical radius, not the
+// small physical shell used for a closed view. A pocket can be larger inside.
 function blueZonesAt(pt,t){
  if(!pt||!Number.isFinite(pt.c)||!Number.isFinite(pt.r))return null;
- let found=null;
- for(const h of live()){
-  if(!blue(h))continue;
-  const q=h.j.zone,r=visualBlueRadius(q,h,t);
-  if(cellsOf(pt).some(p=>dist(q,p)<=r)){(found??=[]).push(h)}
- }
- return found;
+ const found=live().filter(h=>blue(h)&&inside(h.j.zone,pt));
+ return found.length?found:null;
+}
+function staticDomainArt(pt){
+ return pt?.type==='wall'||pt?.type==='res'||pt?.type==='wb'||pt?.type==='bw'||pt?.type==='gb'||!!pt?.duelKind||!!pt?.fac||P.res.includes(pt)||P.walls.includes(pt)||P.wbs.includes(pt)||P.bws.includes(pt)||P.gbs.includes(pt);
+}
+function hiddenInClosedDomain(pt){
+ return !!blueZonesAt(pt)?.some(h=>!open(h.j.zone,h));
 }
 function drawInZone(pt,t,fn){
- const list=blueZonesAt(pt,t);
- if(!list)return fn();
- // Whole hidden entities stay hidden; a multi-cell actor crossing a
- // physical boundary must retain its outside silhouette.
- const occupied=cellsOf(pt);
- for(const h of list)if(!open(h.j.zone,h)&&occupied.every(p=>dist(h.j.zone,p)<=visualBlueRadius(h.j.zone,h,t)))return;
+ const zones=live().filter(blue);
+ if(!zones.length||!pt||!Number.isFinite(pt.c)||!Number.isFinite(pt.r))return fn();
+ const terrain=staticDomainArt(pt),occupied=cellsOf(pt),clips=[];
+ for(const h of zones){
+  const q=h.j.zone,isOpen=open(q,h),r=visualBlueRadius(q,h,t),member=inside(q,pt);
+  // Never project a pocket inhabitant onto the outer world. This includes
+  // the caster, even when its interpolated sprite is far beyond the shell.
+  if(!isOpen&&!terrain&&member)return;
+  // Terrain is a board-anchored silhouette rather than a moving inhabitant:
+  // preserve external portions of buildings crossing the physical shell.
+  if(!isOpen&&terrain&&occupied.length&&occupied.every(p=>dist(q,p)<=r))return;
+  if(isOpen&&terrain)continue;
+  clips.push({q,r,inner:isOpen&&member});
+ }
+ if(!clips.length)return fn();
  M.save();
- for(const h of list){
-  const q=h.j.zone,r=visualBlueRadius(q,h,t),isOpen=open(q,h);
+ for(const {q,r,inner} of clips){
   M.beginPath();
-  if(!isOpen)M.rect(0,0,14*v,rows()*v);
-  M.arc((q.c+.5)*v,(q.r+.5)*v,r*v,0,tau,!isOpen);
-  if(isOpen)M.clip();else M.clip('evenodd');
+  if(!inner)M.rect(0,0,14*v,rows()*v);
+  M.arc((q.c+.5)*v,(q.r+.5)*v,r*v,0,tau,!inner);
+  if(inner)M.clip();else M.clip('evenodd');
  }
  try{fn()}finally{M.restore()}
 }
@@ -15511,11 +15878,7 @@ function back(t){
    }
    M.restore();
   };
-  if((s.k==='purpWake'||s.k==='worldCrack')&&closedB.length&&!blueZonesAt(s.a,t)){
-   M.save();
-   for(const h of closedB){const bq=h.j.zone,br=radius(bq,t)*(bq.batched?domainShellRad(bq)/Math.max(.01,bq.rad):1);M.beginPath();M.rect(0,0,14*v,rows()*v);M.arc((bq.c+.5)*v,(bq.r+.5)*v,br*v,0,tau,true);M.clip('evenodd')}
-   try{paintScar()}finally{M.restore()}
-  }else drawInZone(s.a,t,paintScar);
+  drawInZone(s.a,t,paintScar);
  }
  for(const rb of rubbles()){
   drawInZone(rb,t,()=>{
@@ -15786,7 +16149,7 @@ function drawFieldOrbs(t,visible=()=>true){
    }
    M.scale(v,v);M.strokeStyle='#ff526899';M.lineWidth=.07;M.beginPath();
    for(let i=1;i<trail.length;i++){
-    const a=trail[i-1],b=trail[i];if(!seen(a)||!seen(b))continue;
+    const a=trail[i-1],b=trail[i];if(!seen(a)||!seen(b)||hiddenInClosedDomain(a)||hiddenInClosedDomain(b))continue;
     M.moveTo(a.c+.5,a.r+.5);M.lineTo(b.c+.5,b.r+.5);
    }
    M.stroke();M.restore();
@@ -16210,15 +16573,8 @@ function front(t){
  for(const e of effects){
   if(t<e.start)continue;
   const p=(t-e.start)/e.ms;
-  if(e.k==='break'||e.k==='shrineBreak'||e.k==='burst2')action(e,p,t);
-  else if(['cut','purple','chant','vow','world'].includes(e.k)&&closedBlue.length&&!blueZonesAt(e.a,t)){
-   M.save();
-   for(const h of closedBlue){
-    const bq=h.j.zone,br=radius(bq,t)*(bq.batched?domainShellRad(bq)/Math.max(.01,bq.rad):1);
-    M.beginPath();M.rect(0,0,14*v,rows()*v);M.arc((bq.c+.5)*v,(bq.r+.5)*v,br*v,0,tau,true);M.clip('evenodd');
-   }
-   try{action(e,p,t)}finally{M.restore()}
-  }else drawInZone(e.k==='spray'?e.b:e.a,t,()=>action(e,p,t));
+  if(e.k==='break'||e.k==='shrineBreak')action(e,p,t);
+  else drawInZone(e.k==='spray'?e.b:e.a,t,()=>action(e,p,t));
  }
  for(const s of scars){
   if(s.k!=='bfShards'||t<s.start)continue;
@@ -16261,7 +16617,7 @@ function front(t){
   }
  }
 }
-return {stage,tenShadowsActive,resolveDomainBeat,domainReadyPreview,domainShellRad,initialDomainGeometry,aiGojoCanDeclare,inDomainBatch,refreshDomainContacts,brainLimit,busy,acting,lockEnd,aiming,hint,blackFlashFrame,arrival,gridSample,reset,pause,sound,inspect,make,makeShikigami,makeTerrain,spawnTerrain,setupShinjukuTerrain,onTerrainDestroyed,drawTerrain,cast,orbAct,blueMove,bluePullRange,blueValidTargets,blueOrbs,blueTotal,blueRoom,currentFieldOrb,removeFieldOrb,clearBlueOrbs,combinedBluePath,advanceRedFlight,orbContact,triggerContactFusion,resolvePiercingWaterTrace,resolvePhase4Water,tryReservedDodge,simulateProjectileGravity,pullRubble,reactBrace,applyStagger,exposePhenomenon,scheduleEvent,resolveEvents,endTurn,perceptionWindow,triggerReservedBrace,advanceExposureBeat,tryReservedShadowRescue,shadowRescueQuote,rabbitBlocksLine,mahoNeutralized,shikigamiAction,shikiTargets,throwable,shadowRoutes,guardRedirect,launchWaterProjectile,resolveWaterProjectiles,hiddenAdaptExposure,tryReservedRescue,tickSupport,voidRescueReady,isFreeSupportAction,canFreeUnit,canFreeTurn,damagePacket,cePrice,recordCE,outputCap,healingQuote,guard,onDamage,onShikigamiDeath,onFighterDeath,tick,plan,move,speed,offerAI,offerFreeAI,click,panel,clear,preview,split,draw,drawFieldOrbs,drawShikigami,back,front,drawInZone,inspectRows,inspectShikigami,developerPanel,editGlobal,resetRules,reloadAssets,setBeliefAIEnabled,getBeliefState,observeDuelAction,observeDuelHit,beliefPlan,values};
+return {stage,sukunaFinalGoal,sukunaWorldQuote,tenShadowsActive,resolveDomainBeat,domainReadyPreview,domainShellRad,initialDomainGeometry,aiGojoCanDeclare,inDomainBatch,refreshDomainContacts,brainLimit,busy,acting,lockEnd,aiming,hint,blackFlashFrame,arrival,gridSample,reset,pause,sound,inspect,make,makeShikigami,makeTerrain,spawnTerrain,setupShinjukuTerrain,onTerrainDestroyed,drawTerrain,cast,orbAct,blueMove,bluePullRange,blueValidTargets,blueOrbs,blueTotal,blueRoom,currentFieldOrb,removeFieldOrb,clearBlueOrbs,combinedBluePath,advanceRedFlight,orbContact,triggerContactFusion,resolvePiercingWaterTrace,resolvePhase4Water,tryReservedDodge,simulateProjectileGravity,pullRubble,reactBrace,applyStagger,exposePhenomenon,scheduleEvent,resolveEvents,endTurn,perceptionWindow,triggerReservedBrace,advanceExposureBeat,tryReservedShadowRescue,shadowRescueQuote,rabbitBlocksLine,mahoNeutralized,shikigamiAction,shikiTargets,throwable,shadowRoutes,guardRedirect,launchWaterProjectile,resolveWaterProjectiles,hiddenAdaptExposure,tryReservedRescue,tickSupport,voidRescueReady,isFreeSupportAction,canFreeUnit,canFreeTurn,damagePacket,cePrice,recordCE,outputCap,healingQuote,guard,onDamage,onShikigamiDeath,onFighterDeath,tick,plan,move,speed,offerAI,offerFreeAI,click,panel,clear,preview,split,draw,drawFieldOrbs,drawShikigami,back,front,drawInZone,hiddenInClosedDomain,inspectRows,inspectShikigami,developerPanel,editGlobal,resetRules,reloadAssets,setBeliefAIEnabled,getBeliefState,observeDuelAction,observeDuelHit,beliefPlan,values};
 })();
 const recruits = {
 sukuna:{price:260,age:5,make:(...a)=>Duel.make("sukuna",...a),card:"csukuna",cost:"sukunaCost",limit:"sukunaLim",name:"两面宿傩",ut:"sukuna"},
@@ -17779,7 +18135,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.22',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.23',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
