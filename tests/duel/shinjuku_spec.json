@@ -21,7 +21,8 @@
     "noHardcodedScript": true,
     "noForcedDefenseIgnoreOnVeil200Purple": true,
     "noGuaranteedOneShotOnFirstWorldSlash": true,
-    "armRegenByRctAndManaNotFixedBlackFlashCount": true
+    "armRegenByRctAndManaNotFixedBlackFlashCount": true,
+    "personalShrineExclusiveWhileMaintainingTenShadowsExceptImbuedDomain": true
   },
   "ledger": {
     "totalRounds": 32,
@@ -95,12 +96,12 @@
     "replayStatus": "verified_end_to_end",
     "runtimeScope": "在同一真实浏览器PVP对局中，从受控初始地图、合法预选随机带开始，R1–32连续146步（134AP+12×0AP）。无任何中途状态重置；部分动作使用同AP合法替代，最终世界斩后未强制结束。",
     "endToEndFixture": {
-      "script": "play-778de88ca694383a.js",
+      "script": "play-1327900883ebd0d4.js",
       "tape": {
-        "225": 0.01,
-        "264": 0.01,
-        "287": 0.01,
-        "299": 0.01
+        "218": 0.01,
+        "257": 0.01,
+        "280": 0.01,
+        "292": 0.01
       },
       "defaultDraw": 0.99,
       "ap": 134,
@@ -110,7 +111,25 @@
       "gameOver": false,
       "gojoHP": 1328,
       "sukunaHP": 1116,
-      "variants": "R4实付苍拳替代击退拳，R19–21部分防御替换为真实试探，R26强化拳+苍咏唱；走位与真实几何适配；预先选择合法黑闪随机分支。"
+      "variants": "R4苍拳；R19及R21实际被挡普通拳试探无下限，R20合法凝神；R21先试探再退；R26强化拳与苍咏唱；预选合法黑闪随机分支。",
+      "historical2419": {
+        "script": "play-778de88ca694383a.js",
+        "tape": {
+          "225": 0.01,
+          "264": 0.01,
+          "287": 0.01,
+          "299": 0.01
+        },
+        "defaultDraw": 0.99,
+        "ap": 134,
+        "zeroAp": 12,
+        "steps": 146,
+        "round": 32,
+        "gameOver": false,
+        "gojoHP": 1328,
+        "sukunaHP": 1116,
+        "variants": "R4实付苍拳替代击退拳，R19–21部分防御替换为真实试探，R26强化拳+苍咏唱；走位与真实几何适配；预先选择合法黑闪随机分支。"
+      }
     }
   },
   "keyCoordinates": {

@@ -136,12 +136,15 @@ ok(P.pl.black.ap===0&&g.mana===before-D.cePrice(g,D.values.redBaseCost),'Red AP/
 await finish('red');
 ok(red.flight&&red.flight.ends===D.values.redFlightEnds-1,'Red flight should remain until next own end');
 await finish('black');ok(red.flight,'Red unexpectedly removed on turn start');await finish('red');
-const contact=g.j.orbContact;
-ok(contact?.blueId===target.id&&contact.redId===red.id&&!red.flight&&red.c===target.c&&red.r===target.r,'contact exact IDs fail: '+JSON.stringify(contact));
-ok(D.currentFieldOrb(g,'orb',other.id)===other,'other Blue remains');
+const fusion=g.j.lastFusion;
+ok(fusion?.blueId===target.id&&fusion.redId===red.id&&!g.j.red&&!g.j.orbContact&&!D.currentFieldOrb(g,'orb',target.id),'contact should fuse and consume the exact pair: '+JSON.stringify(fusion));
+ok(fusion.center.c===target.c&&fusion.center.r===target.r,'fusion must occur at actual Blue position');
+ok(D.currentFieldOrb(g,'orb',other.id)===other&&D.blueOrbs(g).length===1,'other Blue must remain');
 await finish('black');
-ok(api.Va.duelOrb(g,'orb','out',0,target.id)&&!g.j.orbContact,'deleting contact Blue should invalidate contact');
-return {redId:red.id,blueId:target.id,otherId:other.id,trail:contact};}
+const ceBeforeStale=g.mana,apBeforeStale=P.pl.black.ap;
+ok(!api.Va.duelOrb(g,'orb','out',0,target.id)&&!api.Va.duelOrb(g,'red','hold',true,red.id),'stale fused IDs must reject');
+ok(g.mana===ceBeforeStale&&P.pl.black.ap===apBeforeStale&&D.currentFieldOrb(g,'orb',other.id)===other,'stale ID changed remaining Blue or resources');
+return {redId:red.id,blueId:target.id,otherId:other.id,fusion,staleRejected:true};}
 """
 CASES['free_mode_replaces_single_blue'] = """
 async()=>{const {P,D,ok,boot,fixture,idle,finish}=qa;await boot('free');
@@ -247,7 +250,7 @@ ok(api.Va.duelCast(s,'water',orbTarget),'water launch failed');
 ok(g.j.red===red&&P.duelProjectiles.length===1&&P.pl.red.ap===1&&s.mana<before,'water must be delayed paid action');
 await finish('black');
 await finish('red');
-ok(!g.j.red&&s.j.lastWater?.hitOrb,'water must actually hit and delete Red orb on scheduled resolution: '+JSON.stringify(s.j.lastWater));
+ok(!g.j.red&&s.j.lastWater?.hitTarget&&s.j.lastWater?.hitKind==='red'&&s.j.lastWater.orbId===red.id,'water must actually hit and delete Red orb on scheduled resolution: '+JSON.stringify(s.j.lastWater));
 return {rabbit:true,water:s.j.lastWater};}
 """
 CASES['unadapted_Red_break_rejected_and_exact_Blue_UI'] = """

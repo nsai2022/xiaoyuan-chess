@@ -1,9 +1,9 @@
 """Continuous R19–27 browser scenario for the same live game as R1–18.
 When window.fullReplay is true this module never boots, rewrites state or reseeds:
 it reads the actual R19 residual units, terrain, resources and shared RNG.
-The standalone approximate fixture is diagnostic only. Verified same-page 124-step
-prefix uses initial global draws 225=.01 and 264=.01, all others .99.
-R19–21 paid cut probes naturally establish Infinity adaptation; the original R26
+The standalone approximate fixture is diagnostic only. Verified v9 same-page 124-step
+prefix uses global draws 218=.01 and 257=.01, all others .99.
+R19 and R21 paid blocked fists establish Infinity exposure; R20 legal rest replaces incompatible Shrine probe; the original R26
 brace is replaced by Blue chant to allow actual severe injury and strong Blue.
 R27 guard and shadow choose legal routes and preserve Phase 4 setup.
 """
@@ -64,7 +64,7 @@ try{
  await cast(g,'blue',group([xy(4,4),xy(5,4),xy(2,2),xy(2,6)]),10);
  const firstIds=D.blueOrbs(g).map(o=>o.id);ok(firstIds.length===4,'first group');record('R19 first group');
  await cast(g,'fist',s);await finish('red');
- await cast(s,'cut',g);const before=s.j.phenomena.inf.progress;await cast(s,'amp');
+ const r19Hp=g.hp,r19Inf=s.j.phenomena.inf.progress;await cast(s,'fist',g);ok(g.hp===r19Hp&&s.j.phenomena.inf.progress>r19Inf,'R19 must expose real Infinity by blocked physical hit');const before=s.j.phenomena.inf.progress;await cast(s,'amp');
  ok(s.j.phenomena.inf.progress===before,'adaptation must pause under DA');
  await finish('black');ok(P.rnd===20,'R20 transition');
  ok(D.blueOrbs(g).length===4&&firstIds.every(id=>D.currentFieldOrb(g,'orb',id)),'paid group expired before next own turn');
@@ -81,7 +81,7 @@ try{
  await finish('red');await cast(s,'amp',null,null,0);
  // Pick actual legal route out of the local field. The fixed chosen coordinate
  // is determined solely from the original position/board layout.
- await mv(s,xy(6,5));await cast(s,'cut',g);
+ await mv(s,xy(6,5));await cast(s,'rest');
  await finish('black');ok(P.rnd===21,'R21 transition');record('R21 start');
  // Natural expiry: first group no longer exists, second group remains.
  ok(D.blueOrbs(g).length===4&&firstIds.every(id=>!D.currentFieldOrb(g,'orb',id)),'finite TTL not enforced');
@@ -113,7 +113,7 @@ try{
  await blueMove(s,selected.q,selected.near,1);
  await cast(g,'fist',s);await finish('red');
  const retreat=World.routes(s).filter(p=>dist(p,g)>dist(s,g)&&dist(p,g)<=5).sort((a,b)=>dist(a,g)-dist(b,g))[0];ok(retreat,'R21 retreat route');
- await mv(s,retreat);await cast(s,'cut',g);await finish('black');record('R22 start');
+ const r21Hp=g.hp,r21Inf=s.j.phenomena.inf.progress;await cast(s,'fist',g);ok(g.hp===r21Hp&&s.j.phenomena.inf.progress>r21Inf,'R21 must expose real Infinity again before retreat');await mv(s,retreat);await finish('black');record('R22 start');
  // R22 pay AP and both CE components on one real looping launch.
  await cast(g,'red',{loopRed:true,targetId:s.id,c:s.c,r:s.r},50);
  ok(g.j.red?.flight?.kind==='loop','R22 looping Red prematurely detonated');

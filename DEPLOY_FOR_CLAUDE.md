@@ -1,16 +1,16 @@
-# v2.4.19 · 第二至第四阶段机制重构
+# v2.4.20 · 十影互斥与战斗演出校正
 
-基于公开 main v2.4.18（e10184c6）增量开发。保留原有音频、贴图、CSS 和历史测试，不动私有 -source。
+基于公开 main v2.4.19（24318bb8）增量开发。保留原有音频、贴图、CSS 和历史测试，不动私有 -source。
 
-- 主程序：play-778de88ca694383a.js
-- SHA-256：778de88ca694383af2d05a478f80daa2168070a21d3f363d8f1f81b58db15983
-- SRI：sha384-449D/6vbDZkbtCuddlt0HM7I5lxkPL345jSwlO6gO0DRoUWkBxMEJAq68CIR4oGD
-- 缓存键：ink-75fb7e27e0e0385c（67/67）
-- 发布时四段分别验收；追加同一场受控初始地图/预选随机带的完整32回合146步真实测试已通过，游戏代码不变。
+- 主程序：play-1327900883ebd0d4.js
+- SHA-256：1327900883ebd0d420ef60c8d0055ea7443c8f038ca16e621afe3d15ae43a461
+- SRI：sha384-hK4l7eN2E4Hc7A6/IzyjlTrgP/VJkoNtfj115QgHY/0cANq/jHS1X91IvCQhBEqg
+- 缓存键：ink-c9d405170545a965（67/67）
+- 发布时四段分别验收；追加同一场受控初始地图/预选随机带的完整32回合146步真实测试已通过，真实十影互斥及视觉修复已合入；首轮开域实验未合入。
 
 验证命令（CHROMIUM 可指定本地 Chromium）：
 ```sh
-node --check play-778de88ca694383a.js
+node --check play-1327900883ebd0d4.js
 node --check sw.js
 python tests/duel/run.py check
 python tests/duel/shinjuku_test.py
@@ -27,4 +27,4 @@ python tests/duel/run.py 200 --shinjuku
 阶段三使用固定合法随机带检验黑闪概率路径，不代表随机AI必然复刻；阶段四使用固定种子41，最终世界斩实际命中但不强制致死。
 
 追加完整同局复现：
-    python tests/duel/full_replay_runner.py --repo . --modules tests/duel/full_R1_R18.py tests/duel/full_R19_R27.py tests/duel/full_R28_R32.py --tape '{"225":0.01,"264":0.01,"287":0.01,"299":0.01}' --out /tmp/full_replay.json
+    python tests/duel/full_replay_runner.py --repo . --modules tests/duel/full_R1_R18.py tests/duel/full_R19_R27.py tests/duel/full_R28_R32.py --tape '{"218":0.01,"257":0.01,"280":0.01,"292":0.01}' --out /tmp/full_replay.json
