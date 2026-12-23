@@ -6,7 +6,7 @@
 - SHA-256：778de88ca694383af2d05a478f80daa2168070a21d3f363d8f1f81b58db15983
 - SRI：sha384-449D/6vbDZkbtCuddlt0HM7I5lxkPL345jSwlO6gO0DRoUWkBxMEJAq68CIR4oGD
 - 缓存键：ink-75fb7e27e0e0385c（67/67）
-- 32回合146步分别在四段受控初始状态连续执行，不是单场剧情脚本或已验证的完整端到端对局。
+- 发布时四段分别验收；追加同一场受控初始地图/预选随机带的完整32回合146步真实测试已通过，游戏代码不变。
 
 验证命令（CHROMIUM 可指定本地 Chromium）：
 ```sh
@@ -25,3 +25,6 @@ python tests/duel/run.py 200 --shinjuku
 ```
 
 阶段三使用固定合法随机带检验黑闪概率路径，不代表随机AI必然复刻；阶段四使用固定种子41，最终世界斩实际命中但不强制致死。
+
+追加完整同局复现：
+    python tests/duel/full_replay_runner.py --repo . --modules tests/duel/full_R1_R18.py tests/duel/full_R19_R27.py tests/duel/full_R28_R32.py --tape '{"225":0.01,"264":0.01,"287":0.01,"299":0.01}' --out /tmp/full_replay.json

@@ -1,0 +1,1421 @@
+{
+  "commit": "dc5e1e6f75a4a1dd0c805380241b7e942b37e54e",
+  "script": "play-778de88ca694383a.js",
+  "scriptSha256": "778de88ca694383af2d05a478f80daa2168070a21d3f363d8f1f81b58db15983",
+  "scope": "在同一真实浏览器PVP对局中，从受控初始地图、合法预选随机带开始，R1–32连续146步（134AP+12×0AP）。无任何中途状态重置；部分动作使用同AP合法替代，最终世界斩后未强制结束。",
+  "tape": {
+    "225": 0.01,
+    "264": 0.01,
+    "287": 0.01,
+    "299": 0.01
+  },
+  "defaultDraw": 0.99,
+  "steps": 146,
+  "paidAP": 134,
+  "zeroAP": 12,
+  "phaseBoundaries": [
+    {
+      "module": "full_R1_R18.py",
+      "round": 19,
+      "units": [
+        {
+          "id": 1,
+          "ut": "gojo",
+          "hp": 2362,
+          "mana": 47,
+          "c": 7,
+          "r": 5
+        },
+        {
+          "id": 2,
+          "ut": "sukuna",
+          "hp": 1906,
+          "mana": 138,
+          "c": 7,
+          "r": 4
+        }
+      ],
+      "pageErrors": []
+    },
+    {
+      "module": "full_R19_R27.py",
+      "round": 28,
+      "units": [
+        {
+          "id": 1,
+          "ut": "gojo",
+          "hp": 2197,
+          "mana": 197,
+          "c": 7,
+          "r": 3
+        },
+        {
+          "id": 2,
+          "ut": "sukuna",
+          "hp": 1746,
+          "mana": 209,
+          "c": 7,
+          "r": 4
+        }
+      ],
+      "pageErrors": []
+    },
+    {
+      "module": "full_R28_R32.py",
+      "round": 32,
+      "units": [
+        {
+          "id": 1,
+          "ut": "gojo",
+          "hp": 1328,
+          "mana": 157,
+          "c": 5,
+          "r": 2
+        },
+        {
+          "id": 2,
+          "ut": "sukuna",
+          "hp": 1116,
+          "mana": 201,
+          "c": 4,
+          "r": 2
+        }
+      ],
+      "pageErrors": []
+    }
+  ],
+  "trace": [
+    {
+      "rnd": 1,
+      "u": "gojo",
+      "k": "prep",
+      "ap": 1,
+      "out": null,
+      "target": null,
+      "paidCE": 13
+    },
+    {
+      "rnd": 1,
+      "u": "gojo",
+      "k": "chant",
+      "ap": 1,
+      "out": null,
+      "target": {
+        "id": 2,
+        "c": 8,
+        "r": 4
+      },
+      "paidCE": 86
+    },
+    {
+      "rnd": 1,
+      "u": "sukuna",
+      "k": "reactBrace",
+      "ap": 1,
+      "paidCE": 8
+    },
+    {
+      "rnd": 1,
+      "u": "sukuna",
+      "k": "heal",
+      "ap": 1,
+      "out": null,
+      "target": null,
+      "paidCE": 122
+    },
+    {
+      "rnd": 2,
+      "u": "gojo",
+      "k": "move",
+      "ap": 1,
+      "from": {
+        "c": 2,
+        "r": 4
+      },
+      "to": {
+        "c": 6,
+        "r": 4
+      }
+    },
+    {
+      "rnd": 2,
+      "u": "gojo",
+      "k": "red",
+      "ap": 1,
+      "out": 17,
+      "target": {
+        "id": 2,
+        "c": 9,
+        "r": 4
+      },
+      "paidCE": 8
+    },
+    {
+      "rnd": 2,
+      "u": "sukuna",
+      "k": "cut",
+      "ap": 1,
+      "out": null,
+      "target": {
+        "id": 9,
+        "c": 9,
+        "r": 5
+      },
+      "paidCE": 12
+    },
+    {
+      "rnd": 2,
+      "u": "sukuna",
+      "k": "move",
+      "ap": 1,
+      "from": {
+        "c": 9,
+        "r": 4
+      },
+      "to": {
+        "c": 10,
+        "r": 5
+      }
+    },
+    {
+      "rnd": 3,
+      "u": "gojo",
+      "k": "blue",
+      "ap": 1,
+      "out": 100,
+      "target": {
+        "id": 2,
+        "c": 7,
+        "r": 4
+      },
+      "paidCE": 22
+    },
+    {
+      "rnd": 3,
+      "u": "gojo",
+      "k": "fist",
+      "ap": 1,
+      "out": null,
+      "target": {
+        "id": 2,
+        "c": 7,
+        "r": 4
+      },
+      "paidCE": 5
+    },
+    {
+      "rnd": 3,
+      "u": "sukuna",
+      "k": "cut",
+      "ap": 1,
+      "out": null,
+      "target": {
+        "id": 10,
+        "c": 5,
+        "r": 3
+      },
+      "paidCE": 12
+    },
+    {
+      "rnd": 3,
+      "u": "sukuna",
+      "k": "amp",
+      "ap": 1,
+      "out": null,
+      "target": null,
+      "paidCE": 10
+    },
+    {
+      "rnd": 4,
+      "u": "gojo",
+      "k": "move",
+      "ap": 1,
+      "from": {
+        "c": 6,
+        "r": 4
+      },
+      "to": {
+        "c": 8,
+        "r": 4
+      }
+    },
+    {
+      "rnd": 4,
+      "u": "gojo",
+      "k": "fist",
+      "ap": 1,
+      "out": null,
+      "target": {
+        "id": 2,
+        "c": 7,
+        "r": 4
+      },
+      "paidCE": 5,
+      "variant": "R4 paid Blue-enhanced fist instead of displacement reinforcement, same 1 AP; preserves melee geometry for immediate Sukuna reply"
+    },
+    {
+      "rnd": 4,
+      "u": "sukuna",
+      "k": "fist",
+      "ap": 1,
+      "out": null,
+      "target": {
+        "id": 1,
+        "c": 8,
+        "r": 4
+      },
+      "paidCE": 0
+    },
+    {
+      "rnd": 4,
+      "u": "sukuna",
+      "k": "brace",
+      "ap": 1,
+      "out": null,
+      "target": null,
+      "paidCE": 8
+    },
+    {
+      "rnd": 5,
+      "u": "gojo",
+      "k": "void",
+      "ap": 1,
+      "out": null,
+      "target": null,
+      "paidCE": 54
+    },
+    {
+      "rnd": 5,
+      "u": "gojo",
+      "k": "fist",
+      "ap": 1,
+      "out": null,
+      "target": {
+        "id": 2,
+        "c": 7,
+        "r": 4
+      },
+      "paidCE": 5
+    },
+    {
+      "rnd": 5,
+      "u": "sukuna",
+      "k": "amp",
+      "ap": 0,
+      "out": null,
+      "target": null,
+      "paidCE": 0
+    },
+    {
+      "rnd": 5,
+      "u": "sukuna",
+      "k": "hiddenWheel",
+      "ap": 0,
+      "out": null,
+      "target": null,
+      "paidCE": 18
+    },
+    {
+      "rnd": 5,
+      "u": "sukuna",
+      "k": "shrine",
+      "ap": 1,
+      "out": null,
+      "target": null,
+      "paidCE": 110
+    },
+    {
+      "rnd": 5,
+      "u": "sukuna",
+      "k": "fist",
+      "ap": 1,
+      "out": null,
+      "target": {
+        "id": 1,
+        "c": 8,
+        "r": 4
+      },
+      "paidCE": 0
+    },
+    {
+      "rnd": 6,
+      "u": "gojo",
+      "k": "rctStream",
+      "ap": 0,
+      "out": null,
+      "target": null,
+      "paidCE": 0
+    },
+    {
+      "rnd": 6,
+      "u": "gojo",
+      "k": "simple",
+      "ap": 1,
+      "out": null,
+      "target": null,
+      "paidCE": 15
+    },
+    {
+      "rnd": 6,
+      "u": "gojo",
+      "k": "fist",
+      "ap": 1,
+      "out": null,
+      "target": {
+        "id": 2,
+        "c": 7,
+        "r": 4
+      },
+      "paidCE": 0
+    },
+    {
+      "rnd": 6,
+      "u": "sukuna",
+      "k": "fist",
+      "ap": 1,
+      "out": null,
+      "target": {
+        "id": 1,
+        "c": 8,
+        "r": 4
+      },
+      "paidCE": 0
+    },
+    {
+      "rnd": 6,
+      "u": "sukuna",
+      "k": "move",
+      "ap": 1,
+      "from": {
+        "c": 7,
+        "r": 4
+      },
+      "to": {
+        "c": 7,
+        "r": 5
+      }
+    },
+    {
+      "rnd": 7,
+      "u": "gojo",
+      "k": "simple",
+      "ap": 1,
+      "out": null,
+      "target": null,
+      "paidCE": 15
+    },
+    {
+      "rnd": 7,
+      "u": "gojo",
+      "k": "rctStream",
+      "ap": 0,
+      "out": null,
+      "target": null,
+      "paidCE": 0
+    },
+    {
+      "rnd": 7,
+      "u": "gojo",
+      "k": "repair",
+      "ap": 1,
+      "out": null,
+      "target": null,
+      "paidCE": 33
+    },
+    {
+      "rnd": 7,
+      "u": "sukuna",
+      "k": "fist",
+      "ap": 1,
+      "out": null,
+      "target": {
+        "id": 1,
+        "c": 8,
+        "r": 4
+      },
+      "paidCE": 0
+    },
+    {
+      "rnd": 7,
+      "u": "sukuna",
+      "k": "move",
+      "ap": 1,
+      "from": {
+        "c": 7,
+        "r": 5
+      },
+      "to": {
+        "c": 6,
+        "r": 5
+      }
+    },
+    {
+      "rnd": 8,
+      "u": "gojo",
+      "k": "warp",
+      "ap": 1,
+      "out": null,
+      "target": {
+        "id": null,
+        "c": 7,
+        "r": 5
+      },
+      "paidCE": 8
+    },
+    {
+      "rnd": 8,
+      "u": "gojo",
+      "k": "red",
+      "ap": 1,
+      "out": 17,
+      "target": {
+        "id": 2,
+        "c": 6,
+        "r": 5
+      },
+      "paidCE": 8
+    },
+    {
+      "rnd": 8,
+      "u": "sukuna",
+      "k": "brace",
+      "ap": 1,
+      "out": null,
+      "target": null,
+      "paidCE": 8
+    },
+    {
+      "rnd": 8,
+      "u": "sukuna",
+      "k": "heal",
+      "ap": 1,
+      "out": null,
+      "target": null,
+      "paidCE": 95
+    },
+    {
+      "rnd": 9,
+      "u": "gojo",
+      "k": "voidReverse",
+      "ap": 1,
+      "out": null,
+      "target": null,
+      "paidCE": 54
+    },
+    {
+      "rnd": 9,
+      "u": "gojo",
+      "k": "fist",
+      "ap": 1,
+      "out": null,
+      "target": {
+        "id": 2,
+        "c": 6,
+        "r": 5
+      },
+      "paidCE": 5
+    },
+    {
+      "rnd": 9,
+      "u": "sukuna",
+      "k": "expand",
+      "ap": 1,
+      "out": null,
+      "target": null,
+      "paidCE": 18
+    },
+    {
+      "rnd": 9,
+      "u": "sukuna",
+      "k": "ampContact",
+      "ap": 1,
+      "out": null,
+      "target": null,
+      "paidCE": 10
+    },
+    {
+      "rnd": 9,
+      "u": "sukuna",
+      "k": "dropInnerSureHit",
+      "ap": 0,
+      "out": null,
+      "target": null,
+      "paidCE": 0
+    },
+    {
+      "rnd": 10,
+      "u": "gojo",
+      "k": "flower",
+      "ap": 1,
+      "out": null,
+      "target": null,
+      "paidCE": 9
+    },
+    {
+      "rnd": 10,
+      "u": "gojo",
+      "k": "repair",
+      "ap": 1,
+      "out": null,
+      "target": null,
+      "paidCE": 33
+    },
+    {
+      "rnd": 10,
+      "u": "sukuna",
+      "k": "fist",
+      "ap": 1,
+      "out": null,
+      "target": {
+        "id": 1,
+        "c": 7,
+        "r": 5
+      },
+      "paidCE": 0
+    },
+    {
+      "rnd": 10,
+      "u": "sukuna",
+      "k": "move",
+      "ap": 1,
+      "from": {
+        "c": 6,
+        "r": 5
+      },
+      "to": {
+        "c": 7,
+        "r": 4
+      }
+    },
+    {
+      "rnd": 11,
+      "u": "gojo",
+      "k": "voidMini",
+      "ap": 1,
+      "out": null,
+      "target": null,
+      "paidCE": 54
+    },
+    {
+      "rnd": 11,
+      "u": "gojo",
+      "k": "fist",
+      "ap": 1,
+      "out": null,
+      "target": {
+        "id": 2,
+        "c": 7,
+        "r": 4
+      },
+      "paidCE": 5
+    },
+    {
+      "rnd": 11,
+      "u": "sukuna",
+      "k": "shrink",
+      "ap": 1,
+      "out": null,
+      "target": null,
+      "paidCE": 14
+    },
+    {
+      "rnd": 11,
+      "u": "sukuna",
+      "k": "fist",
+      "ap": 1,
+      "out": null,
+      "target": {
+        "id": 1,
+        "c": 7,
+        "r": 5
+      },
+      "paidCE": 0
+    },
+    {
+      "rnd": 12,
+      "u": "gojo",
+      "k": "red",
+      "ap": 1,
+      "out": 90,
+      "target": {
+        "id": 2,
+        "c": 7,
+        "r": 4
+      },
+      "paidCE": 36
+    },
+    {
+      "rnd": 12,
+      "u": "gojo",
+      "k": "reinforce",
+      "ap": 1,
+      "out": null,
+      "target": {
+        "id": 2,
+        "c": 7,
+        "r": 4
+      },
+      "paidCE": 6
+    },
+    {
+      "rnd": 12,
+      "u": "sukuna",
+      "k": "brace",
+      "ap": 1,
+      "out": null,
+      "target": null,
+      "paidCE": 8
+    },
+    {
+      "rnd": 12,
+      "u": "sukuna",
+      "k": "fist",
+      "ap": 1,
+      "out": null,
+      "target": {
+        "id": 1,
+        "c": 7,
+        "r": 5
+      },
+      "paidCE": 0
+    },
+    {
+      "rnd": 13,
+      "u": "gojo",
+      "k": "repair",
+      "ap": 1,
+      "out": null,
+      "target": null,
+      "paidCE": 33
+    },
+    {
+      "rnd": 13,
+      "u": "gojo",
+      "k": "heal",
+      "ap": 1,
+      "out": null,
+      "target": null,
+      "paidCE": 26
+    },
+    {
+      "rnd": 13,
+      "u": "sukuna",
+      "k": "repair",
+      "ap": 1,
+      "out": null,
+      "target": null,
+      "paidCE": 45
+    },
+    {
+      "rnd": 13,
+      "u": "sukuna",
+      "k": "heal",
+      "ap": 1,
+      "out": null,
+      "target": null,
+      "paidCE": 79
+    },
+    {
+      "rnd": 14,
+      "u": "gojo",
+      "k": "voidMini",
+      "ap": 1,
+      "out": null,
+      "target": null,
+      "paidCE": 54
+    },
+    {
+      "rnd": 14,
+      "u": "gojo",
+      "k": "fist",
+      "ap": 1,
+      "out": null,
+      "target": {
+        "id": 2,
+        "c": 7,
+        "r": 4
+      },
+      "paidCE": 5
+    },
+    {
+      "rnd": 14,
+      "u": "sukuna",
+      "k": "shrineCompact",
+      "ap": 1,
+      "out": null,
+      "target": null,
+      "paidCE": 110
+    },
+    {
+      "rnd": 14,
+      "u": "sukuna",
+      "k": "fist",
+      "ap": 1,
+      "out": null,
+      "target": {
+        "id": 1,
+        "c": 7,
+        "r": 5
+      },
+      "paidCE": 0
+    },
+    {
+      "rnd": 15,
+      "u": "gojo",
+      "k": "red",
+      "ap": 1,
+      "out": 90,
+      "target": {
+        "id": 2,
+        "c": 7,
+        "r": 4
+      },
+      "paidCE": 36
+    },
+    {
+      "rnd": 15,
+      "u": "gojo",
+      "k": "reinforce",
+      "ap": 1,
+      "out": null,
+      "target": {
+        "id": 2,
+        "c": 7,
+        "r": 4
+      },
+      "paidCE": 6
+    },
+    {
+      "rnd": 15,
+      "u": "sukuna",
+      "k": "fist",
+      "ap": 1,
+      "out": null,
+      "target": {
+        "id": 1,
+        "c": 7,
+        "r": 5
+      },
+      "paidCE": 0
+    },
+    {
+      "rnd": 15,
+      "u": "sukuna",
+      "k": "brace",
+      "ap": 1,
+      "out": null,
+      "target": null,
+      "paidCE": 8
+    },
+    {
+      "rnd": 16,
+      "u": "gojo",
+      "k": "repair",
+      "ap": 1,
+      "out": null,
+      "target": null,
+      "paidCE": 33
+    },
+    {
+      "rnd": 16,
+      "u": "sukuna",
+      "k": "heal",
+      "ap": 1,
+      "out": null,
+      "target": null,
+      "paidCE": 74
+    },
+    {
+      "rnd": 16,
+      "u": "sukuna",
+      "k": "repair",
+      "ap": 1,
+      "out": null,
+      "target": null,
+      "paidCE": 45
+    },
+    {
+      "rnd": 17,
+      "u": "gojo",
+      "k": "void",
+      "ap": 1,
+      "out": null,
+      "target": null,
+      "paidCE": 54
+    },
+    {
+      "rnd": 17,
+      "u": "gojo",
+      "k": "fist",
+      "ap": 1,
+      "out": null,
+      "target": {
+        "id": 2,
+        "c": 7,
+        "r": 4
+      },
+      "paidCE": 5
+    },
+    {
+      "rnd": 17,
+      "u": "sukuna",
+      "k": "reserveRescue",
+      "ap": 1,
+      "out": null,
+      "target": null,
+      "paidCE": 75
+    },
+    {
+      "rnd": 17,
+      "u": "sukuna",
+      "k": "shrine",
+      "ap": 1,
+      "out": null,
+      "target": null,
+      "paidCE": 110
+    },
+    {
+      "rnd": 18,
+      "u": "gojo",
+      "k": "repair",
+      "ap": 1,
+      "out": null,
+      "target": null,
+      "paidCE": 33
+    },
+    {
+      "rnd": 18,
+      "u": "gojo",
+      "k": "void",
+      "ap": 1,
+      "out": null,
+      "target": null,
+      "paidCE": 0
+    },
+    {
+      "rnd": 18,
+      "u": "sukuna",
+      "k": "repair",
+      "ap": 1,
+      "out": null,
+      "target": null,
+      "paidCE": 45
+    },
+    {
+      "rnd": 18,
+      "u": "sukuna",
+      "k": "shrineClosed",
+      "ap": 1,
+      "out": null,
+      "target": null,
+      "paidCE": 0
+    },
+    {
+      "rnd": 18,
+      "u": "sukuna",
+      "k": "revealWheel",
+      "ap": 0,
+      "out": null,
+      "target": null,
+      "paidCE": 0
+    },
+    {
+      "round": 19,
+      "actor": "gojo",
+      "k": "blue",
+      "ap": 1,
+      "rngIndex": 189
+    },
+    {
+      "round": 19,
+      "actor": "gojo",
+      "k": "fist",
+      "ap": 1,
+      "rngIndex": 195
+    },
+    {
+      "round": 19,
+      "actor": "sukuna",
+      "k": "cut",
+      "ap": 1,
+      "rngIndex": 198
+    },
+    {
+      "round": 19,
+      "actor": "sukuna",
+      "k": "amp",
+      "ap": 1,
+      "rngIndex": 198
+    },
+    {
+      "round": 20,
+      "actor": "gojo",
+      "k": "blueMove",
+      "ap": 0
+    },
+    {
+      "round": 20,
+      "actor": "gojo",
+      "k": "blue",
+      "ap": 1,
+      "rngIndex": 198
+    },
+    {
+      "round": 20,
+      "actor": "gojo",
+      "k": "throw",
+      "ap": 1,
+      "rngIndex": 208
+    },
+    {
+      "round": 20,
+      "actor": "sukuna",
+      "k": "amp",
+      "ap": 0,
+      "rngIndex": 208
+    },
+    {
+      "round": 20,
+      "actor": "sukuna",
+      "k": "move",
+      "ap": 1
+    },
+    {
+      "round": 20,
+      "actor": "sukuna",
+      "k": "cut",
+      "ap": 1,
+      "rngIndex": 211
+    },
+    {
+      "round": 21,
+      "actor": "gojo",
+      "k": "blueMove",
+      "ap": 0
+    },
+    {
+      "round": 21,
+      "actor": "gojo",
+      "k": "blueMove",
+      "ap": 1
+    },
+    {
+      "round": 21,
+      "actor": "gojo",
+      "k": "fist",
+      "ap": 1,
+      "rngIndex": 217
+    },
+    {
+      "round": 21,
+      "actor": "sukuna",
+      "k": "move",
+      "ap": 1
+    },
+    {
+      "round": 21,
+      "actor": "sukuna",
+      "k": "cut",
+      "ap": 1,
+      "rngIndex": 220
+    },
+    {
+      "round": 22,
+      "actor": "gojo",
+      "k": "red",
+      "ap": 1,
+      "rngIndex": 220
+    },
+    {
+      "round": 22,
+      "actor": "gojo",
+      "k": "blue",
+      "ap": 1,
+      "rngIndex": 220
+    },
+    {
+      "round": 22,
+      "actor": "sukuna",
+      "k": "amp",
+      "ap": 1,
+      "rngIndex": 220
+    },
+    {
+      "round": 22,
+      "actor": "sukuna",
+      "k": "heal",
+      "ap": 1,
+      "rngIndex": 220
+    },
+    {
+      "round": 22,
+      "actor": "sukuna",
+      "k": "amp",
+      "ap": 0,
+      "rngIndex": 220,
+      "specRound": 23
+    },
+    {
+      "round": 22,
+      "actor": "sukuna",
+      "k": "reserveShadowRescue",
+      "ap": 1,
+      "rngIndex": 220,
+      "specRound": 23
+    },
+    {
+      "round": 23,
+      "actor": "gojo",
+      "k": "move",
+      "ap": 1
+    },
+    {
+      "round": 23,
+      "actor": "gojo",
+      "k": "fist",
+      "ap": 1,
+      "rngIndex": 232
+    },
+    {
+      "round": 23,
+      "actor": "sukuna",
+      "k": "brace",
+      "ap": 1,
+      "rngIndex": 232
+    },
+    {
+      "round": 24,
+      "actor": "gojo",
+      "k": "prep",
+      "ap": 1,
+      "rngIndex": 232
+    },
+    {
+      "round": 24,
+      "actor": "gojo",
+      "k": "red",
+      "ap": 1,
+      "rngIndex": 239
+    },
+    {
+      "round": 24,
+      "actor": "sukuna",
+      "k": "rabbit",
+      "ap": 1,
+      "rngIndex": 240
+    },
+    {
+      "round": 24,
+      "actor": "sukuna",
+      "k": "water",
+      "ap": 1,
+      "rngIndex": 240
+    },
+    {
+      "round": 24,
+      "actor": "mahoraga",
+      "k": "attack",
+      "ap": 1
+    },
+    {
+      "round": 25,
+      "actor": "gojo",
+      "k": "move",
+      "ap": 1
+    },
+    {
+      "round": 25,
+      "actor": "gojo",
+      "k": "fist",
+      "ap": 1,
+      "rngIndex": 252
+    },
+    {
+      "round": 25,
+      "actor": "sukuna",
+      "k": "agito",
+      "ap": 1,
+      "rngIndex": 253
+    },
+    {
+      "round": 25,
+      "actor": "sukuna",
+      "k": "shadowStep",
+      "ap": 1,
+      "rngIndex": 253
+    },
+    {
+      "round": 25,
+      "actor": "mahoraga",
+      "k": "attack",
+      "ap": 1
+    },
+    {
+      "round": 25,
+      "actor": "agito",
+      "k": "attack",
+      "ap": 1
+    },
+    {
+      "round": 26,
+      "actor": "gojo",
+      "k": "reinforce",
+      "ap": 1,
+      "rngIndex": 271
+    },
+    {
+      "round": 26,
+      "actor": "gojo",
+      "k": "prep",
+      "ap": 1,
+      "rngIndex": 271
+    },
+    {
+      "round": 26,
+      "actor": "sukuna",
+      "k": "water",
+      "ap": 1,
+      "rngIndex": 271
+    },
+    {
+      "round": 26,
+      "actor": "mahoraga",
+      "k": "spaceArm",
+      "ap": 1
+    },
+    {
+      "round": 26,
+      "actor": "sukuna",
+      "k": "observeSpace",
+      "ap": 1,
+      "rngIndex": 277
+    },
+    {
+      "round": 26,
+      "actor": "agito",
+      "k": "regen",
+      "ap": 1
+    },
+    {
+      "round": 27,
+      "actor": "gojo",
+      "k": "blue",
+      "ap": 1,
+      "rngIndex": 282
+    },
+    {
+      "round": 27,
+      "actor": "gojo",
+      "k": "heal",
+      "ap": 1,
+      "rngIndex": 282
+    },
+    {
+      "round": 27,
+      "actor": "gojo",
+      "k": "blueHold",
+      "ap": 0
+    },
+    {
+      "round": 27,
+      "actor": "sukuna",
+      "k": "move",
+      "ap": 1
+    },
+    {
+      "round": 27,
+      "actor": "sukuna",
+      "k": "shadowStep",
+      "ap": 1,
+      "rngIndex": 287
+    },
+    {
+      "round": 27,
+      "actor": "mahoraga",
+      "k": "guardOwner",
+      "ap": 1
+    },
+    {
+      "rnd": 28,
+      "actor": "gojo",
+      "skill": "fist",
+      "ap": 1,
+      "ce": -25,
+      "rngBefore": 287,
+      "rngAfter": 294
+    },
+    {
+      "rnd": 28,
+      "actor": "gojo",
+      "skill": "throw",
+      "ap": 1,
+      "ce": 6,
+      "rngBefore": 294,
+      "rngAfter": 299
+    },
+    {
+      "rnd": 28,
+      "actor": "sukuna",
+      "skill": "brace",
+      "ap": 1,
+      "ce": 8,
+      "rngBefore": 299,
+      "rngAfter": 299
+    },
+    {
+      "rnd": 28,
+      "actor": "sukuna",
+      "skill": "move",
+      "ap": 1
+    },
+    {
+      "rnd": 28,
+      "actor": "mahoraga",
+      "skill": "move",
+      "ap": 1
+    },
+    {
+      "rnd": 29,
+      "actor": "gojo",
+      "skill": "fist",
+      "ap": 1,
+      "ce": -5,
+      "rngBefore": 299,
+      "rngAfter": 306
+    },
+    {
+      "rnd": 29,
+      "actor": "gojo",
+      "skill": "prep",
+      "ap": 1,
+      "ce": 13,
+      "rngBefore": 306,
+      "rngAfter": 306
+    },
+    {
+      "rnd": 29,
+      "actor": "sukuna",
+      "skill": "brace",
+      "ap": 1,
+      "ce": 8,
+      "rngBefore": 306,
+      "rngAfter": 306
+    },
+    {
+      "rnd": 29,
+      "actor": "sukuna",
+      "skill": "shadowStep",
+      "ap": 1,
+      "ce": 12,
+      "rngBefore": 306,
+      "rngAfter": 306
+    },
+    {
+      "rnd": 29,
+      "actor": "mahoraga",
+      "skill": "guardOwner",
+      "ap": 1
+    },
+    {
+      "rnd": 30,
+      "actor": "gojo",
+      "skill": "red",
+      "ap": 1,
+      "ce": 40,
+      "rngBefore": 306,
+      "rngAfter": 306
+    },
+    {
+      "rnd": 30,
+      "actor": "gojo",
+      "skill": "reservePurpleChant",
+      "ap": 1,
+      "ce": 55,
+      "rngBefore": 306,
+      "rngAfter": 306
+    },
+    {
+      "rnd": 30,
+      "actor": "sukuna",
+      "skill": "shadowStep",
+      "ap": 1,
+      "ce": 12,
+      "rngBefore": 306,
+      "rngAfter": 306
+    },
+    {
+      "rnd": 30,
+      "actor": "sukuna",
+      "skill": "water",
+      "ap": 1,
+      "ce": 26,
+      "rngBefore": 306,
+      "rngAfter": 306
+    },
+    {
+      "rnd": 30,
+      "actor": "mahoraga",
+      "skill": "move",
+      "ap": 1
+    },
+    {
+      "rnd": 31,
+      "actor": "gojo",
+      "skill": "blueMove",
+      "ap": 0,
+      "ce": 5
+    },
+    {
+      "rnd": 31,
+      "actor": "gojo",
+      "skill": "reinforce",
+      "ap": 1,
+      "ce": 6,
+      "rngBefore": 306,
+      "rngAfter": 312
+    },
+    {
+      "rnd": 31,
+      "actor": "gojo",
+      "skill": "blueChantBoost",
+      "ap": 1,
+      "ce": 13,
+      "rngBefore": 312,
+      "rngAfter": 312
+    },
+    {
+      "rnd": 31,
+      "actor": "sukuna",
+      "skill": "heal",
+      "ap": 1,
+      "ce": 92,
+      "rngBefore": 334,
+      "rngAfter": 334
+    },
+    {
+      "rnd": 32,
+      "actor": "gojo",
+      "skill": "heal",
+      "ap": 1,
+      "ce": 48,
+      "rngBefore": 334,
+      "rngAfter": 334
+    },
+    {
+      "rnd": 32,
+      "actor": "gojo",
+      "skill": "move",
+      "ap": 1
+    },
+    {
+      "rnd": 32,
+      "actor": "sukuna",
+      "skill": "worldVow",
+      "ap": 1,
+      "ce": 85,
+      "rngBefore": 334,
+      "rngAfter": 342
+    }
+  ],
+  "gameOver": false
+}

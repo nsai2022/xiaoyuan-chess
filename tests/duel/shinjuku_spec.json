@@ -58,8 +58,8 @@
         ],
         "steps": 16,
         "status": "enabled",
-        "replayStatus": "verified_connected_fixture",
-        "runtimeScope": "独立真实 PvP 开局与 AP 边界检查；合法固定几何中的 R1–4 连续16步，非跨阶段连线。"
+        "replayStatus": "verified_end_to_end",
+        "runtimeScope": "独立真实 PvP 开局与 AP 边界检查；合法固定几何中的 R1–4 连续16步，非跨阶段连线。 另见同局连续全链验收，继承真实前段状态。"
       },
       "phase2": {
         "rounds": [
@@ -68,8 +68,8 @@
         ],
         "steps": 61,
         "status": "enabled",
-        "replayStatus": "verified_connected_fixture",
-        "runtimeScope": "明示 R5 初始站位及两处阻挡物后不再重置局面，R5–18 连续真实61步，含五次领域决策、预付救援、同拍崩溃与双边脑损；另有独立反例。"
+        "replayStatus": "verified_end_to_end",
+        "runtimeScope": "明示 R5 初始站位及两处阻挡物后不再重置局面，R5–18 连续真实61步，含五次领域决策、预付救援、同拍崩溃与双边脑损；另有独立反例。 另见同局连续全链验收，继承真实前段状态。"
       },
       "phase3": {
         "rounds": [
@@ -78,8 +78,8 @@
         ],
         "steps": 47,
         "status": "enabled",
-        "replayStatus": "verified_connected_fixture",
-        "runtimeScope": "独立R18结束状态起始，R19–27连续真实47步；固定合法随机带包含R26黑闪概率分支，R26强化拳与苍咏唱为同AP合法修订，非自主AI必然发生。 冻结版使用随机带55=0.99、73=0.01；R27末无下限4、苍2、赫1，宿傩影步选择实际合法路线。"
+        "replayStatus": "verified_end_to_end",
+        "runtimeScope": "独立R18结束状态起始，R19–27连续真实47步；固定合法随机带包含R26黑闪概率分支，R26强化拳与苍咏唱为同AP合法修订，非自主AI必然发生。 冻结版使用随机带55=0.99、73=0.01；R27末无下限4、苍2、赫1，宿傩影步选择实际合法路线。 另见同局连续全链验收，继承真实前段状态。"
       },
       "phase4": {
         "rounds": [
@@ -88,12 +88,30 @@
         ],
         "steps": 22,
         "status": "enabled",
-        "replayStatus": "verified_connected_fixture",
-        "runtimeScope": "独立R27结束状态起始，固定种子41实际R28–32连续22步；四次黑闪、融合、魔虚罗死亡和世界斩命中，剩余HP决定是否终局，不强制五条死亡。"
+        "replayStatus": "verified_end_to_end",
+        "runtimeScope": "独立R27结束状态起始，固定种子41实际R28–32连续22步；四次黑闪、融合、魔虚罗死亡和世界斩命中，剩余HP决定是否终局，不强制五条死亡。 另见同局连续全链验收，继承真实前段状态。"
       }
     },
-    "replayStatus": "partial_verified_fixtures",
-    "runtimeScope": "四段分别从明示受控起点连续真实运行16+61+47+22=146步；不是单场从R1贯穿R32。AI自主决策另有观察隔离和200局对照。"
+    "replayStatus": "verified_end_to_end",
+    "runtimeScope": "在同一真实浏览器PVP对局中，从受控初始地图、合法预选随机带开始，R1–32连续146步（134AP+12×0AP）。无任何中途状态重置；部分动作使用同AP合法替代，最终世界斩后未强制结束。",
+    "endToEndFixture": {
+      "script": "play-778de88ca694383a.js",
+      "tape": {
+        "225": 0.01,
+        "264": 0.01,
+        "287": 0.01,
+        "299": 0.01
+      },
+      "defaultDraw": 0.99,
+      "ap": 134,
+      "zeroAp": 12,
+      "steps": 146,
+      "round": 32,
+      "gameOver": false,
+      "gojoHP": 1328,
+      "sukunaHP": 1116,
+      "variants": "R4实付苍拳替代击退拳，R19–21部分防御替换为真实试探，R26强化拳+苍咏唱；走位与真实几何适配；预先选择合法黑闪随机分支。"
+    }
   },
   "keyCoordinates": {
     "round30_31_fusion_puzzle": {
