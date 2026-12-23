@@ -4302,7 +4302,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.21</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.22</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -9425,6 +9425,45 @@ function beliefPlan(u,all=false){
  const mem=beliefMemory(u);if(!Array.isArray(mem.pressureSamples))mem.pressureSamples=[];
  if(P.shinjuku&&!main.concealed&&mem.pressureSamples.at(-1)?.rnd!==P.rnd){mem.pressureSamples.push({rnd:P.rnd,id:main.id,own:u.hp,foe:main.hp});if(mem.pressureSamples.length>5)mem.pressureSamples.shift()}
  const history=mem.pressureSamples.filter(x=>x.id===main.id),stall=P.shinjuku&&!main.concealed&&history.length>=4&&history.slice(-4).every(x=>Math.abs(x.own-u.hp)+Math.abs(x.foe-main.hp)<Math.max(120,(u.mhp+main.mhp)*.035));
+ // The new finish-window detector uses its own strictly observable samples.
+ // Preserve the pre-existing pressure history for other AI strategies.
+ const endgameMode=P.shinjuku&&diff==='hard';
+ const currentlyKnown=!main.concealed&&main.known===true&&main.ut===(G?'sukuna':'gojo');
+ const domainHistory=j.brain>0||j.shellBroken>0||
+  mem.observations.some(e=>e.other===main.id&&e.kind==='collapse');
+ const forcedEndgame=j.armLost||u.hp<u.mhp*.42||currentlyKnown&&main.injuredArm&&u.hp<u.mhp*.65&&mem.observations.some(e=>e.other===main.id&&e.kind==='probe'&&e.lost>=160);
+ const declarationThreat=main.action&&['void','shrine','voidMini','voidReverse','shrineCompact','shrineClosed'].includes(main.action.kind);
+ const preservingCombo=!!(j.red?.flight||j.fusionReserve||j.mahoRescue||(!G&&main.orbs?.some(o=>o.kind==='red'&&o.moving)&&main.orbs?.some(o=>o.kind==='orb')));
+ const reactiveWindow=endgameMode&&currentlyKnown&&(domainHistory||forcedEndgame)&&!j.zone&&!main.zone&&!j.pending&&!declarationThreat&&!preservingCombo;
+ if(endgameMode){
+  if(!Array.isArray(mem.finishPressure))mem.finishPressure=[];
+  // Losing sight, or entering a domain contest, invalidates continuity. Do
+  // not substitute last-known or pre-contest HP for a live exchange.
+  if(!reactiveWindow||mem.finishPressure.at(-1)?.id!==main.id)mem.finishPressure=[];
+  if(reactiveWindow&&mem.finishPressure.at(-1)?.rnd!==P.rnd){
+   mem.finishPressure.push({rnd:P.rnd,id:main.id,own:u.hp,foe:main.hp,seq:mem.sequence});
+   if(mem.finishPressure.length>5)mem.finishPressure.shift();
+  }
+ }
+ const recent=reactiveWindow?mem.finishPressure||[]:[],first=recent[0],last=recent.at(-1);
+ // Compare damage only through the timestamped last HP sample, not a
+ // later action during the same turn. If the bounded observation buffer has
+ // overwritten events since the first sample, conservatively wait for a
+ // complete window rather than mistaking incomplete history for recovery.
+ const coversWindow=!!first&&!!last&&(mem.observations[0]?.seq??(mem.sequence+1))<=first.seq+1;
+ const exchanges=coversWindow?mem.observations.filter(e=>e.other===main.id&&e.seq>first.seq&&e.seq<=last.seq&&['probe','received'].includes(e.kind)&&e.lost>0):[];
+ const dealt=exchanges.filter(e=>e.kind==='probe').reduce((a,e)=>a+e.lost,0),received=exchanges.filter(e=>e.kind==='received').reduce((a,e)=>a+e.lost,0);
+ const netLoop=reactiveWindow&&coversWindow&&recent.length>=5&&last.rnd-first.rnd>=4&&
+  Math.abs(first.own-last.own)<u.mhp*.10&&Math.abs(first.foe-last.foe)<main.mhp*.10&&dealt+received>=450&&
+  (dealt-(first.foe-last.foe)>=250||received-(first.own-last.own)>=250);
+ const recentThreat=exchanges.filter(e=>e.kind==='received').sort((a,b)=>b.lost-a.lost);
+ const observedBurst=(recentThreat[0]?.lost||0)+(recentThreat[1]?.lost||0);
+ const visibleOrbThreat=main.orbs?.some(o=>o.kind==='orb')&&main.orbs?.some(o=>o.kind==='red');
+ const safeCounter=netLoop&&!j.stun&&!u.jStun&&!j.stagger&&!j.charge&&(!visibleOrbThreat||u.hp>1000)&&
+  u.hp>Math.max(u.mhp*.25,observedBurst*1.22,visibleOrbThreat?950:0)&&u.mana>u.mmana*.43;
+ const comboSafe=netLoop&&u.hp>Math.max(u.mhp*.28,observedBurst*1.18)&&!j.stagger&&!j.stun&&!u.jStun&&!j.charge;
+ const openedByFlash=netLoop&&main.stunned&&mem.observations.some(e=>e.other===main.id&&e.kind==='probe'&&e.skill==='黑闪'&&e.lost>0&&e.rnd===P.rnd);
+ const safeFollowup=comboSafe&&main.stunned&&mem.observations.some(e=>e.other===main.id&&e.kind==='probe'&&e.lost>0&&e.rnd===P.rnd);
  const ownBlue=[j.orb,...(j.extraBlue||[])].filter(Boolean),ownRed=j.red;
  // Public Ten Shadows stance: visible shikigami or a witnessed wheel/manifest
  // action after the last visible Shrine/recall. Never inspect the enemy j fields.
@@ -9485,8 +9524,17 @@ function beliefPlan(u,all=false){
    else if(!probe.n&&dmg<160)score+=18;
    if(expectedDamage>=w.hp&&w.hp>0)score+=650;
    if(stall&&expectedDamage>=80)score+=55;
+   if(netLoop&&w.id===main.id&&expectedDamage>0){
+    if(G&&['purple','chant','red','blue'].includes(k))score+=Math.min(110,expectedDamage*.20)+(openedByFlash?Math.min(200,expectedDamage*.55):0);
+    if(comboSafe&&!openedByFlash&&k==='fist'&&ap>=2&&it(u,w)<=1&&(!beliefInfinity(w)||j.amp)&&(w.injuredArm||j.armLost||G&&u.mana>=35))score+=165;
+    if(!G&&(safeCounter||safeFollowup)&&['fist','reinforce','heavy','throw','worldVow','world','cleave','cut'].includes(k)){
+     const continuation=k==='fist'&&ap>=2?80:0;
+     score+=145+Math.min(120,expectedDamage*.32)+continuation+(safeFollowup?Math.min(170,expectedDamage*.45):0);
+    }
+   }
   }
   if(stall&&u.hp>u.mhp*.5&&['brace','reserveBrace','heal'].includes(k))score-=35;
+  if(!G&&safeCounter&&j.amp&&it(u,main)<=1&&['brace','reserveBrace','rest'].includes(k)&&!fusionDanger)score-=75;
   score-=price*(u.mana<80?.35:.12);
   if(score>0)opts.push({k,b:target,out,s:score,estimate:{damage:expectedDamage,price,targetId:w?.id??null,meta}});
  };
@@ -9513,7 +9561,8 @@ function beliefPlan(u,all=false){
  }
  const castThreat=foes.some(w=>w.zone||w.action&&['void','shrine','voidMini','voidReverse','shrineCompact','shrineClosed'].includes(w.action.kind));
  const heal=healingQuote(u),armCan=!!j.armLost&&(j.rct??100)>=values.armRegenRctMin&&u.mana>=heal.cost+(heal.fullArm?0:heal.armCost);
- const meleeNow=sukunaMeleeRisk(u,main),meleeCritical=meleeNow>0&&(u.hp<=meleeNow*1.7||j.brain>=brainLimit()-1&&u.hp<u.mhp*.55);
+ const rawMeleeNow=sukunaMeleeRisk(u,main),meleeNow=netLoop&&!G&&!j.stagger&&!j.stun&&!u.jStun&&!j.charge?Math.min(rawMeleeNow,Math.max(110,observedBurst)):rawMeleeNow;
+ const meleeCritical=meleeNow>0&&(u.hp<=meleeNow*1.7||(!netLoop?j.brain>=brainLimit()-1:!!(j.stun||u.jStun||j.stagger||j.charge))&&u.hp<u.mhp*.55);
  const healUrgent=low||u.hp<Math.min(u.mhp*.48,danger*2+100)||meleeCritical;
  const saferRoutes=meleeCritical?routes.filter(p=>!p.unknown&&sukunaMeleeRisk(u,main,p)<meleeNow):[];
  const escapePossible=saferRoutes.length>0;
@@ -9649,7 +9698,7 @@ function beliefPlan(u,all=false){
   // Hold the visible wheel until a likely first clash has happened, or enough actual
   // pressure/technique observations indicate the opponent is avoiding domains.
   const wheelWindow=j.brain>=brainLimit()-1||domainSeen&&main.burn&&!j.zone||j.hiddenAdapt?.revealed||(!visibleVoid&&!j.zone&&history.length>=4&&rangedEvidence>=8&&(u.hp<u.mhp*.55||main.injuredArm||history.every(q=>q.foe===main.hp)));
-  if(blocked&&!j.amp&&!ampLocked&&!fusionDanger&&near<=1&&!wantsDomain&&(!analysisPlan||main.hp<=u.dmg+values.reinforceDmg))attempt('amp',null,248+(ap>=2?75:0));
+  if(blocked&&!j.amp&&!ampLocked&&!fusionDanger&&near<=1&&!wantsDomain&&(!analysisPlan||main.hp<=u.dmg+values.reinforceDmg))attempt('amp',null,248+(ap>=2?75:0)+(safeCounter&&ap>=2?115:0));
   if(j.amp&&!ampLocked&&(wantsDomain||near>1&&(castThreat||j.worldReady||j.wheelOn||maho)))attempt('amp',null,wantsDomain?410:255);
   if(!j.amp&&j.zone&&main.zone&&mainDistance<=1&&j.ampContact!==main.id)attempt('ampContact',main,345);
   if(blocked&&!j.amp){
@@ -9701,7 +9750,14 @@ function beliefPlan(u,all=false){
   }
  }
  if(G&&!j.zone&&!publicSplit(u,main)){
-  if(P.shinjuku&&preparedFor(u,'chant'))attempt('chant',main,j.openingVeil?455:240,1140);
+  if(P.shinjuku&&preparedFor(u,'chant'))attempt('chant',main,j.openingVeil?455:netLoop?490:240,1140);
+  if(netLoop&&G&&!openedByFlash&&ap>=2&&!j.chantBoost&&!j.armLost&&!visibleOrbThreat&&!ownRed?.flight&&!j.fusionReserve&&u.hp>Math.max(550,observedBurst*1.18)){
+   const seen=beliefProbe(u,main,'purple'),quoted=700*(seen.n?Math.max(.25,seen.mean):.68)*(1+values.prepBoostPct/100);
+   if(hasOrbs&&!j.cd.purple&&u.mana>=cePrice(u,skills.purple[1])+cePrice(u,values.prepCost)&&main.hp<=quoted+250)
+    attempt('prep',null,570,0,'purple');
+   else if(!hasOrbs&&!j.cd.chant&&u.mana>=cePrice(u,skills.chant[1])+cePrice(u,values.prepCost)+25&&it(u,main)<=skills.chant[3]&&main.hp<=1400)
+    attempt('prep',null,470,0,'chant');
+  }
   else if(P.shinjuku&&j.openingVeil&&!j.chantBoost&&ap>=2&&u.mana>=cost(u,'prep')+cost(u,'chant'))attempt('prep',null,455,0,'chant');
   else if(!P.shinjuku&&main.stunned&&ap>=2){
    if(main.hp<=1140)attempt('chant',main,225,1140);
@@ -9740,7 +9796,7 @@ function beliefPlan(u,all=false){
     const tested=beliefProbe(u,w,name),efficient=!tested.n||tested.mean>.55;
     const spare=u.mana>=cePrice(u,orbCost(name,100))+Math.max(35,j.zone?cost(u,'heal'):0);
     const breakStall=P.shinjuku&&efficient&&spare&&(stall||u.mana>u.mmana*.76&&!j.zone&&!j.burn);
-    const out=Math.min(maxOut,finishOut||shikiBurst||breakStall?100:u.mana>160&&!ownBlue.length&&!ownRed?85:50);
+    const out=Math.min(maxOut,finishOut||shikiBurst||breakStall||openedByFlash&&w.id===main.id?100:u.mana>160&&!ownBlue.length&&!ownRed?85:50);
     const boost=w.sk==='agito'?(name==='blue'?48:15):w.sk==='mahoraga'?(name==='red'?40:0):0;
     const known=beliefProbe(u,w,name);
     if(known.n&&known.mean<.08)continue;
@@ -9756,7 +9812,7 @@ function beliefPlan(u,all=false){
    if(hasOrbs){
     const dx=w.c-u.c,dy=w.r-u.r,len=Math.hypot(dx,dy)||1;
     const clustered=foes.filter(v=>(dx*(v.c-u.c)+dy*(v.r-u.r))>0&&Math.abs(dx*(v.r-u.r)-dy*(v.c-u.c))/len<.82&&!publicSplit(u,v));
-    attempt('purple',w,330+(P.shinjuku?Math.max(0,clustered.length-1)*70:0),700);
+    attempt('purple',w,330+(P.shinjuku?Math.max(0,clustered.length-1)*70:0)+(netLoop&&preparedFor(u,'purple')?205:0),netLoop&&preparedFor(u,'purple')?Math.round(700*(1+values.prepBoostPct/100)):700);
     if(d<=values.burstRad2&&u.hp>values.burstDmg1*.2+60)attempt('burst',w,300,values.burstDmg1+values.burstDmg2);
    }
   }else{
@@ -9779,7 +9835,7 @@ function beliefPlan(u,all=false){
       if(immediate||prepared)attempt('recallShadows',null,lethal?940:545);
       else if(!activeMaho&&j.worldReady&&j.adapt>=4&&!j.mahoRescue&&(j.mahoDead||!j.wheelOn)&&!fusionDanger)attempt('recallShadows',null,260);
      }
-     if(!j.signed&&(lethal||urgent||stall||w.hp<u.mhp*.62))attempt('worldVow',w,lethal?500:urgent?350:230,expectedWorld);
+     if(!j.signed&&(lethal||urgent||stall||w.hp<u.mhp*.62||safeFollowup&&w.id===main.id&&w.hp<=expectedWorld*1.4))attempt('worldVow',w,lethal?500:urgent?350:230,expectedWorld);
      if(preparedFor(u,'world'))attempt('world',w,lethal?390:255,expectedWorld);
      else if(j.signed&&!mustRecall&&!j.chantBoost&&!j.armLost&&!j.cd.world&&u.mana>=cePrice(u,skills.world[1])+cePrice(u,values.prepCost)&&ap>=2)attempt('prep',null,lethal||w.stunned?340:180+(w.action?40:0),0,'world');
     }else attempt('world',w,(w.hp<=1050?285:140)+(w.stunned?80:0),1050);
@@ -9978,7 +10034,8 @@ function beliefPlan(u,all=false){
   if(d>mainDistance&&(mainDistance<=1||danger<125||j.zone&&main.zone))score-=60;
   if(!G&&j.amp&&d>mainDistance)score-=70;
   if(mainDistance<=1&&danger<160&&d>=mainDistance)score-=45;
-  if(ap>1&&d<=1&&(!beliefInfinity(main)||j.amp))score+=45+(pursueCombo?120:0);
+  if(ap>1&&d<=1&&(!beliefInfinity(main)||j.amp))score+=45+(pursueCombo?120:0)+(!G&&safeCounter?200:0)+(comboSafe&&G&&main.injuredArm?130:0);
+  if(!G&&safeFollowup&&d<=1&&d<mainDistance&&(!beliefInfinity(main)||j.amp))score+=130;
   if(ap>1&&G&&d<=6&&mainDistance>6)score+=40;
   if(gojoApproachDomain&&aiGojoCanDeclare(u,gojoDomainMode,foes,a)&&!publicSplit(a,main))score+=155+(main.zone||castThreat?75:0);
   if(!G&&d<=1&&beliefInfinity(main)&&!j.amp)score+=20;
@@ -17722,7 +17779,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.21',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.22',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';

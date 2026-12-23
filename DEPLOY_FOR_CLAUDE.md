@@ -1,20 +1,22 @@
-# v2.4.21 · 新宿决战 AI 领域择机
+# v2.4.22 · 新宿困难 AI 终盘破局
 
-基于公开 main v2.4.20（029a20e6）增量开发。保留原有音频、贴图、CSS 和历史测试，不动私有 -source。
+基于公开 main v2.4.21（7ba3ddb7）增量开发。保留原有音频、贴图、CSS 和历史测试，不动私有 -source。
 
-- 主程序：play-760aab097c34ae6b.js
-- SHA-256：760aab097c34ae6b530b3671d3e5b65a1f94f53a42426d1d6f237f15c5808188
-- SRI：sha384-66bIu0GvfpJBlUc7sk/1Gqe4nbTGt6waoDo/B+eDRaBizHBuWMHEYBY09AJE81Pp
-- 缓存键：ink-21b55c26d4203dc6（67/67）
-- 发布时四段分别验收；追加同一场受控初始地图/预选随机带的完整32回合146步真实测试已通过，真实范围声明门与公开开域预告观察已合入；不强制同拍。
+- 主程序：play-74da9a2cf1c83ff5.js
+- SHA-256：74da9a2cf1c83ff51008e82f8de80cdafeaecd92c46b5ee9b3ec9529e890be9b
+- SRI：sha384-ymLGtYtqY/IyIRUSVXjxEM9/3VI+wIZaBuzOfcGIv11/jNINPGTNK6ynVib0gqO6
+- 缓存键：ink-9b4ec1ad2928690b（67/67）
+- 发布时四段分别验收；追加同一场受控初始地图/预选随机带的完整32回合146步真实测试已通过，新终盘破局策略仅在真实可见条件满足时触发；保留原有领域声明门。
 
 验证命令（CHROMIUM 可指定本地 Chromium）：
 ```sh
-node --check play-760aab097c34ae6b.js
+node --check play-74da9a2cf1c83ff5.js
 node --check sw.js
 python tests/duel/run.py check
 python tests/duel/domain_coverage_test.py
 python tests/duel/domain_public_pending_test.py
+git show 7ba3ddb7d8ab69881251f8fc16b679049201699f:play-760aab097c34ae6b.js > /tmp/finish_baseline.js
+python tests/duel/finish_window_test.py --repo . --baseline /tmp/finish_baseline.js --candidate play-74da9a2cf1c83ff5.js
 python tests/duel/shinjuku_test.py
 python tests/duel/phase2_test.py
 python tests/duel/phase3_rescue_test.py
