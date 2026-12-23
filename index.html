@@ -37,8 +37,16 @@
       <button id="tabBoss" class="mtab boss-t" type="button">👑 Boss 之战</button>
     </div>
     <div id="bossIntro" class="hidden">
+      <div class="seg two" id="bossPreset" style="margin-bottom:8px">
+        <button class="sbtn active" data-bmode="free" type="button">⚔️ 自由对战</button>
+        <button class="sbtn" data-bmode="shinjuku" type="button">📜 新宿决战</button>
+      </div>
+      <div id="shinjukuCard" class="sub-cfg" style="display:none;text-align:center;margin-bottom:8px">
+        <b>蓝方：五条悟　VS　红方：两面宿傩</b>
+        <p class="msub" style="margin:6px 0 0">原著新宿决战规则：禁用原创 500% 茈，启用领域递进、魔虚罗分术式适应、断臂结印限制与世界斩束缚；不预设胜者。</p>
+      </div>
       <div id="bossChoices"></div>
-      <p class="msub">双方分别选择数量和阵容，可重复选择。Sans 满体力登场，每位 Boss 每回合可行动 2 次。击败对方全部 Boss 获胜。仓库、建造和商店停用。</p>
+      <p id="bossFreeDesc" class="msub">双方分别选择数量和阵容，可重复选择。Sans 满体力登场，每位 Boss 每回合可行动 2 次。击败对方全部 Boss 获胜。仓库、建造和商店停用。</p>
     </div>
     <div class="col">
       <button id="btnPvP" class="pbtn dark" type="button">⚔️ 真人 VS 真人 (PvP)</button>
@@ -166,5 +174,5 @@
 <div id="mInsp" class="modal"><div class="mcard"><button class="mclose" data-close="mInsp" type="button">✕</button><h3 id="iName" class="mtitle">属性</h3><p id="iRole" class="msub"></p><div id="iGrid" class="igrid"></div></div></div>
 <div id="mVic" class="modal"><div class="mcard" style="max-width:340px"><h2 id="vTitle" class="mtitle">胜利!</h2><a class="officialCredit" href="https://nsai2022.github.io/xiaoyuan-chess/" target="_blank" rel="noopener noreferrer">nsai2022 制作 · 免费游玩 · 禁止商用与倒卖</a><p id="vSub" class="msub"></p><div class="col"><button id="btnAgain" class="pbtn dark" type="button">再来一局</button><button id="btnBack" class="pbtn" type="button">返回主页</button></div></div></div>
 <dialog id="devPanel" aria-labelledby="devTitle"><header style="display:flex;align-items:center;justify-content:space-between"><strong id="devTitle"></strong><button id="devClose" class="hbtn" type="button">关闭</button></header><div id="devBody"></div></dialog>
-<script src="play-2d10c072e18927d7.js" integrity="sha384-vO8Lc6qRKc5w+bM2uCHd6rciTDUWc68JNO0TN2eg6pKL7F03uhPkH7VmeSOSYLhS"></script></body>
+<script src="play-13a150ef0fde663e.js" integrity="sha384-AAev3CxYD57zxG5VTUY08O9hYNho58JBtiBaFPSzODmzRSdBv+HfxNdL/i9EmlUZ"></script></body>
 </html>

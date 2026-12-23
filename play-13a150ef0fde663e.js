@@ -378,6 +378,7 @@ red: [ "random" ]
 }, P = {
 inMenu: !0,
 gameType: "standard",
+shinjuku: !1,
 mode: "pvp",
 pf: "black",
 ad: {
@@ -2770,7 +2771,7 @@ const AiTurn=(()=>{
    team.bag.map(q=>q&&[q.k,q.n]),...[P.pcs,P.res,P.mobs,P.walls,P.wbs,P.bws,P.gbs].map(a=>a.map(row))]);
  }
  const animate=()=>!!(Tank.flying()||$||A||_||E||I||Q||R||B||bn||H.length||q.length||Ur._q?.length);
- const argsKey=args=>args.map(q=>q&&typeof q==="object"?[q.id??null,q.t??null,q.c??null,q.r??null,q.part??null]:
+ const argsKey=args=>args.map(q=>q&&typeof q==="object"?[q.id??null,q.t??null,q.c??null,q.r??null,q.part??null,q.orbTarget?q.ownerId:null,q.orbTarget?q.kind:null]:
   typeof q==="number"?Math.round(q*100)/100:q);
  function resume(s){s.pending?.wake(0);}
 
@@ -4280,7 +4281,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.14</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.15</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -5688,7 +5689,9 @@ yieldCarry: {}
 }(t), P.pcs = [], P.res = [], P.wbs = [], P.walls = [], P.bws = [], P.gbs = [],
 P.mobs = [], P.duelHazards = [], P.selP = P.selG = null, P.moves = [], P.atks = [], P.tool = null, P.guardAim = !1,
 P.anim = !1, P.over = !1, $ = A = _ = E = I = Q = R = B = null, H = [], j = [],
-O = [], W = [], q = [], D = [], G = [], N = null, Civ.resetRules(), Duel.resetRules(), V()) for (const [t, e] of Object.entries(T)) {
+O = [], W = [], q = [], D = [], G = [], N = null, Civ.resetRules(), Duel.resetRules(), P.shinjuku = V() && "shinjuku" === bossPreset, V()) if (P.shinjuku) {
+P.pcs.push(Duel.make("gojo", "black", 1, 5), Duel.make("sukuna", "red", 12, 5));
+} else for (const [t, e] of Object.entries(T)) {
 const n = o - 2 * e.length;
 e.forEach((o, a) => {
 const r = "random" === o ? f[F(0, f.length - 1)] : o, s = 2 * a + Math.round(n * (a + 1) / (e.length + 1));
@@ -5700,7 +5703,7 @@ for (const t of [ "black", "red" ]) P.pl[t].ap = St(t).base;
 je();
 const e = "aivai" === P.mode;
 g("stdHud").classList.toggle("hidden", e), g("aiHud").classList.toggle("hidden", !e),
-g("bossBadge").classList.toggle("hidden", !V()), document.querySelectorAll(".std-only").forEach(t => t.classList.toggle("hidden", V()));
+g("bossBadge").classList.toggle("hidden", !V()), StI(g("bossBadge"), P.shinjuku ? "📜 新宿决战" : "👑 Boss之战"), document.querySelectorAll(".std-only").forEach(t => t.classList.toggle("hidden", V()));
 for (const t of [ "sBag", "sBuild", "sShop" ]) g(t).disabled = V() || e, g(t).classList.toggle("disabled", g(t).disabled);
 g("btnEnd").classList.toggle("hidden", e), g("btnPause").classList.toggle("hidden", !e),
 g("btnSpeed").classList.toggle("hidden", !e), StI(g("btnPause"), "⏸ 暂停"), StI(g("btnSpeed"), "⏩ " + P.spd + "x"),
@@ -5847,7 +5850,7 @@ Ta = Pa = null;
 function Za(t, e, n) {
 if ("duelCast" === t) {
 const b = n[1];
-return JSON.stringify([ t, e.id, n[0], b?.id ?? (b && Number.isFinite(b.c) ? b.c + "," + b.r : null), n[3] ?? null ]);
+return JSON.stringify([ t, e.id, n[0], b?.orbTarget ? [b.ownerId,b.kind,b.c,b.r] : b?.id ?? (b && Number.isFinite(b.c) ? b.c + "," + b.r : null), n[3] ?? null ]);
 }
 if ("duelOrb" === t) {
 return JSON.stringify([ t, e.id, n[0], n[1], n[2] ?? null ]);
@@ -6753,7 +6756,12 @@ redLoopCost: "赫回旋耗蓝",
 orbBaseRad: "苍/赫场域半径(50%)",
 orbBaseSteps: "苍/赫场域推拉格数(50%)",
 chantRctPct: "宿傩承受200%茈反转回复伤害比例(%)",
-chantRctCost: "宿傩反转回复265血耗蓝"
+chantRctCost: "宿傩反转回复265血耗蓝",
+armBreakDmg: "断臂单次承伤阈值",
+shinjuku: "新宿决战规则(0自由/1原著)",
+armLost: "断臂状态",
+shellBroken: "结界被外破次数",
+adapts: "魔虚罗分项适应"
 }, Ar = new Set("id oid aim inside deposit civ c r rx ry ang spin sc al ph arrival st start combo trail route portals gate phase leftAt departing away coilAt jaw jawAt aggroId fleeId relic hurtUntil hurtAt hurtT hurtStart gearCap".split(" "));
 function _r(t, e, n = {}, o = !1, after = null, schema = null) {
 const a = [];
@@ -6889,6 +6897,12 @@ return P.slimeKills;
 },
 set slimeKills(t) {
 P.slimeKills = t;
+},
+get shinjuku() {
+return P.shinjuku ? 1 : 0;
+},
+set shinjuku(t) {
+P.shinjuku = !!t;
 }
 }) ] ];
 if (!t) {
@@ -6909,7 +6923,7 @@ e.unshift(["黑闪概率 · "+Duel.values.fistCritPct+"%","黑闪 概率 暴击 
 }]);
 e.push(["全局数值 · 咒术对决（五条悟/宿傩）","gojo sukuna 五条 宿傩 领域 黑闪",()=>{
 const [data,apply]=Duel.editGlobal();
-_r("全局数值 · 咒术对决",data,{},false,apply,{gojoHp:[1,99999],gojoMana:[1,99999],gojoDmg:[1,99999],gojoMove:[1,14],sukunaHp:[1,99999],sukunaMana:[1,99999],sukunaDmg:[1,99999],sukunaMove:[1,14],domainHp:[1,99999],domainTtl:[1,99],hurtCollapse:[1,99999],fistCritPct:[0,100,"any"],parryPct:[0,100],counterPct:[0,200],mahoHp:[1,99999],agitoHp:[1,99999],burstDmg1:[1,99999],burstDmg2:[1,99999],burstRad1:[1,12,"any"],burstRad2:[1,18,"any"],vowTurns:[1,5],fireTurns:[1,5],purpleTurns:[0,5],breakWorld:[1,99999],breakFire:[1,99999],breakVow:[1,99999],blueBaseCost:[1,500],blueBaseDmg:[1,99999],blueBasePull:[0,14],redBaseCost:[1,500],redBaseDmg:[1,99999],redBasePush:[0,14],redSlamDmg:[0,99999],redLoopBaseDmg:[1,99999],orbHoldCost:[0,200],redLoopCost:[0,200],orbBaseRad:[0,14,"any"],orbBaseSteps:[0,14],chantRctPct:[0,100,"any"],chantRctCost:[0,500]});
+_r("全局数值 · 咒术对决",data,{},false,apply,{gojoHp:[1,99999],gojoMana:[1,99999],gojoDmg:[1,99999],gojoMove:[1,14],sukunaHp:[1,99999],sukunaMana:[1,99999],sukunaDmg:[1,99999],sukunaMove:[1,14],domainHp:[1,99999],domainTtl:[1,99],hurtCollapse:[1,99999],fistCritPct:[0,100,"any"],parryPct:[0,100],counterPct:[0,200],mahoHp:[1,99999],agitoHp:[1,99999],burstDmg1:[1,99999],burstDmg2:[1,99999],burstRad1:[1,12,"any"],burstRad2:[1,18,"any"],vowTurns:[1,5],fireTurns:[1,5],purpleTurns:[0,5],breakWorld:[1,99999],breakFire:[1,99999],breakVow:[1,99999],blueBaseCost:[1,500],blueBaseDmg:[1,99999],blueBasePull:[0,14],redBaseCost:[1,500],redBaseDmg:[1,99999],redBasePush:[0,14],redSlamDmg:[0,99999],redLoopBaseDmg:[1,99999],orbHoldCost:[0,200],redLoopCost:[0,200],orbBaseRad:[0,14,"any"],orbBaseSteps:[0,14],chantRctPct:[0,100,"any"],chantRctCost:[0,500],armBreakDmg:[50,99999]});
 }]);
 e.push(["回合测试 · 快速跳转","回合结算 生产 冷却",devTurnPanel]);
 if (Civ.state(P.turn)) e.push(["测试野生史莱姆王触发","史莱姆击杀 召唤 29 30",()=>{
@@ -8993,7 +9007,7 @@ function rangedDamage(base,d,range){
 return Math.round(base*(1-.3*Math.max(0,Math.min(1,(d-1)/Math.max(1,range-1)))));
 }
 const Duel=(()=>{
-const defaults={gojoHp:2500,gojoMana:250,gojoDmg:85,gojoMove:4,sukunaHp:2850,sukunaMana:500,sukunaDmg:90,sukunaMove:4,domainHp:600,domainTtl:5,hurtCollapse:420,fistCritPct:15,parryPct:40,counterPct:35,mahoHp:950,agitoHp:460,burstDmg1:320,burstDmg2:720,burstRad1:4.2,burstRad2:9.5,vowTurns:2,fireTurns:2,purpleTurns:0,breakWorld:320,breakFire:420,breakVow:520,blueBaseCost:15,blueBaseDmg:120,blueBasePull:2,redBaseCost:28,redBaseDmg:200,redBasePush:3,redSlamDmg:80,redLoopBaseDmg:145,orbHoldCost:6,redLoopCost:8,orbBaseRad:3,orbBaseSteps:1,chantRctPct:80,chantRctCost:36};
+const defaults={gojoHp:2500,gojoMana:250,gojoDmg:85,gojoMove:4,sukunaHp:2850,sukunaMana:500,sukunaDmg:90,sukunaMove:4,domainHp:600,domainTtl:5,hurtCollapse:420,fistCritPct:15,parryPct:40,counterPct:35,mahoHp:950,agitoHp:460,burstDmg1:320,burstDmg2:720,burstRad1:4.2,burstRad2:9.5,vowTurns:2,fireTurns:2,purpleTurns:0,breakWorld:320,breakFire:420,breakVow:520,blueBaseCost:15,blueBaseDmg:120,blueBasePull:2,redBaseCost:28,redBaseDmg:200,redBasePush:3,redSlamDmg:80,redLoopBaseDmg:145,orbHoldCost:6,redLoopCost:8,orbBaseRad:3,orbBaseSteps:1,chantRctPct:80,chantRctCost:36,armBreakDmg:380};
 const values={...defaults};
 function resetRules(){Object.assign(values,defaults)}
 const blue=u=>u.ut==='gojo';
@@ -9020,7 +9034,7 @@ const ownerOf=m=>P.pcs.find(u=>u.id===m.ownerId&&u.j&&u.hp>0)||P.pcs.find(u=>u.f
 function make(id,f,c,r){
  const [name,h,m,dmg]=specFor(id);
  return {...Pe(f,c,r),ut:id,n:name,hp:h,mhp:h,mana:m,mmana:m,dmg,move:id==='gojo'?values.gojoMove:values.sukunaMove,rng:1,mass:135,int:180,
- j:{cd:{},brain:0,burn:0,stun:0,adapt:0,adapt2:0,darkAdapt:0,amp:false,loan:0,focus:0,rct:100,bfCount:0,wheelOn:false,mahoDead:false,agitoDead:false,worldReady:false,voidAdapted:false,healedPrev:false,healedNow:false,recentHurt:0}};
+ j:{cd:{},brain:0,burn:0,stun:0,adapt:0,adapt2:0,darkAdapt:0,adapts:{inf:0,blue:0,red:0,void:0},shellBroken:0,armLost:false,amp:false,loan:0,focus:0,rct:100,bfCount:0,wheelOn:false,mahoDead:false,agitoDead:false,worldReady:false,voidAdapted:false,healedPrev:false,healedNow:false,recentHurt:0}};
 }
 function makeShikigami(sk,f,c,r,owner=null){
  const maho=sk==='mahoraga',hp=maho?values.mahoHp:values.agitoHp;
@@ -9064,11 +9078,15 @@ function cost(u,k){
  if(k==='blue'||k==='red')return orbCost(k,castOutOverride!=null?castOutOverride:castPower[k]);
  return skills[k][1];
 }
+function ensureAdapts(j){
+ if(!j.adapts)j.adapts={inf:j.adapt||0,blue:0,red:0,void:j.darkAdapt||0};
+ return j.adapts;
+}
 function keys(u){
  const j=u.j,q=j.zone,G=blue(u);
- return ['fist','heavy','heal','repair','shell',...(G?['simple','flower','void','blue','red','purple','warp','burst','vow',...(j.amp||P.pcs.some(w=>blue(w)&&!X(u.f,w))?['amp']:[])]:['basket','shrine','amp','cut','cleave','web','fire','wheel','agito','world']),...(q?[...(G?['reverse']:[]),'shrink','expand']:[]),'rest'];
+ return ['fist','heavy','heal','repair','shell',...(G?['simple','flower','void','blue','red','purple','warp','burst',...(P.shinjuku?[]:['vow']),...(j.amp||P.pcs.some(w=>blue(w)&&!X(u.f,w))?['amp']:[])]:['basket','shrine','amp','cut','cleave','web','fire','wheel','agito','world']),...(q?[...(G?['reverse']:[]),'shrink','expand']:[]),'rest'];
 }
-const targetable=(u,b,k)=>aimRay.has(k)?(!!b&&Number.isFinite(b.c)&&Number.isFinite(b.r)&&Math.hypot(b.c-u.c,b.r-u.r)>.05&&(!b.type||!split(u,b))):(!split(u,b)&&it(u,b)<=skills[k][3]&&(k!=='heavy'||b.j?.stun||b.j?.brain>=4||b.jStun>0)&&(k!=='burst'||minDist(u.j.orb,b)<=values.burstRad2));
+const targetable=(u,b,k)=>b?.orbTarget?(['cut','cleave'].includes(k)&&!split(u,b)&&it(u,b)<=skills[k][3]):aimRay.has(k)?(!!b&&Number.isFinite(b.c)&&Number.isFinite(b.r)&&Math.hypot(b.c-u.c,b.r-u.r)>.05&&(!b.type||!split(u,b))):(!split(u,b)&&it(u,b)<=skills[k][3]&&(k!=='heavy'||b.j?.stun||b.j?.brain>=4||b.jStun>0)&&(k!=='burst'||minDist(u.j.orb,b)<=values.burstRad2));
 function wall(u){return live().find(b=>blue(b)&&b!==u&&!X(u.f,b)&&World.canHit(u.f,b)&&Math.abs(dist(u,b.j.zone)-b.j.zone.rad)<=1.42)}
 function valid(u,k){
  const j=u.j,q=j.zone;
@@ -9076,9 +9094,10 @@ function valid(u,k){
  const need=(k==='blue'||k==='red')&&castOutOverride==null?orbCost(k,1):cost(u,k);
  if(!Tt(u)||j.cd[k]>0||u.mana<need||j.pending||j.charge)return false;
  if(tech.has(k)&&(j.burn||j.loan||j.amp))return false;
+ if(['void','shrine','simple','basket'].includes(k)&&j.armLost)return false;
  switch(k){
  case 'shell':return !!wall(u);
- case 'heal':return u.hp<u.mhp;
+ case 'heal':return u.hp<u.mhp||!!j.armLost;
  case 'repair':return j.burn&&j.brain<4;
  case 'void':case 'shrine':return !q&&j.brain<4;
  case 'reverse':return !!q;
@@ -9086,11 +9105,11 @@ function valid(u,k){
  case 'shrink':return q&&q.rad>(blue(u)?1:3)&&(!blue(u)||dist(q,u)<=q.rad/2);
  case 'purple':return !!(j.orb&&j.red);
  case 'burst':return !!(j.orb&&j.red)&&!j.cd.purple&&!hazards().some(h=>h.ownerId===u.id);
- case 'vow':return !j.vowed&&!q&&u.hp>350;
+ case 'vow':return !P.shinjuku&&!j.vowed&&!q&&u.hp>350;
  case 'amp':return !j.burn||j.amp;
  case 'wheel':return !j.wheelOn&&!j.mahoDead&&!findShikigami(u,'mahoraga');
  case 'agito':return !j.agitoDead&&!findShikigami(u,'agito');
- case 'world':return !!(j.worldReady||j.adapt>=4&&j.adapt2>=2);
+ case 'world':return !!(j.worldReady||j.adapt>=4&&j.adapt2>=2)&&(!j.signed||!j.armLost);
  case 'fire':return !!(j.cut&&j.cleave);
  case 'rest':return u.mana<u.mmana;
  default:return true;
@@ -9130,9 +9149,30 @@ function interruptCharge(u,msg='打断!'){
  if(P.snd)he(240,90,.16,'sawtooth');
  return k;
 }
+function advanceTechAdapt(u,techKey,ref=u){
+ if(!u?.j||blue(u)||u.j.mahoDead)return;
+ const ad=ensureAdapts(u.j);
+ if(!['blue','red','void'].includes(techKey)||ad[techKey]>=2)return;
+ ad[techKey]=Math.min(2,(ad[techKey]||0)+1);
+ if(techKey==='void')u.j.darkAdapt=ad.void;
+ const nm=techKey==='blue'?'苍':techKey==='red'?'赫':'无量空处';
+ if(ad[techKey]>=2)Qt((ref.c+.5)*v,(ref.r+.08)*v,'魔虚罗·已适应'+nm+'!','#fbbf24',true,0,'spark');
+}
 function guard(a,b,d,k){
  if(split(a,b)&&k!=='shrine'&&k!=='burst1'&&k!=='burst2')return 0;
  if(b.j?.amp&&['blue','red','redLoop'].includes(k))d=Math.round(d*.55);
+ if(b.mk==='shikigami'&&b.sk==='mahoraga'){
+  const ow=ownerOf(b),ad=ow?.j?ensureAdapts(ow.j):null;
+  if(ad){
+   if(k==='blue'){
+    if(ad.blue>=2){Qt((b.c+.5)*v,(b.r+.12)*v,'已适应苍!','#fbbf24',true,0,'spark');fx(b,'wheelTurn',b,420);return 0}
+    if(ad.blue===1){d=Math.round(d*.55);Qt((b.c+.5)*v,(b.r+.12)*v,'适应苍中','#fde68a',false,0,'spark')}
+   }else if(k==='red'||k==='redLoop'){
+    if(ad.red>=2){Qt((b.c+.5)*v,(b.r+.12)*v,'已适应赫!','#fbbf24',true,0,'spark');fx(b,'wheelTurn',b,420);return 0}
+    if(ad.red===1){d=Math.round(d*.55);Qt((b.c+.5)*v,(b.r+.12)*v,'适应赫中','#fde68a',false,0,'spark')}
+   }
+  }
+ }
  if(infinity(b)&&!['void','shrine','world','adapted','mahoSlash','burst1','burst2','self'].includes(k)&&!(a?.j?.amp&&it(a,b)<=1)&&!(a?.mk==='shikigami'&&a.sk==='mahoraga'))return 0;
  if(b.j?.zone&&d>0){b.j.zone.hurt+=d;if(b.j.zone.hurt>=values.hurtCollapse)collapse(b)}
  return d;
@@ -9141,11 +9181,19 @@ function onDamage(a,b,lost,weapon){
  if(!b||lost<=0)return;
  if(b.j){
   b.j.recentHurt=(b.j.recentHurt||0)+lost;
+  if(b.hp>0&&!b.j.armLost&&a&&a!==b&&weapon!=='self'&&(lost>=values.armBreakDmg||weapon==='黑闪'&&b.hp<b.mhp*.45&&lost>=165)){
+   b.j.armLost=true;
+   if(b.j.charge?.k==='world'&&b.j.signed)interruptCharge(b,'断臂·结印打断!');
+   if(b.j.pending)b.j.pending=false;
+   Qt((b.c+.5)*v,(b.r+.05)*v,'断臂! 无法结印','#dc2626',true,0,'warn');
+  }
   if(b.hp>0&&b.j.charge){
    b.j.charge.taken=(b.j.charge.taken||0)+lost;
    if(b.j.charge.taken>=b.j.charge.breakDmg)interruptCharge(b,['fist','heavy','counter'].includes(weapon)?null:'蓄力打断!');
   }
   if(!blue(b)&&b.j.wheelOn&&!b.j.amp&&!b.j.mahoDead&&!findShikigami(b,'mahoraga')&&a?.ut==='gojo'&&['blue','red','redLoop','purple','burst1','burst2','fist','heavy'].includes(weapon)){
+   if(weapon==='blue')advanceTechAdapt(b,'blue',b);
+   else if(weapon==='red'||weapon==='redLoop')advanceTechAdapt(b,'red',b);
    advanceAdapt1(b,a);
   }
   if(b.ut==='sukuna'&&a?.ut==='gojo'&&weapon==='chant'&&b.hp>0){
@@ -9155,19 +9203,25 @@ function onDamage(a,b,lost,weapon){
    const amt=Math.max(0,Math.min(need,affordable,Math.floor(b.mhp-b.hp)));
    if(amt>0){
     const cost=Math.ceil(amt*values.chantRctCost/265);
-    b.mana-=cost;b.hp+=amt;b.j.healedNow=true;b.j.rct=Math.max(35,(b.j.rct??100)-12);
+    b.mana-=cost;b.hp+=amt;if(amt>=need||amt>=values.armBreakDmg)b.j.armLost=false;b.j.healedNow=true;b.j.rct=Math.max(35,(b.j.rct??100)-12);
     Qt((b.c+.5)*v,(b.r+.08)*v,'反转术式 +'+amt+' · -'+cost+'咒力','#22c55e',true,0,'spark');
    }
   }
  }
  if(b.mk==='shikigami'&&b.sk==='mahoraga'&&b.hp>0&&a?.ut==='gojo'){
   const ow=ownerOf(b);
-  if(ow)advanceAdapt2(ow,b,a);
+  if(ow){
+   if(weapon==='blue')advanceTechAdapt(ow,'blue',b);
+   else if(weapon==='red'||weapon==='redLoop')advanceTechAdapt(ow,'red',b);
+   if(infinity(a)||['blue','red','redLoop','purple','burst1','burst2'].includes(weapon))advanceAdapt2(ow,b,a);
+  }
  }
 }
 function advanceAdapt1(u,foe=null){
  const j=u.j;if(!j.wheelOn||j.mahoDead||findShikigami(u,'mahoraga'))return;
+ const ad=ensureAdapts(j);
  j.adapt=Math.min(4,(j.adapt||0)+1);
+ ad.inf=j.adapt;
  fx(u,'wheelTurn',u,520);
  if(P.snd)he(520,260,.14,'triangle');
  if(j.adapt>=4){
@@ -9191,7 +9245,7 @@ function advanceAdapt2(owner,maho,foe=null){
  if(j.adapt2>=2){
   maho.adaptStage=2;
   j.worldReady=true;
-  Qt((owner.c+.5)*v,(owner.r+.1)*v,'二阶适应 · 术式扩张!','#ef4444',true,0,'boom');
+  Qt((owner.c+.5)*v,(owner.r+.1)*v,'空间适应完成 · 解锁世界斩!','#ef4444',true,0,'boom');
   if(foe&&foe.hp>0&&!split(maho,foe)&&it(maho,foe)<=8){
    hit(maho,foe,195,'adapted');
    fx(maho,'adapted',foe,680);
@@ -9333,7 +9387,7 @@ function settle(){
  const t=performance.now();
  return Math.min(1600,Math.max(0,actionLockSid===x?actionLock-t:0,...effects.map(e=>e.start+e.ms-t),...slides.map(q=>q.start+q.ms-t)));
 }
-const movable=(owner,b)=>b.hp>0&&(b.type==='piece'||b.mk==='shikigami')&&at(b)===1&&b.ut!=='devourer'&&!infinity(b)&&enemies(owner).includes(b);
+const movable=(owner,b,kind='')=>{if(!(b.hp>0&&(b.type==='piece'||b.mk==='shikigami')&&at(b)===1&&b.ut!=='devourer'&&!infinity(b)&&enemies(owner).includes(b)))return false;if(b.mk==='shikigami'&&b.sk==='mahoraga'&&kind){const ad=ownerOf(b)?.j?.adapts;if(kind==='blue'&&(ad?.blue||0)>=2||kind==='red'&&(ad?.red||0)>=2)return false}return true};
 function speed(u,val){
  if(val<=1||!u||!P.duelHazards?.length)return val;
  if(hazards().some(hz=>hz.f!==u.f&&dist(u,hz)<=hz.maxRad))return Math.max(1,val-1);
@@ -9385,7 +9439,7 @@ function suction(u){
  const out=orb.out??50,rad=orbFieldRad(out),steps=orbFieldSteps(out);
  let pulled=false;
  for(const b of enemies(u)){
-  if(!movable(u,b)||dist(b,orb)>rad)continue;
+  if(!movable(u,b,'blue')||dist(b,orb)>rad)continue;
   const q=pullToward(b,orb,steps);
   if(q){const e=fx(u,'pull',orb,620);e.a=point(b);slide(b,q,420);pulled=true}
  }
@@ -9396,7 +9450,7 @@ function repulsion(u){
  const out=red.out??50,rad=orbFieldRad(out),steps=orbFieldSteps(out);
  let pushed=false;
  for(const b of enemies(u)){
-  if(!movable(u,b)||dist(b,red)>rad)continue;
+  if(!movable(u,b,'red')||dist(b,red)>rad)continue;
   const q=pushAway(b,red,steps,u);
   if(q){
    const e=fx(u,'dust',q,620);e.a=point(b);
@@ -9434,7 +9488,7 @@ function knockback(u,b,maxSteps=3,delay=260,weapon='red',slamDmg=80){
   setTimeout(()=>{if(sid===x&&!P.inMenu){Sh.add(4,180,1);triggerJolt(4.2,170,ang)}},dMs/J());
  }
 }
-const canParry=(u,b)=>!!b.j&&it(u,b)<=1&&!b.j.burn&&!b.j.stun&&!b.jStun&&!b.j.pending&&!b.j.charge&&b.j.brain<4&&!(infinity(b)&&!u.j.amp);
+const canParry=(u,b)=>!!b.j&&it(u,b)<=1&&!b.j.armLost&&!b.j.burn&&!b.j.stun&&!b.jStun&&!b.j.pending&&!b.j.charge&&b.j.brain<4&&!(infinity(b)&&!u.j.amp);
 function sfxMartial(kind,pitch=1){
  if(!P.snd)return;
  if(kind==='whoosh'){he(680*pitch,240*pitch,.055,'triangle');return}
@@ -9531,7 +9585,11 @@ function cast(u,k,b,cell=null,out=null){
  try{
  if(acting()||!keys(u).includes(k)||!valid(u,k))return false;
  const j=u.j,q=j.zone;
+ const isOrbTgt=!!(b?.orbTarget&&['cut','cleave'].includes(k));
+ const orbOwner=isOrbTgt&&['orb','red'].includes(b.kind)?P.pcs.find(p=>p.id===b.ownerId&&p.ut==='gojo'&&p.hp>0&&!p.away&&!X(u.f,p)&&p.j?.[b.kind]&&World.canHit(u.f,p)):null;
+ const orbObj=orbOwner?.j?.[b.kind]||null;
  if(k==='warp'){if(!b||split(u,b)||!World.here(u.f,b.c,b.r)||!World.canStand(u,b.c,b.r)||it(u,b)>8)return false}
+ else if(isOrbTgt){if(!orbObj||orbObj.c!==b.c||orbObj.r!==b.r||!World.here(u.f,b.c,b.r)||split(u,orbObj)||it(u,orbObj)>skills[k][3])return false}
  else if(aimRay.has(k)){if(!targetable(u,b,k))return false}
  else if(k!=='shell'&&skills[k][3]&&(!enemies(u).includes(b)||!targetable(u,b,k)))return false;
  u.mana-=cost(u,k);j.cd[k]=skills[k][2];en(u);if(['burst','chant','vow'].includes(k))en(u);
@@ -9541,8 +9599,9 @@ function cast(u,k,b,cell=null,out=null){
  j.last=k;
  switch(k){
  case 'heal':{
-  const base=blue(u)?185:265,amt=Math.round(base*(j.rct??100)/100);
+  const hadArm=!!j.armLost,base=blue(u)?185:265,amt=Math.round(base*(j.rct??100)/100*(hadArm?.8:1));
   u.hp=Math.min(u.mhp,u.hp+amt);
+  if(hadArm){j.armLost=false;Qt((u.c+.5)*v,(u.r+.05)*v,'反转再生断臂!','#22c55e',true,0,'spark')}
   j.rct=Math.max(35,(j.rct??100)-12);
   j.healedNow=true;
   break;
@@ -9553,7 +9612,7 @@ function cast(u,k,b,cell=null,out=null){
   break;
  }
  case 'rest':u.mana=Math.min(u.mmana,u.mana+50);break;
- case 'shell':{const w=wall(u),a=w.j.zone;a.hp-=inside(a,u)!==!!a.rev?18:180;if(a.hp<=0)collapse(w);break}
+ case 'shell':{const w=wall(u),a=w.j.zone,fromOut=!inside(a,u);a.hp-=inside(a,u)!==!!a.rev?18:180;if(a.hp<=0){if(fromOut)w.j.shellBroken=(w.j.shellBroken||0)+1;collapse(w)}break}
  case 'void':case 'shrine':j.pending=true;break;
  case 'reverse':q.rev=!q.rev;break;
  case 'shrink':q.rad=blue(u)?q.rad/2:q.rad-1;if(!blue(u))q.resized=true;break;
@@ -9564,11 +9623,14 @@ function cast(u,k,b,cell=null,out=null){
   const critPct=j.focus>0?Math.max(values.fistCritPct,Math.min(80,values.fistCritPct*2)):values.fistCritPct;
   if(k==='fist'&&critPct<100&&canParry(u,b)&&Math.random()<values.parryPct/100){parry(u,b);return true}
   const isBF=(!infinity(b)||j.amp)&&Math.random()<critPct/100;
-  const d=(k==='heavy'?235:u.dmg)*(isBF?2:1);
+  const d=Math.round((k==='heavy'?235:u.dmg)*(j.armLost?.8:1)*(isBF?2:1));
   const landed=hit(u,b,d,isBF?'黑闪':k,hitCell),bfLanded=isBF&&landed>0;
   if(bfLanded){
    k='黑闪';j.focus=3;u.mana=Math.min(u.mmana,u.mana+30);j.bfCount=(j.bfCount||0)+1;
-   if(j.bfCount%2===0&&j.rct<100){j.rct=100;Qt((u.c+.5)*v,(u.r+.05)*v,'反转出力恢复!','#22c55e',true,0,'spark')}
+   if(j.bfCount%2===0&&(j.rct<100||j.armLost)){
+    const hadArm=!!j.armLost;j.rct=100;j.armLost=false;
+    Qt((u.c+.5)*v,(u.r+.05)*v,hadArm?'反转恢复·再生断臂!':'反转出力恢复!','#22c55e',true,0,'spark');
+   }
   }
   const dur0=k==='heavy'?840:k==='黑闪'?1040:640,e=fx(u,k,loc,dur0);e.striker=u.id;e.receiver=b.id;
   e.landed=landed;e.style=j.combo=((j.combo??-1)+1)%4;e.G2=blue(b);e.defenderDuel=!!b.j;e.infinite=!landed&&infinity(b)&&!j.amp;
@@ -9614,7 +9676,7 @@ function cast(u,k,b,cell=null,out=null){
  case 'blue':{
   const curOut=castOutOverride||50,dmg=orbDmg('blue',curOut),steps=bluePullSteps(curOut),paid=orbCost('blue',curOut);
   hit(u,b,dmg,k,hitCell);
-  const at0=steps>0&&movable(u,b)?dragIn(u,b,steps):loc;
+  const at0=steps>0&&movable(u,b,'blue')?dragIn(u,b,steps):loc;
   j.orb={...at0,ttl:1,out:curOut,hold:false,holdPaid:false,paid,pulsedRound:P.rnd,freshTurn:P.rnd};
   suction(u);
   const e=fx(u,k,at0);e.out=curOut;
@@ -9625,7 +9687,7 @@ function cast(u,k,b,cell=null,out=null){
   const curOut=castOutOverride||50,dmg=orbDmg('red',curOut),steps=redPushSteps(curOut),slam=redSlam(curOut),paid=orbCost('red',curOut);
   hit(u,b,dmg,k,hitCell);
   const e=fx(u,k,loc);e.out=curOut;
-  if(steps>0&&movable(u,b))knockback(u,b,steps,260,'red',slam);
+  if(steps>0&&movable(u,b,'red'))knockback(u,b,steps,260,'red',slam);
   j.red={...loc,ttl:1,out:curOut,hold:false,holdPaid:false,loop:false,targetId:b.id,paid,pulsedRound:P.rnd,freshTurn:P.rnd};
   Sh.add(3+curOut/25,200,1);if(P.snd)he(210,60,.22,'sawtooth');return true;
  }
@@ -9659,6 +9721,15 @@ function cast(u,k,b,cell=null,out=null){
  }
  case 'cut':{
   j.cut=true;
+  if(isOrbTgt){
+   orbOwner.j[b.kind]=null;
+   if(selOrb?.uid===orbOwner.id&&selOrb.kind===b.kind)selOrb=null;
+   if(P.snd)he(360,54,.16,'sawtooth');
+   const e=fx(u,k,loc,680);e.tilt=(Math.random()<.5?-1:1)*(.44+Math.random()*.32);e.flip=Math.random()<.5?-1:1;e.landed=1;
+   fx(u,'shrineBreak',loc,480).rad=1.15;
+   Qt((loc.c+.5)*v,(loc.r+.1)*v,'解斩碎残留'+(b.kind==='red'?'赫!':'苍!'),'#f43f5e',true,0,'boom');
+   return true;
+  }
   const before=effects.length,landed=hit(u,b,100,k,hitCell);
   for(const sp of effects.slice(before))if(sp.k==='spray')sp.start+=185/J();
   if(P.snd)he(360,54,.16,'sawtooth');
@@ -9668,6 +9739,15 @@ function cast(u,k,b,cell=null,out=null){
  }
  case 'cleave':{
   j.cleave=true;
+  if(isOrbTgt){
+   orbOwner.j[b.kind]=null;
+   if(selOrb?.uid===orbOwner.id&&selOrb.kind===b.kind)selOrb=null;
+   const e=fx(u,k,loc,720);e.landed=1;e.angles=[-.58,.52,-1.24,.18];
+   fx(u,'shrineBreak',loc,480).rad=1.2;
+   Qt((loc.c+.5)*v,(loc.r+.1)*v,'捌斩碎残留'+(b.kind==='red'?'赫!':'苍!'),'#f43f5e',true,0,'boom');
+   if(P.snd)he(340,72,.14,'sawtooth');
+   return true;
+  }
   const before=effects.length,landed=hit(u,b,180,k,hitCell);
   for(const sp of effects.slice(before))if(sp.k==='spray')sp.start+=120/J();
   const e=fx(u,k,loc,820);e.landed=landed;e.angles=[-.58,.52,-1.24,.18];
@@ -9778,6 +9858,19 @@ function moveShikigamiToward(m,target){
  }
  if(best.c!==m.c||best.r!==m.r)slide(m,best,260);
 }
+function moveShikigamiAway(m,hz){
+ let best={c:m.c,r:m.r},bestD=dist(m,hz);
+ const lim=m.spd||3;
+ for(let dy=-lim;dy<=lim;dy++)for(let dx=-lim;dx<=lim;dx++){
+  const nc=m.c+dx,nr=m.r+dy;
+  if(!z(nc,nr)||Math.max(Math.abs(dx),Math.abs(dy))>lim)continue;
+  if((nc!==m.c||nr!==m.r)&&(!pt(nc,nr)||split(m,{c:nc,r:nr})))continue;
+  const d=dist({c:nc,r:nr},hz);
+  if(d>bestD){bestD=d;best={c:nc,r:nr}}
+ }
+ if(best.c!==m.c||best.r!==m.r){slide(m,best,260);return true}
+ return false;
+}
 function tickShikigami(f){
  const list=P.mobs.filter(m=>m.mk==='shikigami'&&m.f===f&&m.hp>0);
  for(const m of list){
@@ -9788,7 +9881,10 @@ function tickShikigami(f){
   const tgt=foes[0];
   if(m.sk==='agito'){
    const healAmt=Math.round(105*(ow.j.rct??100)/100);
-   if(ow.hp<ow.mhp){ow.hp=Math.min(ow.mhp,ow.hp+healAmt);fx(ow,'heal',ow,420)}
+   if(ow.hp<ow.mhp||ow.j.armLost){
+    ow.hp=Math.min(ow.mhp,ow.hp+healAmt);fx(ow,'heal',ow,420);
+    if(ow.j.armLost&&(ow.j.rct??100)>=60){ow.j.armLost=false;Qt((ow.c+.5)*v,(ow.r+.08)*v,'颚吐反转再生断臂!','#22c55e',true,0,'spark')}
+   }
    if(tgt){
     if(it(m,tgt)>1)moveShikigamiToward(m,tgt);
     if(it(m,tgt)<=2&&!split(m,tgt)){
@@ -9796,7 +9892,30 @@ function tickShikigami(f){
      hit(m,tgt,m.dmg,'agito',tCell);fx(m,'agito',tCell||tgt,520);
     }
    }
-  }else if(m.sk==='mahoraga'&&tgt){
+  }else if(m.sk==='mahoraga'){
+   const hz=hazards().find(h=>h.f!==m.f&&dist(m,h)<=h.maxRad);
+   if(hz&&moveShikigamiAway(m,hz))continue;
+   const ad=ensureAdapts(ow.j);
+   let brokeOrb=false;
+   for(const g0 of foes.filter(w=>w.ut==='gojo'&&w.j)){
+    for(const [kind,needKey] of [['orb','blue'],['red','red']]){
+     const o0=g0.j[kind];
+     if(!o0||(ad[needKey]||0)<2||split(m,o0))continue;
+     if(!(g0.j.orb&&g0.j.red||o0.hold))continue;
+     if(it(m,o0)<=(m.spd||3)+2){
+      if(it(m,o0)>2)moveShikigamiToward(m,o0);
+      if(it(m,o0)<=2){
+       g0.j[kind]=null;
+       fx(m,'mahoSlash',o0,540);
+       fx(m,'shrineBreak',o0,460).rad=1.2;
+       Qt((o0.c+.5)*v,(o0.r+.1)*v,'魔虚罗斩碎'+(kind==='red'?'赫!':'苍!'),'#fbbf24',true,0,'spark');
+       brokeOrb=true;break;
+      }
+     }
+    }
+    if(brokeOrb)break;
+   }
+   if(brokeOrb||!tgt)continue;
    if(it(m,tgt)>1)moveShikigamiToward(m,tgt);
    const d=it(m,tgt);
    const tCell=tgt.ut==='devourer'||at(tgt)>1?closestCell(m,tgt):null;
@@ -9813,9 +9932,10 @@ function tickShikigami(f){
 }
 function mahoDomainRescue(sukuna,gojo){
  if(!sukuna||!gojo||sukuna.j.mahoDead||!gojo.j.zone)return false;
- sukuna.j.voidAdapted=true;
+ const ad=ensureAdapts(sukuna.j);
+ sukuna.j.voidAdapted=true;ad.void=2;
  sukuna.j.stun=0;sukuna.jStun=0;
- sukuna.j.darkAdapt=0;
+ sukuna.j.darkAdapt=2;
  fx(sukuna,'shadowPop',gojo.j.zone,780);
  fx(sukuna,'mahoSlash',gojo,740);
  interruptCharge(gojo,'打断!');
@@ -9864,7 +9984,7 @@ function tick(f){
      const curOut=rObj.out??50,lDmg=redLoopDmg(curOut),pSteps=orbFieldSteps(curOut);
      const e=fx(u,'redLoop',tgt,640);e.a=point(rObj);e.out=curOut;
      hit(u,tgt,lDmg,'redLoop');
-     if(tgt.hp>0&&movable(u,tgt)){const q=pullToward(tgt,u,pSteps);if(q)slide(tgt,q,280)}
+     if(tgt.hp>0&&movable(u,tgt,'red')){const q=pullToward(tgt,u,pSteps);if(q)slide(tgt,q,280)}
      Qt((tgt.c+.5)*v,(tgt.r+.1)*v,'背后回旋赫!','#ef4444',true,0,'boom');
      rObj.c=tgt.c;rObj.r=tgt.r;
     }
@@ -9952,10 +10072,13 @@ function tick(f){
   if(!blue(u)){
    for(const w of rivals.filter(blue)){
     const a=w.j.zone,d=dist(q,a);
-    if(inside(a,u)&&!j.amp&&!j.mahoDead&&!j.voidAdapted)j.darkAdapt=Math.min(4,(j.darkAdapt||0)+1);
+    if(inside(a,u)&&!j.amp&&!j.mahoDead&&!j.voidAdapted){
+     const ad=ensureAdapts(j);
+     ad.void=Math.min(2,(ad.void||0)+1);j.darkAdapt=ad.void;
+    }
     if(d+q.rad>a.rad&&d+a.rad>=q.rad-q.depth&&d<=a.rad+q.rad){
      a.hp-=Math.round(count*12*(a.rev?.28:1)*Math.min(2,a.rad/4));fx(u,'破壳 ×'+count,a);
-     if(a.hp<=0)collapse(w);
+     if(a.hp<=0){w.j.shellBroken=(w.j.shellBroken||0)+1;collapse(w)}
     }
    }
   }
@@ -10069,29 +10192,47 @@ function plan(u,all=false){
   if(s>0&&valid(u,k)&&(!w||targetable(u,w,k)))opts.push({k,b:w,out,s:s+Math.random()*noise});
  }
  const hurt=u.mhp-u.hp,low=u.hp<(G?590:650);
- if(j.burn)add('repair',(G?228:j.brain<3?146:91)*(diff==='easy'?.6:1));
- if(hurt>=(G?175:220)||low&&hurt>100)add('heal',low?203:G?104:126);
+ const activeAgito=!G?findShikigami(u,'agito'):null;
+ const foeAdapts=G&&mainFoe.j?ensureAdapts(mainFoe.j):null;
+ const foeOrbThreat=!G&&mainFoe.j&&(mainFoe.j.orb&&mainFoe.j.red||mainFoe.j.orb?.hold&&mainFoe.j.red?.hold);
+ const repairSafe=j.brain<3||threat||mainFoe.hp<=650;
+ if(j.burn)add('repair',(repairSafe?(G?228:j.brain<3?152:118):78)*(diff==='easy'?.6:1));
+ if(j.armLost)add('heal',threat?285:248);
+ else if(hurt>=(G?175:220)||low&&hurt>100)add('heal',low?215:G?106:130);
+ if(threat&&!q&&!j.def)add(G?'simple':'basket',(r.zone?198:128)*(diff==='easy'?.55:1));
+ if(G&&r.zone&&!q&&!j.def)add('flower',(j.cd.simple||u.mana<55||j.armLost?205:124)*(diff==='easy'?.6:1));
  if(dangerVoid&&!j.def&&dist(dangerVoid,u)<=dangerVoid.rad+wt(u))add('basket',dist(dangerVoid,u)<=dangerVoid.rad?365:310);
-
- if(threat&&!q&&!j.def)add(G?'simple':'basket',(r.zone?193:123)*(diff==='easy'?.55:1));
  if(dangerousVoid&&!q&&!j.def&&dangerousVoid.j.zone&&inside(dangerousVoid.j.zone,u))add('basket',310);
- // Open Malevolent Shrine can tear a closed Void from outside; sealed targetability does not restrict forming one's own domain.
  if(dangerousVoid&&!q&&dist(u,dangerousVoid.j.zone||dangerousVoid)<=7+(dangerousVoid.j.zone?.rad||4))add('shrine',dangerousVoid.j.pending?345:290);
- if(G&&r.zone&&!q&&!j.def)add('flower',(j.cd.simple||u.mana<55?200:120)*(diff==='easy'?.6:1));
  if(!sealed){
+  const brainHold=j.brain===3&&(mainFoe.j?.brain||0)>=4&&!threat&&u.hp>900?75:0;
+  const lowHold=low&&hurt>=450&&!threat?65:0;
   if(G){
    const realThreat=r.pending||!!(r.zone&&r.zone.ttl>1&&inside(r.zone,u));
-   if(range<=4)add('void',r.pending?310:r.zone?235:range<=3?164:128);
-   else if(realThreat&&ap===1&&range<=8&&u.mana>=cost(u,'void')+cost(u,'expand'))add('void',205);
+   if(range<=4)add('void',(r.pending?315:r.zone?242:range<=3?166:130)-brainHold-lowHold);
+   else if(realThreat&&ap===1&&range<=8&&u.mana>=cost(u,'void')+cost(u,'expand'))add('void',208-lowHold);
   }else if(range<=7||threat&&range<=10){
-   add('shrine',r.pending?310:r.zone?235:range<=4?164:128);
+   add('shrine',(r.pending?315:r.zone?242:range<=4?166:130)-brainHold-lowHold);
   }
  }
  if(G&&q&&!inside(q,b)&&q.rad<8)add('expand',minDist(q,b)<=q.rad*2?345:265);
  if(G&&q&&sealed&&!inside(q,b)&&u.mana<cost(u,'expand'))add('rest',195);
- if(diff!=='easy'&&q&&G&&!blue(b)&&r.zone&&!q.rev&&inside(q,b))add('reverse',180);
- if(diff!=='easy'&&q&&!G&&q.rad>Math.max(3,Math.ceil(minDist(q,b))))add('shrink',r.zone?174:133);
- if(diff!=='easy'&&q&&G&&!blue(b)&&r.zone&&q.rad>2&&minDist(q,b)<=q.rad/2&&dist(q,u)<=q.rad/2)add('shrink',132);
+ if(diff!=='easy'&&q&&G&&!blue(b)&&r.zone&&inside(q,b)){
+  const brokenBefore=(j.shellBroken||0)>0,shellHurt=q.hp<values.domainHp*.85;
+  if(!q.rev&&(brokenBefore||shellHurt))add('reverse',brokenBefore?290:235);
+  if(q.rad>2&&minDist(q,b)<=q.rad/2&&dist(q,u)<=q.rad/2)add('shrink',(j.shellBroken||0)>=2||q.rev?278:215);
+  else if(q.rad===2&&(j.shellBroken||0)>=2&&minDist(q,b)<=1&&dist(q,u)<=1)add('shrink',248);
+ }
+ if(diff!=='easy'&&q&&!G){
+  const foeDom=blue(mainFoe)?mainFoe.j?.zone:null;
+  if(foeDom){
+   const dd=dist(q,foeDom),minWrap=Math.max(3,Math.floor(foeDom.rad-dd)+1,Math.ceil(dd-foeDom.rad));
+   if(q.rad<minWrap&&q.rad<7)add('expand',312);
+   else if(q.rad>minWrap&&q.rad>3)add('shrink',foeDom.rev||foeDom.rad<=2?276:218);
+  }else if(q.rad>Math.max(3,Math.ceil(minDist(q,b))))add('shrink',142);
+ }
+   const needOffAmp=!G&&j.amp&&(sealed||!blocked||r.pending||r.zone&&!q&&j.brain<4&&u.mana>=110||foeOrbThreat||j.worldReady&&!j.cd.world&&(mainFoe.hp<=1050||inHazard||j.armLost)||((activeMaho||activeAgito)&&ap===1)||(!j.wheelOn&&!j.mahoDead&&!activeMaho&&!j.cd.wheel&&u.mana>=75&&ap>1));
+   if(needOffAmp)add('amp',r.pending?335:foeOrbThreat?305:(activeMaho&&ap===1)?290:226);
  if(sealed){const w=wall(u);if(w){
    if(diff==='hard'&&!G){
     const zone=w.j.zone,damage=inside(zone,u)!==!!zone.rev?18:180;
@@ -10101,10 +10242,11 @@ function plan(u,all=false){
  }}
  else{
   if(canPunch){
-   const breakBonus=b.j?.charge?140:0;
-   if(!G&&d===1&&diff!=='easy'&&!threat&&Math.random()<.21)add('fist',196+breakBonus,b,u.dmg);
-   add('heavy',224+breakBonus,b,235);
-   add('fist',(j.amp||j.burn?159:j.focus>0?156:u.mana<38?151:85)+breakBonus,b,u.dmg);
+   const breakBonus=b.j?.charge?145:0;
+   const bfSurge=j.focus>0?32:0;
+   if(!G&&d===1&&diff!=='easy'&&!threat&&Math.random()<.21)add('fist',196+breakBonus+bfSurge,b,u.dmg);
+   add('heavy',224+breakBonus+bfSurge,b,235);
+   add('fist',(j.amp||j.burn?162:j.focus>0?172:u.mana<38?152:88)+breakBonus,b,u.dmg);
   }
   if(G){
    if(blue(b)){
@@ -10116,10 +10258,11 @@ function plan(u,all=false){
    if(pr){
     const pRisk=chargeRisk(u,'purple',pr.primary,foes);
     const pSure=pRisk===0;
-    const pScore=(pr.hitsMain?265:215)+(pr.hits.length>1?135*(pr.hits.length-1):0)+(pSure?(pr.killsMain?finishBonus:pr.kills?Math.round(finishBonus*.45):0):0)-pRisk;
+    const mahoAdaptBonus=foeMaho&&(foeAdapts?.blue>=2||foeAdapts?.red>=2)?85:0;
+    const pScore=(pr.hitsMain?268:220)+mahoAdaptBonus+(pr.hits.length>1?135*(pr.hits.length-1):0)+(pSure?(pr.killsMain?finishBonus:pr.kills?Math.round(finishBonus*.45):0):0)-pRisk;
     add('purple',pScore,pr.pt,0);
    }
-   const vr=!threat&&!q&&valid(u,'vow')?bestRay(u,'vow',foes,2850):null;
+   const vr=!P.shinjuku&&!threat&&!q&&valid(u,'vow')?bestRay(u,'vow',foes,2850):null;
    if(vr&&vr.hitsMain){
     const vt0=vr.primary,vLocked=Math.max(vt0.jStun||0,vt0.j?.stun||0)>values.vowTurns;
     if(vLocked){
@@ -10129,46 +10272,66 @@ function plan(u,all=false){
     }
    }
    if(!blocked){
+    const isMahoTgt=b.mk==='shikigami'&&b.sk==='mahoraga';
+    const blueAdapt=isMahoTgt?(foeAdapts?.blue||0):0,redAdapt=isMahoTgt?(foeAdapts?.red||0):0;
     const packed=j.orb&&foes.filter(w=>minDist(j.orb,w)<=values.burstRad2).length>1;
-    const wallShot=diff!=='easy'&&movable(u,b)&&!World.canStand(b,b.c+Math.sign(b.c-u.c),b.r+Math.sign(b.r-u.r));
-    const burstVal=(packed?335:278)+(foeMaho&&j.orb&&minDist(j.orb,foeMaho)<=values.burstRad2?180:0);
+    const wallShot=diff!=='easy'&&movable(u,b,'red')&&!World.canStand(b,b.c+Math.sign(b.c-u.c),b.r+Math.sign(b.r-u.r));
+    const burstVal=(packed?340:282)+(foeMaho&&j.orb&&minDist(j.orb,foeMaho)<=values.burstRad2?(blueAdapt>=2||redAdapt>=2?245:190):0);
     if(u.hp>Math.round(values.burstDmg1*.2)+50)add('burst',burstVal,b,values.burstDmg1+values.burstDmg2);
     const pickOut=sk=>{
      const maxO=maxAffordableOut(u,sk);
      if(maxO<50)return maxO;
      const d100=orbDmg(sk,100),d50=orbDmg(sk,50);
      if(b.hp<=d100&&b.hp>d50&&u.mana>=orbCost(sk,100))return 100;
+     if(isMahoTgt&&sk==='red'&&redAdapt<2&&u.mana>=orbCost('red',90))return Math.min(maxO,100);
      if(diff!=='easy'&&u.mana>=orbCost(sk,85)+95&&(r.stun||r.brain>=4||b.j?.charge||sk==='red'&&wallShot))return Math.min(maxO,85);
      if(diff!=='easy'&&u.mana>=orbCost(sk,100)+145)return 100;
      return 50;
     };
     const rOut=pickOut('red'),bOut=pickOut('blue'),rDmg=orbDmg('red',rOut),bDmg=orbDmg('blue',bOut);
-    if(u.mana>=orbCost('red',rOut)){
-     if(wallShot)add('red',(j.orb?230:173)+(b.j?.charge?120:0),b,rDmg+redSlam(rOut),rOut);
-     add('red',(j.red?104:j.orb?214:142)+(b.j?.charge?75:0),b,rDmg,rOut);
+    if(redAdapt<2&&u.mana>=orbCost('red',rOut)){
+     const mahoRedBoost=isMahoTgt&&redAdapt===0?68:isMahoTgt&&redAdapt===1?-35:0;
+     if(wallShot)add('red',(j.orb?232:176)+mahoRedBoost+(b.j?.charge?120:0),b,rDmg+redSlam(rOut),rOut);
+     add('red',(j.red?104:j.orb?214:146)+mahoRedBoost+(b.j?.charge?75:0),b,rDmg,rOut);
     }
     if(!threat&&d===1&&diff!=='easy'&&Math.random()<.19)add('fist',184,b,u.dmg);
-    if(u.mana>=orbCost('blue',bOut))add('blue',(foeAgito&&b===foeAgito?220:j.orb?92:j.red?212:ap>1&&d<=3?150:146)+(b.j?.charge?40:0),b,bDmg,bOut);
+    if(blueAdapt<2&&u.mana>=orbCost('blue',bOut)){
+     const pullCombo=ap>1&&d>=2&&d<=4&&movable(u,b,'blue')?(j.focus>0?68:46):0;
+     const mahoBlueAdj=isMahoTgt&&blueAdapt===0&&redAdapt>=1?48:isMahoTgt&&blueAdapt===1?-40:0;
+     add('blue',(foeAgito&&b===foeAgito?222:j.orb?94:j.red?214:148)+pullCombo+mahoBlueAdj+(b.j?.charge?40:0),b,bDmg,bOut);
+    }
    }
   }else{
-   if(j.worldReady||j.adapt>=4&&j.adapt2>=2){
+   const worldOk=valid(u,'world');
+   if(worldOk){
     const instant=!j.signed;
-    const wRisk=instant?0:chargeRisk(u,'world',mainFoe,foes);
-    const holdInstant=instant&&!inHazard&&mainFoe.hp>1050&&u.hp>1150&&activeMaho?135:0;
-    const urgent=instant&&(inHazard||u.hp<1150||mainFoe.hp<=1050||j.mahoDead)?230:0;
-    add('world',(instant?272+urgent-holdInstant:165-wRisk),mainFoe,instant||wRisk===0?1050:0);
+    if(instant){
+     const clutch=mainFoe.hp<=1050||inHazard||j.armLost||u.hp<=950||j.mahoDead&&mainFoe.hp<=1500||!!mainFoe.j?.charge;
+     const holdBack=!clutch&&mainFoe.hp>1150&&u.hp>1150&&!j.armLost;
+     add('world',clutch?485:holdBack?110:255,mainFoe,1050);
+    }else{
+     const wRisk=chargeRisk(u,'world',mainFoe,foes);
+     if(wRisk<=120)add('world',245-wRisk,mainFoe,wRisk===0?1050:0);
+    }
    }
-   if(blocked||mainFoe.hp>450)add('wheel',blocked&&!q&&j.brain>=4?245:blocked?236:109);
-   if(activeMaho||!q&&j.brain>=2)add('agito',hurt>=200?185:142);
-   else add('agito',hurt>=200?153:103);
-   if(j.amp&&(!blocked||j.worldReady&&!j.cd.world&&!j.signed||r.pending||(!j.wheelOn&&!j.mahoDead&&!activeMaho&&!j.cd.wheel&&u.mana>=75)&&ap>1))add('amp',208);
-   if(!j.amp&&blocked&&d===1&&!r.pending&&j.last!=='amp'&&(!j.wheelOn||b.hp<=180||b.j?.charge))add('amp',165+(b.j?.charge?130:0));
+   if(foeOrbThreat&&!j.amp&&valid(u,'cut')){
+    const gojoO=mainFoe.j.red||mainFoe.j.orb,gojoKind=mainFoe.j.red?'red':'orb';
+    if(gojoO&&!split(u,gojoO)&&it(u,gojoO)<=skills.cut[3]){
+     add('cut',mainFoe.mana>=58?340:285,{orbTarget:true,ownerId:mainFoe.id,kind:gojoKind,c:gojoO.c,r:gojoO.r},0);
+    }
+   }
+   if(blocked||mainFoe.hp>450)add('wheel',blocked&&!q&&j.brain>=4?255:blocked?242:112);
+   const mahoHurt=activeMaho&&activeMaho.hp<activeMaho.mhp*.55;
+   if(activeMaho||!q&&j.brain>=2)add('agito',(hurt>=200?190:148)+(mahoHurt?55:0));
+   else add('agito',hurt>=200?156:106);
+   const wantOnAmp=!j.amp&&blocked&&!r.pending&&j.last!=='amp'&&!(activeMaho&&ap===1)&&((d===1&&(ap>1||b.hp<=185||!!b.j?.charge)&&(!j.wheelOn||b.hp<=185||!!b.j?.charge))||(!j.wheelOn&&!activeMaho&&mainFoe.j?.red&&!mainFoe.j?.orb&&d<=4));
+   if(wantOnAmp)add('amp',174+(b.j?.charge?135:0)+(b.hp<=185?85:0));
    if(!blocked){
-    add('cleave',(j.cleave?155:175)+(b.j?.charge?120:0),b,180);
-    add('cut',(!j.cut&&j.cleave?172:!j.cut?122:j.last==='cut'?67:101)+(b.j?.charge?110:0),b,100);
-    add('web',foes.filter(w=>minDist(b,w)<=2).length>1?190:125,b,145);
+    add('cleave',(j.cleave?155:178)+(b.j?.charge?125:0),b,180);
+    add('cut',(!j.cut&&j.cleave?174:!j.cut?125:j.last==='cut'?68:104)+(b.j?.charge?112:0),b,100);
+    add('web',foes.filter(w=>minDist(b,w)<=2).length>1?192:126,b,145);
     const fRisk=chargeRisk(u,'fire',b,foes);
-    add('fire',218-fRisk,b,fRisk===0?580:0);
+    add('fire',220-fRisk,b,fRisk===0?580:0);
    }
   }
  }
@@ -10195,6 +10358,14 @@ function plan(u,all=false){
    else if(low)s+=114;
   }
   if(dangerVoid&&!j.def&&inside(dangerVoid,a))s-=300;
+  if(G&&j.red?.loop&&mainFoe&&!split(u,mainFoe)){
+   const dLoop=dist(a,mainFoe),dot=(a.c-mainFoe.c)*(j.red.c-mainFoe.c)+(a.r-mainFoe.r)*(j.red.r-mainFoe.r);
+   if(dLoop>=1&&dLoop<=3.2&&dot<0)s+=88;
+  }
+  if(!G&&activeMaho&&!j.worldReady&&mainFoe){
+   const dMaho=dist(a,activeMaho),dGojo=dist(a,mainFoe),mGojo=dist(activeMaho,mainFoe);
+   if(dMaho<=3&&dGojo<=mGojo+1)s+=72;
+  }
   s-=Math.abs(want-h)*3+.8*m+.2*a.steps;
   if(q&&!inside(q,a))s-=220;
   if(r.zone&&!q&&!j.def&&inside(r.zone,a))s-=25;
@@ -10257,6 +10428,16 @@ function preview(u){
     pushed=true;
    }
    if(!pushed&&z(w.c,w.r))a.push({...point(w),id:w.id,t:w.type});
+  }
+  if(!blue(u)&&['cut','cleave'].includes(k)){
+   for(const w of enemies(u)){
+    if(w.ut!=='gojo'||!w.j)continue;
+    for(const kind of ['red','orb']){
+     const o0=w.j[kind];
+     if(!o0||!z(o0.c,o0.r)||split(u,o0)||it(u,o0)>rng||!World.here(u.f,o0.c,o0.r))continue;
+     a.push({c:o0.c,r:o0.r,id:w.id,t:'orb',orbKind:kind});
+    }
+   }
   }
  }
  return {m,a};
@@ -10385,10 +10566,11 @@ function panel(u){
  if(chosen&&skillGroup[chosen])activeTab=skillGroup[chosen];
  bar.replaceChildren();
  const info=document.createElement('strong');
- const adaptTxt=blue(u)?(j.zone?' · 壳 '+j.zone.hp:''):(j.worldReady?' · 世界斩就绪':j.adapt>=4?' · 二阶 '+j.adapt2+'/2':' · 适应 '+j.adapt+'/4');
+ const ad0=!blue(u)?ensureAdapts(j):null;
+ const adaptTxt=blue(u)?(j.zone?' · 壳 '+j.zone.hp:''):(j.worldReady?' · 世界斩就绪':j.adapt>=4?' · 空间 '+j.adapt2+'/2':' · 适应 '+j.adapt+'/4')+(ad0&&(ad0.blue||ad0.red)?' (苍'+ad0.blue+' 赫'+ad0.red+')':'');
  const aimTxt=chosen?(aimRay.has(chosen)?(aimPt?' · 点确认发射或点别处改方向':' · 点击任意方向瞄准'):' · 点目标'):'';
  const orbBadge=blue(u)?' · 苍'+(j.orb?'●'+(j.orb.out??50)+'%':'○')+' 赫'+(j.red?'●'+(j.red.out??50)+'%':'○'):'';
- info.textContent='咒力 '+u.mana+' · 脑损 '+j.brain+'/4 · 反转 '+(j.rct??100)+'%'+(j.burn?' · 熔断 '+j.burn:'')+(j.amp?' · 展延中':'')+(j.def?' · '+label(j.def):'')+adaptTxt+orbBadge+aimTxt;
+ info.textContent='咒力 '+u.mana+' · 脑损 '+j.brain+'/4 · 反转 '+(j.rct??100)+'%'+(j.armLost?' · 断臂':'')+(j.burn?' · 熔断 '+j.burn:'')+(j.amp?' · 展延中':'')+(j.def?' · '+label(j.def):'')+adaptTxt+orbBadge+aimTxt;
  bar.append(info);
  if(selOrb&&canControlOrbs(u))renderOrbControl(bar,u,selOrb.kind);
  const tabs=document.createElement('div');
@@ -10413,6 +10595,7 @@ function panel(u){
   btn.textContent=(k==='amp'&&j.amp?'解除展延':label(k))+(j.cd[k]?' ⏳'+j.cd[k]:cVal?' '+cVal:'');
   if(['burst','chant','vow'].includes(k))btn.textContent+=' ⚡2';
   if(['purple','burst'].includes(k)&&!(j.orb&&j.red))btn.textContent+=' · 需苍+赫';
+  if(j.armLost&&(['void','shrine','simple','basket'].includes(k)||k==='world'&&j.signed))btn.textContent+=' · 断臂';
   btn.disabled=!valid(u,k);btn.classList.toggle('aim',chosen===k);
   if((skillGroup[k]||'atk')!==activeTab)btn.classList.add('ju-hide');
   btn.onclick=()=>{
@@ -10508,8 +10691,14 @@ function click(c,r,px,py){
     return true;
    }
   }
-  const a=P.atks.find(p=>p.c===c&&p.r===r);
-  if(a){use(u,chosen||'fist',bt(a.t,a.id),a);return true}
+  const targets=P.atks.filter(p=>p.c===c&&p.r===r);
+  const strike=(a,k)=>{if(a.t==='orb')use(u,k,{orbTarget:true,ownerId:a.id,kind:a.orbKind,c:a.c,r:a.r});else use(u,k,bt(a.t,a.id),a)};
+  if(targets.length>1&&targets.some(a=>a.t==='orb')){
+   const k=chosen||'cut';Cr('选择斩击目标','<div id="duelTargetChoices" class="col"></div>');
+   for(const a of targets){const btn=document.createElement('button');btn.type='button';btn.textContent=a.t==='orb'?'斩碎残留'+(a.orbKind==='red'?'赫':'苍'):'攻击 '+(bt(a.t,a.id)?.n||'敌人');btn.onclick=()=>{kr.close();if(P.pcs.includes(u)&&chosen===k)strike(a,k)};g('duelTargetChoices').append(btn)}
+   return true;
+  }
+  if(targets.length){strike(targets[0],chosen||'fist');return true}
  }else if(!P.tool){
   const hitO=findOwnOrbAt(c,r);
   if(hitO){
@@ -10542,7 +10731,8 @@ function click(c,r,px,py){
 function inspectRows(u){
  const j=u.j,rowsOut=[];
  if(blue(u))rowsOut.push(['无下限',infinity(u)?'生效中':'停用（熔断/禁术/展延）']);
- rowsOut.push(['脑损',j.brain+'/4'],['反转出力',(j.rct??100)+'%'],['黑闪累计',(j.bfCount||0)+' 次'],['熔断',j.burn?j.burn+' 回合':'无'],['领域展延',j.amp?'开启（苍/赫减伤45%）':'关闭'],['防域术式',j.def?label(j.def)+' ('+j.turns+'回合)':'无']);
+ rowsOut.push(['伤势',j.armLost?'断臂（无法结印/架开，体术-20%，反转治疗可再生）':'完好'],['脑损',j.brain+'/4'],['反转出力',(j.rct??100)+'%'],['黑闪累计',(j.bfCount||0)+' 次'],['熔断',j.burn?j.burn+' 回合':'无'],['领域展延',j.amp?'开启（苍/赫减伤45%）':'关闭'],['防域术式',j.def?label(j.def)+' ('+j.turns+'回合)':'无']);
+ if(blue(u)&&(j.shellBroken||0)>0)rowsOut.push(['外破记录','结界已从外部破碎 '+j.shellBroken+' 次']);
  if(u.jStun)rowsOut.push(['过载/震晕',u.jStun+' 回合']);
  if(j.zone)rowsOut.push(['展开领域',(blue(u)?'无量空处':'伏魔御厨子')+' · 半径'+j.zone.rad+' · 剩'+j.zone.ttl+'回合'+(blue(u)?' · 壳'+j.zone.hp+(j.zone.rev?'(反转)':''):'')]);
  if(j.orb)rowsOut.push(['残留苍','('+(j.orb.c+1)+','+(j.orb.r+1)+') · 输出'+(j.orb.out??50)+'% · '+(j.orb.hold?'不消失':'下回合消散')]);
@@ -10552,10 +10742,11 @@ function inspectRows(u){
  if(hz)rowsOut.push(['无限制茈','膨胀中 · 范围内敌方位移-1 · 下回合二段引爆（半径'+hz.maxRad+' / '+hz.dmg2+'伤）']);
  if(hazards().some(q=>q.f!==u.f&&dist(u,q)<=q.maxRad))rowsOut.push(['茈引力牵引','处于无限制茈范围内 · 位移 -1']);
  if(!blue(u)){
-  rowsOut.push(['魔虚罗适应','一阶 '+j.adapt+'/4 · 二阶 '+(j.adapt2||0)+'/2'+(j.mahoDead?'（已销毁）':j.wheelOn?' · 头顶法阵':'')]);
-  rowsOut.push(['暗适应无量空处',(j.darkAdapt||0)+'/2'+(j.voidAdapted?'（已适应）':'')]);
+  const ad=ensureAdapts(j);
+  rowsOut.push(['魔虚罗分项适应','无下限 '+j.adapt+'/4 · 苍 '+ad.blue+'/2 · 赫 '+ad.red+'/2 · 空间 '+(j.adapt2||0)+'/2'+(j.mahoDead?'（已销毁）':j.wheelOn?' · 头顶法阵':'')]);
+  rowsOut.push(['暗适应无量空处',ad.void+'/2'+(j.voidAdapted?'（已适应）':'')]);
   rowsOut.push(['嵌合兽·颚吐',j.agitoDead?'已销毁':findShikigami(u,'agito')?'在场':'未召唤']);
-  rowsOut.push(['世界斩',!j.worldReady?'待魔虚罗二阶适应':j.signed?'已用首次束缚（后续需蓄力）':'可无前摇束缚瞬发']);
+  rowsOut.push(['世界斩',!j.worldReady?'待魔虚罗空间适应(2/2)':j.signed?(j.armLost?'断臂中无法结印（需反转再生）':'已用束缚（需双手结印+咏唱1回合）'):'可无前摇束缚瞬发（断臂可用）']);
  }
  if(j.pending)rowsOut.push(['领域蓄势','下回合同步展开']);
  if(j.charge)rowsOut.push(['蓄力中',label(j.charge.k)+' · 剩'+(j.charge.turns||1)+'回合 · 承伤'+(j.charge.taken||0)+'/'+(j.charge.breakDmg||180)]);
@@ -10585,13 +10776,16 @@ function developerPanel(u){
    '<label>黑闪累计<input name="bfCount" type="number" min="0" max="99" value="'+(j.bfCount||0)+'" required></label>'+
    '<label>熔断回合<input name="burn" type="number" min="0" max="99" value="'+j.burn+'" required></label>'+
    '<label>过载/震晕回合<input name="jStun" type="number" min="0" max="99" value="'+(u.jStun||0)+'" required></label>'+
-   (!blue(u)?'<label>魔虚罗一阶适应 (0-4)<input name="adapt" type="number" min="0" max="4" value="'+j.adapt+'" required></label>'+
-   '<label>魔虚罗二阶适应 (0-2)<input name="adapt2" type="number" min="0" max="2" value="'+(j.adapt2||0)+'" required></label>'+
-   '<label>暗适应无量空处 (0-4)<input name="darkAdapt" type="number" min="0" max="4" value="'+(j.darkAdapt||0)+'" required></label>'+
+   '<label><input type="checkbox" name="armLost"'+(j.armLost?' checked':'')+'>断臂状态（禁结印/架开）</label>'+
+   (blue(u)?'<label>结界外破次数<input name="shellBroken" type="number" min="0" max="99" value="'+(j.shellBroken||0)+'" required></label>':'<label>魔虚罗·无下限适应 (0-4)<input name="adapt" type="number" min="0" max="4" value="'+j.adapt+'" required></label>'+
+   '<label>魔虚罗·苍适应 (0-2)<input name="adaptBlue" type="number" min="0" max="2" value="'+(ensureAdapts(j).blue||0)+'" required></label>'+
+   '<label>魔虚罗·赫适应 (0-2)<input name="adaptRed" type="number" min="0" max="2" value="'+(ensureAdapts(j).red||0)+'" required></label>'+
+   '<label>魔虚罗·空间适应 (0-2)<input name="adapt2" type="number" min="0" max="2" value="'+(j.adapt2||0)+'" required></label>'+
+   '<label>暗适应·无量空处 (0-2)<input name="darkAdapt" type="number" min="0" max="2" value="'+(ensureAdapts(j).void||0)+'" required></label>'+
    '<label><input type="checkbox" name="wheelOn"'+(j.wheelOn?' checked':'')+'>头顶法阵开启</label>'+
    '<label><input type="checkbox" name="worldReady"'+(j.worldReady?' checked':'')+'>已解析世界斩</label>'+
    '<label><input type="checkbox" name="mahoDead"'+(j.mahoDead?' checked':'')+'>魔虚罗已销毁</label>'+
-   '<label><input type="checkbox" name="agitoDead"'+(j.agitoDead?' checked':'')+'>颚吐已销毁</label>':'')+
+   '<label><input type="checkbox" name="agitoDead"'+(j.agitoDead?' checked':'')+'>颚吐已销毁</label>')+
    '<label><input type="checkbox" name="amp"'+(j.amp?' checked':'')+'>领域展延</label>'+
    (blue(u)?'<label><input type="checkbox" name="vowed"'+(j.vowed?' checked':'')+'>已使用束缚500%茈</label>'+
     (j.orb?'<label>场上苍输出量 (0-100)<input name="orbOut" type="number" min="0" max="100" value="'+(j.orb.out??50)+'" required></label><label><input type="checkbox" name="orbHold"'+(j.orb.hold?' checked':'')+'>苍不消失</label>':'')+
@@ -10612,8 +10806,11 @@ function developerPanel(u){
    j.burn=Math.max(0,el.burn.valueAsNumber);
    u.jStun=Math.max(0,el.jStun.valueAsNumber);
    j.amp=el.amp.checked;
+   j.armLost=el.armLost.checked;
+   if(j.armLost){if(j.charge?.k==='world'&&j.signed)interruptCharge(u,'断臂·结印打断!');j.pending=false}
    if(blue(u)){
     j.vowed=el.vowed.checked;
+    if(el.shellBroken)j.shellBroken=Math.max(0,el.shellBroken.valueAsNumber);
     if(j.orb&&el.orbOut){
      const v0=clampOut(el.orbOut.valueAsNumber,0);
      if(v0===0)j.orb=null;else{j.orb.out=v0;j.orb.hold=el.orbHold.checked;j.orb.holdPaid=j.orb.hold}
@@ -10623,9 +10820,12 @@ function developerPanel(u){
      if(v0===0)j.red=null;else{j.red.out=v0;j.red.hold=el.redHold.checked;j.red.holdPaid=j.red.hold;j.red.loop=el.redLoop.checked}
     }
    }else{
-    j.adapt=Math.max(0,Math.min(4,el.adapt.valueAsNumber));
+    const ad=ensureAdapts(j);
+    j.adapt=ad.inf=Math.max(0,Math.min(4,el.adapt.valueAsNumber));
+    ad.blue=Math.max(0,Math.min(2,el.adaptBlue.valueAsNumber));
+    ad.red=Math.max(0,Math.min(2,el.adaptRed.valueAsNumber));
     j.adapt2=Math.max(0,Math.min(2,el.adapt2.valueAsNumber));
-    j.darkAdapt=Math.max(0,Math.min(4,el.darkAdapt.valueAsNumber));
+    j.darkAdapt=ad.void=Math.max(0,Math.min(2,el.darkAdapt.valueAsNumber));
     j.wheelOn=el.wheelOn.checked;
     j.worldReady=el.worldReady.checked;
     j.mahoDead=el.mahoDead.checked;
@@ -12232,7 +12432,7 @@ function draw(u,t,unclipped=false){
   if(hitFlash>0){M.save();M.globalCompositeOperation='lighter';M.globalAlpha=hitFlash;glow(0,-.15,.78,flashCol);M.restore()}
   if(j.wheelOn&&!blue(u))drawWheel(j.adapt||0,!!j.amp,t);
   if(j.wheelOn&&!blue(u))text((j.adapt||0)+'/4',-1.16,j.amp?'#cbd5e1':'#ffdf77');
-  if(!(busy()&&scene.units.includes(u))&&(u.jStun||j.burn||j.pending||j.charge||j.amp))text(u.jStun?'过载':j.pending?'蓄势':j.charge?label(j.charge.k)+(j.charge.turns>1?'('+j.charge.turns+')':''):j.amp?'展延':'熔断 '+j.burn,-1,col);
+  if(!(busy()&&scene.units.includes(u))&&(u.jStun||j.burn||j.pending||j.charge||j.amp||j.armLost))text(u.jStun?'过载':j.pending?'蓄势':j.charge?label(j.charge.k)+(j.charge.turns>1?'('+j.charge.turns+')':''):j.armLost?'断臂':j.amp?'展延':'熔断 '+j.burn,-1,j.armLost&&!u.jStun&&!j.pending&&!j.charge?'#ef4444':col);
   M.restore();
   if(j.charge){
    place(u);M.rotate(Math.atan2(j.charge.r-u.r,j.charge.c-u.c));M.setLineDash([.24,.18]);M.lineDashOffset=-t*.003;
@@ -13888,6 +14088,7 @@ g("bossChoices").querySelector(`[data-team="${n}"]${i}`)?.focus?.({
 preventScroll: !0
 });
 }
+let bossPreset = "free";
 function ui() {
 Tank.ui();
 function t(t) {
@@ -13920,13 +14121,23 @@ mo(...gn[t]);
 });
 -1 !== t && n.setAttribute("aria-label", "向" + [ "上", "右上", "右", "右下", "下", "左下", "左", "左上" ][t]);
 });
-}(), ci("pf", t => ri = t), ci("pd", t => si = t), ci("bd", t => ii = t), ci("rd", t => li = t),
+}(), ci("pf", t => ri = t), ci("pd", t => si = t), ci("bd", t => ii = t), ci("rd", t => li = t);
+const syncBossPreset = () => {
+const sj = "shinjuku" === bossPreset;
+g("bossChoices").style.display = sj ? "none" : "", g("bossFreeDesc").style.display = sj ? "none" : "", g("shinjukuCard").style.display = sj ? "block" : "none";
+document.querySelectorAll("[data-bmode]").forEach(t => {
+const on = t.dataset.bmode === bossPreset;
+t.classList.toggle("active", on), t.classList.toggle("red", on && "shinjuku" === t.dataset.bmode);
+});
+};
+document.querySelectorAll("[data-bmode]").forEach(t => t.onclick = () => { bossPreset = t.dataset.bmode, syncBossPreset(); });
+syncBossPreset();
 g("tabStd").onclick = () => {
-P.gameType = "standard", g("tabStd").classList.add("active"), g("tabBoss").classList.remove("active"),
+P.gameType = "standard", P.shinjuku = !1, g("tabStd").classList.add("active"), g("tabBoss").classList.remove("active"),
 g("bossIntro").classList.add("hidden"), g("btnPvP").className = "pbtn dark";
 }, g("tabBoss").onclick = () => {
 P.gameType = "boss", g("tabBoss").classList.add("active"), g("tabStd").classList.remove("active"),
-g("bossIntro").classList.remove("hidden"), g("btnPvP").className = "pbtn boss";
+g("bossIntro").classList.remove("hidden"), g("btnPvP").className = "pbtn boss", syncBossPreset();
 }, g("btnPvP").onclick = () => {
 P.mode = "pvp", ja();
 }, g("btnPvE").onclick = () => {
@@ -14201,7 +14412,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.14',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.15',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
