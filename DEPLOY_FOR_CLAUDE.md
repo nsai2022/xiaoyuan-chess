@@ -1,18 +1,20 @@
-# v2.4.20 · 十影互斥与战斗演出校正
+# v2.4.21 · 新宿决战 AI 领域择机
 
-基于公开 main v2.4.19（24318bb8）增量开发。保留原有音频、贴图、CSS 和历史测试，不动私有 -source。
+基于公开 main v2.4.20（029a20e6）增量开发。保留原有音频、贴图、CSS 和历史测试，不动私有 -source。
 
-- 主程序：play-1327900883ebd0d4.js
-- SHA-256：1327900883ebd0d420ef60c8d0055ea7443c8f038ca16e621afe3d15ae43a461
-- SRI：sha384-hK4l7eN2E4Hc7A6/IzyjlTrgP/VJkoNtfj115QgHY/0cANq/jHS1X91IvCQhBEqg
-- 缓存键：ink-c9d405170545a965（67/67）
-- 发布时四段分别验收；追加同一场受控初始地图/预选随机带的完整32回合146步真实测试已通过，真实十影互斥及视觉修复已合入；首轮开域实验未合入。
+- 主程序：play-760aab097c34ae6b.js
+- SHA-256：760aab097c34ae6b530b3671d3e5b65a1f94f53a42426d1d6f237f15c5808188
+- SRI：sha384-66bIu0GvfpJBlUc7sk/1Gqe4nbTGt6waoDo/B+eDRaBizHBuWMHEYBY09AJE81Pp
+- 缓存键：ink-21b55c26d4203dc6（67/67）
+- 发布时四段分别验收；追加同一场受控初始地图/预选随机带的完整32回合146步真实测试已通过，真实范围声明门与公开开域预告观察已合入；不强制同拍。
 
 验证命令（CHROMIUM 可指定本地 Chromium）：
 ```sh
-node --check play-1327900883ebd0d4.js
+node --check play-760aab097c34ae6b.js
 node --check sw.js
 python tests/duel/run.py check
+python tests/duel/domain_coverage_test.py
+python tests/duel/domain_public_pending_test.py
 python tests/duel/shinjuku_test.py
 python tests/duel/phase2_test.py
 python tests/duel/phase3_rescue_test.py

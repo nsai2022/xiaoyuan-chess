@@ -4302,7 +4302,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.20</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.21</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -9291,7 +9291,9 @@ function beliefObservation(u,v){
   amp:!!v.j?.amp,injuredArm:!!v.j?.armLost,stunned:!!v.jStun,
   zone:q?{c:q.c,r:q.r,rad:q.outerRad??q.rad}:null,orbs:orbs.filter(Boolean).filter(o=>dist(u,o)<=values.perceptionDist),
   burn:r.burnUntil>=P.rnd&&r.burnUntil>0,known:visible,concealed:false,
-  action:visible&&r.lastAction&&P.rnd-r.lastAction.rnd<=1?{...r.lastAction}:null};
+  action:P.shinjuku&&(P.ad[u.f]||'hard')!=='easy'&&visible&&v.j?.pending&&typeof v.j.pending==='object'&&domainSkills.has(v.j.pending.kind)
+    ?{kind:v.j.pending.kind,rnd:v.j.pending.rnd,aim:{c:v.j.pending.c,r:v.j.pending.r}}
+    :visible&&r.lastAction&&P.rnd-r.lastAction.rnd<=1?{...r.lastAction}:null};
  if(!visible){
   state.amp=r.visible?.amp??false;
   state.injuredArm=r.visible?.injuredArm??false;
@@ -9314,7 +9316,6 @@ function beliefInfinity(foe){return foe.ut==='gojo'&&!foe.burn&&!foe.amp}
 function beliefSegmentDistance(a,b,p){const dx=b.c-a.c,dy=b.r-a.r,L=dx*dx+dy*dy,k=L?Math.max(0,Math.min(1,((p.c-a.c)*dx+(p.r-a.r)*dy)/L)):0;return Math.hypot(a.c+dx*k-p.c,a.r+dy*k-p.r)}
 function sukunaHiddenPivot(u,foe){
  const j=u.j;if(!P.shinjuku||blue(u)||!j.hiddenAdapt?.active||j.zone)return false;
- if(j.lastRescue)return true;
  if(j.mahoRescue||!foe||foe.concealed)return false;
  const domKeys=['void','voidReverse','voidMini'];
  if(foe.zone||foe.action&&domKeys.includes(foe.action.kind))return false;
@@ -9323,8 +9324,13 @@ function sukunaHiddenPivot(u,foe){
  const after=beliefMemory(u).observations.filter(e=>e.other===foe.id&&e.kind==='action'&&e.rnd>lastDomain&&!domKeys.includes(e.skill)&&e.skill!=='repair').length;
  const abandoned=lastDomain>0&&P.rnd-lastDomain>=3&&after>=4&&!recentRepair;
  const incapacitated=foe.injuredArm&&!recentRepair&&P.rnd-lastDomain>=2;
+ const exhausted=(seen.repair?.seen||0)>=brainLimit();
+ const ownLocked=j.brain>=brainLimit();
  const emergency=u.hp<u.mhp*.28&&u.mana<cost(u,'reserveRescue')+cost(u,'shrine');
- return (voidRescueReady(u)||j.brain>=brainLimit()-1)&&(abandoned||incapacitated||emergency);
+ // A paid rescue proves that adaptation worked, not that the opponent has
+ // abandoned domains. Keep concealment during a plausible redeployment window;
+ // pivot when the observed repairs imply exhaustion or combat has moved on.
+ return (voidRescueReady(u)||j.brain>=brainLimit()-1)&&(abandoned||incapacitated||emergency||exhausted||ownLocked&&j.lastRescue&&!foe.burn);
 }
 function sukunaShadowReady(u){
  const j=u.j,ph=j.phenomena?.inf;
@@ -9458,7 +9464,7 @@ function beliefPlan(u,all=false){
   return dmg*q;
  }
  const attempt=(k,b,score,dmg=0,out=null,meta=null)=>{
-  if(!legal(k)||!Number.isFinite(score)||score<=0)return;
+  if(!legal(k)||!Number.isFinite(score)||score<=0||!aiGojoCanDeclare(u,k,foes))return;
   const w=b?.id!=null&&!b.orbTarget?foes.find(p=>p.id===b.id):null;
   let target=b;
   if(w){
@@ -9523,8 +9529,14 @@ function beliefPlan(u,all=false){
  }
  const gojoDomainMode=j.shellBroken>=2?'voidMini':j.shellBroken?'voidReverse':'void';
  const gojoDomainFight=P.shinjuku&&G&&!j.armLost&&!main.concealed&&(main.zone||castThreat||beliefRecord(u,main).skills.shrine?.seen||beliefRecord(u,main).skills.shrineCompact?.seen);
- const gojoCanReopen=gojoDomainFight&&!j.zone&&!j.pending&&j.brain<brainLimit()&&mainDistance<=4&&u.mana>=cost(u,gojoDomainMode)&&!j.burn&&!j.cd[gojoDomainMode];
- const gojoRepairWindow=gojoDomainFight&&j.burn>0&&!j.zone&&!j.pending&&!j.armLost&&j.brain<brainLimit()&&mainDistance<=5&&u.mana>=cost(u,'repair')+cost(u,gojoDomainMode);
+ const declarationCovers=aiGojoCanDeclare(u,gojoDomainMode,foes);
+ // A nearby visible amplification stance is a plausible rival-domain
+ // threat before declaration, but only if our actual initial domain covers them
+ // and our own reaction budget can support it.
+ const gojoDomainForecast=gojoCoverageRequired(u,gojoDomainMode)&&declarationCovers&&main.ut==='sukuna'&&!main.concealed&&main.known!==false&&!main.zone&&!main.burn&&!main.stunned&&!main.injuredArm&&main.amp&&mainDistance<=2&&!j.zone&&!j.pending&&!j.armLost&&!j.burn&&j.brain<brainLimit()&&u.hp>u.mhp*.34&&u.mana>=cost(u,gojoDomainMode)+cost(u,'repair')+15;
+ const gojoCanReopen=gojoDomainFight&&!j.zone&&!j.pending&&j.brain<brainLimit()&&declarationCovers&&u.mana>=cost(u,gojoDomainMode)&&!j.burn&&!j.cd[gojoDomainMode];
+ const gojoRepairWindow=gojoDomainFight&&j.burn>0&&!j.zone&&!j.pending&&!j.armLost&&j.brain<brainLimit()&&declarationCovers&&u.mana>=cost(u,'repair')+cost(u,gojoDomainMode);
+ const gojoApproachDomain=gojoDomainFight&&gojoCoverageRequired(u,gojoDomainMode)&&!declarationCovers&&!j.zone&&!j.pending&&!j.burn&&!j.armLost&&!j.amp&&j.brain<brainLimit()&&ap>=2&&u.mana>=cost(u,gojoDomainMode)&&!j.cd[gojoDomainMode];
  const closeBurnThreat=P.shinjuku&&G&&j.burn>=2&&!j.pending&&!j.zone&&j.brain===brainLimit()-1&&u.mana>=cost(u,'repair')+cePrice(u,values.redBaseCost)&&
   foes.some(w=>!w.concealed&&(w.ut==='sukuna'&&it(u,w)<=3||w.sk==='mahoraga'&&it(u,w)<=4||w.sk==='agito'&&it(u,w)<=3));
  if(j.burn){
@@ -9563,6 +9575,7 @@ function beliefPlan(u,all=false){
  if(j.zone){
   if(G&&main.zone&&!(j.zone.rev)&&(!P.shinjuku||j.shellBroken>0&&j.zone.stance!=='mini'))attempt('reverse',null,225);
   if(G&&main.zone&&j.zone.rad>2&&dist(j.zone,main)<=j.zone.rad/2&&(!P.shinjuku||j.shellBroken>=2&&j.zone.stance!=='mini'))attempt('shrink',null,240);
+  if(gojoCoverageRequired(u,gojoDomainMode)&&main.ut==='sukuna'&&!main.concealed&&main.known!==false&&j.zone.rad<8&&!inside(j.zone,main)&&inside({...j.zone,rad:j.zone.rad*2},main))attempt('expand',null,270+(main.zone?65:0));
   if(!G&&main.zone&&!P.shinjuku){const n=dist(j.zone,main.zone)+main.zone.rad;
    if(j.zone.rad<n&&j.zone.rad<7)attempt('expand',null,280);
    if(j.zone.rad>n+1&&j.zone.rad>3)attempt('shrink',null,235);
@@ -9576,13 +9589,17 @@ function beliefPlan(u,all=false){
    if(covered&&j.zone.rad-1>=need&&j.zone.rad>3)attempt('shrink',null,275+Math.min(65,(j.zone.rad-need)*15));
    if(covered&&mainDistance<=1&&!j.amp&&!j.ampContact&&j.zone.sureInner!==false)attempt('ampContact',main,360);
   }
- }else if(G&&mainDistance<=4&&!publicSplit(u,main)){
+ }else if(G&&(gojoCoverageRequired(u,gojoDomainMode)?declarationCovers:mainDistance<=4)&&!publicSplit(u,main)){
   if(P.shinjuku){
    const ready=j.brain<brainLimit()&&!j.burn&&!j.armLost;
-   const risk=!!main.zone||castThreat;
+   const risk=!!main.zone||castThreat||gojoDomainForecast&&ap===1;
    if(ready&&(risk||u.mana>=cost(u,'void')+35)){
     const mode=j.shellBroken>=2?'voidMini':j.shellBroken?'voidReverse':'void';
     attempt(mode,null,235+(risk?230:0)+Math.min(45,(j.shellBroken||0)*18)+(gojoCanReopen?45:0));
+    // Probe during an available first action, then re-evaluate the actual
+    // injury, position, and public threat before a costly declaration.
+    if(gojoDomainForecast&&ap>=2&&mainDistance<=1)
+      attempt('fist',main,310+(beliefProbe(u,main,'fist').n?0:20),u.dmg+values.blueFistBonus);
    }
   }else{
    if(j.shellBroken>=2)attempt('voidMini',null,290);
@@ -9963,6 +9980,7 @@ function beliefPlan(u,all=false){
   if(mainDistance<=1&&danger<160&&d>=mainDistance)score-=45;
   if(ap>1&&d<=1&&(!beliefInfinity(main)||j.amp))score+=45+(pursueCombo?120:0);
   if(ap>1&&G&&d<=6&&mainDistance>6)score+=40;
+  if(gojoApproachDomain&&aiGojoCanDeclare(u,gojoDomainMode,foes,a)&&!publicSplit(a,main))score+=155+(main.zone||castThreat?75:0);
   if(!G&&d<=1&&beliefInfinity(main)&&!j.amp)score+=20;
   if(P.shinjuku&&!G){
    const orbit=main.concealed?[]:(main.orbs||[]),moving=orbit.find(o=>o.kind==='red'&&o.moving);
@@ -10134,6 +10152,24 @@ const tech=new Set('blue red purple burst warp chant vow void shrine voidReverse
 const effectLabels={'黑闪':'黑闪',redLoop:'回旋赫',burst1:'茈·融合',burst2:'茈·爆发',mahoSlash:'退魔之剑',adapted:'空间斩'};
 const label=k=>skills[k]?.[0]||effectLabels[k]||'术式';
 const domainSkills=new Set(['void','shrine','voidReverse','voidMini','shrineCompact','shrineClosed']);
+const gojoDomainSkills=new Set(['void','voidReverse','voidMini']);
+function initialDomainGeometry(u,k){
+ const G=blue(u),mini=G&&k==='voidMini';
+ const innerRad=G?4:k==='shrineCompact'?values.domainCompactRad:k==='shrineClosed'?4:7;
+ return {innerRad,outerRad:mini?values.domainMiniOuterRad:innerRad,closed:G||k==='shrineClosed'};
+}
+function gojoCoverageRequired(u,k){
+ return P.shinjuku&&blue(u)&&gojoDomainSkills.has(k)&&(P.ad[u.f]||'hard')!=='easy';
+}
+function aiGojoCanDeclare(u,k,observed=null,from=u){
+ if(!gojoCoverageRequired(u,k))return true;
+ // Only currently perceptible opposing Sukuna is a valid aim for Gojo's
+ // declaration. A shadow-concealed/last-known location or nearby shikigami
+ // cannot substitute for the intended opposing sorcerer.
+ const targets=observed??enemies(u).filter(v=>perceptionAllows(u,v)&&!beliefConcealed(u,v));
+ const area={c:from.c,r:from.r,rad:initialDomainGeometry(u,k).innerRad};
+ return targets.some(t=>t.ut==='sukuna'&&t.hp>0&&!t.away&&!t.concealed&&t.known!==false&&inside(area,t));
+}
 const domainPhysical=new Set(['fist','heavy','reinforce']);
 function brainLimit(){return P.shinjuku?values.domainBrainLimit:4}
 function refreshDomainContacts(){if(P.shinjuku)for(const fighter of fighters())refreshContact(fighter)}
@@ -12385,9 +12421,8 @@ function deployDomain(u,beat){
  const j=u.j,p=j.pending;if(!p||typeof p!=='object')return null;
  j.pending=false;
  if(u.hp<=0||j.armLost||j.brain>=brainLimit()||j.stun||u.jStun||j.burn||j.amp)return null;
- const mode=p.kind,rev=mode==='voidReverse',mini=mode==='voidMini',closed=blue(u)||mode==='shrineClosed';
- const innerRad=blue(u)?4:mode==='shrineCompact'?values.domainCompactRad:mode==='shrineClosed'?4:7;
- const outerRad=mini?values.domainMiniOuterRad:innerRad;
+ const mode=p.kind,rev=mode==='voidReverse',mini=mode==='voidMini';
+ const {innerRad,outerRad,closed}=initialDomainGeometry(u,mode);
  const outerHp=mini?values.domainMiniOuterHp:rev?values.domainReverseOuterHp:values.domainHp;
  const q={c:p.c,r:p.r,rad:innerRad,innerRad,outerRad,outerHP:outerHp,maxOuterHP:outerHp,innerHP:rev?values.domainReverseInnerHp:values.domainInnerHp,maxInnerHP:rev?values.domainReverseInnerHp:values.domainInnerHp,hp:outerHp,hurt:p.hurt||0,injury:p.hurt||0,depth:0,ttl:values.domainShinjukuTtl,start:performance.now(),resized:mode==='shrineCompact',closed,rev,sureInner:true,stance:mini?'mini':rev?'reverse':mode==='shrineCompact'?'compact':closed?'closed':'open',ownerId:u.id,bornBeat:beat,readyWork:p.readyWork,batched:true};
  j.zone=q;
@@ -12773,7 +12808,7 @@ function plan(u,all=false){
  const inHazard=!G&&hazards().some(hz=>hz.f!==u.f&&dist(u,hz)<=hz.maxRad);
  function add(k,s,w,damage=0,out=null){
   if(damage>=w?.hp&&damage>0)s+=finishBonus;
-  if(s>0&&!(P.shinjuku&&domainSkills.has(k)&&j.brain>=brainLimit())&&valid(u,k)&&(!w||targetable(u,w,k)))opts.push({k,b:w,out,s:s+Math.random()*noise});
+  if(s>0&&!(P.shinjuku&&domainSkills.has(k)&&j.brain>=brainLimit())&&aiGojoCanDeclare(u,k)&&valid(u,k)&&(!w||targetable(u,w,k)))opts.push({k,b:w,out,s:s+Math.random()*noise});
  }
  if(P.shinjuku&&!G){
   if(j.spaceObserved&&!j.worldReady)add('observeSpace',355);
@@ -13218,7 +13253,7 @@ function offerAI(u,offer){
    offer(900+a.s,'doMove',u,[b.c,b.r],done=>an(u,b.c,b.r,done));
   }else{
    offer(900+a.s,'duelCast',u,[k,b,null,out??null],done=>{
-    if(Va.duelCast(u,k,b,null,out??null)){zn();setTimeout(done,Math.max(70,(k==='heavy'?735:['purple','fire','world','burst'].includes(k)?760:520)/J(),settle()))}else done();
+    if(aiGojoCanDeclare(u,k)&&Va.duelCast(u,k,b,null,out??null)){zn();setTimeout(done,Math.max(70,(k==='heavy'?735:['purple','fire','world','burst'].includes(k)?760:520)/J(),settle()))}else done();
    });
   }
  }
@@ -16169,7 +16204,7 @@ function front(t){
   }
  }
 }
-return {stage,tenShadowsActive,resolveDomainBeat,domainReadyPreview,domainShellRad,inDomainBatch,refreshDomainContacts,brainLimit,busy,acting,lockEnd,aiming,hint,blackFlashFrame,arrival,gridSample,reset,pause,sound,inspect,make,makeShikigami,makeTerrain,spawnTerrain,setupShinjukuTerrain,onTerrainDestroyed,drawTerrain,cast,orbAct,blueMove,bluePullRange,blueValidTargets,blueOrbs,blueTotal,blueRoom,currentFieldOrb,removeFieldOrb,clearBlueOrbs,combinedBluePath,advanceRedFlight,orbContact,triggerContactFusion,resolvePiercingWaterTrace,resolvePhase4Water,tryReservedDodge,simulateProjectileGravity,pullRubble,reactBrace,applyStagger,exposePhenomenon,scheduleEvent,resolveEvents,endTurn,perceptionWindow,triggerReservedBrace,advanceExposureBeat,tryReservedShadowRescue,shadowRescueQuote,rabbitBlocksLine,mahoNeutralized,shikigamiAction,shikiTargets,throwable,shadowRoutes,guardRedirect,launchWaterProjectile,resolveWaterProjectiles,hiddenAdaptExposure,tryReservedRescue,tickSupport,voidRescueReady,isFreeSupportAction,canFreeUnit,canFreeTurn,damagePacket,cePrice,recordCE,outputCap,healingQuote,guard,onDamage,onShikigamiDeath,onFighterDeath,tick,plan,move,speed,offerAI,offerFreeAI,click,panel,clear,preview,split,draw,drawFieldOrbs,drawShikigami,back,front,drawInZone,inspectRows,inspectShikigami,developerPanel,editGlobal,resetRules,reloadAssets,setBeliefAIEnabled,getBeliefState,observeDuelAction,observeDuelHit,beliefPlan,values};
+return {stage,tenShadowsActive,resolveDomainBeat,domainReadyPreview,domainShellRad,initialDomainGeometry,aiGojoCanDeclare,inDomainBatch,refreshDomainContacts,brainLimit,busy,acting,lockEnd,aiming,hint,blackFlashFrame,arrival,gridSample,reset,pause,sound,inspect,make,makeShikigami,makeTerrain,spawnTerrain,setupShinjukuTerrain,onTerrainDestroyed,drawTerrain,cast,orbAct,blueMove,bluePullRange,blueValidTargets,blueOrbs,blueTotal,blueRoom,currentFieldOrb,removeFieldOrb,clearBlueOrbs,combinedBluePath,advanceRedFlight,orbContact,triggerContactFusion,resolvePiercingWaterTrace,resolvePhase4Water,tryReservedDodge,simulateProjectileGravity,pullRubble,reactBrace,applyStagger,exposePhenomenon,scheduleEvent,resolveEvents,endTurn,perceptionWindow,triggerReservedBrace,advanceExposureBeat,tryReservedShadowRescue,shadowRescueQuote,rabbitBlocksLine,mahoNeutralized,shikigamiAction,shikiTargets,throwable,shadowRoutes,guardRedirect,launchWaterProjectile,resolveWaterProjectiles,hiddenAdaptExposure,tryReservedRescue,tickSupport,voidRescueReady,isFreeSupportAction,canFreeUnit,canFreeTurn,damagePacket,cePrice,recordCE,outputCap,healingQuote,guard,onDamage,onShikigamiDeath,onFighterDeath,tick,plan,move,speed,offerAI,offerFreeAI,click,panel,clear,preview,split,draw,drawFieldOrbs,drawShikigami,back,front,drawInZone,inspectRows,inspectShikigami,developerPanel,editGlobal,resetRules,reloadAssets,setBeliefAIEnabled,getBeliefState,observeDuelAction,observeDuelHit,beliefPlan,values};
 })();
 const recruits = {
 sukuna:{price:260,age:5,make:(...a)=>Duel.make("sukuna",...a),card:"csukuna",cost:"sukunaCost",limit:"sukunaLim",name:"两面宿傩",ut:"sukuna"},
@@ -17687,7 +17722,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.20',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.21',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
