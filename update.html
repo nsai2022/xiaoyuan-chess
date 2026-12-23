@@ -9,56 +9,68 @@
  }
  const sw=navigator.serviceWorker;
  if(!sw||!window.isSecureContext){btn.textContent='当前环境不支持离线更新';return}
- let reg,ready=false,pending=false,bytes=0,last=0,watch,version='',timer;
+ let reg,ready=false,pending=false,bytes=0,last=0,watch,version='',timer,handshake,lastError='';
  const size=n=>n>=1048576?(n/1048576).toFixed(2)+' MB':Math.ceil(n/1024)+' KB';
  function show(label,highlight=false){
   btn.textContent=label;btn.style.background=highlight?'#ffdc68':'';
  }
  function done(v){
   if(ready)return;
-  clearTimeout(timer);pending=false;ready=repair||!!v&&v!==current;
+  clearTimeout(timer);clearTimeout(handshake);pending=false;ready=repair||!!v&&v!==current;
   show(ready?'进入 '+(v||'新版')+(bytes?' · 已下载 '+size(bytes):''):'已是最新版本'+(bytes?' · '+size(bytes):'')+' · 点击检查',ready);
  }
- function fail(){
-  if(ready)return;pending=false;clearTimeout(timer);show('更新检查或下载失败 · 点击重试',true);
+ function fail(reason='更新响应超时'){
+  if(ready)return;pending=false;clearTimeout(timer);clearTimeout(handshake);lastError=reason;
+  show('更新检查或下载失败 · '+reason+' · 点击重试',true);
  }
- function timeout(){clearTimeout(timer);timer=setTimeout(fail,55000)}
+ function timeout(){clearTimeout(timer);timer=setTimeout(()=>fail('更新响应超时，请保持网络连接'),120000)}
  function inspect(){
-  if(reg?.installing){observe(reg.installing);return}
-  if(!sw.controller){if(reg?.active)reg.active.postMessage('xy-version');return}
-  sw.controller.postMessage('xy-version');
-  clearTimeout(timer);timer=setTimeout(()=>{if(repair)fail();else done(version||current)},2800);
+  if(ready||!pending)return;
+  clearTimeout(handshake);
+  if(reg?.installing||reg?.waiting){observe(reg.installing||reg.waiting);return}
+  const worker=reg?.active||sw.controller;
+  if(!worker||worker.state!=='activated'){handshake=setTimeout(inspect,500);return}
+  worker.postMessage('xy-version');
+  handshake=setTimeout(inspect,2000);
  }
  function observe(worker){
   if(!worker||watch===worker)return;
   watch=worker;pending=true;bytes=0;timeout();show('正在核对更新资源…');
   worker.addEventListener('statechange',()=>{
-   if(worker.state==='redundant')fail();
+   if(worker.state==='redundant'&&pending)fail(lastError||'新版本安装未完成');
    if(worker.state==='activated')inspect();
   });
  }
  sw.addEventListener('message',ev=>{
   const m=ev.data;
   if(!m||ready)return;
-  if(m.kind==='xy-version'&&ev.source===(sw.controller||reg?.active)&&!reg?.installing){done(m.version);return}
+  if(m.kind==='xy-version'&&ev.source===(reg?.active||sw.controller)&&ev.source?.state==='activated'&&!reg?.installing&&!reg?.waiting){
+   const versionCode=v=>String(v||'').split('.').reduce((n,x)=>n*1000+(Number(x)||0),0);
+   if(versionCode(m.version)<versionCode(current)){fail('服务器版本尚未同步，请稍后重试');return}
+   done(m.version);return
+  }
   if(m.kind!=='xy-install')return;
-  if(m.error){fail();return}
+  if(m.error){fail(m.detail||'资源下载或校验失败');return}
   version=m.version;bytes=m.bytes;pending=true;timeout();
-  show('下载 '+version+' · '+size(bytes)+(m.total?' / '+size(m.total):'')+' ('+m.count+'/'+m.files+')',true);
+  if(m.phase==='verify')show('正在核对已缓存资源 ('+m.count+'/'+m.files+')');
+  else show('下载 '+version+' · '+size(bytes)+(m.total?' / '+size(m.total):'')+' ('+m.count+'/'+m.files+')',true);
  });
  sw.addEventListener('controllerchange',inspect);
  async function check(force=false){
   if(ready||pending||!force&&(Date.now()-last<45000||document.hidden||!repair&&!P.inMenu))return;
-  last=Date.now();pending=true;timeout();show('正在检查更新…');
+  last=Date.now();pending=true;lastError='';watch=null;timeout();show('正在检查更新…');
   try{
    if(!navigator.onLine)throw Error('offline');
+   async function retry(fn){
+    try{return await fn()}catch(err){if(!navigator.onLine)throw err;await new Promise(r=>setTimeout(r,800));return await fn()}
+   }
    if(!reg){
-    reg=await sw.register('sw.js',{updateViaCache:'none'});
+    reg=await retry(()=>sw.register('sw.js',{updateViaCache:'none'}));
     reg.addEventListener('updatefound',()=>observe(reg.installing));
    }
-   if(!reg.installing)await reg.update();
+   if(!reg.installing&&!reg.waiting)await retry(()=>reg.update());
    inspect();
-  }catch(e){fail()}
+  }catch(e){fail(!navigator.onLine?'网络未连接':'无法检查更新，请重试')}
  }
  btn.onclick=()=>{if(ready){if(repair)location.replace('./');else location.reload()}else check(true)};
  window.addEventListener('xy-menu',()=>check());
