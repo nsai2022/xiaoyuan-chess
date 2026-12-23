@@ -40,3 +40,7 @@ SEED_OFFSET=50000 python tests/duel/run.py 200
 python tests/duel/run.py 50 gojo
 python tests/duel/run.py 50 sukuna
 ```
+
+### 2.4.24 中期终结专项
+
+`python tests/duel/gojo_orb_reallocate_test.py`、`python tests/duel/mahoraga_preserve_test.py`、`python tests/duel/water_observation_test.py`、`python tests/duel/water_timing_test.py`。使用 Playwright Chromium；如需手动指定浏览器，设置 CHROMIUM 环境变量。覆盖实际操作、费用、撤销、可见信息及合法反例。

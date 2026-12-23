@@ -4306,7 +4306,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.23</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.24</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -9274,8 +9274,8 @@ function observeDuelHit(actor,target,key,lost,nominal){
   if(r.lastAction?.kind===key)r.lastAction=null;
  }
 }
-function publicOrb(o,kind){
- return o&&Number.isFinite(o.c)&&Number.isFinite(o.r)?{id:o.id??null,kind,c:o.c,r:o.r,moving:!!o.flight}:null;
+function publicOrb(o,kind,observer=null){
+ return o&&Number.isFinite(o.c)&&Number.isFinite(o.r)?{id:o.id??null,kind,c:o.c,r:o.r,moving:!!o.flight,...(P.shinjuku&&observer?.ut==='sukuna'&&(P.ad[observer.f]||'hard')==='hard'&&kind==='red'&&World.here(observer.f,o.c,o.r)&&dist(observer,o)<=values.perceptionDist&&!split(observer,o)?{returning:o.loop===true?true:o.flight?false:null}:{})}:null;
 }
 function beliefObservation(u,v){
  const r=beliefRecord(u,v),visible=perceptionAllows(u,v),concealed=beliefConcealed(u,v);
@@ -9289,7 +9289,7 @@ function beliefObservation(u,v){
   orbs.push(publicOrb(v.j.orb,'orb'));
   for(const o of v.j.extraBlue||[])orbs.push(publicOrb(o,'orb'));
  }
- if(v.j?.red)orbs.push(publicOrb(v.j.red,'red'));
+ if(v.j?.red)orbs.push(publicOrb(v.j.red,'red',u));
  // These are board-visible tokens, silhouettes, areas and physical injuries only.
  // Never copy mana, cooldown, adaptation counters, wheel or reaction/charge intent.
  const state={id:v.id,f:v.f,type:v.type,ut:v.ut,mk:v.mk,sk:v.sk,size:at(v),c:v.c,r:v.r,hp:v.hp,mhp:v.mhp,
@@ -9335,7 +9335,8 @@ function sukunaHiddenPivot(u,foe){
  // A paid rescue proves that adaptation worked, not that the opponent has
  // abandoned domains. Keep concealment during a plausible redeployment window;
  // pivot when the observed repairs imply exhaustion or combat has moved on.
- return (voidRescueReady(u)||j.brain>=brainLimit()-1)&&(abandoned||incapacitated||emergency||exhausted||ownLocked&&j.lastRescue&&!foe.burn);
+ const abandonedPartial=(P.ad[u.f]||'hard')==='hard'&&foe.known===true&&abandoned&&!foe.burn&&!recentRepair;
+ return abandonedPartial||(voidRescueReady(u)||j.brain>=brainLimit()-1)&&(abandoned||incapacitated||emergency||exhausted||ownLocked&&j.lastRescue&&!foe.burn);
 }
 function sukunaShadowReady(u){
  const j=u.j,ph=j.phenomena?.inf;
@@ -9372,7 +9373,11 @@ function sukunaVisibleOrbLine(u,p,foe,orb,k,path=[p,orb]){
  }
  return true;
 }
+function observedDelayedRed(u,o){
+ return !!(o?.kind==='red'&&o.moving&&(P.shinjuku&&u?.ut==='sukuna'&&(P.ad[u.f]||'hard')==='hard'?o.returning===false:!o.returning));
+}
 function sukunaWaterPrediction(u,p,foe,red,blues){
+ if(P.shinjuku&&u?.ut==='sukuna'&&(P.ad[u.f]||'hard')==='hard'&&!observedDelayedRed(u,red))return null;
  const charged=foe.action?.kind==='blueChantBoost'||beliefMemory(u).observations.some(e=>e.other===foe.id&&e.kind==='action'&&e.skill==='blueChantBoost'&&e.rnd===P.rnd);
  if(charged||dist(p,red)<.43)return null;
  const minClear=Math.min(...blues.map(o=>beliefSegmentDistance(p,red,o)));
@@ -9390,7 +9395,7 @@ function sukunaPersonalShrineBlocked(u,k){
 }
 function sukunaFusionThreat(u,foe){
  if(!P.shinjuku||blue(u)||!foe||foe.concealed)return null;
- const orbs=foe.orbs||[],red=orbs.find(o=>o.kind==='red'&&o.moving),blues=orbs.filter(o=>o.kind==='orb');
+ const orbs=foe.orbs||[],red=orbs.find(o=>observedDelayedRed(u,o)),blues=orbs.filter(o=>o.kind==='orb');
  if(!red||!blues.length)return null;
  const risk=p=>blues.reduce((max,b)=>Math.max(max,dist(p,b)<=values.burstRad2?1+(values.burstRad2-dist(p,b))/Math.max(1,values.burstRad2):0),0);
  const maho=findShikigami(u,'mahoraga'),agito=findShikigami(u,'agito');
@@ -9427,11 +9432,20 @@ function sukunaWorldQuote(u,foe,p=u){
  const urgent=u.hp<Math.max(250,Math.min(u.mhp*.28,projected*.75))||hostileCast&&u.hp<u.mhp*.43;
  return {projected,chance,lethal,urgent,distance:dist(p,foe),brace,prepared};
 }
+function sukunaReadyPurpleRisk(u,m,foe,p=m){
+ if(!P.shinjuku||(P.ad[u.f]||'hard')!=='hard'||!foe?.known||foe.concealed||foe.burn||foe.stunned||foe.amp||split(p,foe))return 0;
+ const orbs=foe.orbs||[];
+ if(!orbs.some(o=>o.kind==='orb')||!orbs.some(o=>o.kind==='red'&&!o.moving))return 0;
+ // Both retained components are visible. No hidden enemy CE/cooldown or
+ // charge state is consulted; this is a credible shot, not a guaranteed one.
+ if(dist(p,foe)<=.05||!rayHits(foe,p,'purple',[p]).length)return 0;
+ return 700;
+}
 function sukunaMahoRisk(u,m,foe,p=m){
  if(!foe||foe.known!==true||foe.concealed)return 0;
  let risk=0;
  for(const h of hazards())if(h.f!==u.f&&dist(p,h)<=h.maxRad)risk=Math.max(risk,Math.max(0,h.dmg2||values.burstDmg2));
- const orbs=foe.orbs||[],red=orbs.find(o=>o.kind==='red'&&o.moving),blues=orbs.filter(o=>o.kind==='orb');
+ const orbs=foe.orbs||[],red=orbs.find(o=>observedDelayedRed(u,o)),blues=orbs.filter(o=>o.kind==='orb');
  if(red&&blues.some(o=>dist(p,o)<=values.burstRad2))risk=Math.max(risk,values.burstDmg1+values.burstDmg2);
  const action=foe.action;
  if(action?.aim&&['purple','chant','burst'].includes(action.kind)){
@@ -9475,7 +9489,24 @@ function sukunaGoalOffer(u,foe,goal,attempt,routes,opts,fusionDanger){
   // The demonstrated solution is already available without guessing a counter.
   attempt('observeSpace',null,severeFusion?390:545);
  }
- if(goal.stage==='manifest'&&!m&&!j.mahoRescue&&!severeFusion&&valid(u,'manifestMaho')&&u.mana>=cost(u,'manifestMaho')+goal.budget.safety)
+ // A learned spatial solution needs a *live* shikigami to demonstrate it.
+ // Preserve a currently exhausted, lethally exposed Maho via the existing paid
+ // recall - only when we can actually afford the subsequent redeployment.
+ const recalled=j.recalledShadows?.mahoraga;
+ const freshRecall=!recalled||recalled.apRnd!==P.rnd||recalled.actLeft>0;
+ const returnCell=spawnCellNear(u,foe);
+ const canReturn=!!returnCell&&World.here(u.f,returnCell.c,returnCell.r)&&!split(returnCell,foe)&&minDist(returnCell,foe)<=values.mahoArmRange;
+ if(!j.worldReady&&!j.spaceObserved&&m&&m.adaptStage>=2&&m.actLeft<=0&&
+  sukunaReadyPurpleRisk(u,m,foe)>=m.hp&&!severeFusion&&!j.amp&&!j.burn&&!j.pending&&
+  canReturn&&!(j.lastRecall?.shikigami?.includes('mahoraga')&&j.lastRecall.rnd>=P.rnd-1)&&u.hp>300&&foe.hp>u.dmg*2&&u.mana>=cost(u,'wheel')+cost(u,'manifestMaho')+goal.budget.safety&&valid(u,'recallShadows'))
+  attempt('recallShadows',null,510);
+ // A recalled Maho retains adaptation and HP; a fresh own turn restores its AP.
+ // If possible reopen wheel and manifest in the same turn, obtaining a genuine
+ // attack opportunity before exposing the shikigami to another opposing turn.
+ if(freshRecall&&canReturn&&recalled?.hp>0&&recalled.adaptStage>=2&&!m&&!j.spaceObserved&&!j.worldReady&&!severeFusion&&!j.amp&&!j.burn&&
+  ap>=2&&!j.wheelOn&&u.mana>=cost(u,'wheel')+cost(u,'manifestMaho')+goal.budget.safety)
+  attempt('wheel',null,455);
+ if(freshRecall&&goal.stage==='manifest'&&!m&&!j.mahoRescue&&!severeFusion&&valid(u,'manifestMaho')&&u.mana>=cost(u,'manifestMaho')+goal.budget.safety)
   attempt('manifestMaho',null,455);
  if(!['vow','charge'].includes(goal.stage))return;
  if(!q){if(j.worldReady&&!j.burn&&!j.loan&&!j.amp&&!severeFusion&&ap>=1){
@@ -9505,6 +9536,38 @@ function sukunaGoalOffer(u,foe,goal,attempt,routes,opts,fusionDanger){
  }
  if(!severeFusion&&u.mana<goal.budget.reserve&&u.hp>u.mhp*.42&&(strong||j.signed)&&ap>=1)attempt('rest',null,290);
 }
+// A witnessed launch stays actionable until the actual projectile resolves;
+// subsequent posture/action captions are not a projectile's lifetime.
+function observedWatersForRed(u,red){
+ if(!P.shinjuku||!blue(u)||(P.ad[u.f]||'hard')!=='hard'||!red?.flight)return [];
+ const mem=beliefMemory(u),witnessed=mem.observedWaters||[];
+ const live=witnessed.filter(e=>projectiles().some(pr=>pr.kind==='water'&&pr.id===e.id&&pr.targetOwnerId===u.id&&pr.targetOrbKind==='red'&&pr.targetOrbId===e.targetOrbId&&pr.dueTurn===e.dueTurn&&pr.ownerId===e.ownerId&&pr.setRnd===e.setRnd));
+ if(live.length!==witnessed.length)mem.observedWaters=live;
+ return live.filter(e=>e.targetOrbId===red.id&&e.dueTurn===u.f);
+}
+function gojoWaterDefense(u,foes,red){
+ const anchor=fusionTarget(u);if(!anchor||gravityChanted(anchor)||u.j.zone||foes.some(w=>w.known&&!w.concealed&&w.zone))return null;
+ const seen=new Map(foes.filter(w=>w.known&&!w.concealed).map(w=>[w.id,w]));
+ const view={
+  // Friendly geometry and publicly visible tokens only. Unknown entities may
+  // still alter the *real* impact; the estimate does not read their internals.
+  includeEntity:w=>w===u||w.f===u.f||seen.has(w.id)||(!w.j&&w.mk!=='shikigami'&&['wall','wb','bw','res'].includes(w.type)&&World.canHit(u.f,w)),
+  includeOrb:(w,o)=>w===u||!!seen.get(w.id)?.orbs?.some(q=>q.id===o.id),
+  charged:(w,o)=>w===u&&gravityChanted(o),
+  infinity:w=>w===u?infinity(u):!!seen.get(w.id)&&beliefInfinity(seen.get(w.id)),
+  split:()=>false // this forecast is limited to no known active domain
+ };
+ for(const shot of observedWatersForRed(u,red)){
+  const observed=seen.get(shot.ownerId);
+  if(observed&&(observed.amp||observed.burn||observed.stunned))continue;
+  const owner={id:shot.ownerId,f:shot.f};
+  const base=resolvePiercingWaterTrace(shot,owner,view);
+  if(base.hitKind!=='red'||base.orbId!==red.id||base.orbOwnerId!==u.id)continue;
+  const boosted=resolvePiercingWaterTrace(shot,owner,{...view,charged:(w,o)=>w===u&&(o.id===anchor.id||gravityChanted(o))});
+  if(boosted.intercepted&&boosted.orbOwnerId===u.id&&boosted.orbId===anchor.id)return {anchor,shot,base,boosted};
+ }
+ return null;
+}
 function beliefPlan(u,all=false){
  if(!Tt(u)||u.j.charge)return all?[]:undefined;
  const j=u.j,G=blue(u),ap=Lt(u),diff=P.ad[u.f]||'hard',skillKeys=new Set(keys(u));
@@ -9529,7 +9592,7 @@ function beliefPlan(u,all=false){
   mem.observations.some(e=>e.other===main.id&&e.kind==='collapse');
  const forcedEndgame=j.armLost||u.hp<u.mhp*.42||currentlyKnown&&main.injuredArm&&u.hp<u.mhp*.65&&mem.observations.some(e=>e.other===main.id&&e.kind==='probe'&&e.lost>=160);
  const declarationThreat=main.action&&['void','shrine','voidMini','voidReverse','shrineCompact','shrineClosed'].includes(main.action.kind);
- const preservingCombo=!!(j.red?.flight||j.fusionReserve||j.mahoRescue||(!G&&main.orbs?.some(o=>o.kind==='red'&&o.moving)&&main.orbs?.some(o=>o.kind==='orb')));
+ const preservingCombo=!!(j.red?.flight||j.fusionReserve||j.mahoRescue||(!G&&(!P.shinjuku||diff!=='hard'||!main.concealed)&&main.orbs?.some(o=>observedDelayedRed(u,o))&&main.orbs?.some(o=>o.kind==='orb')));
  const reactiveWindow=endgameMode&&currentlyKnown&&(domainHistory||forcedEndgame)&&!j.zone&&!main.zone&&!j.pending&&!declarationThreat&&!preservingCombo;
  if(endgameMode){
   if(!Array.isArray(mem.finishPressure))mem.finishPressure=[];
@@ -9786,7 +9849,7 @@ function beliefPlan(u,all=false){
   }
   const visibleVoid=P.shinjuku&&!!(main.zone||main.action&&['void','voidReverse','voidMini'].includes(main.action.kind));
   const wantsDomain=visibleVoid&&!j.zone&&j.brain<brainLimit()&&u.mana>=cost(u,'shrine');
-  const observedOrbs=main.concealed?[]:(main.orbs||[]),fusing=observedOrbs.some(o=>o.kind==='red'&&o.moving)&&observedOrbs.some(o=>o.kind==='orb');
+  const observedOrbs=main.concealed?[]:(main.orbs||[]),fusing=observedOrbs.some(o=>observedDelayedRed(u,o))&&observedOrbs.some(o=>o.kind==='orb');
   const threatenedByBurst=hazards().some(h=>h.f!==u.f&&dist(u,h)<=h.maxRad);
   const observedSkills=beliefMemory(u).opponents[String(main.id)]?.skills||{};
   const domainSeen=['void','voidReverse','voidMini'].some(k=>observedSkills[k]?.seen);
@@ -9815,7 +9878,7 @@ function beliefPlan(u,all=false){
   if(P.shinjuku&&j.wheelOn&&!j.mahoDead&&sukunaShadowReady(u)&&!maho&&shadowThreat&&danger>=100&&!(meleeCritical&&escapePossible)&&u.hp>meleeNow*.75&&u.mana>=cePrice(u,values.mahoShadowRescueCost||75)+cost(u,'agito'))attempt('reserveShadowRescue',null,observedOrbs.some(o=>o.kind==='red'&&o.moving)?455:310);
   if(sukunaHiddenPivot(u,main))attempt('revealWheel',null,365);
   if(P.shinjuku&&!j.amp&&!j.mahoDead){
-   if(j.wheelOn&&j.adapt>=4&&!maho&&!j.mahoRescue&&!fusing&&!threatenedByBurst)attempt('manifestMaho',null,410);
+   if(j.wheelOn&&j.adapt>=4&&!maho&&!j.mahoRescue&&!fusing&&!threatenedByBurst&&((P.ad[u.f]||'hard')!=='hard'||!j.recalledShadows?.mahoraga||j.recalledShadows.mahoraga.apRnd!==P.rnd||j.recalledShadows.mahoraga.actLeft>0))attempt('manifestMaho',null,410);
    if(j.spaceObserved&&!j.worldReady)attempt('observeSpace',null,470);
    // One initial affordable Infinity test establishes a phenomenon. Subsequent analysis
    // advances on exposed time beats; do not repeatedly burn CE on known blocked slashes.
@@ -9837,7 +9900,7 @@ function beliefPlan(u,all=false){
     if(o.id!=null)b.orbId=o.id;
     const cutReach=!sukunaPersonalShrineBlocked(u,'cut')&&it(u,o)<=skills.cut[3]&&!publicSplit(u,o)&&sukunaVisibleOrbLine(u,u,main,o,'cut');
     if(cutReach)attempt('cut',b,P.shinjuku?(o.kind==='red'&&o.moving?445:main.orbs.length>1?360:190):main.orbs.length>1?335:195);
-    if(o.moving&&skillKeys.has('water')&&it(u,o)<=skills.water[3]&&!publicSplit(u,o)){
+    if(observedDelayedRed(u,o)&&skillKeys.has('water')&&it(u,o)<=skills.water[3]&&!publicSplit(u,o)){
      const blues=main.orbs.filter(x=>x.kind==='orb'),delta=blues.length?Math.min(...blues.map(x=>dist(x,o))):99;
      const pathSafe=blues.length&&sukunaWaterPrediction(u,u,main,o,blues);
      if(delta>.5&&pathSafe&&!cutReach)attempt('water',b,480);
@@ -10109,7 +10172,7 @@ function beliefPlan(u,all=false){
     const threatened=foes.filter(w=>!w.concealed&&dist(w,fusion)<=rad&&!publicSplit(fusion,w));
     if(threatened.length)attempt('reservePurpleChant',{c:fusion.c,r:fusion.r,orbId:fusion.id},425+Math.min(95,threatened.length*30));
    }
-   if(!main.concealed&&main.action?.kind==='water'&&main.action.aim){
+   if(diff!=='hard'&&!main.concealed&&main.action?.kind==='water'&&main.action.aim){
     // Confirm the already observed, outstanding launch aimed at our own Red.
     // With no live matching projectile a previous water observation is not actionable.
     const shot=projectiles().find(pr=>pr.kind==='water'&&pr.ownerId===main.id&&pr.targetOrbId===ownRed.id&&pr.dueTurn===u.f&&pr.setRnd===main.action.rnd&&dist(pr.to,main.action.aim)<.01);
@@ -10122,6 +10185,9 @@ function beliefPlan(u,all=false){
   }
  }
 
+ // A live, witnessed shot threatening the actual fusion is a real paid
+ // defensive alternative, including when the ordinary last action is not water.
+ const waterDefense=G&&diff==='hard'&&P.shinjuku&&ownRed?.flight?.kind==='delayed'?gojoWaterDefense(u,foes,ownRed):null;
  // A scoped, paid multiaction goal. Only accepted actions bind IDs; a quote is
  // not an orb, and changing observations may invalidate the continuation.
  if(P.shinjuku&&G&&diff==='hard'){
@@ -10132,7 +10198,7 @@ function beliefPlan(u,all=false){
   const hold=cePrice(u,values.orbHoldCost),reserve=cost(u,'reservePurpleChant'),outRed=Math.min(100,maxAffordableOut(u,'red'));
   const blocked=p=>!World.here(u.f,p.c,p.r)||seen.some(w=>cellsOf(w).some(q=>dist(q,p)<.01))||
     World.occupantsAt(p.c,p.r).some(w=>w!==u&&w.hp>0&&!w.away&&(X(u.f,w)||['wall','wb','bw','res'].includes(w.type))&&World.canHit(u.f,w));
-  const flightPath=(from,o)=>{const path=gridCrossings(from,o);return path.length>=2&&it(from,o)<=skills.red[3]&&!publicSplit(from,o)&&path.every(p=>!blocked(p)&&!(p.corners||[]).some(blocked)&&!ownBlue.some(b=>b.id!==o.id&&dist(b,p)<.01))?path:null};
+  const flightPath=(from,o,release=[])=>{const path=gridCrossings(from,o);return path.length>=2&&it(from,o)<=skills.red[3]&&!publicSplit(from,o)&&path.every(p=>!blocked(p)&&!(p.corners||[]).some(blocked)&&!ownBlue.some(b=>b.id!==o.id&&!release.includes(b.id)&&dist(b,p)<.01))?path:null};
   const projected=(o,bo,ro,origin)=>{
    const scale=Math.sqrt(bo*ro)/100,rad=values.burstRad2*scale,nominal=(values.burstDmg1+values.burstDmg2)*scale*(1+values.prepBoostPct/100);
    const victims=seen.filter(w=>dist(w,o)<=rad&&!publicSplit(o,w));
@@ -10169,9 +10235,8 @@ function beliefPlan(u,all=false){
     const maho=seen.find(w=>w.sk==='mahoraga'&&dist(w,o)<=values.mahoBreakRange);
     // A real observed water aimed at this exact Red is actionable only if
     // boosted gravity changes the simulation result.
-    const shot=main.action?.kind==='water'&&main.action.aim&&projectiles().find(pr=>pr.kind==='water'&&pr.ownerId===main.id&&pr.targetOrbId===ownRed.id&&pr.dueTurn===u.f&&pr.setRnd===main.action.rnd&&dist(pr.to,main.action.aim)<.01);
-    if(shot&&!gravityChanted(o)&&!simulateProjectileGravity(shot.from,shot.to,shot.speed,o,false).intercepted&&simulateProjectileGravity(shot.from,shot.to,shot.speed,o,true).intercepted&&u.mana>=cost(u,'blueChantBoost')+safety)
-      proposal({...q,stage:'protect'},'blueChantBoost',{c:o.c,r:o.r,orbId:o.id},750);
+    if(waterDefense?.anchor.id===o.id&&u.mana>=cost(u,'blueChantBoost')+safety)
+      proposal({...q,stage:'protect'},'blueChantBoost',{c:o.c,r:o.r,orbId:o.id},760+(j.fusionReserve?60:0));
     else if(maho&&ap>=1&&it(u,maho)<=1&&u.mana>=cost(u,'reinforce')+safety){
      const real=byId.get(maho.id),dx=Math.sign(maho.c-u.c),dy=Math.sign(maho.r-u.r);let dest=point(maho);
      for(let step=0;step<values.reinforcePush;step++){const t={c:dest.c+dx,r:dest.r+dy};if(!World.canStand(real,t.c,t.r))break;dest=t}
@@ -10182,11 +10247,12 @@ function beliefPlan(u,all=false){
    }else stateLost('flight path no longer viable');
   }else if(!ownRed&&outRed>=65){
    const qlist=[];
-   const quote=(o,origin,placed,out)=>{
-    const path=flightPath(origin,o);if(!path)return;
+   const quote=(o,origin,placed,out,release=[],tune=false)=>{
+    const path=flightPath(origin,o,release);if(!path)return;
+    if((release.length||tune)&&seen.some(w=>dist(w,o)<=blueUnitFieldRad(out)))return;
     const p=projected(o,out,outRed,origin);if(!p.victims.length||p.damage<420||u.hp<=p.self+220)return;
     const move=dist(origin,u)>.01,steps=2+(move?1:0)+(placed?0:1);
-    const upkeep=placed&&o.hold?0:hold,ce=cePrice(u,orbCost('red',outRed))+reserve+upkeep+safety+(placed?0:cePrice(u,orbCost('blue',out)));
+    const upkeep=placed&&o.hold?0:hold,tuneCost=tune?orbTuneQuote(u,'blue',out,o.paid??orbCost('blue',o.out??50)).delta:0,ce=cePrice(u,orbCost('red',outRed))+reserve+upkeep+safety+tuneCost+(placed?0:cePrice(u,orbCost('blue',out)));
     if(u.mana<ce||steps>ap+2||ap===1&&!move&&placed&&values.redFlightEnds<=1)return;
     const vulnerable=!main.stunned&&!main.burn&&Math.min(it(main,o),it(main,path[0]))<=skills.cut[3];
     const water=publicShadows&&!main.stunned&&!main.burn&&it(main,path[0])<=skills.water[3]?simulateProjectileGravity(main,path[0],values.waterSpeed,o,false):null;
@@ -10195,9 +10261,10 @@ function beliefPlan(u,all=false){
     if(maho&&!placed)return;
     const survival=Math.max(.15,1-(vulnerable?(publicShadows?.25:.55):0)-(water?.hitTarget&&!water.intercepted?(caught?.08:.22):0)-(maho?.42:0));
     const danger=obsThreat(origin);
-    const utility=(p.damage*.78-p.self*.62)*survival-steps*80-ce*.7-danger*.45;
+    const opportunity=release.reduce((sum,id)=>{const b=ownBlue.find(v=>v.id===id);return sum+((b?.out??0)*.8)+(b&&seen.some(w=>dist(w,b)<=bluePullRange(b.out??50))?65:0)},0);
+    const utility=(p.damage*.78-p.self*.62)*survival-steps*80-ce*.7-danger*.45-opportunity-(tune?10:0);
     if(utility<140||p.victims.length===1&&!p.lethal&&p.damage<650)return;
-    qlist.push({...p,o,origin,placed,out,move,steps,ce,upkeep,survival,danger,utility:utility+(liveAnchor?.id===o.id&&o.id!=null?90:0)});
+    qlist.push({...p,o,origin,placed,out,move,steps,ce,upkeep,survival,danger,release,tune,utility:utility+(liveAnchor?.id===o.id&&o.id!=null?90:0)});
    };
    const origins=[u,...routes.filter(p=>!p.unknown).sort((a,b)=>obsThreat(a)-obsThreat(b)||dist(b,main)-dist(a,main)).slice(0,12)];
    for(const o of ownBlue.filter(o=>(o.out??50)>=65))for(const origin of origins)quote(o,origin,true,o.out??50);
@@ -10210,14 +10277,66 @@ function beliefPlan(u,all=false){
     }
     for(const {o} of sites.sort((a,b)=>b.rank-a.rank).slice(0,8))quote(o,u,false,out);
    }
+   // Once domain combat has exhausted the caster's domain capacity, a
+   // saturated pool of held low-output orbs can prevent all high-output
+   // anchors. Only reallocate with a concrete superior affordable path.
+   const directRed=opts.filter(a=>a.k==='red'&&a.estimate?.targetId===main.id&&a.estimate.damage>0&&u.mana>=a.estimate.price+cost(u,'purple')).sort((a,b)=>b.estimate.damage-a.estimate.damage)[0];
+   const directPurpleKill=directRed&&directRed.estimate.damage+expected(main,'purple',700)>=main.hp;
+   const canReallocate=j.brain>=brainLimit()&&ap>=2&&canControlOrbs(u)&&!directPurpleKill&&
+    u.hp>Math.max(u.mhp*.40,observedBurst*1.35)&&!j.cd.red&&!j.fusionReserve&&
+    !opts.some(x=>x.estimate?.damage>=main.hp&&x.estimate?.targetId===main.id)&&
+    (blueRoom(u)<65||active&&prior.stage==='reallocate')&&(ownBlue.length>=2||active&&prior.stage==='reallocate')&&
+    (!c.lastBlueReallocation||c.lastBlueReallocation.rnd!==P.rnd||active&&prior.stage==='reallocate');
+   if(!qlist.length&&canReallocate){
+    const cap=Math.min(100,values.blueSharedOutput);
+    const releases=ownBlue.filter(o=>o.hold&&(o.out??50)<65&&(!liveAnchor||o.id!==liveAnchor.id));
+    for(const out of [...new Set([65,80,100].map(x=>Math.min(cap,x)))].filter(x=>x>=65)){
+    // Prefer retaining an existing useful anchor and paying only the tuning
+    // differential. The sacrificed capacity has an explicit opportunity cost.
+    for(const o of ownBlue.filter(o=>(o.out??50)<65&&o.hold)){
+     const drop=releases.filter(b=>b.id!==o.id).sort((a,b)=>(a.out??50)-(b.out??50));
+     const needed=Math.max(0,out-blueRoom(u,o)),del=[];let released=0;
+     for(const b of drop){if(released>=needed)break;released+=b.out??50;del.push(b.id)}
+     if(released<needed||orbCost('blue',out)>outputCap(u)||out<65)continue;
+     for(const origin of origins.slice(0,6))quote(o,origin,true,out,del,true);
+    }
+    // Creating a new empty anchor requires real capacity after voluntary
+    // release of held low-output fragments; never discard a powerful anchor.
+    if(!j.cd.blue&&!liveAnchor&&out>=65&&orbCost('blue',out)<=outputCap(u)){
+     const drop=releases.slice().sort((a,b)=>(a.out??50)-(b.out??50)),del=[];let room=blueRoom(u);
+     for(const b of drop){if(room>=out&&ownBlue.length-del.length<Math.min(8,values.maxBlueOrbs))break;room+=b.out??50;del.push(b.id)}
+     if(room>=out&&ownBlue.length-del.length<Math.min(8,values.maxBlueOrbs)){
+      const sites=[];
+      for(let dr=-skills.blue[3];dr<=skills.blue[3];dr++)for(let dc=-skills.blue[3];dc<=skills.blue[3];dc++){
+       const o={c:u.c+dc,r:u.r+dr};
+       if(!blueGroundOK(u,o)||!blueGroundOK(u,o,'red')||blocked(o)||ownBlue.some(b=>!del.includes(b.id)&&dist(b,o)<.01))continue;
+       const p=projected(o,out,outRed,u);if(p.victims.length&&p.damage>=420)sites.push({o,rank:p.damage-p.self*.5});
+      }
+      for(const {o} of sites.sort((a,b)=>b.rank-a.rank).slice(0,8))quote(o,u,false,out,del,false);
+     }
+    }
+    }
+   }
    const q=qlist.sort((a,b)=>b.utility-a.utility)[0];
    if(q){
     const score=360+Math.min(300,q.utility*.55)+(active&&q.o.id===prior.anchorId?85:0);
-    if(!q.placed)proposal({...q,stage:'anchor'},'blue',{blueGroup:true,points:[point(q.o)]},score,q.out);
+    if(q.release?.length||q.tune){
+     const target=q.release?.length?ownBlue.find(o=>o.id===q.release[0]):q.o,amount=q.release?.length?0:q.out;
+     // A pending useful immediate Purple is never broken by reallocation;
+     // ownRed is absent here. Compete with existing paid attack options.
+     if(target&&canControlOrbs(u)&&(!amount||orbTuneQuote(u,'blue',amount,target.paid??orbCost('blue',target.out??50)).can)){
+      opts.push({k:'orbReallocate',b:{orbId:target.id,amount},s:score,estimate:{price:amount?orbTuneQuote(u,'blue',amount,target.paid??orbCost('blue',target.out??50)).delta:0,damage:0,targetId:null},terminalGoal:{kind:'fusion',stage:'reallocate',targetId:main.id,anchorId:q.o.id??null,origin:point(q.origin),anchor:point(q.o),redId:null,createdByEvent:active?prior.createdByEvent:mem.sequence,lastConfirmedEvent:mem.sequence,uncertainty:Math.round((1-q.survival)*100),budget:{ce:q.ce,ap:q.steps,upkeep:q.upkeep,safety},projectedDamage:Math.round(q.damage),danger:Math.round(q.danger),abandonReason:null}});
+     }
+    }
+    else if(!q.placed)proposal({...q,stage:'anchor'},'blue',{blueGroup:true,points:[point(q.o)]},score,q.out);
     else if(q.move)proposal({...q,stage:'position'},'move',q.origin,score);
     else if(legal('red'))proposal({...q,stage:'flight'},'red',{c:q.o.c,r:q.o.r,delayedRed:true},score+80,outRed);
    }else stateLost('no affordable viable anchor or trajectory');
   }else if(active&&!ownRed?.flight)stateLost('red unavailable');
+ }
+ if(waterDefense&&u.hp>200&&!opts.some(q=>q.k==='blueChantBoost'&&q.b?.orbId===waterDefense.anchor.id)){
+  const {anchor}=waterDefense;
+  attempt('blueChantBoost',{c:anchor.c,r:anchor.r,orbId:anchor.id},740+(j.fusionReserve?60:0));
  }
  const moveCandidates=[];
  for(const a of routes){
@@ -11536,19 +11655,20 @@ function triggerContactFusion(u,red,bOrb,actualRedPath=null,waterVisuals=null){
  if(!priorBatch)qe();
  return true;
 }
-function resolvePiercingWaterTrace(shot,owner){
+function resolvePiercingWaterTrace(shot,owner,view=null){
  const from=shot.from,to=shot.to,speed=Number(shot.speed);
  if(!from||!to||![from.c,from.r,to.c,to.r,speed].every(Number.isFinite)||speed<=0||dist(from,to)<.001)return {invalid:true,path:[]};
- const blues=fighters().filter(w=>!X(owner.f,w)).flatMap(w=>blueOrbs(w).map(o=>({owner:w,orb:o})));
- const reds=fighters().filter(w=>!X(owner.f,w)&&w.j.red).map(w=>({owner:w,orb:w.j.red}));
- const entities=[...P.pcs,...P.mobs,...P.walls,...P.wbs,...P.bws,...(P.res||[])].filter(w=>w!==owner&&w.hp>0&&!w.away);
+ const blues=fighters().filter(w=>!X(owner.f,w)).flatMap(w=>blueOrbs(w).filter(o=>!view||view.includeOrb(w,o)).map(o=>({owner:w,orb:o})));
+ const reds=fighters().filter(w=>!X(owner.f,w)&&w.j.red&&(!view||view.includeOrb(w,w.j.red))).map(w=>({owner:w,orb:w.j.red}));
+ const entities=[...P.pcs,...P.mobs,...P.walls,...P.wbs,...P.bws,...(P.res||[])].filter(w=>(view?w.id!==owner.id:w!==owner)&&w.hp>0&&!w.away&&(!view||view.includeEntity(w)));
+ const chargedOrb=(w,o)=>view?view.charged(w,o):gravityChanted(o);
  let p=point(from),dx=to.c-from.c,dy=to.r-from.r,l=Math.hypot(dx,dy),vx=dx/l*speed,vy=dy/l*speed,minBlueDist=blues.length?Math.min(...blues.map(b=>dist(b.orb,p))):Infinity;
  const dt=Math.min(.02,.20/speed),steps=Math.min(10000,Math.ceil(5/dt)),path=[point(p)];
  let result=null;
  for(let i=0;i<steps;i++){
   let ax=0,ay=0;
-  for(const {orb:o} of blues){
-   const bx=o.c-p.c,by=o.r-p.r,d=Math.hypot(bx,by),charged=gravityChanted(o),rad=charged?values.blueProjRadChant:values.blueProjRadBase;
+  for(const {owner:w,orb:o} of blues){
+   const bx=o.c-p.c,by=o.r-p.r,d=Math.hypot(bx,by),charged=chargedOrb(w,o),rad=charged?values.blueProjRadChant:values.blueProjRadBase;
    minBlueDist=Math.min(minBlueDist,d);
    if(d<=rad&&d>1e-6&&rad>0){const g=(charged?values.blueProjGravChant:values.blueProjGravBase)*Math.max(.01,(o.out??50)/100)*(1+1.2*(1-d/rad));ax+=bx/d*g;ay+=by/d*g}
   }
@@ -11563,7 +11683,7 @@ function resolvePiercingWaterTrace(shot,owner){
   for(const w of entities){
    // Infinity is a contact filter, not a solid wall: a non-target projectile already under
    // its owner's charged Blue may be allowed through the protected space toward the orb.
-   if(infinity(w)&&shot.targetUnitId!==w.id&&blues.some(b=>b.owner===w&&gravityChanted(b.orb)&&dist(p,b.orb)<=values.blueProjRadChant))continue;
+   if((view?view.infinity(w):infinity(w))&&shot.targetUnitId!==w.id&&blues.some(b=>b.owner===w&&chargedOrb(w,b.orb)&&dist(p,b.orb)<=values.blueProjRadChant))continue;
    for(const q of cellsOf(w)){
     const t=segmentDisk(p,next,q,w.type==='wall'||w.type==='wb'?.49:values.waterUnitRadius);
     choose(t,{hitTarget:!X(owner.f,w),blocked:X(owner.f,w),hitId:w.id,hitKind:'entity'});
@@ -11571,7 +11691,7 @@ function resolvePiercingWaterTrace(shot,owner){
   }
   choose(segmentDisk(p,next,to,.18),{missed:true});
   const endpoint={c:p.c+(next.c-p.c)*bestT,r:p.r+(next.r-p.r)*bestT};
-  if(split(p,endpoint))hit0={blocked:true,barrier:true};
+  if(view?view.split(p,endpoint):split(p,endpoint))hit0={blocked:true,barrier:true};
   for(const {orb:o} of blues)minBlueDist=Math.min(minBlueDist,segmentDistance(p,endpoint,o));
   p=endpoint;
   if(i%4===0||hit0)path.push(point(p));
@@ -12498,7 +12618,12 @@ function removeShikiOrb(u,kind,orb){
 function launchWaterProjectile(u,target,orb=null){
  if(!P.shinjuku||!u?.j||!P.pcs.includes(u)||!target||!Number.isFinite(target.c)||!Number.isFinite(target.r))return false;
  const pr={id:k++,kind:'water',ownerId:u.id,f:u.f,from:point(u),to:point(orb||target),targetOrbId:orb?.id??null,targetOwnerId:target.orbTarget?target.ownerId:null,targetOrbKind:target.orbTarget?target.kind:null,targetUnitId:target.orbTarget?null:target.id??null,speed:Math.max(.1,values.waterSpeed),damage:Math.max(1,values.waterDmg),dueTurn:tt(u.f),setRnd:P.rnd};
- projectiles().push(pr);fx(u,'shadowPop',u,420);
+ projectiles().push(pr);
+ for(const observer of fighters().filter(w=>w.id===pr.targetOwnerId&&pr.targetOrbKind==='red'&&blue(w)&&beliefActive(w)&&(P.ad[w.f]||'hard')==='hard'&&perceptionAllows(w,u))){
+  const mem=beliefMemory(observer),live=new Set(projectiles().map(q=>q.id));
+  mem.observedWaters=[...(mem.observedWaters||[]).filter(q=>live.has(q.id)),{id:pr.id,kind:pr.kind,f:pr.f,ownerId:pr.ownerId,targetOrbId:pr.targetOrbId,targetOwnerId:pr.targetOwnerId,targetOrbKind:pr.targetOrbKind,targetUnitId:pr.targetUnitId,from:point(pr.from),to:point(pr.to),speed:pr.speed,setRnd:pr.setRnd,dueTurn:pr.dueTurn}].slice(-8);
+ }
+ fx(u,'shadowPop',u,420);
  Qt((u.c+.5)*v,(u.r+.1)*v,'满象·压缩水流蓄势','#bae6fd',true,0,'spark');
  return true;
 }
@@ -12511,6 +12636,10 @@ function resolveWaterProjectiles(f,waterVisuals=null){
  const due=projectiles().filter(q=>q.kind==='water'&&q.dueTurn===f).sort((a,b)=>a.id-b.id);
  for(const pr of due){
   const i=projectiles().findIndex(q=>q.id===pr.id);if(i>=0)projectiles().splice(i,1);
+  for(const observer of fighters()){
+   const mem=observer.j?.cognition?.belief;
+   if(Array.isArray(mem?.observedWaters))mem.observedWaters=mem.observedWaters.filter(q=>q.id!==pr.id);
+  }
   const owner=P.pcs.find(u=>u.id===pr.ownerId&&u.hp>0&&!u.away);
   if(!owner||owner.j?.amp||owner.j?.burn||owner.j?.stun||owner.jStun||owner.j?.hiddenAdapt?.active)continue;
   resolvePhase4Water(pr,owner,waterVisuals);
@@ -13378,9 +13507,12 @@ function beliefFreeAI(u,offer){
   if(m.sk==='mahoraga'){
    const allOrbs=visible.flatMap(w=>w.orbs||[]),moving=allOrbs.filter(o=>o.kind==='red'&&o.moving),blues=allOrbs.filter(o=>o.kind==='orb');
    const threat=hazards().filter(h=>h.f!==m.f&&dist(m,h)<=h.maxRad);
-   const fusionThreat=blues.filter(o=>moving.some(r=>dist(r,o)<=values.burstRad2)&&dist(m,o)<=values.burstRad2);
+   const fusionThreat=blues.filter(o=>moving.some(r=>observedDelayedRed(u,r)&&dist(r,o)<=values.burstRad2)&&dist(m,o)<=values.burstRad2);
    const breakers=shikiTargets(u,m,'breakOrb').a.filter(o=>visIds.has(o.id));
-   const critical=breakers.find(o=>moving.some(r=>r.id===o.orbId))||breakers.find(o=>fusionThreat.some(b=>b.id===o.orbId));
+   const staticPurple=m.adaptStage>=2&&rival&&sukunaReadyPurpleRisk(u,m,rival)>=m.hp&&!u.j.worldReady;
+   const spatialNow=m.adaptStage>=2&&rival&&shikiTargets(u,m,'attack').a.some(q=>q.id===rival.id);
+   const critical=breakers.find(o=>moving.some(r=>r.id===o.orbId))||breakers.find(o=>fusionThreat.some(b=>b.id===o.orbId))||
+    (staticPurple&&!spatialNow?breakers.find(o=>allOrbs.some(q=>q.id===o.orbId&&q.kind==='red'&&!q.moving))||breakers.find(o=>blues.length===1&&o.orbId===blues[0].id):null);
    if(critical)action=['breakOrb',critical];
    else if(threat.length||fusionThreat.length&&(!u.j.worldReady||m.hp<m.mhp*.85)){
     const risk=p=>threat.reduce((v,h)=>v+Math.max(0,h.maxRad-dist(h,p)+.5)*80,0)+fusionThreat.reduce((v,h)=>v+Math.max(0,values.burstRad2-dist(h,p)+.5)*24,0);
@@ -13575,7 +13707,13 @@ function offerAI(u,offer){
  const list=plan(u,true);if(!list.length)return;
  for(const a of list.slice(0,4)){
   const {k,b,out}=a;
-  if(k==='move'){
+  if(k==='orbReallocate'){
+   offer(900+a.s,'duelOrb',u,['orb','out',b.amount,b.orbId],done=>{
+    if(P.shinjuku&&blue(u)&&(P.ad[u.f]||'hard')==='hard'&&Va.duelOrb(u,'orb','out',b.amount,b.orbId)){
+     confirmGojoGoal(u,a,[]);beliefMemory(u).lastBlueReallocation={rnd:P.rnd,orbId:b.orbId,amount:b.amount};zn();
+    }done()
+   });
+  }else if(k==='move'){
    offer(900+a.s,'doMove',u,[b.c,b.r],done=>an(u,b.c,b.r,()=>{if(u.c===b.c&&u.r===b.r)confirmGojoGoal(u,a,[]);done()}));
   }else{
    offer(900+a.s,'duelCast',u,[k,b,null,out??null],done=>{
@@ -18135,7 +18273,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.23',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.24',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
