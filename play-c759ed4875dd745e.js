@@ -4321,7 +4321,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.44</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.45</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -9576,7 +9576,7 @@ function beliefObservation(u,v){
   zone:q?{c:q.c,r:q.r,rad:q.outerRad??q.rad}:null,orbs:orbs.filter(Boolean).filter(o=>dist(u,o)<=values.perceptionDist).map(o=>{if(!visible)delete o.retainedCue;return o}),
   burn:r.burnUntil>=P.rnd&&r.burnUntil>0,known:visible,concealed:false,
   action:P.shinjuku&&(P.ad[u.f]||'hard')!=='easy'&&visible&&v.j?.pending&&typeof v.j.pending==='object'&&domainSkills.has(v.j.pending.kind)
-    ?{kind:v.j.pending.kind,rnd:v.j.pending.rnd,aim:{c:v.j.pending.c,r:v.j.pending.r}}
+    ?{kind:v.j.pending.kind,rnd:v.j.pending.rnd,aim:{c:v.j.pending.c,r:v.j.pending.r},pending:true}
     :visible&&r.lastAction&&P.rnd-r.lastAction.rnd<=1?{...r.lastAction}:null};
  if(!visible){
   state.amp=r.visible?.amp??false;
@@ -9986,6 +9986,23 @@ function aiDodgePreserves(u,origin,foes=[]){
  if(active.some(h=>dist(h,u)<=h.maxRad)&&active.every(h=>dist(h,origin)>h.maxRad))return true;
  if(!aiDodgeRoute(u,origin,slot))return false;
  return true;
+}
+function sukunaOpenShrineCoverageGain(u,foe){
+ if(!P.shinjuku||u?.ut!=='sukuna'||u.f!=='red'||(P.ad[u.f]||'hard')!=='hard'||foe?.ut!=='gojo'||foe.known!==true||foe.concealed||foe.zone)return 0;
+ const q=u.j?.zone;
+ if(!q?.batched||q.closed||q.sureInner===false||q.ttl<=1||q.rad>=9||!inside(q,u)||inside(q,foe)||!valid(u,'expand'))return 0;
+ const upkeep=values.domainUpkeep,price=cost(u,'expand');
+ if(upkeep>outputCap(u)||u.mana<price+cePrice(u,upkeep))return 0;
+ const radius=q.rad+1,next={...q,rad:radius,innerRad:radius,outerRad:radius};
+ if(radius>9)return 0;
+ const action=foe.action;
+ if(action?.pending===true&&gojoDomainSkills.has(action.kind)&&Number.isFinite(action.aim?.c)&&Number.isFinite(action.aim?.r)&&
+    !foe.injuredArm&&!foe.stunned&&!foe.amp&&!foe.burn){
+  const geometry=initialDomainGeometry(foe,action.kind),shell={...action.aim,rad:geometry.innerRad,outerRad:geometry.outerRad,closed:geometry.closed};
+  const pressure=r=>Math.round(values.domainOuterPressure*Math.pow(7/Math.max(3,r.outerRad),.8)*shellCoverage(r,shell));
+  return Math.max(0,pressure(next)-pressure(q));
+ }
+ return inside(next,foe)?Math.round(values.domainShrineDmg*Math.pow(7/Math.max(3,radius),.8)):0;
 }
 function sukunaOwnShrineCoversNextBeat(u,foe){
  if(!P.shinjuku||u?.ut!=='sukuna'||(P.ad[u.f]||'hard')!=='hard'||foe?.ut!=='gojo'||foe.known!==true||foe.concealed||u.f!=='red'||!(foe.zone||['void','voidReverse','voidMini'].includes(foe.action?.kind)))return false;
@@ -10971,6 +10988,14 @@ if(G&&endgameMode&&currentlyKnown&&j.brain>=brainLimit()&&ap===1&&main.stunned&&
  }
  if(endgameMode&&!G)sukunaProbeOffer(u,main,attempt,routes,opts,legal,obsThreat,publicSplit,fusionDanger);
  if(sukunaGoal)sukunaGoalOffer(u,main,sukunaGoal,attempt,routes,opts,fusionDanger);
+ // Only supplement a live Shrine with a measurable one-step coverage gain
+ // when its present offers are exclusively neutral positioning. A future
+ // turn's extra expansion or concealed declaration is not assumed.
+ if(endgameMode&&!G&&opts.every(o=>o.k==='move'&&o.s<=25&&it(o.b,main)>=mainDistance&&obsThreat(o.b)>=danger)){
+  const gain=sukunaOpenShrineCoverageGain(u,main);
+  if(gain>0)attempt('expand',null,95+Math.min(100,gain*.22));
+ }
+
  // Only own remaining resources and observed opponent state enter the bounded second-action estimate.
  // Also catches terminal-goal reposition offers created outside the ordinary move loop.
  if(P.shinjuku&&G&&diff==='hard'&&j.reactDodge){
@@ -19504,7 +19529,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.44',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.45',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
