@@ -4317,7 +4317,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.37</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.38</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -10846,6 +10846,28 @@ if(G&&endgameMode&&currentlyKnown&&j.brain>=brainLimit()&&ap===1&&main.stunned&&
  for(const o of shortlist)o.s+=follow(o)*.65;
  const result=shortlist.sort((a,b)=>b.s-a.s).map(o=>({k:o.k,b:o.b,out:o.out??null,s:o.s+(Math.random()-.5)*rng,...(o.terminalGoal?{terminalGoal:o.terminalGoal}:{})}));
  result.sort((a,b)=>b.s-a.s);
+ // Preserve the original tactical priority and RNG draws. Only reorder the
+ // already highest-ranked reinforce/fist pair when normal reinforcement
+ // would move a low-health, visible Maho out of contact. The first ordinary
+ // fist leaves it in place; any Black Flash must kill before its push.
+ const best=result[0],second=result[1];
+ if(endgameMode&&G&&ap>=2&&values.reinforcePush>0&&best?.k==='reinforce'&&second?.k==='fist'&&best.b?.id===second.b?.id&&
+    !j.zone&&!j.pending&&!j.charge&&!ownRed?.flight&&!j.fusionReserve&&!castThreat&&
+    u.hp>Math.max(u.mhp*.5,danger*2,observedBurst*1.25)&&
+    !opts.some(o=>foes.some(w=>w.known&&!w.concealed&&w.hp>0&&o.estimate?.targetId===w.id&&o.estimate?.damage>=w.hp))){
+  const w=foes.find(q=>q.id===best.b.id&&q.known&&!q.concealed&&q.type==='mob'&&q.mk==='shikigami'&&q.sk==='mahoraga');
+  const arm=j.armLost?.8:1,physical=Math.round(u.dmg*arm),flash=Math.round(u.dmg*arm*2);
+  const reinforced=physical+Math.round(values.reinforceDmg*arm);
+  if(w&&it(u,w)<=1&&!publicSplit(u,w)&&w.hp>reinforced&&w.hp<=Math.min(2*physical,flash)&&!beliefProbe(u,w,'fist').misses){
+   const next={c:w.c+Math.sign(w.c-u.c),r:w.r+Math.sign(w.r-u.r)};
+   const inView=z(next.c,next.r)&&World.here(u.f,next.c,next.r)&&dist(u,next)<=Math.min(2,values.perceptionDist)&&!publicSplit(u,next)&&it(u,next)>1;
+   const occupied=inView&&rubbleOccupants(next.c,next.r).some(v=>X(u.f,v)||perceptionAllows(u,v));
+   if(inView&&!occupied){
+    const score=best.s;best.s=second.s;second.s=score;
+    result[0]=second;result[1]=best;
+   }
+  }
+ }
  return all?result:result[0];
 }
 
@@ -19096,7 +19118,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.37',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.38',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
