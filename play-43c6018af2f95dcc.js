@@ -4317,7 +4317,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.39</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.40</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -9370,12 +9370,52 @@ function publicOrb(o,kind,observer=null){
 // Only a currently perceptible ref on the observer's logical domain side
 // can provide this fact. A known owner relation is learned separately.
 const publicAdaptObserver=u=>P.shinjuku&&u?.ut==='gojo'&&(P.ad[u.f]||'hard')==='hard';
+function observeVisibleWheel(owner){
+ if(!P.shinjuku||owner?.ut!=='sukuna')return;
+ for(const observer of fighters()){
+  if(!publicAdaptObserver(observer)||!perceptionAllows(observer,owner)||split(observer,owner))continue;
+  beliefRecord(observer,owner).witnessedWheel={rnd:P.rnd,active:true,blue:[],red:[]};
+ }
+}
+function witnessedWheelContact(observer,host,derivedImpact){
+ if(derivedImpact||!publicAdaptObserver(observer)||host?.ut!=='sukuna'||!perceptionAllows(observer,host)||split(observer,host))return null;
+ const q=beliefRecord(observer,host).witnessedWheel;
+ if(q?.active&&!host.j?.wheelOn)q.active=false;
+ return q?.active&&!host.j?.amp?q:null;
+}
+function recordWheelContact(q,parts,lost){
+ if(!q||lost<=0||!Array.isArray(parts))return;
+ for(const key of ['blue','red']){
+  if(!parts.some(p=>p.kind==='technique'&&p.amount>0&&(p.phenomenon===key||key==='red'&&p.phenomenon==='redLoop')))continue;
+  const list=q[key];
+  if(list.at(-1)!==P.rnd){list.push(P.rnd);if(list.length>4)list.shift()}
+ }
+}
+function uncertainInheritedAdapt(u,foe,key){
+ if(!publicAdaptObserver(u)||foe?.sk!=='mahoraga'||!foe.known||foe.concealed||!['blue','red'].includes(key))return false;
+ const r=beliefMemory(u).opponents[String(foe.id)],h=r?.witnessedInherited;
+ if(!h||h.ownerId!==r.publicMahoOwner||observedMahoImmunity(u,foe,key)||Object.values(r.probes?.[key]||{}).some(q=>q.n>0))return false;
+ const rounds=h[key]||[];
+ if(!(rounds.length>=2&&h.manifestRnd-rounds[0]>=2))return false;
+ // Public rules only: distinct witnessed contacts are a conservative
+ // contact count; unpaused elapsed beats are the possible analysis window.
+ // This is a susceptibility risk, never proof of hidden adaptation.
+ const contactGain=key==='red'?values.redAdaptHitGain:1;
+ const beatGain=key==='red'?values.redAdaptBeatGain:values.adaptBeatGain;
+ const elapsedBeats=2*Math.max(0,P.rnd-rounds[0]);
+ return rounds.length*Math.max(0,contactGain)+elapsedBeats*Math.max(0,beatGain)>=2-1e-9;
+}
 function observePublicMahoManifest(owner,m){
  if(!P.shinjuku||owner?.ut!=='sukuna'||m?.sk!=='mahoraga'||m.ownerId!==owner.id)return;
  for(const observer of fighters()){
   if(!publicAdaptObserver(observer)||!perceptionAllows(observer,owner)||!perceptionAllows(observer,m)||
      split(observer,owner)||split(observer,m))continue;
-  beliefRecord(observer,m).publicMahoOwner=owner.id;
+  const r=beliefRecord(observer,m),h=beliefRecord(observer,owner).witnessedWheel;
+  r.publicMahoOwner=owner.id;
+  if(h?.active){
+   h.active=false;
+   r.witnessedInherited={ownerId:owner.id,manifestRnd:P.rnd,blue:h.blue.slice(),red:h.red.slice()};
+  }
  }
 }
 function observePublicAdapt(ref,phenomenon){
@@ -10868,6 +10908,35 @@ if(G&&endgameMode&&currentlyKnown&&j.brain>=brainLimit()&&ap===1&&main.stunned&&
    }
   }
  }
+ const lead=result[0];
+ if(endgameMode&&G&&lead&&['blue','red'].includes(lead.k)&&lead.b?.id!=null&&
+    !lead.b.delayedRed&&!lead.b.loopRed&&!lead.b.orbTarget&&!j.zone&&!j.pending&&!j.charge&&!j.fusionReserve&&!ownRed?.flight&&
+    main.known&&!main.concealed&&main.ut==='sukuna'&&!publicSplit(u,main)){
+  const w=foes.find(q=>q.id===lead.b.id&&q.known&&!q.concealed&&q.sk==='mahoraga');
+  const original=opts.find(o=>o.k===lead.k&&o.b===lead.b&&(o.out??null)===lead.out);
+  const rival=result.find(q=>q.k===lead.k&&q.b?.id===main.id&&!q.b.delayedRed&&!q.b.loopRed&&!q.b.orbTarget);
+  const alternative=rival&&opts.find(o=>o.k===rival.k&&o.b===rival.b&&(o.out??null)===rival.out);
+  const hostProbe=beliefProbe(u,main,lead.k);
+  // Interception is possible when any visible Maho lies between the caster
+  // and its nearby owner; do not inspect its hidden prepaid guard state.
+  const mayIntercept=foes.some(v=>v.sk==='mahoraga'&&v.known&&!v.concealed&&it(v,main)<=1&&
+    (v.c-u.c)*(main.c-u.c)+(v.r-u.r)*(main.r-u.r)>0&&
+    (v.c-main.c)*(u.c-main.c)+(v.r-main.r)*(u.r-main.r)>0&&beliefSegmentDistance(u,main,v)<=.62);
+  if(w&&original?.estimate?.damage>=w.hp&&alternative?.estimate?.damage>0&&hostProbe.n>0&&!hostProbe.misses&&hostProbe.mean>.55&&
+     !mayIntercept&&uncertainInheritedAdapt(u,w,lead.k)&&!publicSplit(u,w)&&
+     !opts.some(o=>o!==original&&foes.some(v=>v.known&&!v.concealed&&v.hp>0&&o.estimate?.targetId===v.id&&o.estimate.damage>=v.hp&&
+       (v.id!==w.id||!['blue','red'].includes(o.k))))){
+   // Both existing offers create the same color of orb. Keep any independent
+   // physical collateral or pending fusion opportunity rather than assuming
+   // incomplete observation means confirmed immunity.
+   const possibleRubble=lead.k==='blue'&&rubbles().some(rb=>rb.hp>0&&World.here(u.f,rb.c,rb.r)&&dist(u,rb)<=values.perceptionDist&&!publicSplit(u,rb)&&
+     (dist(rb,w)<=blueUnitFieldRad(lead.out??50)+bluePullSteps(lead.out??50)||ownBlue.some(o=>dist(rb,o)<=blueUnitFieldRad(o.out??50))));
+   if(!possibleRubble){
+    const score=lead.s;lead.s=rival.s;rival.s=score;
+    result.sort((a,b)=>b.s-a.s);
+   }
+  }
+ }
  return all?result:result[0];
 }
 
@@ -11691,7 +11760,7 @@ function fx(u,k,b=u,ms=520){
 // set after its source dies. Nested fresh attacks retain their alive guard.
 function hit(u,b,d,k,cell=null,derivedImpact=false,emitted=false){
  if(!(b.hp>0&&(u.hp>0||domainApplying||emitted)))return 0;
- const before=b.hp,atHit=cell?point(cell):point(b);
+ const before=b.hp,atHit=cell?point(cell):point(b),wheelEvidence=witnessedWheelContact(u,b,derivedImpact);
  const packet=damagePacket(d,k),mode={duelPacket:packet,duelDerivedImpact:derivedImpact};
  const total=packet.parts.reduce((sum,p)=>sum+p.amount,0);
  if(total<=0)return 0;
@@ -11699,6 +11768,7 @@ function hit(u,b,d,k,cell=null,derivedImpact=false,emitted=false){
  if(u.j?.lastStrike&&typeof d==='object'&&physicalWeapons.has(k))u.j.lastStrike.resolved=mode.duelResolved?.parts??[];
  const lost=before-Math.max(0,b.hp);
  observeDuelHit(u,b,k,lost,total);
+ recordWheelContact(wheelEvidence,mode.duelResolved?.parts,lost);
  if(lost>0&&['cut','cleave','web','shrine','world','adapted','mahoSlash'].includes(k)&&
  (b.type==='mob'||b.type==='piece'&&b.ut!=='tank')){
   const jet=fx(u,'spray',atHit,500);
@@ -12702,7 +12772,7 @@ function cast(u,k,b,cell=null,out=null){
   j.hiddenAdapt={active:true,revealed:false,target:hiddenChoice,progress:{inf:0,blue:0,red:0,void:0},setRnd:P.rnd};return true;
  }
  case 'revealWheel':{
-  inheritHiddenAdapt(u);j.wheelOn=true;
+  inheritHiddenAdapt(u);j.wheelOn=true;observeVisibleWheel(u);
   for(const w of fighters())if(!X(u.f,w)&&World.canHit(w.f,u))ensureAdapts(w.j)&& (w.j.cognition.observed.wheelVisible=true);
   fx(u,'wheelTurn',u,560);return true;
  }
@@ -12913,7 +12983,7 @@ function cast(u,k,b,cell=null,out=null){
   return true;
  }
  case 'amp':j.amp=!j.amp;j.ampContact=null;break;
- case 'wheel':j.wheelOn=true;fx(u,'wheelTurn',u,560);break;
+ case 'wheel':j.wheelOn=true;observeVisibleWheel(u);fx(u,'wheelTurn',u,560);break;
  case 'agito':spawnShikigami(u,'agito',enemies(u)[0]||u);break;
  case 'worldVow':{
   j.signed=true;j.cd.world=skills.world[2];j.cd.worldVow=skills.world[2];
@@ -19259,7 +19329,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.39',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.40',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
