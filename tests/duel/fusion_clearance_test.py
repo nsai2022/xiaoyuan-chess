@@ -22,7 +22,7 @@ with sync_playwright() as pw:
   if path.name.startswith('play-'):return r.fulfill(content_type='text/javascript',body=s)
   return r.fulfill(path=path)
  p.route('**/*',serve);p.goto('https://nsai2022.github.io/xiaoyuan-chess/')
- result=p.evaluate("""async candidate=>{const {P,D,World,ok,boot,fixture,idle,finish}=qa;await boot();const results=[];
+ result=p.evaluate("""async ({candidate,back})=>{const {P,D,World,ok,boot,fixture,idle,finish}=qa;await boot();const results=[];
  const [g,s]=fixture(3,3,0,9);
  P.shinjuku=true;P.ad.black='hard';P.ad.red='hard';P.rnd=20;P.lastFusion=null;P.lastWater=null;P.duelProjectiles=[];
  g.j.openingVeil=false;g.j.brain=s.j.brain=5;g.mana=113;g.hp=2343;s.hp=1169;s.j.armLost=true;s.mana=100;
@@ -86,10 +86,34 @@ with sync_playwright() as pw:
  // Actual acceptance, push, water and collision through real game entry.
  const [x,y]=reset(),ap=P.pl.black.ap,ce=x.mana,blueId=x.j.fusionReserve.blueId,redId=x.j.red.id;
  const action=offers(x).find(a=>a.n==='duelCast'&&a.args[0]==='reinforce'&&a.args[1]?.id===y.id);
- if(candidate){ok(action&&action.score>=1450,'actual quote offer missing');action.fn(()=>{});await idle();
+ if(candidate){ok(action&&action.score>=1450,'actual quote offer missing');action.fn(()=>{});await qa.until(()=>!D.busy()&&!D.acting()&&!P.anim&&(!api.turnChanging()||P.over),'real active lock did not release');
   ok(y.c===1&&y.r===6&&x.mana===ce-6&&P.pl.black.ap===ap-1,'actual paid push incorrect');
-  if(!P.lastFusion&&!P.over)D.endTurn('black');ok(P.lastFusion?.blueId===blueId&&P.lastFusion?.redId===redId&&P.lastFusion.chanted&&y.hp===0,'actual chanted contact did not finish');
+  if(!P.lastFusion&&!P.over){await qa.until(()=>P.over||(!api.turnChanging()&&!D.acting()&&!D.busy()&&!P.anim&&!document.querySelector('#btnEnd').disabled),'real end UI unavailable');if(!P.over&&!P.lastFusion)document.querySelector('#btnEnd').click();}await qa.until(()=>P.over&&!D.acting()&&!D.busy()&&!P.anim,'real terminal did not settle');ok(P.lastFusion?.blueId===blueId&&P.lastFusion?.redId===redId&&P.lastFusion.chanted&&y.hp===0,'actual chanted contact did not finish');
   results.push({label:'actual-fusion',fusion:P.lastFusion,water:y.j.lastWater,hp:x.hp,ce:x.mana});
+  await qa.until(()=>document.querySelector('#mVic').classList.contains('open'),'victory UI not shown');
+  results.push({label:'terminal-real',over:P.over,Ge:api.turnChanging(),acting:D.acting(),anim:P.anim,visible:document.querySelector('#vTitle').textContent});
+  ok(api.za(false)===false&&P.over,'terminal undo must be rejected');
+  if(back){
+   ok(document.querySelector('#btnBack').getClientRects().length>0,'back not displayed');
+   document.querySelector('#btnBack').click();
+   await qa.until(()=>P.inMenu,'victory back did not open menu');
+   results.push({label:'real-terminal-back',inMenu:P.inMenu});
+   return results;
+  }
+  ok(document.querySelector('#btnAgain').getClientRects().length>0,'again not displayed');
+  document.querySelector('#btnAgain').click();
+  for(const side of ['黑方','红方']){
+   await qa.until(()=>api.modalActive()&&document.querySelector('#choices h3')?.textContent.includes(side),'missing restart '+side+' relic dialog');
+   document.querySelectorAll('#choices button')[1].click();
+  }
+  await qa.until(()=>P.pcs.length>=2&&!P.inMenu&&!P.over,'restart did not start');
+  await idle();
+  ok(!api.turnChanging()&&P.rnd===1&&P.turn==='black','new match inherited terminal state');
+  results.push({label:'real-restart',over:P.over,Ge:api.turnChanging(),rnd:P.rnd,pcs:P.pcs.length});
+  document.querySelector('#btnHome').click();
+  await qa.until(()=>P.inMenu,'home did not open');
+  results.push({label:'real-home',inMenu:P.inMenu});
+
  }
- return results;}""",candidate)
+ return results;}""",{"candidate":candidate,"back":os.getenv("TERMINAL_BACK")=="1"})
  print(json.dumps(result,ensure_ascii=False));print('errors',errors);b.close();assert not errors
