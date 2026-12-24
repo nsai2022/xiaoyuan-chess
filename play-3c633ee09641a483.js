@@ -4321,7 +4321,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.52</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.53</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -14639,6 +14639,29 @@ function plan(u,all=false){
  opts.sort((a,b)=>b.s-a.s);
  return all?opts:opts[0];
 }
+// Optional next-turn loop quote: only an exact, visibly immune target on
+// the current Red cell, with the complete two-cell return geometry known.
+// No hidden occupancy or adaptation state is used to suppress an offer.
+function knownImmuneStationaryLoop(u,r,foes){
+ if(!publicAdaptObserver(u)||Lt(u)!==0||!r||r.flight||r.loop||r.hold||u.j.zone||u.j.pending||u.j.fusionReserve||
+    blueOrbs(u).length)return false;
+ const visible=foes.filter(w=>w.known&&!w.concealed);
+ if(visible.some(w=>w.zone))return false;
+ const g=u.j.cognition?.belief?.gojoFinisherGoal;
+ if(g&&!['abandoned','complete'].includes(g.stage))return false;
+ const w=visible.find(w=>w.id===r.targetId&&w.hp>0&&w.sk==='mahoraga'&&w.size===1);
+ if(!w||!observedMahoImmunity(u,w,'red')||dist(w,r)>.01||split(u,w))return false;
+ const dx=w.c-u.c,dy=w.r-u.r;
+ if(Math.abs(dx)+Math.abs(dy)!==1)return false;
+ const rear={c:w.c+dx,r:w.r+dy};
+ if(!z(rear.c,rear.r)||!World.here(u.f,w.c,w.r)||!World.here(u.f,rear.c,rear.r)||dist(u,rear)>values.perceptionDist||split(u,rear))return false;
+ const vis=new Set(visible.map(v=>v.id));
+ const knownBlock=p=>visible.some(v=>v.id!==w.id&&cellsOf(v).some(q=>dist(q,p)<.01))||rubbleOccupants(p.c,p.r).some(v=>v!==u&&v.id!==w.id&&
+   (X(u.f,v)||vis.has(v.id)||['wall','wb','bw','res'].includes(v.type)&&World.canHit(u.f,v)));
+ // The path around a stationary adjacent target is exactly rear, target.
+ // A different possible endpoint/obstacle keeps the old quote unchanged.
+ return !knownBlock(rear)&&!knownBlock(w);
+}
 function beliefFreeAI(u,offer){
  if(P.shinjuku&&typeof readyShikigami==='function')for(const m of readyShikigami(u)){
   const seen=enemies(u).map(w=>beliefObservation(u,w)).filter(Boolean),visible=seen.filter(w=>!w.concealed),rival=seen.find(w=>w.ut==='gojo'),visIds=new Set(visible.map(w=>w.id));
@@ -14842,7 +14865,7 @@ function beliefFreeAI(u,offer){
    if(o&&(!active||u.mana>=terminal.budget.ce-terminal.budget.upkeep+cePrice(u,values.orbHoldCost)))offerOrb('orb',o,'hold',1950);
   }
   if(red&&!red.flight&&!red.hold&&own.length&&u.mana>=values.orbHoldCost+58&&ap<=1)offerOrb('red',red,'hold',1940);
-  else if(red&&!red.flight&&!red.hold&&!red.loop&&u.mana>=values.redLoopCost+30&&foes.some(w=>!split(u,w)))offerOrb('red',red,'loop',1930);
+  else if(red&&!red.flight&&!red.hold&&!red.loop&&u.mana>=values.redLoopCost+30&&foes.some(w=>!split(u,w))&&!knownImmuneStationaryLoop(u,red,foes))offerOrb('red',red,'loop',1930);
  }
 }
 function offerFreeAI(u,offer){
@@ -19769,7 +19792,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.52',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.53',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
