@@ -4321,7 +4321,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.49</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.50</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -11207,26 +11207,53 @@ if(G&&endgameMode&&currentlyKnown&&j.brain>=brainLimit()&&ap===1&&main.stunned&&
    retreatOrbs.length<=1&&retreatOrbs.every(o=>o.kind==='orb'&&!o.moving&&o.retainedCue===true)&&
    !['world','worldVow','manifestMaho','shrine','shrineCompact','shrineClosed','observeSpace','cut','cleave','web','fire'].some(legal)&&
    legal('fist')&&!publicSplit(u,main)&&!hazards().some(h=>h.f!==u.f&&dist(u,h)<=h.maxRad);
- if(escapeContext){
+ // The same escape ledger can also carry a narrow, explicitly verified
+ // tactical context: an affordable future world reserve. No changes to
+ // current world quotes or the first chosen retreat.
+ const ownedShiki=P.mobs.filter(m=>m.hp>0&&m.mk==='shikigami'&&m.ownerId===u.id&&m.f===u.f);
+ const extendedEscapeBase=endgameMode&&!G&&currentlyKnown&&foes.length===1&&beliefInfinity(main)&&
+   !j.amp&&!j.zone&&!j.pending&&!j.charge&&!j.hiddenAdapt?.active&&!j.burn&&!j.loan&&!j.stun&&!j.stagger&&!u.jStun&&
+   !main.zone&&!main.stunned&&(!main.action||main.action.kind==='rest'||main.action.completed===true)&&
+   !castThreat&&!declarationThreat&&!preservingCombo&&!fusionDanger&&
+   retreatOrbs.length<=1&&retreatOrbs.every(o=>o.kind==='orb'&&!o.moving&&o.retainedCue===true)&&
+   !publicSplit(u,main)&&!hazards().some(h=>h.f!==u.f&&dist(u,h)<=h.maxRad);
+ const worldKey=q=>q?{projected:q.projected,chance:q.chance,lethal:q.lethal,urgent:q.urgent,brace:q.brace,prepared:q.prepared}:null;
+ const worldQuoteNow=extendedEscapeBase&&ownedShiki.length===0&&sukunaGoal?.stage==='vow'&&j.worldReady&&!j.signed&&legal('worldVow')?sukunaWorldQuote(u,main):null;
+ const worldReserveContext=worldQuoteNow&&worldQuoteNow.urgent&&!worldQuoteNow.lethal&&worldQuoteNow.projected<main.hp*.65&&
+   u.mana<sukunaGoal.budget.reserve&&Math.min(u.mmana,u.mana+50)>=sukunaGoal.budget.reserve;
+ const escapeTactic=worldReserveContext?{kind:'worldReserve',quote:worldKey(worldQuoteNow),reserve:sukunaGoal.budget.reserve}:null;
+ const escapeEquivalent=p=>{
+  if(!escapeTactic)return true;
+  const reach=(q,o,k)=>legal(k)&&World.here(u.f,o.c,o.r)&&!publicSplit(q,o)&&it(q,o)<=skills[k][3];
+  // Public target ray and known static field; only equal world geometry.
+  const projected=worldKey(sukunaWorldQuote(u,main,p)),direct=(q,o)=>['cut','cleave'].some(k=>reach(q,o,k));
+  if(!projected||JSON.stringify(projected)!==JSON.stringify(escapeTactic.quote))return false;
+  if(retreatOrbs.some(o=>['cut','cleave','water'].some(k=>reach(p,o,k))&&!direct(u,o)||
+    ['cut','cleave','water'].some(k=>reach(u,o,k))&&!direct(p,o)))return false;
+  return true;
+ };
+ if(escapeContext||escapeTactic){
   const pathSafe=p=>Array.isArray(p?.path)&&p.path.length>1&&p.path[0].c===u.c&&p.path[0].r===u.r&&p.path.at(-1).c===p.c&&p.path.at(-1).r===p.r&&
    p.path.every(x=>World.here(u.f,x.c,x.r)&&!publicSplit(x,main)&&!hazards().some(h=>h.f!==u.f&&dist(x,h)<=h.maxRad));
   const riskAt=p=>{const raw=sukunaMeleeRisk(u,main,p);return netLoop?Math.min(raw,Math.max(110,observedBurst)):raw};
   const visibleOrbs=retreatOrbs.map(o=>({id:o.id,c:o.c,r:o.r,kind:o.kind,moving:o.moving,retainedCue:o.retainedCue}));
-  if(ap===2&&meleeCritical&&mainDistance<=1&&opts.some(o=>o.k==='fist'&&o.estimate?.targetId===main.id&&o.estimate.damage===0)&&
-    opts.every(o=>o.k==='move'||o.k==='rest'||o.k==='fist'&&o.estimate?.targetId===main.id&&o.estimate.damage===0)){
-   for(const o of result)if(o.k==='move'&&it(o.b,main)>1&&pathSafe(o.b)){
+  if(ap===2&&meleeCritical&&mainDistance<=1&&(
+    escapeContext&&opts.some(o=>o.k==='fist'&&o.estimate?.targetId===main.id&&o.estimate.damage===0)&&
+     opts.every(o=>o.k==='move'||o.k==='rest'||o.k==='fist'&&o.estimate?.targetId===main.id&&o.estimate.damage===0)||
+    escapeTactic&&opts.every(o=>['move','rest','heal','amp','brace','reserveBrace'].includes(o.k)))){
+   for(const o of result)if(o.k==='move'&&it(o.b,main)>1&&pathSafe(o.b)&&escapeEquivalent(o.b)){
     const after=riskAt(o.b),threatAfter=obsThreat(o.b);
     if(after<meleeNow&&!sukunaCriticalMelee(u,after,netLoop)&&threatAfter<=danger)
      o.criticalEscape={targetId:main.id,target:point(main),targetHp:main.hp,orbs:visibleOrbs,ownerHp:u.hp,ownerCe:u.mana,
-      riskBefore:meleeNow,riskAfter:after,dangerBefore:danger,dangerAfter:threatAfter};
+      riskBefore:meleeNow,riskAfter:after,dangerBefore:danger,dangerAfter:threatAfter,...(escapeTactic?{tactic:escapeTactic}:{})};
    }
   }
   const prior=ownMove?.criticalEscape,lead=result[0];
-  if(ap===1&&!meleeCritical&&prior&&ownMove.rnd===P.rnd&&ownMove.turn===u.f&&ownMove.acts===u.acts&&ownMove.apAfter===1&&
+  if(ap===1&&!meleeCritical&&prior&&JSON.stringify(prior.tactic??null)===JSON.stringify(escapeTactic)&&ownMove.rnd===P.rnd&&ownMove.turn===u.f&&ownMove.acts===u.acts&&ownMove.apAfter===1&&
     ownMove.to?.c===u.c&&ownMove.to?.r===u.r&&prior.ownerHp===u.hp&&prior.ownerCe===u.mana&&prior.targetId===main.id&&prior.targetHp===main.hp&&
     prior.target?.c===main.c&&prior.target?.r===main.r&&JSON.stringify(prior.orbs)===JSON.stringify(visibleOrbs)&&
     prior.riskAfter===meleeNow&&prior.dangerAfter===danger&&lead?.k==='move'&&lead.b.c===ownMove.from?.c&&lead.b.r===ownMove.from?.r&&
-    riskAt(lead.b)===prior.riskBefore&&obsThreat(lead.b)===prior.dangerBefore&&pathSafe(lead.b)&&
+    riskAt(lead.b)===prior.riskBefore&&obsThreat(lead.b)===prior.dangerBefore&&pathSafe(lead.b)&&escapeEquivalent(lead.b)&&
     opts.every(o=>o.k==='rest'||o.k==='move'&&it(o.b,main)<=1&&riskAt(o.b)>meleeNow&&obsThreat(o.b)>=danger&&
       sukunaCriticalMelee(u,riskAt(o.b),netLoop))){
    const recovery=result.find(o=>o.k==='rest'&&legal('rest')&&u.mmana-u.mana>=50);
@@ -19730,7 +19757,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.49',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.50',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
