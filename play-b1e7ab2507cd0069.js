@@ -4321,7 +4321,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.48</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.49</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -10768,7 +10768,15 @@ function beliefPlan(u,all=false){
     if(utility<140||p.victims.length===1&&!p.lethal&&p.damage<650)return;
     qlist.push({...p,o,origin,placed,out,move,steps,ce,upkeep,survival,danger,release,tune,utility:utility+(liveAnchor?.id===o.id&&o.id!=null?90:0)});
    };
-   const origins=[u,...routes.filter(p=>!p.unknown).sort((a,b)=>obsThreat(a)-obsThreat(b)||dist(b,main)-dist(a,main)).slice(0,12)];
+   // A currently perceived opponent within the public near-reveal range can
+   // disappear when we move away just after a witnessed shadow step. Keep
+   // this one-action firing setup inside observation range; other moves and
+   // postponed/cooldown plans are still evaluated through their own rules.
+   const recentStep=mem.opponents[String(main.id)]?.skills?.shadowStep;
+   const stepAge=P.rnd-(recentStep?.last??-Infinity);
+   const immediate=main.known&&!main.concealed&&ap>=2&&!j.cd.red;
+   const keepSight=immediate&&main.ut==='sukuna'&&dist(u,main)<=2&&recentStep?.seen>0&&Number.isFinite(stepAge)&&stepAge>=0&&stepAge<=1;
+   const origins=[u,...routes.filter(p=>!p.unknown&&(!immediate||dist(p,main)<=values.perceptionDist&&(!keepSight||dist(p,main)<=2))).sort((a,b)=>obsThreat(a)-obsThreat(b)||dist(b,main)-dist(a,main)).slice(0,12)];
    for(const o of ownBlue.filter(o=>(o.out??50)>=65))for(const origin of origins)quote(o,origin,true,o.out??50);
    if(!liveAnchor&&legal('blue')&&blueAllowed(u,65)){
     const out=Math.min(100,blueRoom(u),maxAffordableOut(u,'blue')),sites=[];
@@ -11125,6 +11133,64 @@ if(G&&endgameMode&&currentlyKnown&&j.brain>=brainLimit()&&ap===1&&main.stunned&&
    // No valid ranked action can exploit this last AP without recreating
    // the very critical approach we avoided.
    else if(result.every(unsafe)&&opts.every(unsafe))result.length=0;
+  }
+ }
+ // With the spatial finisher unavailable, a nearly defeated fighter
+ // must not spend a paid movement entering danger that its final action
+ // cannot exploit. Quote the actual known reverse path, not future secrets.
+ const fallbackOrbs=main.orbs||[];
+ const fallbackHorizon=endgameMode&&!G&&currentlyKnown&&foes.length===1&&sukunaGoal?.stage==='fallback'&&
+  j.mahoDead&&!j.worldReady&&!j.spaceObserved&&!j.wheelOn&&j.armLost&&j.brain>=brainLimit()&&low&&j.cd.heal>0&&
+  beliefInfinity(main)&&!meleeCritical&&!netLoop&&meleeNow===0&&mainDistance>1&&
+  !j.amp&&!j.zone&&!j.pending&&!j.charge&&!j.hiddenAdapt?.active&&!j.burn&&!j.loan&&!j.stun&&!j.stagger&&!u.jStun&&
+  !main.zone&&!main.stunned&&(!main.action||main.action.kind==='rest'||main.action.completed===true)&&
+  !castThreat&&!declarationThreat&&!preservingCombo&&!fusionDanger&&
+  !P.mobs.some(m=>m.hp>0&&m.mk==='shikigami'&&m.ownerId===u.id)&&
+  fallbackOrbs.length<=1&&fallbackOrbs.every(o=>o.kind==='orb'&&!o.moving&&o.retainedCue===true)&&
+  !['world','worldVow','manifestMaho','shrine','shrineCompact','shrineClosed','observeSpace','fire'].some(legal)&&
+  !publicSplit(u,main)&&!hazards().some(h=>h.f!==u.f&&dist(u,h)<=h.maxRad)&&
+  opts.every(o=>o.k==='move'||o.k==='rest')&&result[0]?.k==='move';
+ if(fallbackHorizon){
+  const pathSafe=p=>Array.isArray(p?.path)&&p.path.length>1&&p.path[0].c===u.c&&p.path[0].r===u.r&&p.path.at(-1).c===p.c&&p.path.at(-1).r===p.r&&
+    p.path.every(x=>World.here(u.f,x.c,x.r)&&!publicSplit(x,main)&&!hazards().some(h=>h.f!==u.f&&dist(x,h)<=h.maxRad));
+  // A silent held Blue can be a genuine tactical target. Do not veto a
+  // position that newly enables a legal paid field break using known geometry.
+  const fieldReach=(p,o,k)=>legal(k)&&World.here(u.f,o.c,o.r)&&!publicSplit(p,o)&&it(p,o)<=skills[k][3];
+  // Stationary Blue permits the existing direct slash with no flight
+  // blocker. Water trajectory can contain unseen obstacles: use only
+  // its public range and treat a possible new chance conservatively.
+  const directField=(p,o)=>['cut','cleave'].some(k=>fieldReach(p,o,k));
+  const possibleField=(p,o)=>['cut','cleave','water'].some(k=>fieldReach(p,o,k));
+  const snapshot=fallbackOrbs.map(o=>({id:o.id,c:o.c,r:o.r,kind:o.kind,moving:o.moving,retainedCue:o.retainedCue}));
+  const unsafe=o=>{const p=o.b,raw=p&&sukunaMeleeRisk(u,main,p);
+   return o.k==='move'&&it(p,main)>1&&it(p,main)<mainDistance&&raw>0&&u.hp>raw&&
+    sukunaCriticalMelee(u,raw,netLoop)&&obsThreat(p)>=danger&&pathSafe(p)&&
+    !fallbackOrbs.some(b=>possibleField(p,b)&&!directField(u,b));};
+  const lead=result[0];
+  if(ap===2&&unsafe(lead)&&opts.every(o=>o.k==='rest'||unsafe(o))&&!routes.some(p=>!p.unknown&&it(p,main)<mainDistance&&
+    (sukunaMeleeRisk(u,main,p)===0||!sukunaCriticalMelee(u,sukunaMeleeRisk(u,main,p),netLoop)))){
+   const p=lead.b,d=it(p,main),pd=obsThreat(p),raw=sukunaMeleeRisk(u,main,p),steps=p.steps||1;
+   const original=opts.find(o=>o.k==='move'&&o.b===p);
+   // Same ordinary move score at the predicted origin, including the
+   // existing critical-escape incentive to return along the known path.
+   const retreat=25+(Math.abs(d-1)-Math.abs(mainDistance-1))*27+Math.min(155,(pd-danger)*.48)-.25*steps-
+    (pd<125?60:0)+350+Math.min(220,raw*.65)+Math.min(40,mainDistance*5);
+   const recovery=result.find(o=>o.k==='rest'&&legal('rest')&&u.mmana-u.mana>=50);
+   if(original&&follow(original)===0&&recovery&&retreat>45+rng){
+    const index=result.indexOf(recovery),score=lead.s;lead.s=recovery.s;recovery.s=score;result[0]=recovery;result[index]=lead;
+    recovery.fallbackCriticalRecovery={targetId:main.id,target:point(main),targetHp:main.hp,orbs:snapshot,ownerHp:u.hp};
+   }
+  }
+  const marker=mem.lastFallbackCriticalRecovery;
+  if(ap===1&&j.cd.rest>0&&marker?.turn===u.f&&marker.rnd===P.rnd&&marker.acts===u.acts&&marker.apAfter===1&&
+    marker.c===u.c&&marker.r===u.r&&marker.targetId===main.id&&marker.targetHp===main.hp&&marker.target?.c===main.c&&marker.target?.r===main.r&&
+    marker.ownerHp===u.hp&&marker.ownerCe===u.mana&&JSON.stringify(marker.orbs)===JSON.stringify(snapshot)&&unsafe(lead)&&
+    opts.every(o=>o.k==='move')){
+   const safe=result.find(o=>o.k==='move'&&it(o.b,main)>1&&it(o.b,main)<mainDistance&&obsThreat(o.b)<=danger&&
+    !sukunaCriticalMelee(u,sukunaMeleeRisk(u,main,o.b),netLoop)&&pathSafe(o.b));
+   if(safe){const index=result.indexOf(safe),score=lead.s;lead.s=safe.s;safe.s=score;result[0]=safe;result[index]=lead;}
+   else if(result.every(unsafe)&&opts.every(unsafe)&&!routes.some(p=>!p.unknown&&it(p,main)<mainDistance&&
+    (sukunaMeleeRisk(u,main,p)===0||!sukunaCriticalMelee(u,sukunaMeleeRisk(u,main,p),netLoop))))result.length=0;
   }
  }
  const ownMove=mem.lastOwnMove,ownRecovery=mem.lastReciprocalRecovery;
@@ -14832,12 +14898,14 @@ function offerAI(u,offer){
   }else{
    offer(900+a.s,'duelCast',u,[k,b,null,out??null],done=>{
     const before=a.terminalGoal&&k==='blue'?blueOrbs(u).map(o=>o.id):[];
-    const track=a.reciprocalRecovery&&P.shinjuku&&u.ut==='sukuna'&&(P.ad[u.f]||'hard')==='hard',trackWheel=k==='rest'&&P.shinjuku&&u.ut==='sukuna'&&(P.ad[u.f]||'hard')==='hard'&&a.wheelProbeRecovery,rnd=P.rnd,turn=P.turn,acts=u.acts,ap=P.pl[u.f].ap,ce=u.mana,origin=point(u);
+    const track=a.reciprocalRecovery&&P.shinjuku&&u.ut==='sukuna'&&(P.ad[u.f]||'hard')==='hard',trackWheel=k==='rest'&&P.shinjuku&&u.ut==='sukuna'&&(P.ad[u.f]||'hard')==='hard'&&a.wheelProbeRecovery,trackFallback=k==='rest'&&P.shinjuku&&u.ut==='sukuna'&&(P.ad[u.f]||'hard')==='hard'&&a.fallbackCriticalRecovery,rnd=P.rnd,turn=P.turn,acts=u.acts,ap=P.pl[u.f].ap,ce=u.mana,origin=point(u);
     if(aiGojoCanDeclare(u,k)&&Va.duelCast(u,k,b,null,out??null)){
      if(track&&P.pcs.includes(u)&&P.rnd===rnd&&P.turn===turn&&u.f===turn&&u.acts>acts&&P.pl[u.f].ap<ap)
       beliefMemory(u).lastReciprocalRecovery={c:u.c,r:u.r,rnd,turn,acts:u.acts};
      if(trackWheel&&P.pcs.includes(u)&&P.rnd===rnd&&P.turn===turn&&u.f===turn&&u.acts===acts+1&&P.pl[u.f].ap===ap-1&&P.pl[u.f].ap===1&&u.mana>ce&&u.c===origin.c&&u.r===origin.r)
       beliefMemory(u).lastWheelProbeRecovery={...trackWheel,c:u.c,r:u.r,rnd,turn,acts:u.acts,apAfter:P.pl[u.f].ap};
+     if(trackFallback&&P.pcs.includes(u)&&P.rnd===rnd&&P.turn===turn&&u.f===turn&&u.acts===acts+1&&ap===2&&P.pl[u.f].ap===1&&u.mana>ce&&u.c===origin.c&&u.r===origin.r&&u.hp===trackFallback.ownerHp)
+      beliefMemory(u).lastFallbackCriticalRecovery={...trackFallback,ownerCe:u.mana,c:u.c,r:u.r,rnd,turn,acts:u.acts,apAfter:P.pl[u.f].ap};
      confirmGojoGoal(u,a,before);zn();setTimeout(done,Math.max(70,(k==='heavy'?735:['purple','fire','world','burst'].includes(k)?760:520)/J(),settle()))
     }else done();
    });
@@ -19662,7 +19730,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.48',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.49',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
