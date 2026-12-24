@@ -4321,7 +4321,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.43</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.44</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -9455,7 +9455,7 @@ function observedContext(u,target){
  const targetBurn=target.j?beliefRecord(u,target).burnUntil>=P.rnd:false;
  return (own.amp?1:0)+':'+(targetAmp?1:0)+':'+(targetBurn?1:0);
 }
-function observeDuelHit(actor,target,key,lost,nominal){
+function observeDuelHit(actor,target,key,lost,nominal,completedAction=null){
  if(!beliefDuel()||!actor||!target||X(actor.f,target))return;
  const direct=actor.j?actor:ownerOf(actor);
  if(direct?.j){
@@ -9473,7 +9473,12 @@ function observeDuelHit(actor,target,key,lost,nominal){
   const a=r.skills[key]||(r.skills[key]={seen:0,last:0});
   a.seen++;a.last=P.rnd;
   r.lastReceived={kind:key,rnd:P.rnd,lost:Math.max(0,lost)};
-  if(r.lastAction?.kind===key)r.lastAction=null;
+  const action=r.lastAction;
+  // A Black Flash is the resolved melee impact, not another independent declaration.
+  // Only its explicit original action, already witnessed this turn, can complete it.
+  if(action?.kind===key)r.lastAction=null;
+  else if(key==='黑闪'&&actor===direct&&actor.f===P.turn&&action?.rnd===P.rnd&&
+   ['fist','heavy','reinforce'].includes(completedAction)&&action.kind===completedAction)action.completed=true;
  }
 }
 // The same publicly painted infinity glyph is available to a current observer.
@@ -11015,7 +11020,7 @@ if(G&&endgameMode&&currentlyKnown&&j.brain>=brainLimit()&&ap===1&&main.stunned&&
  const continuation=ap===1&&ownRecovery?.turn===u.f&&ownRecovery.rnd===P.rnd&&ownRecovery.acts===u.acts&&ownRecovery.c===u.c&&ownRecovery.r===u.r;
  if(endgameMode&&!G&&ap>=1&&j.brain>=brainLimit()&&currentlyKnown&&foes.length===1&&(sukunaGoal?.stage==='probe'||ap===1&&sukunaGoal?.stage==='fallback')&&
     !meleeCritical&&!j.amp&&!j.zone&&!j.pending&&!j.charge&&!j.hiddenAdapt?.active&&!j.burn&&!j.loan&&
-    !declarationThreat&&!preservingCombo&&!fusionDanger&&(!main.action||main.action.kind==='rest')&&!main.zone&&!main.stunned&&beliefInfinity(main)&&
+    !declarationThreat&&!preservingCombo&&!fusionDanger&&(!main.action||main.action.kind==='rest'||main.action.completed===true)&&!main.zone&&!main.stunned&&beliefInfinity(main)&&
     !P.mobs.some(m=>m.hp>0&&m.mk==='shikigami'&&m.ownerId===u.id)&&
     (main.orbs||[]).every(o=>o.kind==='orb'&&!o.moving)&&(main.orbs||[]).length<=1&&
     !['world','worldVow','manifestMaho','shrine','shrineCompact','shrineClosed','observeSpace'].some(legal)&&
@@ -11908,7 +11913,7 @@ function fx(u,k,b=u,ms=520){
 }
 // Only callers with a frozen, already emitted impact set may finish that
 // set after its source dies. Nested fresh attacks retain their alive guard.
-function hit(u,b,d,k,cell=null,derivedImpact=false,emitted=false){
+function hit(u,b,d,k,cell=null,derivedImpact=false,emitted=false,completedAction=null){
  if(!(b.hp>0&&(u.hp>0||domainApplying||emitted)))return 0;
  const before=b.hp,atHit=cell?point(cell):point(b),wheelEvidence=witnessedWheelContact(u,b,derivedImpact);
  const packet=damagePacket(d,k),mode={duelPacket:packet,duelDerivedImpact:derivedImpact};
@@ -11917,7 +11922,7 @@ function hit(u,b,d,k,cell=null,derivedImpact=false,emitted=false){
  tn(u,b.type,b,total,false,u.c,u.r,false,cell,k,mode);
  if(u.j?.lastStrike&&typeof d==='object'&&physicalWeapons.has(k))u.j.lastStrike.resolved=mode.duelResolved?.parts??[];
  const lost=before-Math.max(0,b.hp);
- observeDuelHit(u,b,k,lost,total);
+ observeDuelHit(u,b,k,lost,total,completedAction);
  recordWheelContact(wheelEvidence,mode.duelResolved?.parts,lost);
  if(lost>0&&['cut','cleave','web','shrine','world','adapted','mahoSlash'].includes(k)&&
  (b.type==='mob'||b.type==='piece'&&b.ut!=='tank')){
@@ -13011,7 +13016,7 @@ function cast(u,k,b,cell=null,out=null){
   const packet={parts:[{kind:'physical',phenomenon:k,amount:physD},{kind:'reinforcement',phenomenon:k,amount:reinforcement},{kind:'technique',phenomenon:'blue',amount:rawBlueD}].filter(p=>p.amount>0)};
   j.lastStrike={phys:physD,reinforcement,tech:rawBlueD,neutralized:false,manaCost:blueManaPaid+(reinforced?paidCost:0),blueUsed:useBlueFist,isBF};
   if(useBlueFist&&b.j){ensureAdapts(b.j);b.j.cognition.observed.bluePunchSeen=true}
-  const landed=hit(u,b,packet,isBF?'黑闪':k,hitCell),bfLanded=isBF&&landed>0;
+  const landed=hit(u,b,packet,isBF?'黑闪':k,hitCell,false,false,isBF?k:null),bfLanded=isBF&&landed>0;
   if(useBlueFist){j.lastStrike.tech=Math.round(j.lastStrike.resolved?.find(p=>p.phenomenon==='blue'&&p.kind==='technique')?.amount??0);j.lastStrike.neutralized=rawBlueD>0&&j.lastStrike.tech===0}
   if(bfLanded){
    k='黑闪';j.focus=3;u.mana=Math.min(u.mmana,u.mana+30);j.bfCount=(j.bfCount||0)+1;
@@ -19499,7 +19504,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.43',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.44',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
