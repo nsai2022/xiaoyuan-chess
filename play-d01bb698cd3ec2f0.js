@@ -4306,7 +4306,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.26</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.27</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -9618,6 +9618,22 @@ function aiDodgePreserves(u,origin,foes=[]){
  if(!aiDodgeRoute(u,origin,slot))return false;
  return true;
 }
+function sukunaOwnShrineCoversNextBeat(u,foe){
+ if(!P.shinjuku||u?.ut!=='sukuna'||(P.ad[u.f]||'hard')!=='hard'||foe?.ut!=='gojo'||foe.known!==true||foe.concealed||u.f!=='red'||!(foe.zone||['void','voidReverse','voidMini'].includes(foe.action?.kind)))return false;
+ const j=u.j,q=j?.zone;
+ if(!q?.batched||q.sureInner===false||q.ttl<=0||!inside(q,u))return false;
+ const upkeep=values.domainUpkeep;
+ return upkeep<=outputCap(u)&&u.mana>=cePrice(u,upkeep)&&!foe.orbs?.some(o=>o.kind==='red'&&o.moving)&&!hazards().some(h=>h.f!==u.f&&dist(h,u)<=h.maxRad);
+}
+function sukunaRescueAlternativeSafe(u,o){
+ const q=u.j.zone;if(!q||!o)return false;
+ let price=o.estimate?.price||0;
+ if(o.k==='heal'&&u.j.armLost&&(u.j.rct??100)>=values.armRegenRctMin){const h=healingQuote(u);if(!h.fullArm)price+=h.armCost}
+ if(u.mana-price<cePrice(u,values.domainUpkeep))return false;
+ if(o.k==='move')return !!o.b&&inside(q,{...u,...o.b})&&!hazards().some(h=>h.f!==u.f&&dist(h,o.b)<=h.maxRad);
+ if(o.k==='shrink')return inside({...q,rad:q.closed?Math.max(3,q.rad-1):3},u);
+ return ['brace','reserveBrace','rest','heal','expand','amp'].includes(o.k);
+}
 function beliefPlan(u,all=false){
  if(!Tt(u)||u.j.charge)return all?[]:undefined;
  const j=u.j,G=blue(u),ap=Lt(u),diff=P.ad[u.f]||'hard',skillKeys=new Set(keys(u));
@@ -9629,7 +9645,9 @@ function beliefPlan(u,all=false){
   return all?moves:moves[0];
  }
  const domain=foes.find(w=>w.zone&&w.ut==='gojo')?.zone;
- const publicSplit=(a,b)=>[...(j.zone&&G?[{c:j.zone.c,r:j.zone.r,rad:j.zone.outerRad??j.zone.rad}]:[]),...foes.filter(w=>w.ut==='gojo'&&w.zone).map(w=>w.zone)].some(q=>(dist(q,a)<=q.rad)!==(dist(q,b)<=q.rad));
+ const ownLogical=!!(P.shinjuku&&diff==='hard'&&G&&j.zone);
+ const publicSplit=(a,b)=>(ownLogical&&inside(j.zone,a)!==inside(j.zone,b))||
+ [...(j.zone&&G&&!ownLogical?[{c:j.zone.c,r:j.zone.r,rad:j.zone.outerRad??j.zone.rad}]:[]),...foes.filter(w=>w.ut==='gojo'&&w.zone).map(w=>w.zone)].some(q=>(dist(q,a)<=q.rad)!==(dist(q,b)<=q.rad));
  const main=foes.filter(w=>w.ut==='gojo'||w.ut==='sukuna').sort((a,b)=>dist(u,a)-dist(u,b))[0]||foes[0];
  const mem=beliefMemory(u);if(!Array.isArray(mem.pressureSamples))mem.pressureSamples=[];
  if(P.shinjuku&&!main.concealed&&mem.pressureSamples.at(-1)?.rnd!==P.rnd){mem.pressureSamples.push({rnd:P.rnd,id:main.id,own:u.hp,foe:main.hp});if(mem.pressureSamples.length>5)mem.pressureSamples.shift()}
@@ -10524,6 +10542,16 @@ function beliefPlan(u,all=false){
  // Also catches terminal-goal reposition offers created outside the ordinary move loop.
  if(P.shinjuku&&G&&diff==='hard'&&j.reactDodge){
   for(let i=opts.length-1;i>=0;i--)if(opts[i].k==='move'&&!aiDodgePreserves(u,opts[i].b,foes))opts.splice(i,1);
+ }
+ if(!G&&opts.some(o=>o.k==='reserveRescue')&&sukunaOwnShrineCoversNextBeat(u,main)){
+  const alternatives=opts.filter(o=>o.k!=='reserveRescue').sort((a,b)=>b.s-a.s).slice(0,6);
+  const scored=alternatives.map(o=>({o,s:o.s+follow(o)*.65})).sort((a,b)=>b.s-a.s);
+  // offerAI can execute any of the four submitted choices after prior
+  // rejections. Include every option noise could put into that actual set.
+  const cutoff=scored[Math.min(3,scored.length-1)]?.s;
+  if(scored.length&&scored.filter(q=>q.s>=cutoff-rng).every(q=>sukunaRescueAlternativeSafe(u,q.o))){
+   for(let i=opts.length-1;i>=0;i--)if(opts[i].k==='reserveRescue')opts.splice(i,1);
+  }
  }
  opts.sort((a,b)=>b.s-a.s);
  const shortlist=opts.slice(0,6);
@@ -13845,8 +13873,12 @@ function confirmGojoGoal(u,a,before){
  mem.gojoFinisherGoal=next;
 }
 function offerAI(u,offer){
- offerFreeAI(u,offer);
- const list=plan(u,true);if(!list.length)return;
+ const deferLoop=P.shinjuku&&blue(u)&&(P.ad[u.f]||'hard')==='hard'&&Lt(u)>0;
+ const loops=[];
+ offerFreeAI(u,deferLoop?(...a)=>{if(a[1]==='duelOrb'&&a[3][0]==='red'&&a[3][1]==='loop')loops.push(a);else offer(...a)}:offer);
+ const list=plan(u,true);
+ if(!['purple','burst','red'].includes(list[0]?.k))for(const a of loops)offer(...a);
+ if(!list.length)return;
  for(const a of list.slice(0,4)){
   const {k,b,out}=a;
   if(k==='orbReallocate'){
@@ -18415,7 +18447,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.26',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.27',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
