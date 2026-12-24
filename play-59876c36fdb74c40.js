@@ -4321,7 +4321,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.45</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.46</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -10473,6 +10473,27 @@ function beliefPlan(u,all=false){
   }
  }
  if(domain&&publicSplit(u,main))attempt('shell',null,210+danger*.3);
+ let freshFusionWait=null;
+ const acceptedPosition=mem.lastFusionPosition;
+ const quoteFusionWait=(kind,q,out)=>{
+  if(!endgameMode||!G||ap!==1||j.cd.red!==1||!acceptedPosition||acceptedPosition.kind!==kind||
+    acceptedPosition.rnd!==P.rnd||acceptedPosition.turn!==u.f||acceptedPosition.acts!==u.acts||acceptedPosition.apAfter!==1||
+    acceptedPosition.origin?.c!==u.c||acceptedPosition.origin?.r!==u.r||acceptedPosition.targetId!==main.id||
+    main.known!==true||main.concealed||!q||!q.placed||q.move||q.origin.c!==u.c||q.origin.r!==u.r||
+    q.o.id!==acceptedPosition.anchorId||!q.o.hold||q.release?.length||q.tune||ownRed||j.zone||j.burn||j.loan||j.pending||j.charge||
+    j.amp||j.stagger||j.stun||u.jStun||!legal('rest')||!Number.isFinite(out)||out<=0||orbCost('red',out)>outputCap(u))return;
+  const raised=Math.min(u.mmana,u.mana+50);
+  if(raised<=u.mana)return;
+  const upkeep=ownBlue.filter(o=>o.hold&&!o.holdPaid).reduce(sum=>sum+orbCEPrice(u,values.orbHoldCost),0);
+  // The next own-turn support tick can consume CE even if the current
+  // free-RCT policy only switches it on after the paid rest. Do not budget
+  // hypothetical income or assume any particular enemy response.
+  const missing=Math.max(0,u.mhp-u.hp),mayStream=j.rctStream||u.hp<u.mhp*.39&&raised>110;
+  const wanted=mayStream?Math.min(missing,Math.max(0,Math.ceil(missing*values.rctStreamHealPct/100))):0;
+  const support=wanted>0?cePrice(u,Math.min(outputCap(u),Math.max(1,Math.ceil(wanted*Math.max(0,values.chantRctCost/265))))):0;
+  const needed=Math.max(q.ce,cePrice(u,orbCost('red',out))+cost(u,'reservePurpleChant'))+upkeep+support;
+  if(Number.isFinite(needed)&&raised>=needed)freshFusionWait={kind,anchorId:q.o.id,needed,raised};
+ };
  // Persistent goal is established from a real owned Blue, never from an unexecuted offer.
  // Search safe firing geometry before investing in a delayed collision; the same state
  // is re-evaluated after every actual opposing move or counter, with no fixed round.
@@ -10529,8 +10550,10 @@ function beliefPlan(u,all=false){
    mem.fusionGoal={orbId:held.o.id,rnd:prior?.orbId===held.o.id?prior.rnd:P.rnd,origin:point(held.origin),utility:Math.round(held.utility)};
    const support=280+Math.min(280,held.utility*.45);
    if(u.mana<held.ce&&u.mana+50>=held.ce&&u.hp>u.mhp*.35)attempt('rest',null,support+30);
-   else if(held.move&&ap>=1&&u.mana+32>=held.ce)opts.push({k:'move',b:held.origin,s:support,estimate:{price:0,damage:0,meta:null,targetId:null}});
+   else if(held.move&&ap>=1&&u.mana+32>=held.ce)opts.push({k:'move',b:held.origin,s:support,estimate:{price:0,damage:0,meta:null,targetId:null},
+    ...(endgameMode&&G&&ap>=2&&j.cd.red===1&&held.o.id!=null&&held.o.hold?{fusionPosition:{kind:'legacy',anchorId:held.o.id,targetId:main.id}}:{})});
    else if(!held.move&&u.mana>=held.ce&&ap>=1&&!j.cd.red)attempt('red',{c:held.o.c,r:held.o.r,delayedRed:true},support+105,0,held.redOut);
+   if(!held.move)quoteFusionWait('legacy',held,held.redOut);
   }else{
    delete mem.fusionGoal;
    const out=Math.min(100,maxAffordableOut(u,'blue'));
@@ -10696,6 +10719,8 @@ function beliefPlan(u,all=false){
    if(opts.length===start)return;
    opts.at(-1).terminalGoal={kind:'fusion',stage:q.stage,targetId:main.id,anchorId:q.o.id??null,origin:point(q.origin),anchor:point(q.o),redId:ownRed?.flight?ownRed.id:null,
     createdByEvent:active?prior.createdByEvent:mem.sequence,lastConfirmedEvent:mem.sequence,uncertainty:Math.round((1-q.survival)*100),budget:{ce:q.ce,ap:q.steps,upkeep:q.upkeep,safety},projectedDamage:Math.round(q.damage),danger:Math.round(q.danger),abandonReason:null};
+   if(k==='move'&&q.stage==='position'&&q.placed&&q.o.id!=null&&q.o.hold&&ap>=2&&j.cd.red===1)
+    opts.at(-1).fusionPosition={kind:'terminal',anchorId:q.o.id,targetId:main.id};
   };
   if(active&&prior.anchorId!=null&&!liveAnchor){
    if(j.lastFusion?.blueId===prior.anchorId&&j.lastFusion?.redId===prior.redId)c.gojoFinisherGoal={...prior,stage:'complete',lastConfirmedEvent:mem.sequence};
@@ -10808,6 +10833,7 @@ function beliefPlan(u,all=false){
     else if(!q.placed)proposal({...q,stage:'anchor'},'blue',{blueGroup:true,points:[point(q.o)]},score,q.out);
     else if(q.move)proposal({...q,stage:'position'},'move',q.origin,score);
     else if(legal('red'))proposal({...q,stage:'flight'},'red',{c:q.o.c,r:q.o.r,delayedRed:true},score+80,outRed);
+    if(!q.move&&q.placed)quoteFusionWait('terminal',q,outRed);
    }else stateLost('no affordable viable anchor or trajectory');
   }else if(active&&!ownRed?.flight)stateLost('red unavailable');
  }
@@ -11034,11 +11060,21 @@ if(G&&endgameMode&&currentlyKnown&&j.brain>=brainLimit()&&ap===1&&main.stunned&&
   return next;
  }
  for(const o of shortlist)o.s+=follow(o)*.65;
- const result=shortlist.sort((a,b)=>b.s-a.s).map(o=>({k:o.k,b:o.b,out:o.out??null,s:o.s+(Math.random()-.5)*rng,...(o.terminalGoal?{terminalGoal:o.terminalGoal}:{})}));
+ const result=shortlist.sort((a,b)=>b.s-a.s).map(o=>({k:o.k,b:o.b,out:o.out??null,s:o.s+(Math.random()-.5)*rng,...(o.terminalGoal?{terminalGoal:o.terminalGoal}:{}),...(o.fusionPosition?{fusionPosition:o.fusionPosition}:{})}));
  result.sort((a,b)=>b.s-a.s);
  // Do not spend the first action entering a known critical melee window that
  // the remaining action cannot exploit. Preserve threat reevaluation, actual
  // counterplay and any already-ranked support/technique offer.
+ // Preserve a real accepted launch position through the same turn's Red
+ // cooldown only where its current observed quote remains useful. This is
+ // not a general prohibition on retreating or revisiting a cell.
+ if(freshFusionWait&&result[0]?.k==='move'&&result[0].b?.c===acceptedPosition.from?.c&&result[0].b?.r===acceptedPosition.from?.r&&
+    !result[0].terminalGoal&&!result[0].fusionPosition&&opts.every(o=>o.k==='move'||o.k==='rest')&&obsThreat(result[0].b)>=danger&&
+    !opts.some(o=>o.k==='move'&&obsThreat(o.b)<danger)&&
+    !hazards().some(h=>h.f!==u.f&&dist(u,h)<=h.maxRad)){
+  const recovery=result.find(o=>o.k==='rest');
+  if(recovery){const lead=result[0],index=result.indexOf(recovery),score=lead.s;lead.s=recovery.s;recovery.s=score;result[0]=recovery;result[index]=lead;}
+ }
  const ownMove=mem.lastOwnMove,ownRecovery=mem.lastReciprocalRecovery;
  const reciprocal=p=>ownMove&&ownMove.turn===u.f&&ownMove.to?.c===u.c&&ownMove.to?.r===u.r&&ownMove.from?.c===p.c&&ownMove.from?.r===p.r&&
    (ownMove.rnd===P.rnd&&ownMove.acts===u.acts||ownMove.rnd===P.rnd-1&&ownMove.apAfter===0&&j.brain>=brainLimit());
@@ -14689,12 +14725,15 @@ function offerAI(u,offer){
    });
   }else if(k==='move'){
    offer(900+a.s,'doMove',u,[b.c,b.r],done=>{
-    const track=P.shinjuku&&u.ut==='sukuna'&&(P.ad[u.f]||'hard')==='hard',from={c:u.c,r:u.r},rnd=P.rnd,turn=P.turn,acts=u.acts,ap=P.pl[u.f].ap;
+    const track=P.shinjuku&&u.ut==='sukuna'&&(P.ad[u.f]||'hard')==='hard',trackFusion=P.shinjuku&&blue(u)&&(P.ad[u.f]||'hard')==='hard'&&u.j.cd.red===1&&a.fusionPosition,
+      from={c:u.c,r:u.r},rnd=P.rnd,turn=P.turn,acts=u.acts,ap=P.pl[u.f].ap;
     return an(u,b.c,b.r,()=>{
      if(u.c===b.c&&u.r===b.r){
       confirmGojoGoal(u,a,[]);
       if(track&&P.pcs.includes(u)&&P.rnd===rnd&&P.turn===turn&&u.f===turn&&u.acts>acts&&P.pl[u.f].ap<ap&&(u.c!==from.c||u.r!==from.r))
        beliefMemory(u).lastOwnMove={from,to:{c:u.c,r:u.r},rnd,turn,acts:u.acts,apAfter:P.pl[u.f].ap};
+      if(trackFusion&&P.pcs.includes(u)&&P.rnd===rnd&&P.turn===turn&&u.f===turn&&u.acts>acts&&P.pl[u.f].ap<ap&&P.pl[u.f].ap===1&&(u.c!==from.c||u.r!==from.r))
+       beliefMemory(u).lastFusionPosition={...trackFusion,from,origin:{c:u.c,r:u.r},rnd,turn,acts:u.acts,apAfter:P.pl[u.f].ap};
      }done();
     });
    });
@@ -19529,7 +19568,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.45',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.46',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
