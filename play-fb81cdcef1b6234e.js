@@ -4306,7 +4306,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.31</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.32</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -13708,11 +13708,17 @@ function beliefFreeAI(u,offer){
   // ordinary expiring components and unknown additional Blue are not guessed.
   if(!action&&m.sk==='mahoraga'&&m.adaptStage<2&&!u.j.worldReady&&!u.j.spaceObserved&&
     (P.ad[u.f]||'hard')==='hard'&&rival?.known&&!rival.concealed&&rival.hp>m.dmg&&
-    u.hp>u.mhp*.35&&sukunaReadyPurpleRisk(u,m,rival)>=m.hp&&
-    !shikiTargets(u,m,'attack').a.length&&!hazards().some(h=>h.f!==m.f&&dist(m,h)<=h.maxRad)){
+    u.hp>u.mhp*.35&&!hazards().some(h=>h.f!==m.f&&dist(m,h)<=h.maxRad)){
    const retained=(rival.orbs||[]).filter(o=>o.retainedCue===true&&!o.moving);
    const red=retained.find(o=>o.kind==='red'&&o.returning!==true);
-   if(red&&retained.some(o=>o.kind==='orb')){
+   const attacks=shikiTargets(u,m,'attack').a;
+   const agito=findShikigami(u,'agito');
+   const selfEmergency=sukunaReadyPurpleRisk(u,m,rival)>=m.hp&&!attacks.length;
+   const allyEmergency=agito?.hp>0&&red?.returning===null&&
+    sukunaReadyPurpleRisk(u,m,rival,agito)>=agito.hp&&
+    attacks.every(q=>q.t==='wall'&&bt(q.t,q.id)?.f==='neutral')&&
+    !hazards().some(h=>h.f!==agito.f&&dist(agito,h)<=h.maxRad);
+   if((selfEmergency||allyEmergency)&&red&&retained.some(o=>o.kind==='orb')){
     const breaker=shikiTargets(u,m,'breakOrb').a.find(o=>o.id===rival.id&&o.kind==='red'&&o.orbId===red.id);
     if(breaker)action=['breakOrb',breaker];
    }
@@ -18486,7 +18492,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.31',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.32',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
