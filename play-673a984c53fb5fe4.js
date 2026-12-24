@@ -4306,7 +4306,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.29</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.30</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -13735,6 +13735,17 @@ function beliefFreeAI(u,offer){
     toward.sort((a,b)=>dist(a,rival)+risk(a)-dist(b,rival)-risk(b));if(toward.length)action=['move',toward[0]];
    }
   }
+  if(!action&&m.sk==='mahoraga'&&m.adaptStage>=2&&u.j.worldReady&&
+    P.shinjuku&&(P.ad[u.f]||'hard')==='hard'&&rival?.known&&!rival.concealed&&
+    sukunaReadyPurpleRisk(u,m,rival)>=m.hp&&!hazards().some(h=>h.f!==m.f&&dist(m,h)<=h.maxRad)){
+   const retained=(rival.orbs||[]).filter(o=>o.retainedCue===true&&!o.moving),
+    uniqueRed=retained.find(o=>o.kind==='red'&&o.returning===null);
+   const lethalAttack=shikiTargets(u,m,'attack').a.some(q=>q.id===rival.id&&rival.hp<=Math.max(m.dmg||0,values.mahoArmDamage));
+   if(uniqueRed&&!lethalAttack&&retained.filter(o=>o.kind==='orb').length>1){
+    const breaker=shikiTargets(u,m,'breakOrb').a.find(o=>o.id===rival.id&&o.kind==='red'&&o.orbId===uniqueRed.id);
+    if(breaker)action=['breakOrb',breaker];
+   }
+  }
   if(!action&&m.sk==='mahoraga'){
    const a=shikiTargets(u,m,'breakOrb').a.filter(q=>visIds.has(q.id));if(a.length)action=['breakOrb',a[0]];
    const hz=hazards().find(h=>h.f!==m.f&&dist(m,h)<=h.maxRad);
@@ -18472,7 +18483,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.29',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.30',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
