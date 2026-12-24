@@ -4306,7 +4306,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.34</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.35</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -9576,10 +9576,9 @@ function observedWatersForRed(u,red){
  if(live.length!==witnessed.length)mem.observedWaters=live;
  return live.filter(e=>e.targetOrbId===red.id&&e.dueTurn===u.f);
 }
-function gojoWaterDefense(u,foes,red){
- const anchor=fusionTarget(u);if(!anchor||gravityChanted(anchor)||u.j.zone||foes.some(w=>w.known&&!w.concealed&&w.zone))return null;
+function gojoWaterView(u,foes){
  const seen=new Map(foes.filter(w=>w.known&&!w.concealed).map(w=>[w.id,w]));
- const view={
+ return {seen,view:{
   // Friendly geometry and publicly visible tokens only. Unknown entities may
   // still alter the *real* impact; the estimate does not read their internals.
   includeEntity:w=>w===u||w.f===u.f||seen.has(w.id)||(!w.j&&w.mk!=='shikigami'&&['wall','wb','bw','res'].includes(w.type)&&World.canHit(u.f,w)),
@@ -9587,7 +9586,11 @@ function gojoWaterDefense(u,foes,red){
   charged:(w,o)=>w===u&&gravityChanted(o),
   infinity:w=>w===u?infinity(u):!!seen.get(w.id)&&beliefInfinity(seen.get(w.id)),
   split:()=>false // this forecast is limited to no known active domain
- };
+ }};
+}
+function gojoWaterDefense(u,foes,red){
+ const anchor=fusionTarget(u);if(!anchor||gravityChanted(anchor)||u.j.zone||foes.some(w=>w.known&&!w.concealed&&w.zone))return null;
+ const {seen,view}=gojoWaterView(u,foes);
  for(const shot of observedWatersForRed(u,red)){
   const observed=seen.get(shot.ownerId);
   if(observed&&(observed.amp||observed.burn||observed.stunned))continue;
@@ -9598,6 +9601,61 @@ function gojoWaterDefense(u,foes,red){
   if(boosted.intercepted&&boosted.orbOwnerId===u.id&&boosted.orbId===anchor.id)return {anchor,shot,base,boosted};
  }
  return null;
+}
+// Preserve a paid imminent fusion when a single publicly known fighter is
+// physically standing on its endpoint. Water is already intercepted by
+// existing fields; no extra chant, guessed movement or free action is needed.
+function gojoFusionClearance(u,foes,red,main){
+ const j=u.j,anchor=fusionTarget(u),reserve=j.fusionReserve;
+ if(!P.shinjuku||!blue(u)||(P.ad[u.f]||'hard')!=='hard'||Lt(u)!==1||
+    !anchor?.hold||red?.flight?.kind!=='delayed'||red.flight.ends!==1||!reserve||reserve.redId!==red.id||
+    reserve.blueId!==anchor.id||reserve.ownEnds<=0||j.zone||j.pending||j.burn||j.amp||j.loan||j.stagger||j.stun||
+    foes.some(w=>w.known&&!w.concealed&&w.zone)||!main?.known||main.concealed||main.type!=='piece'||
+    main.size!==1||!main.injuredArm&&!main.stunned&&!main.burn||beliefInfinity(main)||
+    dist(main,anchor)>.01||it(u,main)>1)return null;
+ const known=foes.filter(w=>w.known&&!w.concealed&&w.hp>0),ids=new Set(known.map(w=>w.id));
+ const actual=enemies(u).find(w=>w.id===main.id);
+ if(!actual||!valid(u,'reinforce')||!targetable(u,actual,'reinforce')||u.mana<cost(u,'reinforce')||
+    values.reinforcePush<1)return null;
+ if(beliefMemory(u).observations.some(e=>e.other===main.id&&e.kind==='action'&&e.skill==='brace'&&e.turn!==u.f&&P.rnd-e.rnd<=1))return null;
+ const left=red.flight.path.slice(red.flight.index);
+ if(!left.length||dist(left.at(-1),anchor)>.01)return null;
+ const required=[];
+ for(let i=0;i<left.length;i++){
+  const from=i?left[i-1]:red,p=left[i];
+  if(split(from,p)||blueOrbs(u).some(o=>o.id!==anchor.id&&dist(o,p)<.01))return null;
+  required.push(p);
+  if(p.c!==from.c&&p.r!==from.r)required.push({c:p.c,r:from.r},{c:from.c,r:p.r});
+ }
+ const occupants=p=>rubbleOccupants(p.c,p.r).filter(w=>w!==u&&(X(u.f,w)||ids.has(w.id)||
+    ['wall','wb','bw','res'].includes(w.type)&&World.canHit(u.f,w)));
+ if(required.some(p=>!World.here(u.f,p.c,p.r)||split(u,p)||occupants(p).some(w=>w.id!==main.id))||
+    !occupants(anchor).some(w=>w.id===main.id))return null;
+ const dx=Math.sign(main.c-u.c),dy=Math.sign(main.r-u.r);if(!dx&&!dy)return null;
+ const first={c:main.c+dx,r:main.r+dy};
+ const moveOK=p=>z(p.c,p.r)&&World.here(u.f,p.c,p.r)&&!split(u,p)&&
+    !occupants(p).some(w=>w.id!==main.id);
+ if(!moveOK(first))return null;
+ let end=first;
+ for(let i=1;i<values.reinforcePush;i++){
+  const p={c:end.c+dx,r:end.r+dy};if(!moveOK(p))break;end=p;
+ }
+ // Black Flash may instead push exactly one cell; both legal results
+ // must clear every remaining path and diagonal corner.
+ if([first,end].some(q=>required.some(p=>dist(p,q)<.01)))return null;
+ const shots=observedWatersForRed(u,red);
+ const {seen,view}=gojoWaterView(u,foes);
+ // A moved shooter is excluded by the physical projectile integrator.
+ // Other shooters/targets could change its collision path, so abstain.
+ if(!shots.length||shots.some(shot=>shot.ownerId!==main.id||!seen.has(shot.ownerId)||
+    !(()=>{const r=resolvePiercingWaterTrace(shot,{id:shot.ownerId,f:shot.f},view);return r.intercepted&&r.orbOwnerId===u.id})()))return null;
+ const scale=Math.sqrt((anchor.out??50)*(red.out??50))/100,rad=values.burstRad2*scale;
+ const nominal=(values.burstDmg1+values.burstDmg2)*scale*(1+values.prepBoostPct/100);
+ const harm=p=>dist(p,anchor)<=rad?Math.max(0,nominal*(1-values.fusionFalloffPct/100*dist(p,anchor)/rad)):0;
+ const payoff=Math.min(harm(first),harm(end)),self=harm(u)*values.fusionSelfPct/100;
+ if(payoff<main.hp||payoff<Math.max(450,red.flight.damage*1.35)||u.hp<=Math.max(u.mhp*.55,self+300)||
+    hazards().some(h=>h.f!==u.f&&dist(u,h)<=h.maxRad))return null;
+ return {targetId:main.id,payoff,self};
 }
 // A reserved reaction belongs to a point on the actual board, not a teleport.
 // Quote voluntary motion from its proposed origin using the existing route
@@ -10545,6 +10603,15 @@ function beliefPlan(u,all=false){
   const lethal=opts.some(o=>o.estimate?.targetId===main.id&&o.estimate.damage>=main.hp&&o.k!=='prep');
   if(firstPossible&&threat>=u.hp&&u.hp+heal.amount>threat&&u.mana>=heal.cost&&dist(u,main)<=skills.worldVow[3]&&!lethal)
    attempt('heal',null,640);
+ }
+ if(P.shinjuku&&G&&diff==='hard'&&ownRed?.flight?.kind==='delayed'&&j.fusionReserve&&
+    !opts.some(o=>o.estimate?.targetId===main.id&&o.estimate.damage>=main.hp)){
+  const hit=opts.find(o=>o.k==='reinforce'&&o.estimate?.targetId===main.id);
+  if(hit){
+   const q=gojoFusionClearance(u,foes,ownRed,main);
+   if(q&&u.hp>q.self+Math.max(300,danger*2,observedBurst*1.25))
+    hit.s=Math.max(hit.s,560);
+  }
  }
  if(endgameMode&&!G)sukunaProbeOffer(u,main,attempt,routes,opts,legal,obsThreat,publicSplit,fusionDanger);
  if(sukunaGoal)sukunaGoalOffer(u,main,sukunaGoal,attempt,routes,opts,fusionDanger);
@@ -18514,7 +18581,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.34',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.35',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
