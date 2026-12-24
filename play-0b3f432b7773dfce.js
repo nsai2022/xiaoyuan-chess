@@ -4306,7 +4306,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.28</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.29</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -10538,6 +10538,14 @@ function beliefPlan(u,all=false){
  }
  if(gojoDomainFight&&!j.zone&&!j.pending&&j.brain+1<brainLimit()&&!low&&u.mana<cost(u,gojoDomainMode)+(j.burn?cost(u,'repair'):0)+12&&u.mana<u.mmana-45)attempt('rest',null,main.zone?275:300);
  attempt('rest',null,u.mana<45?200:G&&hasOrbs&&u.mana<cePrice(u,skills.purple[1])+25?280:G&&(ownBlue.length||ownRed)&&u.mana<95?165:45);
+ if(P.shinjuku&&G&&diff==='hard'&&!j.zone&&!j.pending&&main.ut==='sukuna'&&main.known&&!main.concealed&&!main.zone&&!main.stunned&&!main.burn&&!publicSplit(u,main)){
+  const seen=beliefRecord(u,main).skills;
+  // A witnessed spatial technique is a credible lethal risk, even while amplification is on.
+  const firstPossible=seen.observeSpace?.seen&&!seen.worldVow?.seen&&!seen.world?.seen,threat=1050;
+  const lethal=opts.some(o=>o.estimate?.targetId===main.id&&o.estimate.damage>=main.hp&&o.k!=='prep');
+  if(firstPossible&&threat>=u.hp&&u.hp+heal.amount>threat&&u.mana>=heal.cost&&dist(u,main)<=skills.worldVow[3]&&!lethal)
+   attempt('heal',null,640);
+ }
  if(endgameMode&&!G)sukunaProbeOffer(u,main,attempt,routes,opts,legal,obsThreat,publicSplit,fusionDanger);
  if(sukunaGoal)sukunaGoalOffer(u,main,sukunaGoal,attempt,routes,opts,fusionDanger);
  // Only own remaining resources and observed opponent state enter the bounded second-action estimate.
@@ -18464,7 +18472,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.28',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.29',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
