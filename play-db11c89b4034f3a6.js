@@ -4306,7 +4306,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.25</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.26</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -10387,6 +10387,93 @@ function beliefPlan(u,all=false){
  if(waterDefense&&u.hp>200&&!opts.some(q=>q.k==='blueChantBoost'&&q.b?.orbId===waterDefense.anchor.id)){
   const {anchor}=waterDefense;
   attempt('blueChantBoost',{c:anchor.c,r:anchor.r,orbId:anchor.id},740+(j.fusionReserve?60:0));
+ }
+ // A visible non-adapting support summon need not consume an expensive
+ // overkill attack. Preserve existing target priorities; compare only actual
+ // one-action finishes with the same target and downstream orb utility.
+ if(G&&P.shinjuku&&diff==='hard'&&legal('blue')&&!j.pending&&!j.burn&&!j.amp&&!j.loan&&!j.charge&&!ownRed?.flight&&!j.fusionReserve){
+  const visible=foes.filter(v=>v.known&&!v.concealed),ids=new Set(visible.map(w=>w.id));
+  for(const w of visible.filter(v=>v.sk==='agito'&&v.hp>0)){
+   const target=byId.get(w.id);if(!target||!targetable(u,target,'blue')||opts.some(a=>a.estimate?.targetId===main.id&&a.estimate.damage>=main.hp))continue;
+   // Creating Red completes an existing Blue+Red pair. A redundant Blue
+   // is not equivalent simply because its CE cost is lower.
+   if(ownBlue.length&&!ownRed)continue;
+   const existing=opts.filter(a=>a.estimate?.targetId===w.id&&a.estimate.damage>=w.hp&&!a.b?.delayedRed&&!a.b?.loopRed);
+   const best=existing.slice().sort((a,b)=>b.s-a.s)[0];
+   if(best&&best.k!=='red'&&best.k!=='blue'&&best.k!=='purple')continue;
+   // Purple is piercing; its useful collateral may justify higher cost even
+   // when one non-adapting summon is already close to death.
+   if(best?.k==='purple'){
+    const dx=w.c-u.c,dy=w.r-u.r,len=Math.hypot(dx,dy)||1;
+    if(visible.some(b=>b.id!==w.id&&b.sk!=='rabbit'&&!publicSplit(u,b)&&(dx*(b.c-u.c)+dy*(b.r-u.r))>=0&&Math.abs(dx*(b.r-u.r)-dy*(b.c-u.c))/len<rayHalf('purple')))continue;
+   }
+   const seenBlue=beliefProbe(u,w,'blue');
+   if(seenBlue.n&&seenBlue.mean<.08)continue;
+   // For an ordinary Agito, the direct Blue hit is deterministic; prior
+   // clipped damage is not evidence of permanent adaptation.
+   const mult=preparedFor(u,'blue')?1+(j.chantBoost.pct??values.prepBoostPct)/100:1;
+   const maxOut=maxAffordableOut(u,'blue');
+   // Rely on rubble only in the unambiguous adjacent, no-movement case:
+   // the Blue pull cannot move the victim onto its adjacent caster. Each
+   // visible one-cell cardinal fragment has no intermediate/corner cell.
+   // Real suction still resolves independently and may be countered.
+   const adjacentRubble=it(u,w)===1&&!j.zone&&!main.zone&&w.size===1&&
+    !World.occupantsAt(w.c,w.r).some(b=>b.id!==w.id&&b.hp>0&&!b.away&&(b.f===u.f||ids.has(b.id)||['wall','wb','bw','res'].includes(b.type)&&World.canHit(u.f,b)))?
+     rubbles().filter(rb=>rb.hp>0&&Math.abs(rb.c-w.c)+Math.abs(rb.r-w.r)===1&&World.here(u.f,rb.c,rb.r)&&World.here(u.f,w.c,w.r)&&dist(u,rb)<=values.perceptionDist&&!publicSplit(u,rb)): [];
+   let chosen=null,rubbleChoice=null;
+   for(let out=1;out<=maxOut;out++){
+    if(!blueAllowed(u,out)||orbCost('blue',out)>outputCap(u))continue;
+    const direct=Math.round(orbDmg('blue',out)*mult),price=cePrice(u,orbCost('blue',out));
+    if(price>u.mana)continue;
+    const nearby=adjacentRubble.filter(rb=>dist(rb,w)<=blueUnitFieldRad(out)&&
+     !ownBlue.some(o=>dist(rb,o)<=blueUnitFieldRad(o.out??50)&&!publicSplit(o,rb)&&dist(rb,o)<=dist(rb,w))).length;
+    const total=direct+nearby*values.rubbleDmg;
+    if(direct>=w.hp){chosen={out,direct,total,price,nearby};break}
+    if(total>=w.hp&&!rubbleChoice)rubbleChoice={out,direct,total,price,nearby};
+   }
+   chosen??=rubbleChoice;if(!chosen)continue;
+   chosen.kind='blue';
+   // An equally lethal, reduced-output Red is a real competitor. Only
+   // compare direct damage here; a predicted knockout does not need push.
+   if(best&&legal('red')&&targetable(u,target,'red')){
+    const redMult=preparedFor(u,'red')?1+(j.chantBoost.pct??values.prepBoostPct)/100:1;
+    const redMax=maxAffordableOut(u,'red');
+    for(let out=1;out<=redMax;out++){
+     if(orbCost('red',out)>outputCap(u))continue;
+     const direct=Math.round(orbDmg('red',out)*redMult),price=cePrice(u,orbCost('red',out));
+     if(price<=u.mana&&direct>=w.hp){
+      if(price<chosen.price&&!ownRed)chosen={kind:'red',out,direct,total:direct,price,nearby:0};
+      break;
+     }
+    }
+   }
+   // Compare the same one-AP aftermath. Fists don't create a reusable
+   // field orb. If another currently visible target permits a second
+   // paid orb action in this very turn, a few CE of premium buys actual
+   // setup value; otherwise a cheaper physical kill wins the comparison.
+   if(existing.some(q=>['blue','red','purple'].includes(q.k)&&q.estimate.price<=chosen.price))continue;
+   const next=chosen.kind==='blue'?'red':'blue';
+   const usefulOrb=ap>=2&&visible.some(v=>v.id!==w.id&&byId.has(v.id)&&!publicSplit(u,v)&&
+     ((chosen.kind==='blue'&&ownRed&&!ownRed.flight||chosen.kind==='red'&&ownBlue.length)&&!j.cd.purple&&u.mana>=chosen.price+cost(u,'purple')||
+     legal(next)&&targetable(u,byId.get(v.id),next)&&u.mana>=chosen.price+cePrice(u,orbCost(next,50))));
+   const physical=existing.filter(q=>!['blue','red','purple'].includes(q.k));
+   const physicalCost=q=>q.estimate.price+(q.k==='fist'&&u.mana>=cePrice(u,values.blueFistCost)&&values.blueFistCost<=outputCap(u)?cePrice(u,values.blueFistCost):0);
+   if(physical.some(q=>physicalCost(q)<chosen.price&&(!usefulOrb||chosen.price>physicalCost(q)+cePrice(u,values.orbHoldCost))))continue;
+   if(chosen.direct<w.hp&&best&&chosen.nearby>0&&chosen.price+cePrice(u,values.orbHoldCost)>=best.estimate.price)continue;
+   if(best){
+    // Inherit the best equivalent target priority; never inflate the value
+    // of killing Agito over a higher priority lethal main-character action.
+    const replace=new Set(existing.filter(q=>['blue','red','purple'].includes(q.k)&&q.estimate.price>chosen.price));
+    for(let i=opts.length-1;i>=0;i--)if(replace.has(opts[i]))opts.splice(i,1);
+    opts.push({k:chosen.kind,b:target,out:chosen.out,s:best.s,estimate:{price:chosen.price,damage:w.hp,targetId:w.id,meta:{direct:chosen.direct,rubbleHits:chosen.nearby}}});
+   }else if(chosen.nearby>0&&chosen.total>=w.hp){
+    // No direct lethal option exists. A legal visible rubble trajectory is
+    // a real low-cost finish candidate, below an already legal main kill.
+    if(opts.some(a=>a.estimate?.targetId===main.id&&a.estimate.damage>=main.hp))continue;
+    const base=opts.filter(a=>a.k==='blue'&&a.estimate?.targetId===w.id).sort((a,b)=>b.s-a.s)[0];
+    if(base)opts.push({k:'blue',b:target,out:chosen.out,s:Math.min(795,base.s+420),estimate:{price:chosen.price,damage:w.hp,targetId:w.id,meta:{direct:chosen.direct,rubbleHits:chosen.nearby}}});
+   }
+  }
  }
  const moveCandidates=[];
  for(const a of routes){
@@ -18328,7 +18415,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.25',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.26',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';

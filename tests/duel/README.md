@@ -50,3 +50,8 @@ python tests/duel/run.py 50 sukuna
 `python tests/duel/dodge_route_test.py` 和 `python tests/duel/passive_probe_test.py` 使用实际 Chromium 生产入口。环境变量 CHROMIUM 可指定本地浏览器。
 
 `python tests/duel/test_score_causal.py` 只验证合成事件匹配规则，不是游戏实战。用 `python tests/duel/score_causal.py <natural-events.jsonl> --out <report.json>` 检查实际事件日志的两个严格因果口径与覆盖。
+
+### 2.4.26 低成本终结与前终局因果验收
+
+`python tests/duel/agito_finish_test.py` 实际浏览器测试，含有利几何的全血瓦砾组合与低出力节省咒力。
+`python tests/duel/test_score_maneuver.py` 为合成事件匹配单测，不是自然对局；`python tests/duel/score_preending.py <natural-events.jsonl> --out <report.json>` 以不重复种子核对结局前链及实际借苍/强化拳遥测，旧日志缺失遥测不作证明。

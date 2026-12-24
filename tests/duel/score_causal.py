@@ -5,6 +5,7 @@ weights or game changes. Two variants reflect the agreed 32-round fixture
 (second BF before arm sever) versus a literal post-sever BF before regen.
 """
 import argparse,bisect,collections,json
+from score_maneuver import validate_capture_maneuver,schema_complete
 from pathlib import Path
 
 DOMAIN=('void','voidReverse','voidMini')
@@ -170,9 +171,16 @@ def score(match):
            'loop_black_flash_local':bool(pairs),'trio':bool(trios),'arm_sever':bool(arms),'paid_arm_regen':bool(regens),'space_learned':bool(learns),
            'blue_not_red_adapted':bool(adaptations),'agito_blue_death':bool(agito),'any_water_capture':any(w.get('intercepted') for w in by['water']),
            'any_chanted_fusion':any(f.get('chanted') for f in by['fusion']),'linked_chanted_capture_fusion':bool(links),'maho_fusion_death':bool(maho_dead),'valid_winner':bool(winners)}
+    linked_maneuvers=[]
+    for launch,boost,reserve,water,fusion in links:
+        affected={q.get('id') for q in fusion.get('hits',[]) if q.get('lost',0)>0}
+        mids={m['id'] for st in states if st['seq']<fusion['seq'] for m in mob(st,'mahoraga') if m['id'] in affected}
+        for mid in sorted(mids) or [None]:
+            linked_maneuvers.append({'shotId':water['shotId'],'blueId':fusion['blueId'],'redId':fusion['redId'],'mahoId':mid,
+                                     'evidence':validate_capture_maneuver(events,launch,boost,water,fusion,mid)})
     results={}
     for variant in ('agreed32','post_sever_bf'):
-        best={}
+        best={};pre_endings=[]
         def keep(chain):
             nonlocal best
             if len(chain)>len(best):best=chain.copy()
@@ -227,6 +235,9 @@ def score(match):
                                   for d,h,f in maho_dead:
                                     if d.get('id')!=mid or f is not fusion or d['seq']<=adead['seq']:continue
                                     c15=push(c14,'maho_fusion_death',{'death':p(d),'hit':p(h)})
+                                    maneuver=validate_capture_maneuver(events,launch,boost,water,fusion,mid)
+                                    proof={'matched':c15,'maneuver':maneuver}
+                                    if proof not in pre_endings:pre_endings.append(proof)
                                     for win,vow in winners:
                                       if match.get('error') or win['seq']<fusion['seq'] and not one_action(win,fusion):continue
                                       if vow and vow['seq']<=fusion['seq']:continue
@@ -237,16 +248,22 @@ def score(match):
             lk=next((s for s in locks if s['seq']>cutoff),None)
             if lk:keep({**best,'both_locked':p(lk)})
         results[variant]={'strict':len(best)==len(STAGES),'prefix_length':len(best),'matched':best,
-                          'next_missing':STAGES[len(best)] if len(best)<len(STAGES) else None,'unmatched_suffix':list(STAGES[len(best):])}
+                          'next_missing':STAGES[len(best)] if len(best)<len(STAGES) else None,'unmatched_suffix':list(STAGES[len(best):]),
+                          'preending_core':bool(pre_endings) and not match.get('error'),'preending_full':any(p['maneuver']['status']=='verified' for p in pre_endings) and not match.get('error'),
+                          'preending_unobservable':bool(pre_endings) and not match.get('error') and not schema_complete(events),'preending_evidence':pre_endings}
     return {'seed':match.get('seed'),'win':winner,'round':match.get('round'),'error':match.get('error'),'episodes':episodes,
             'actual_clashes':len(cl),'coexist_episodes':sum(e['coexist'] for e in episodes),'coverage':broad,'independent_missing':[k for k,v in broad.items() if not v],
             'local_loop_bf_pairs':[{'loop':p(a),'bf':p(b)} for a,b in pairs],
-            'variants':results}
+            'evidence_schema_complete':schema_complete(events),'linked_maneuvers':linked_maneuvers,'variants':results}
 
 def main():
     ap=argparse.ArgumentParser();ap.add_argument('files',nargs='+');ap.add_argument('--out',type=Path);a=ap.parse_args()
     records=[score(json.loads(l)) for file in a.files for l in Path(file).read_text().splitlines() if l.strip()]
-    summary={'games':len(records),'strict':{v:sum(r['variants'][v]['strict'] for r in records) for v in ('agreed32','post_sever_bf')},
+    summary={'games':len(records),'unique_seeds':len({r['seed'] for r in records}),'strict':{v:sum(r['variants'][v]['strict'] for r in records) for v in ('agreed32','post_sever_bf')},
+      'preending_core':{v:sum(r['variants'][v]['preending_core'] for r in records) for v in ('agreed32','post_sever_bf')},
+      'preending_full':{v:sum(r['variants'][v]['preending_full'] for r in records) for v in ('agreed32','post_sever_bf')},
+      'preending_unobservable':{v:sum(r['variants'][v]['preending_unobservable'] for r in records) for v in ('agreed32','post_sever_bf')},
+      'maneuver_schema_games':sum(r['evidence_schema_complete'] for r in records),
       'coverage_counts':{k:sum(r['coverage'][k] for r in records) for k in records[0]['coverage']} if records else {},
       'prefix_histograms':{v:dict(collections.Counter(r['variants'][v]['prefix_length'] for r in records)) for v in ('agreed32','post_sever_bf')},
       'next_missing_counts':{v:dict(collections.Counter(r['variants'][v]['next_missing'] for r in records)) for v in ('agreed32','post_sever_bf')}}
