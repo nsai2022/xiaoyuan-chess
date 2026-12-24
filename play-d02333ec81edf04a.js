@@ -4317,7 +4317,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.40</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.41</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -15935,81 +15935,74 @@ function twoStageSlash(len,w,p,pal,straight=false){
   M.restore();
  }
 }
-function flyingCrescent(halfH,sweep,thick,tailLen,al=1,seed=17){
+function flyingCrescent(halfH,sweep,thick,tailLen,al=1,seed=17,sharp=1,rimAl=1){
  if(al<=.01)return;
  M.save();M.globalAlpha*=al;
- if(tailLen>.05){
-  const wakeG=M.createLinearGradient(thick*.1,0,-sweep-tailLen,0);
-  wakeG.addColorStop(0,'rgba(255,255,255,.86)');
-  wakeG.addColorStop(.28,'rgba(255,255,255,.58)');
-  wakeG.addColorStop(.68,'rgba(244,248,255,.18)');
-  wakeG.addColorStop(1,'rgba(255,255,255,0)');
-  M.fillStyle=wakeG;
-  M.beginPath();
-  M.moveTo(-sweep*.92,-halfH*.94);
-  M.quadraticCurveTo(0,-halfH*.42,-thick*.12,0);
-  M.quadraticCurveTo(0,halfH*.42,-sweep*.92,halfH*.94);
-  M.lineTo(-sweep*.45-tailLen*.96,halfH*.38);
-  M.lineTo(-sweep*.22-tailLen*1.08,0);
-  M.lineTo(-sweep*.45-tailLen*.96,-halfH*.38);
-  M.closePath();M.fill();
-  const strands=17;
-  for(let i=0;i<strands;i++){
-   const f=(i/(strands-1))*2-1,af=Math.abs(f),rv=rand(seed+i*13);
-   const y0=f*halfH*.96,x0=-sweep*(.16+.82*f*f)-.03;
-   const len=tailLen*(.68+.34*(1-.3*af)+.28*rv);
-   const y1=y0*(.28+.24*af)+(rand(seed+i*29)-.5)*.06;
-   const hw=(.038+.062*(1-.45*af))*(.72+.52*rand(seed+i*19));
-   const g=M.createLinearGradient(x0,y0,x0-len,y1);
-   g.addColorStop(0,'rgba(255,255,255,.98)');
-   g.addColorStop(.45,'rgba(255,255,255,.72)');
-   g.addColorStop(.82,'rgba(240,246,255,.22)');
-   g.addColorStop(1,'rgba(255,255,255,0)');
-   M.fillStyle=g;
-   M.beginPath();
-   M.moveTo(x0,y0-hw);
-   M.lineTo(x0+thick*.14,y0);
-   M.lineTo(x0,y0+hw);
-   M.lineTo(x0-len,y1);
-   M.closePath();M.fill();
-  }
-  for(let i=0;i<6;i++){
-   const f=(i-2.5)/2.9,y0=f*halfH*.76,x0=-sweep*(.24+.68*f*f)-.12;
-   const len=tailLen*(.52+.36*rand(seed+i*41)),y1=y0*.44;
-   M.fillStyle='rgba(12,6,18,.34)';
-   M.beginPath();
-   M.moveTo(x0,y0-.022);M.lineTo(x0,y0+.022);M.lineTo(x0-len,y1);
-   M.closePath();M.fill();
-  }
+ const frontX=thick*(.5+1.18*sharp),backX=-thick*(.5-.08*sharp);
+ const midBX=(backX-sweep)*.5,cBX=backX*(1-.58*sharp)+midBX*(.58*sharp),cBY=halfH*(.54-.04*sharp);
+ const bez=(p0x,p0y,p1x,p1y,p2x,p2y,u)=>{const k=1-u;return[k*k*p0x+2*k*u*p1x+u*u*p2x,k*k*p0y+2*k*u*p1y+u*u*p2y]};
+ if(tailLen>.05&&rimAl>.02){
+  const tAl=Math.min(1,rimAl*1.25),gapF=.4,perWing=10;
+  M.save();M.globalAlpha*=tAl;
   for(const sgn of [-1,1]){
-   const y0=sgn*halfH*.98,x0=-sweep*.98,len=tailLen*1.04,y1=sgn*halfH*.56;
-   const g=M.createLinearGradient(x0,y0,x0-len,y1);
-   g.addColorStop(0,'rgba(255,255,255,.95)');
-   g.addColorStop(.55,'rgba(255,255,255,.45)');
-   g.addColorStop(1,'rgba(255,255,255,0)');
-   M.strokeStyle=g;M.lineWidth=.042;M.lineCap='round';
-   M.beginPath();M.moveTo(x0,y0);M.lineTo(x0-len,y1);M.stroke();
+   const [inX,inY]=bez(backX,0,cBX,sgn*cBY,-sweep,sgn*halfH,gapF);
+   const [outX,outY]=bez(backX,0,cBX,sgn*cBY,-sweep,sgn*halfH,.99);
+   const yIn1=sgn*halfH*(gapF*.78),yOut1=sgn*halfH*.84,xTip=Math.min(inX,outX)-tailLen;
+   const wingG=M.createLinearGradient(Math.max(inX,outX),(inY+outY)*.5,xTip,(yIn1+yOut1)*.5);
+   wingG.addColorStop(0,'rgba(255,255,255,.82)');
+   wingG.addColorStop(.35,'rgba(255,255,255,.48)');
+   wingG.addColorStop(.74,'rgba(244,248,255,.15)');
+   wingG.addColorStop(1,'rgba(255,255,255,0)');
+   M.fillStyle=wingG;
+   M.beginPath();
+   M.moveTo(inX,inY);M.lineTo(outX,outY);M.lineTo(xTip,yOut1);M.lineTo(xTip,yIn1);
+   M.closePath();M.fill();
+   for(let i=0;i<perWing;i++){
+    const wf=i/(perWing-1),f=gapF+(.99-gapF)*wf;
+    const [x0,y0]=bez(backX,0,cBX,sgn*cBY,-sweep,sgn*halfH,f);
+    const rv=rand(seed+(sgn>0?131:19)+i*17);
+    const len=tailLen*(.62+.52*rv)*(.82+.18*Math.sin(wf*Math.PI));
+    const y1=yIn1+(yOut1-yIn1)*wf+(rand(seed+i*31+sgn*7)-.5)*.06;
+    const hw=(.024+.044*Math.sin(wf*Math.PI+.2))*(.72+.55*rand(seed+i*23));
+    const g=M.createLinearGradient(x0,y0,x0-len,y1);
+    g.addColorStop(0,'rgba(255,255,255,.99)');
+    g.addColorStop(.45,'rgba(255,255,255,.76)');
+    g.addColorStop(.82,'rgba(242,247,255,.24)');
+    g.addColorStop(1,'rgba(255,255,255,0)');
+    M.fillStyle=g;
+    M.beginPath();
+    M.moveTo(x0,y0-hw);M.lineTo(x0+.025,y0);M.lineTo(x0,y0+hw);M.lineTo(x0-len,y1);
+    M.closePath();M.fill();
+   }
+   for(let i=0;i<3;i++){
+    const f=gapF+.16+i*.24,[x0,y0]=bez(backX,0,cBX,sgn*cBY,-sweep,sgn*halfH,f);
+    const len=tailLen*(.55+.28*rand(seed+i*43+sgn*11));
+    const y1=yIn1+(yOut1-yIn1)*((f-gapF)/(.99-gapF));
+    M.fillStyle='rgba(15,14,22,.22)';
+    M.beginPath();M.moveTo(x0-.03,y0-.015);M.lineTo(x0-.03,y0+.015);M.lineTo(x0-len,y1);M.closePath();M.fill();
+   }
   }
+  M.restore();
  }
- const drawV=(hx,sw,frontX,backX,col)=>{
-  M.fillStyle=col;M.beginPath();
+ const fillBlade=(hx,sw,fx,bx,col,op)=>{
+  const mfx=(fx-sw)*.5,cfx=fx*(1-.52*sharp)+mfx*(.52*sharp),cfy=hx*(.55-.05*sharp);
+  const mbx=(bx-sw)*.5,cbx=bx*(1-.58*sharp)+mbx*(.58*sharp),cby=hx*(.54-.04*sharp);
+  M.save();M.globalAlpha*=op;M.fillStyle=col;
+  M.beginPath();
   M.moveTo(-sw,-hx);
-  M.quadraticCurveTo(frontX*.38,-hx*.42,frontX,0);
-  M.quadraticCurveTo(frontX*.38,hx*.42,-sw,hx);
-  M.quadraticCurveTo(backX*.55,hx*.46,backX,0);
-  M.quadraticCurveTo(backX*.55,-hx*.46,-sw,-hx);
-  M.closePath();M.fill();
+  M.quadraticCurveTo(cfx,-cfy,fx,0);
+  M.quadraticCurveTo(cfx,cfy,-sw,hx);
+  M.quadraticCurveTo(cbx,cby,bx,0);
+  M.quadraticCurveTo(cbx,-cby,-sw,-hx);
+  M.closePath();M.fill();M.restore();
  };
- drawV(halfH*1.09,sweep*1.06,thick*1.36,-thick*.38,'rgba(255,255,255,.36)');
- drawV(halfH*1.04,sweep*1.02,thick*1.16,-thick*.24,'#ffffff');
- drawV(halfH*.98,sweep*.97,thick*.84,-thick*.36,'#06020a');
- drawV(halfH*.66,sweep*.68,thick*.42,-thick*.16,'rgba(220,16,48,.48)');
- M.strokeStyle='#ffffff';M.lineWidth=Math.max(.042,thick*.18);M.lineCap='round';M.lineJoin='round';
- M.beginPath();
- M.moveTo(-sweep*1.01,-halfH*1.01);
- M.quadraticCurveTo(thick*.44,-halfH*.41,thick*1.08,0);
- M.quadraticCurveTo(thick*.44,halfH*.41,-sweep*1.01,halfH*1.01);
- M.stroke();
+ if(rimAl>.02){
+  const gPad=.09+.13*rimAl,mPad=.048+.068*rimAl,rPad=.024+.04*rimAl;
+  fillBlade(halfH+gPad*(1.25+.35*sharp),sweep+gPad*(1.65*sharp+.35),frontX+gPad*(1.85+1.15*sharp),backX-gPad*(.82+.38*sharp),'#ffffff',rimAl*.24);
+  fillBlade(halfH+mPad*(1.15+.3*sharp),sweep+mPad*(1.5*sharp+.25),frontX+mPad*(1.65+1.05*sharp),backX-mPad*(.76+.34*sharp),'#ffffff',rimAl*.48);
+  fillBlade(halfH+rPad*(1.05+.25*sharp),sweep+rPad*(1.4*sharp+.2),frontX+rPad*(1.55+.95*sharp),backX-rPad*(.72+.3*sharp),'#ffffff',rimAl*.96);
+ }
+ fillBlade(halfH,sweep,frontX,backX,'#050208',1);
  M.restore();
 }
 function cleaveWhipArc(r,a0,sweep,thick,p,pal,tiltY,sd){
@@ -16745,31 +16738,44 @@ function action(e,p,t){
   const wakeSeed=1+Math.abs(Math.round(e.a.c*23+e.a.r*41+e.b.c*61+e.b.r*79+(e.tilt||0)*997+(e.flip||1)*137)%997);
   const startX=d>.1?.15:-.55,targetX=d>.1?d:0,stopX=blocked?Math.max(startX+.1,targetX-.52):targetX;
   if(!blocked&&!e.scarred&&p>=hitP){e.scarred=true;addScar('cutScar',e.b,e.b,1320,{tilt:e.tilt||-.24,len:2.7})}
-  let bx=startX,fade=1,tail=2.8;
-  if(p<hitP){
-   const q=Math.pow(p/hitP,.86);
-   bx=startX+(stopX-startX)*q;
-   tail=Math.min(Math.max(1.85,bx-startX+.85),5.4);
-   fade=Math.min(1,p/.02);
-  }else if(blocked){
-   const q=(p-hitP)/(1-hitP);
+  let bx=startX,fade=1,tail=4.8,bend=1,sharp=1,rimAl=1,halfH=.86,thick=.5;
+  const maxTail=Math.max(4.0,Math.min(5.6,targetX-startX+2.6));
+  if(blocked&&p>=hitP){
+   const q=(p-hitP)/(1-hitP),unf=Math.sin(Math.min(1,q/.56)*Math.PI*.5);
    bx=stopX+.07*Math.sin(q*Math.PI);
-   tail=Math.max(0,1.9*(1-q*2.8));
-   fade=Math.pow(Math.max(0,1-q),1.9);
+   bend=Math.pow(Math.max(0,1-q/.56),1.38);
+   sharp=Math.pow(Math.max(0,1-q/.34),1.25);
+   rimAl=Math.pow(Math.max(0,1-q/.52),1.35);
+   tail=maxTail*.76*Math.pow(Math.max(0,1-q/.48),1.45);
+   halfH=.86+.64*unf-.18*Math.max(0,(q-.6)/.4);
+   const lf=Math.max(0,1-Math.max(0,(q-.56)/.44));
+   thick=.012+.024*lf+.42*Math.pow(Math.max(0,1-q/.58),1.35);
+   fade=q<.62?1:Math.pow(Math.max(0,1-(q-.62)/.38),1.2);
    M.save();M.translate(stopX+.14,0);
    disc(0,0,.45+q*.75,null,'#7dd3fc',.09*(1-q));
    disc(0,0,.22+q*.42,null,'#ffffff',.045*(1-q));
    M.restore();
   }else{
-   const q=(p-hitP)/(1-hitP),over=ease(Math.min(1,q*2.15))*4.2;
-   bx=targetX+over;
-   tail=Math.max(.4,Math.min(5.6,bx-startX+.4)*(1-Math.min(1,q*1.18)));
-   fade=Math.pow(Math.max(0,1-q*1.22),1.35);
+   if(p<hitP){
+    const q=Math.pow(p/hitP,.86);
+    bx=startX+(stopX-startX)*q;
+   }else{
+    const q=(p-hitP)/(1-hitP),over=ease(Math.min(1,q*2.15))*4.2;
+    bx=targetX+over;
+   }
+   const unf=Math.sin(Math.min(1,p/.72)*Math.PI*.5);
+   bend=Math.pow(Math.max(0,1-p/.72),1.38);
+   sharp=Math.pow(Math.max(0,1-p/.45),1.25);
+   rimAl=Math.pow(Math.max(0,1-p/.68),1.35);
+   tail=maxTail*Math.pow(Math.max(0,1-p/.68),1.38);
+   halfH=.86+.74*unf-.16*Math.max(0,(p-.74)/.26);
+   const lf=Math.max(0,1-Math.max(0,(p-.7)/.3));
+   thick=.012+.026*lf+.46*Math.pow(Math.max(0,1-p/.72),1.35);
+   fade=(p<.015?p/.015:1)*(p<.74?1:Math.pow(Math.max(0,1-(p-.74)/.26),1.15));
   }
   if(fade>.01){
    M.save();M.translate(bx,0);M.rotate((e.tilt||-.18)*.16);M.scale(1,e.flip||1);
-   const sc=p<hitP?.94+.14*(p/hitP):1.08-.18*((p-hitP)/(1-hitP));
-   flyingCrescent(1.36*sc,1.18*sc,.44*sc,tail,fade,wakeSeed);
+   flyingCrescent(halfH,2.38*bend,thick,tail,fade,wakeSeed,sharp,rimAl);
    M.restore();
   }
   if(!blocked&&p>=hitP){
@@ -19329,7 +19335,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.40',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.41',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
