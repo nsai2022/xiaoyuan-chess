@@ -4306,7 +4306,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.24</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.25</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -9419,6 +9419,35 @@ function sukunaFusionThreat(u,foe){
  const styleWater=water&&water.clear>values.blueProjRadBase+.4;
  return {red,blues,risk,optionsAt,now,styleWater,recallCut};
 }
+function sukunaProbeOffer(u,foe,attempt,routes,opts,legal,obsThreat,publicSplit,fusionDanger){
+ const j=u.j,ap=Lt(u),mem=beliefMemory(u);
+ if(!P.shinjuku||u.ut!=='sukuna'||(P.ad[u.f]||'hard')!=='hard'||!foe?.known||foe.concealed||!beliefInfinity(foe)||!j.wheelOn||j.worldReady||j.mahoDead||j.adapt>=4||j.phenomena?.inf?.seen||j.amp||j.hiddenAdapt?.active||j.pending||j.charge||j.zone||foe.zone||fusionDanger?.risk(u)>0){delete mem.firstProbeWait;return;}
+ const prior=mem.firstProbeWait;
+ if(prior?.rnd!==P.rnd)mem.firstProbeWait={rnd:P.rnd,count:prior?.rnd===P.rnd-1&&prior.targetId===foe.id?prior.count+1:1,targetId:foe.id};
+ if(mem.firstProbeWait.count<3)return;
+ // Evidence is acquired only through a legal contact, never a planning mutation.
+ // If a safe current probe exists, prefer it over a move that merely postpones it.
+ const orbs=foe.orbs||[],heldBlue=orbs.some(o=>o.kind==='orb'),heldRed=orbs.some(o=>o.kind==='red'&&!o.moving);
+ // For first contact only, use the already observed nearby exchange as a
+ // conservative safety check. A retained component can enable a real Purple;
+ // its owner's private CE, cooldown and charge are deliberately not consulted.
+ const hits=beliefMemory(u).observations.filter(e=>e.other===foe.id&&e.kind==='received'&&e.lost>0&&P.rnd-e.rnd<=2).map(e=>e.lost).sort((a,b)=>b-a);
+ const risk=p=>Math.max(sukunaMeleeRisk(u,foe,p),obsThreat(p)*1.15,
+  it(p,foe)<=skills.red[3]?Math.max(orbDmg('red',100),hits[0]||0):0,
+  heldBlue||heldRed?700:0);
+ const safe=p=>u.hp>Math.max(u.mhp*.23,risk(p)*1.16+120)&&!hazards().some(h=>h.f!==u.f&&dist(p,h)<=h.maxRad)&&!publicSplit(p,foe);
+ const cutOK=legal('cut')&&!sukunaPersonalShrineBlocked(u,'cut')&&u.mana>=cost(u,'cut')+14;
+ const at=p=>it(p,foe)<=1&&legal('fist')?'fist':cutOK&&it(p,foe)<=skills.cut[3]?'cut':null;
+ const k=at(u);
+ if(k&&safe(u)){
+  attempt(k,foe,470+Math.min(85,Math.max(0,u.hp-risk(u))*0.055));
+  return;
+ }
+ if(ap<2||!legal('fist')||u.mana<14&&u.hp<u.mhp*.45)return;
+ const candidates=routes.filter(p=>!p.unknown&&safe(p)&&at(p)).map(p=>({p,s:555+(at(p)==='fist'?36:0)-risk(p)*.065-obsThreat(p)*.10}));
+ const best=candidates.sort((a,b)=>b.s-a.s)[0];
+ if(best&&(!k||risk(best.p)<risk(u)))opts.push({k:'move',b:best.p,s:best.s,estimate:{price:0,damage:0,meta:null,targetId:null}});
+}
 function sukunaWorldQuote(u,foe,p=u){
  if(!P.shinjuku||u?.ut!=='sukuna'||!foe||foe.known!==true||foe.concealed||!Number.isFinite(foe.hp)||foe.hp<=0||split(p,foe)||dist(p,foe)<.05||dist(p,foe)>skills.worldVow[3]+.01||!rayHits(p,foe,'world',[foe]).length)return null;
  const j=u.j,prepared=preparedFor(u,'world'),damage=Math.round(1050*(j.signed&&prepared?1+values.prepBoostPct/100:1));
@@ -9567,6 +9596,27 @@ function gojoWaterDefense(u,foes,red){
   if(boosted.intercepted&&boosted.orbOwnerId===u.id&&boosted.orbId===anchor.id)return {anchor,shot,base,boosted};
  }
  return null;
+}
+// A reserved reaction belongs to a point on the actual board, not a teleport.
+// Quote voluntary motion from its proposed origin using the existing route
+// engine; never move the real piece or read an opponent's hidden reaction.
+function aiDodgeRoute(u,origin,slot=u.j?.reactDodge){
+ if(!slot||dist(origin,slot)<.01)return null;
+ const from=origin===u?u:{...u,c:origin.c,r:origin.r};
+ return split(from,slot)?null:World.route(from,slot.c,slot.r);
+}
+function aiDodgePreserves(u,origin,foes=[]){
+ if(!P.shinjuku||!blue(u)||(P.ad[u.f]||'hard')!=='hard'||!u.j?.reactDodge)return true;
+ const slot=u.j.reactDodge;
+ if(!aiDodgeRoute(u,u,slot))return true; // already lost to outside events: do not trap the AI
+ // Direct escape from an already observed fixed ray or real area hazard
+ // may be more valuable than retaining a now-redundant reservation.
+ const aimed=foes.filter(w=>w.known===true&&!w.concealed&&w.action?.kind==='world'&&w.action.aim);
+ if(aimed.some(w=>rayHits(w,w.action.aim,'world',[u]).length)&&aimed.every(w=>!rayHits(w,w.action.aim,'world',[{...u,...origin}]).length))return true;
+ const active=hazards().filter(h=>h.f!==u.f);
+ if(active.some(h=>dist(h,u)<=h.maxRad)&&active.every(h=>dist(h,origin)>h.maxRad))return true;
+ if(!aiDodgeRoute(u,origin,slot))return false;
+ return true;
 }
 function beliefPlan(u,all=false){
  if(!Tt(u)||u.j.charge)return all?[]:undefined;
@@ -10381,8 +10431,13 @@ function beliefPlan(u,all=false){
  }
  if(gojoDomainFight&&!j.zone&&!j.pending&&j.brain+1<brainLimit()&&!low&&u.mana<cost(u,gojoDomainMode)+(j.burn?cost(u,'repair'):0)+12&&u.mana<u.mmana-45)attempt('rest',null,main.zone?275:300);
  attempt('rest',null,u.mana<45?200:G&&hasOrbs&&u.mana<cePrice(u,skills.purple[1])+25?280:G&&(ownBlue.length||ownRed)&&u.mana<95?165:45);
+ if(endgameMode&&!G)sukunaProbeOffer(u,main,attempt,routes,opts,legal,obsThreat,publicSplit,fusionDanger);
  if(sukunaGoal)sukunaGoalOffer(u,main,sukunaGoal,attempt,routes,opts,fusionDanger);
  // Only own remaining resources and observed opponent state enter the bounded second-action estimate.
+ // Also catches terminal-goal reposition offers created outside the ordinary move loop.
+ if(P.shinjuku&&G&&diff==='hard'&&j.reactDodge){
+  for(let i=opts.length-1;i>=0;i--)if(opts[i].k==='move'&&!aiDodgePreserves(u,opts[i].b,foes))opts.splice(i,1);
+ }
  opts.sort((a,b)=>b.s-a.s);
  const shortlist=opts.slice(0,6);
  function follow(o){
@@ -13628,7 +13683,7 @@ function beliefFreeAI(u,offer){
      choices.push({o,p,s:it(u,main)*8+(loop?100:0)+(main.stunned?70:0)+(j.focus?40:0)});
     }
    }
-   const best=choices.sort((a,b)=>b.s-a.s)[0];
+   const best=choices.filter(q=>aiDodgePreserves(u,q.p,foes)).sort((a,b)=>b.s-a.s)[0];
    if(best)offer(1984,'duelBlueMove',u,[best.p,best.o.id,u.id],done=>{Va.duelBlueMove(u,best.p,best.o.id,u.id);zn();setTimeout(done,Math.max(70,settle()))});
   }
   const offerOrb=(kind,o,op,score)=>offer(score,'duelOrb',u,[kind,op,true,o.id??null],done=>{Va.duelOrb(u,kind,op,true,o.id??null);zn();done()});
@@ -18273,7 +18328,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.24',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.25',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';

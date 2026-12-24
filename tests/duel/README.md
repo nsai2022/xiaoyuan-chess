@@ -44,3 +44,9 @@ python tests/duel/run.py 50 sukuna
 ### 2.4.24 中期终结专项
 
 `python tests/duel/gojo_orb_reallocate_test.py`、`python tests/duel/mahoraga_preserve_test.py`、`python tests/duel/water_observation_test.py`、`python tests/duel/water_timing_test.py`。使用 Playwright Chromium；如需手动指定浏览器，设置 CHROMIUM 环境变量。覆盖实际操作、费用、撤销、可见信息及合法反例。
+
+### 2.4.25 预约与首次试探
+
+`python tests/duel/dodge_route_test.py` 和 `python tests/duel/passive_probe_test.py` 使用实际 Chromium 生产入口。环境变量 CHROMIUM 可指定本地浏览器。
+
+`python tests/duel/test_score_causal.py` 只验证合成事件匹配规则，不是游戏实战。用 `python tests/duel/score_causal.py <natural-events.jsonl> --out <report.json>` 检查实际事件日志的两个严格因果口径与覆盖。
