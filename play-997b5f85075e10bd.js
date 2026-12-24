@@ -4306,7 +4306,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.27</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.28</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -9274,8 +9274,10 @@ function observeDuelHit(actor,target,key,lost,nominal){
   if(r.lastAction?.kind===key)r.lastAction=null;
  }
 }
+// The same publicly painted infinity glyph is available to a current observer.
+const orbRetentionGlyph=o=>!!o?.hold;
 function publicOrb(o,kind,observer=null){
- return o&&Number.isFinite(o.c)&&Number.isFinite(o.r)?{id:o.id??null,kind,c:o.c,r:o.r,moving:!!o.flight,...(P.shinjuku&&observer?.ut==='sukuna'&&(P.ad[observer.f]||'hard')==='hard'&&kind==='red'&&World.here(observer.f,o.c,o.r)&&dist(observer,o)<=values.perceptionDist&&!split(observer,o)?{returning:o.loop===true?true:o.flight?false:null}:{})}:null;
+ return o&&Number.isFinite(o.c)&&Number.isFinite(o.r)?{id:o.id??null,kind,c:o.c,r:o.r,moving:!!o.flight,...(P.shinjuku&&observer?.ut==='sukuna'&&(P.ad[observer.f]||'hard')==='hard'&&World.here(observer.f,o.c,o.r)&&dist(observer,o)<=values.perceptionDist&&!split(observer,o)?{retainedCue:orbRetentionGlyph(o)}:{}),...(P.shinjuku&&observer?.ut==='sukuna'&&(P.ad[observer.f]||'hard')==='hard'&&kind==='red'&&World.here(observer.f,o.c,o.r)&&dist(observer,o)<=values.perceptionDist&&!split(observer,o)?{returning:o.loop===true?true:o.flight?false:null}:{})}:null;
 }
 function beliefObservation(u,v){
  const r=beliefRecord(u,v),visible=perceptionAllows(u,v),concealed=beliefConcealed(u,v);
@@ -9286,15 +9288,15 @@ function beliefObservation(u,v){
  }
  const q=v.j?.zone,orbs=[];
  if(v.j?.orb){
-  orbs.push(publicOrb(v.j.orb,'orb'));
-  for(const o of v.j.extraBlue||[])orbs.push(publicOrb(o,'orb'));
+  orbs.push(publicOrb(v.j.orb,'orb',visible?u:null));
+  for(const o of v.j.extraBlue||[])orbs.push(publicOrb(o,'orb',visible?u:null));
  }
  if(v.j?.red)orbs.push(publicOrb(v.j.red,'red',u));
  // These are board-visible tokens, silhouettes, areas and physical injuries only.
  // Never copy mana, cooldown, adaptation counters, wheel or reaction/charge intent.
  const state={id:v.id,f:v.f,type:v.type,ut:v.ut,mk:v.mk,sk:v.sk,size:at(v),c:v.c,r:v.r,hp:v.hp,mhp:v.mhp,
   amp:!!v.j?.amp,injuredArm:!!v.j?.armLost,stunned:!!v.jStun,
-  zone:q?{c:q.c,r:q.r,rad:q.outerRad??q.rad}:null,orbs:orbs.filter(Boolean).filter(o=>dist(u,o)<=values.perceptionDist),
+  zone:q?{c:q.c,r:q.r,rad:q.outerRad??q.rad}:null,orbs:orbs.filter(Boolean).filter(o=>dist(u,o)<=values.perceptionDist).map(o=>{if(!visible)delete o.retainedCue;return o}),
   burn:r.burnUntil>=P.rnd&&r.burnUntil>0,known:visible,concealed:false,
   action:P.shinjuku&&(P.ad[u.f]||'hard')!=='easy'&&visible&&v.j?.pending&&typeof v.j.pending==='object'&&domainSkills.has(v.j.pending.kind)
     ?{kind:v.j.pending.kind,rnd:v.j.pending.rnd,aim:{c:v.j.pending.c,r:v.j.pending.r}}
@@ -13692,6 +13694,21 @@ function beliefFreeAI(u,offer){
     const guards=shikiTargets(u,m,'guardOwner').m.filter(p=>beliefSegmentDistance(rival,u,p)<.62).sort((a,b)=>dist(a,m)-dist(b,m));if(guards.length)action=['guardOwner',guards[0]];
    }
   }
+  // Before spatial adaptation, do not spend the sole action walking toward
+  // a visible lethal ready Purple if breaking its retained Red actually
+  // removes that pair. Both infinity glyphs must be currently visible;
+  // ordinary expiring components and unknown additional Blue are not guessed.
+  if(!action&&m.sk==='mahoraga'&&m.adaptStage<2&&!u.j.worldReady&&!u.j.spaceObserved&&
+    (P.ad[u.f]||'hard')==='hard'&&rival?.known&&!rival.concealed&&rival.hp>m.dmg&&
+    u.hp>u.mhp*.35&&sukunaReadyPurpleRisk(u,m,rival)>=m.hp&&
+    !shikiTargets(u,m,'attack').a.length&&!hazards().some(h=>h.f!==m.f&&dist(m,h)<=h.maxRad)){
+   const retained=(rival.orbs||[]).filter(o=>o.retainedCue===true&&!o.moving);
+   const red=retained.find(o=>o.kind==='red'&&o.returning!==true);
+   if(red&&retained.some(o=>o.kind==='orb')){
+    const breaker=shikiTargets(u,m,'breakOrb').a.find(o=>o.id===rival.id&&o.kind==='red'&&o.orbId===red.id);
+    if(breaker)action=['breakOrb',breaker];
+   }
+  }
   if(!action&&m.sk==='mahoraga'&&!u.j.worldReady&&rival&&beliefInfinity(rival)&&!rival.concealed){
    const goal=sukunaFinalGoal(u,rival),currentRisk=goal?.mahoRisk||0;
    if(goal&&currentRisk>=m.hp&&m.adaptStage<2){
@@ -16446,7 +16463,7 @@ function drawFieldOrbs(t,visible=()=>true){
   const j=u.j;
   for(const o of blueOrbs(u)){
    if(!visible(o.c,o.r,3)||!seen(o))continue;
-   drawInZone(o,t,()=>{place(o);orb(t,true,orbVisualScale(o.out??50),{out:o.out??50,hold:!!o.hold,selected:selOrb?.uid===u.id&&selOrb.kind==='orb'&&(selOrb.id==null?o===j.orb:selOrb.id===o.id)});M.restore()});
+   drawInZone(o,t,()=>{place(o);orb(t,true,orbVisualScale(o.out??50),{out:o.out??50,hold:orbRetentionGlyph(o),selected:selOrb?.uid===u.id&&selOrb.kind==='orb'&&(selOrb.id==null?o===j.orb:selOrb.id===o.id)});M.restore()});
   }
   const red=j.red;if(!red)continue;
   const trail=red.flight?.trail||[];
@@ -16467,7 +16484,7 @@ function drawFieldOrbs(t,visible=()=>true){
    M.stroke();M.restore();
   }
   if(!visible(red.c,red.r,3)||!seen(red))continue;
-  drawInZone(red,t,()=>{place(red);const same=blueOrbs(u).some(o=>o.c===red.c&&o.r===red.r);if(same)M.translate(.27,-.27);orb(t,false,orbVisualScale(red.out??50)*(same?.72:1),{out:red.out??50,hold:!!red.hold,loop:!!red.loop,selected:selOrb?.uid===u.id&&selOrb.kind==='red'});M.restore()});
+  drawInZone(red,t,()=>{place(red);const same=blueOrbs(u).some(o=>o.c===red.c&&o.r===red.r);if(same)M.translate(.27,-.27);orb(t,false,orbVisualScale(red.out??50)*(same?.72:1),{out:red.out??50,hold:orbRetentionGlyph(red),loop:!!red.loop,selected:selOrb?.uid===u.id&&selOrb.kind==='red'});M.restore()});
  }
 
 }
@@ -18447,7 +18464,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.27',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.28',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
