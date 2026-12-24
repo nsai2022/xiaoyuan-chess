@@ -100,7 +100,9 @@ window.qa=(()=>{
  async function finish(next){
   await idle();
   if(P.turn!==next){
-   await until(()=>!api.turnChanging()&&!D.busy()&&!D.acting()&&!P.anim&&!document.querySelector('#btnEnd').disabled,'end-turn UI did not become available');
+   // Production manual End rejects an actual physical slide, even if the
+   // prior animation frame has not yet refreshed the button's disabled state.
+   await until(()=>!api.turnChanging()&&!D.busy()&&!D.acting()&&!D.sliding?.()&&!P.anim&&!document.querySelector('#btnEnd').disabled,'end-turn UI did not become available');
    if(P.turn!==next) document.querySelector('#btnEnd').click();
   }
   try{await until(()=>P.turn===next,'turn failed to change to '+next)}catch(e){
@@ -263,14 +265,24 @@ return {physical:g.dmg,blueBonus:D.values.blueFistBonus,blueNominalCost:D.values
 }
 """,
 "fixture_real_UI_0AP_amp": """
-async()=>{const {P,D,ok,boot,fixture,idle,select,sleep}=qa;await boot();
+async()=>{const {P,D,ok,boot,fixture,idle,select,until}=qa;await boot();
 const [g,s]=fixture(5,4,6,4,'red');
 ok(D.cast(s,'amp')&&P.pl.red.ap===1,'DA on must consume 1AP');
-ok(D.cast(s,'fist',g)&&P.pl.red.ap===0,'DA contact fist should consume last AP');
-await idle();await sleep(350);
-ok(P.turn==='red','auto-end intercepted 0AP DA-off opportunity');
-ok(D.canFreeUnit(s),'zero-AP free unit must be selectable');
-select(s);
+await idle();select(s);
+const bar=document.querySelector('#juBar');
+const family=id=>{const b=bar.querySelector('[data-duel-family="'+id+'"]');ok(b,'missing skill tab '+id);if(b.getAttribute('aria-selected')!=='true')b.click()};
+family('amp');
+const reserve=bar.querySelector('[data-free-intent=amp]');
+ok(reserve?.getClientRects().length&&!reserve.disabled,'missing explicit last-action DA-off followup');
+reserve.click();
+ok(s.j.amp&&P.pl.red.ap===1,'arming DA-off must not cast or consume AP');
+family('body');
+const fist=bar.querySelector('[data-jusk=fist]');
+ok(fist?.getClientRects().length&&!fist.disabled,'missing legal contact fist');
+fist.click();api.ro(g.c,g.r);
+ok(P.pl.red.ap===0&&s.j.amp,'paid contact fist must exhaust AP without auto-casting DA-off');
+await until(()=>P.turn==='red'&&!!bar.querySelector('[data-free-intent-confirm]')?.getClientRects().length,'explicit DA-off confirmation did not open after actual action settlement');
+ok(D.canFreeUnit(s)&&D.canFreeTurn('red')&&P.selP===s.id,'valid explicit zero-AP intent is not selectable');
 return {id:s.id,mana:s.mana};
 }
 """,
@@ -451,14 +463,12 @@ def run_browser_phase1(repo_root, only=None):
                 if name == "fixture_real_UI_0AP_amp":
                     # The actual panel button is activated through its visible DOM control,
                     # not by invoking the cast function or resetting the render/action lock.
-                    tab = page.locator("#juBar [data-duel-family=amp]")
-                    if not tab.count(): tab = page.locator("#juBar [data-duel-family=domain]")
-                    if tab.get_attribute("aria-selected") != "true": tab.click()
-                    button = page.locator('#juBar button[data-jusk="amp"]')
-                    assert button.is_visible() and button.is_enabled(), "0AP release button unavailable"
+                    button = page.locator('#juBar button[data-free-intent-confirm="1"]')
+                    assert button.is_visible() and button.is_enabled(), "explicit 0AP release confirmation unavailable"
                     button.click()
                     page.wait_for_function("id=>!api.P.pcs.find(u=>u.id===id).j.amp", arg=result["id"])
-                    assert page.evaluate("id=>api.P.pcs.find(u=>u.id===id).mana", result["id"]) >= result["mana"], "0AP release charged CE"
+                    assert page.evaluate("id=>api.P.pcs.find(u=>u.id===id).mana", result["id"]) == result["mana"], "0AP release charged CE"
+                    page.wait_for_function("api.P.turn === 'black'")
                 if errors:
                     raise AssertionError(f"page errors: {errors}")
                 print(f"PHASE 1 [{name}]: PASS {json.dumps(result,ensure_ascii=False)}", flush=True)

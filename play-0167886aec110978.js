@@ -1249,7 +1249,7 @@ return o > performance.now() ? kn = o : g("mVic").classList.add("open"), !0;
 }
 let De = null, Ge = !1;
 function Ne(t = performance.now()) {
-const e = hr(t), d = Duel.acting(t), n = g("btnEnd"), o = e ? "对白播放中…" : "结束回合";
+const e = hr(t), d = Duel.acting(t)||!Y()&&Duel.sliding(t), n = g("btnEnd"), o = e ? "对白播放中…" : "结束回合";
 n.textContent !== o && (n.textContent = o), n.disabled = e || d;
 }
 function Ze(t) {if(t.j)return Tt(t);
@@ -1269,13 +1269,13 @@ return !(!e.length && !n.length) || ("sans" === t.ut ? !!(t.mana >= 10 && is(t).
 let Ve = 0;
 function ze() {
 Civ.clearRange();
-if (Ge || Duel.busy() || Duel.acting() || P.inMenu || P.over) return;
+if (Ge || Duel.busy() || Duel.acting() || !Y()&&Duel.sliding() || P.inMenu || P.over) return;
 if ($a) return;
 if (hr()) return De = {
 sid: x,
 turn: P.turn
 }, He(), void Ne();
-if (De = null, Ge = !0, function() {
+if (Duel.cancelFreeIntent(), De = null, Ge = !0, function() {
 for (const t of P.pcs) t.f === P.turn && (t.gold = !1);
 delete P.pl[P.turn].ban, Pa = Ta, Ta = null, Pa && (Pa.prev = null);
 }(), Duel.endTurn(P.turn), Civ.wrap(P.turn), P.pl[P.turn].saved = P.pl[P.turn].ap, P.pl[P.turn].turnDone = !0, Jn(), Fn(null), je(), qe()) return;
@@ -3205,7 +3205,7 @@ e.className = "skbtn" + (t.mana < o ? " dis" : "") + (P.ksk === n ? "ks_tp" === 
 }
 function Fn(t) {
 Civ.clearRange();
-P.tool = t, !Civ.isAmmoTool(t) && Civ.clearAim(), t && Jn(), Un();
+P.tool = t, t&&Duel.cancelFreeIntent(), !Civ.isAmmoTool(t) && Civ.clearAim(), t && Jn(), Un();
 }
 function Un() {
 V() && Vn(), g("sInsp").classList.toggle("act", "inspect" === P.tool), g("sBuild").classList.toggle("act", P.tool?.startsWith("build")),
@@ -3591,7 +3591,7 @@ return;
 }
 if (Y()&&!P.inMenu)Duel.inspect(t,e);
 if (P.over || Y() || pr()) return;
-if (P.anim || Duel.acting()) { if (!P.tool) Duel.inspect(t, e); return; }
+if (P.anim || Duel.acting()||Duel.sliding()) { if (!P.tool) Duel.inspect(t, e); return; }
 if(Tank.handle(t,e))return;
 if(!P.tool&&Duel.click(t,e,n,o))return;if(Civ.click(t,e))return;
 if(Civ.inspectRange(t,e))return;
@@ -4317,7 +4317,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.36</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.37</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -4384,6 +4384,7 @@ return a(n.sc + (n.ec - n.sc) * r, n.sr + (n.er - n.sr) * r, 1);
 }(t, e)), 0, -1, 1, 2), M.restore();
 }
 const ea = g("skyCanvas"), na = document.createElement("canvas");
+let litTileRegion=null;
 const riftGlow=document.createElement("canvas");
 riftGlow.id="riftGlow";ea.after(riftGlow);riftGlow.hidden=true;
 const skyStage=g("stage");
@@ -4470,20 +4471,39 @@ const q=Camera.viewport(width,height), l=Math.max(0,Math.floor(q[0]*w)), t=Math.
 const r=Math.min(b.width,Math.ceil(q[2]*w)), d=Math.min(b.height,Math.ceil(q[3]*w));
 return r<=l||d<=t ? [0,0,1,1] : [l,t,r-l,d-t];
 }
-let ua = !1, ha = !1, ma = -1 / 0, pa = null, ga = !1;
+let ua = !1, ha = !1, ma = -1 / 0, pa = null, ga = !1, resumeAssetsPending = !1;
+// Ordinary mobile backgrounding does not imply six lost canvas contexts.
+// Keep resident caches; retry only broken image resources on resume.
+function recoverRenderAssets(full=false){
+ So.complete&&!So.naturalWidth&&(So.src=Co);
+ SansImg.complete&&!SansImg.naturalWidth&&(SansImg.src=SansSrc);
+ IndImg.complete&&!IndImg.naturalWidth&&(IndImg.src=IndSrc);
+ Duel.reloadAssets(full);
+ let broken=false;
+ for(const t of Ys.values())for(const [e] of t.images||[]){
+  if(e.getAttribute?.("src")&&e.complete&&!e.naturalWidth){
+   broken=true;e._rdy=false;e.onload=null;e.removeAttribute?.("src");
+  }
+ }
+ if(full||broken)ei();
+}
 function ba() {
 P.inMenu || ha || (ha = !0, requestAnimationFrame(Ma));
 }
 function Ma(t) {
 if (ha = !1, !P.inMenu && !document.hidden) try {
+if(resumeAssetsPending){
+ resumeAssetsPending=false;
+ // Some implementations expose real context loss through isContextLost()
+ // even before the restore event is delivered.
+ if([b,na,ea].some(c=>c.getContext("2d")?.isContextLost?.()===true))ga=true;
+ if(!ga)recoverRenderAssets();
+}
 ga && function() {
 Qo.clear(), Ro.clear(), qs.clear(), Ds.clear(), Us.stamps=null, _s = null, Qs = null, sa = null,
 As._c = null, As._k = "", b._lk = "", b._wk = "", b._pwd = b._pwl = null, Is._pM = Is._pD = Is._ps = null;
 for (const t of [ b, na, ea, Is, Fs, js ]) t.width = t.width;
-So.complete && !So.naturalWidth && (So.src = Co), SansImg.complete && !SansImg.naturalWidth && (SansImg.src = SansSrc), IndImg.complete && !IndImg.naturalWidth && (IndImg.src = IndSrc), Duel.reloadAssets();
-for (const t of Ys.values()) for (const [e] of t.images || []) e.complete && !e.naturalWidth && (e._rdy = !1,
-e.onload = null, e.removeAttribute?.("src"));
-ei(), bo = !0, ga = !1;
+recoverRenderAssets(true), bo = !0, ga = !1;
 }();
 const a = 10;
 if (t >= ma && t - ma < a) return;
@@ -5055,16 +5075,42 @@ M.restore();
 if (!t) return a();
 const r = lightEntities || [];
 const s = M;
+// Camera.clip already limits actors to discovered tiles. Intersect that
+// rectangular extent with the paint bounds before allocating/compositing
+// the actor scratch. Continue invoking a() even outside discovered terrain.
+let ax=px,ay=py,aw=pw,ah=ph;
+if(World.active()){
+ const step=v*w, l=Math.max(0,Math.floor(px/step)),rr=Math.min(n,Math.ceil((px+pw)/step)),
+   up=Math.max(0,Math.floor(py/step)),dn=Math.min(o,Math.ceil((py+ph)/step));
+ const chart=P.chart, prior=litTileRegion;
+ if(!prior||prior.chart!==chart||prior.version!==chart.version||prior.l!==l||prior.rr!==rr||prior.up!==up||prior.dn!==dn){
+  let xlo=rr,xhi=l,ylo=dn,yhi=up;
+  // The rectangle's extent, not its contents, is the cache. Opposite
+  // discovered corners alone establish full extents, including holes.
+  if(l<rr&&up<dn&&World.seen(l,up)&&World.seen(rr-1,dn-1)){
+   xlo=l;xhi=rr;ylo=up;yhi=dn;
+  }else search:for(let row=up;row<dn;row++)for(let col=l;col<rr;col++)if(World.seen(col,row)){
+   xlo=Math.min(xlo,col);xhi=Math.max(xhi,col+1);ylo=Math.min(ylo,row);yhi=Math.max(yhi,row+1);
+   if(xlo===l&&xhi===rr&&ylo===up&&yhi===dn)break search;
+  }
+  litTileRegion={chart,version:chart.version,l,rr,up,dn,xlo,xhi,ylo,yhi};
+ }
+ const {xlo,xhi,ylo,yhi}=litTileRegion;
+ if(xhi>xlo&&yhi>ylo){
+  ax=Math.max(px,Math.floor(xlo*step)-2);ay=Math.max(py,Math.floor(ylo*step)-2);
+  aw=Math.min(px+pw,Math.ceil(xhi*step)+2)-ax;ah=Math.min(py+ph,Math.ceil(yhi*step)+2)-ay;
+ }else aw=ah=1;
+}
 // The scratch surface only needs pixels we can display. Grow in blocks rather
 // than reallocating on every drag or while a pinch is scaling the board.
 const cap=(needed,previous,limit)=>Math.min(limit,Math.max(previous,Math.ceil(needed/128)*128));
-xo(na,cap(pw,na.width,b.width),cap(ph,na.height,b.height));
+xo(na,cap(aw,na.width,b.width),cap(ah,na.height,b.height));
 M = na.getContext("2d"), M.save();
 try {
 M.setTransform(1,0,0,1,0,0);
-M.clearRect(0,0,pw,ph);
-M.beginPath();M.rect(0,0,pw,ph);M.clip();
-M.setTransform(w,0,0,w,-px,-py), Camera.clip(M), a(), M.globalCompositeOperation = "source-atop",
+M.clearRect(0,0,aw,ah);
+M.beginPath();M.rect(0,0,aw,ah);M.clip();
+M.setTransform(w,0,0,w,-ax,-ay), Camera.clip(M), a(), M.globalCompositeOperation = "source-atop",
 t.day || (M.globalAlpha = .28 * t.power, M.fillStyle = "#0c1a33", M.fillRect(0, 0, v * n, v * o)),
 M.globalAlpha = t.power * (t.day ? .55 : .35);
 const stamp=shineStamp(t.day);
@@ -5080,7 +5126,7 @@ M.restore();
 } finally {
 M.restore(), M = s;
 }
-M.drawImage(na,0,0,pw,ph,px/w,py/w,pw/w,ph/w);
+M.drawImage(na,0,0,aw,ah,ax/w,ay/w,aw/w,ah/w);
 }(c, t, () => function(t, e, a, r) {
 Duel.back(t);
 for (const q of P.res) {
@@ -5619,12 +5665,13 @@ de();
 }(t), Duel.front(t), Civ.overlay(t), Tank.drawEffects(t), Duel.blackFlashFrame(t), M.restore(),Camera.draw(t),Civ.drawAim(), M.restore();
 }(t), function(t = performance.now()) {
 if(Civ.watch(true))qe();
-Ne(t), Ge || P.inMenu || P.over || (De || Y() || P.anim || Duel.acting(t) || $a || hr(t) || !function(t) {
-return !Duel.canFreeTurn(P.turn) && (P.pl[P.turn].ap <= 0 || !(t < Ve) && (Ve = t + 180, (!P.tool || "inspect" === P.tool) && !P.gbs.some(t => t.f === P.turn && !t.acted && !t.ex) && !P.pcs.some(Ze) && !Civ.canAct(P.turn)));
+Ne(t), Ge || P.inMenu || P.over || (De || Y() || P.anim || Duel.settling(t) || $a || hr(t) || !function(t) {
+const exhausted=P.pl[P.turn].ap<=0||!(t<Ve)&&(Ve=t+180,(!P.tool||"inspect"===P.tool)&&!P.gbs.some(t=>t.f===P.turn&&!t.acted&&!t.ex)&&!P.pcs.some(Ze)&&!Civ.canAct(P.turn));
+return exhausted&&!Duel.advanceFreeIntent()&&!Duel.canFreeTurn(P.turn);
 }(t) || (De = {
 sid: x,
 turn: P.turn
-}), De && (De.sid !== x || De.turn !== P.turn || P.inMenu || P.over ? De = null : P.anim || Duel.acting(t) || $a || hr(t) || "aivai" === P.mode && P.paused || (De = null,
+}), De && (De.sid !== x || De.turn !== P.turn || P.inMenu || P.over ? De = null : P.anim || Duel.acting(t) || !Y()&&Duel.sliding(t) || $a || hr(t) || "aivai" === P.mode && P.paused || (De = null,
 ze())));
 }(t), ua = !1;
 } catch (t) {
@@ -5695,7 +5742,7 @@ const t = [];
 !function e() {
 if (2 === t.length) return void function(t) {
 g("mainMenu").style.display = "none", P.inMenu = !1, function(t) {
-Duel.reset();if (o=V()?10:22,P.chart=null,Ge = !1, De = null, Mo = null, Ve = 0, function() {
+Duel.reset();if (o=V()?10:22,P.chart=null,litTileRegion=null,Ge = !1, De = null, Mo = null, Ve = 0, function() {
 for (const [t, e] of xr) Object.assign(t, e);
 xr.clear(), wr = null, kr.open && kr.close();
 }(), x++, vn(), He(), ce(), k = 1, P.turn = "black", P.rnd = 1, P.paused = !1, P.slimeKills = 0,
@@ -6400,7 +6447,7 @@ const i = e(n, ...o);
 return P.pl[n.f].ap !== s || n.ex || i===true&&(t.startsWith("tank")||t==="duelOrb"||t==="duelCast"||t==="duelBlueMove"||t==="duelShikigami") ? Pa = null : Ta = r, i;
 };
 }
-function za(t) {if(Duel.busy()||Duel.acting())return false;
+function za(t) {if(Duel.busy()||Duel.acting()||!Y()&&Duel.sliding())return false;
 if (P.anim || P.inMenu || P.over || $a || hr()) return !1;
 const e = P.turn, n = P.pl[e], o = !Ta, a = Ta || Pa, r = o ? 2 : 1;
 return 1 !== n.relic || !a || n.charges < r || o && n.level < 3 ? (t || It("可撤销连续棋盘行动。三级起回合开始可花 2 次撤销敌方末手"),
@@ -11680,6 +11727,10 @@ function animate(t){
   }else{u.rx=q.from.c+(q.to.c-q.from.c)*k;u.ry=q.from.r+(q.to.r-q.from.r)*k}return true;
  });
 }
+function sliding(t=performance.now()){return slides.some(q=>t<q.start+q.ms)}
+function settling(t=performance.now()){
+ return busy()||actionLockSid===x&&actionLock>0||sliding(t)||effects.some(e=>e.xid===x&&t<e.start+e.ms);
+}
 function settle(){
  const t=performance.now();
  return Math.min(1600,Math.max(0,actionLockSid===x?actionLock-t:0,...effects.map(e=>e.start+e.ms-t),...slides.map(q=>q.start+q.ms-t)));
@@ -12936,44 +12987,96 @@ function blueHasDestination(target,orb,owner=target){
  }
  return false;
 }
-function freeBlueOpportunity(u){
- if(u.j?.freeBlueUsed||!canControlOrbs(u)||!World.canHit(u.f,u))return false;
- return blueOrbs(u).some(orb=>{
-  if(!canAimBlue(u,orb))return false;
-  const targets=blueValidTargets(u,orb);
-  return targets.length===1&&targets[0]===u;
- });
+// Explicit follow-up is ephemeral player intent, never match state or an AI action.
+// A passive zero-AP possibility does not hold the turn. Real independent
+// shikigami AP is separate from the owner's spent AP and remains playable.
+let freeIntent=null;
+const freeSkill=(u,key)=>key==='amp'&&u.j.amp||isFreeDomainAction(u,key)||isFreeSupportAction(u,key);
+function intentActor(q){
+ if(!q||Y()||P.over||P.inMenu||q.sid!==x||q.rnd!==P.rnd||q.turn!==P.turn)return null;
+ const u=P.pcs.find(w=>w.id===q.uid&&w.f===q.turn);
+ return u===q.actor&&u.hp>0&&!u.away?u:null;
 }
-function freeTacticalOpportunity(u){
- if(!u?.j||!P.pcs.includes(u)||u.hp<=0||u.away||u.f!==P.turn)return false;
- if(freeBlueOpportunity(u))return true;
- if(readyShikigami(u).some(m=>['move','attack','breakOrb','regen','guardOwner','spaceArm'].some(a=>{
-  const q=shikiTargets(u,m,a);return q.m.length||q.a.length;
- })))return true;
- if(u.j.amp&&valid(u,'amp'))return true;
- if(P.shinjuku&&['hiddenWheel','revealWheel','reserveShadowRescue','dropInnerSureHit','restoreInnerSureHit'].some(k=>valid(u,k)))return true;
- return false;
+function intentOrb(u,q){
+ const o=currentFieldOrb(u,q.orbKind,q.orbId);
+ return o===q.orb?o:null; // id alone must not resurrect a replaced legacy orb
 }
- // Only an explicitly opened orb editor earns an inactivity window. This is
- // transient UI state, not part of match state/undo, and is never AI-visible.
- const ORB_EDIT_IDLE=3500;
- let orbEditWindow=null;
- function touchOrbEdit(u){
-  if(!u||Y()||P.over||P.inMenu||!selOrb||selOrb.uid!==u.id||!canControlOrbs(u)||!currentFieldOrb(u,selOrb.kind,selOrb.id??null))return;
-  if(P.pl[u.f].ap>0){orbEditWindow=null;return}
-  orbEditWindow={sid:x,rnd:P.rnd,turn:P.turn,uid:selOrb.uid,kind:selOrb.kind,id:selOrb.id??null,until:performance.now()+ORB_EDIT_IDLE};
+function legalFreeBlue(u,o){
+ if(!o||u.j.freeBlueUsed||!canAimBlue(u,o)||!World.canHit(u.f,u))return false;
+ const targets=blueValidTargets(u,o);
+ return targets.length===1&&targets[0]===u&&blueHasDestination(u,o,u);
+}
+function legalFreeIntent(q,u=intentActor(q)){
+ if(!u)return false;
+ if(q.kind==='future')return false;
+ if(q.kind==='skill')return freeSkill(u,q.key)&&valid(u,q.key);
+ const orb=intentOrb(u,q);
+ return !!orb&&canControlOrbs(u)&&(q.kind==='orb'||q.kind==='blueMove'&&legalFreeBlue(u,orb));
+}
+function cancelFreeIntent(){
+ if(freeIntent?.active){
+  selOrb=null;blueMoveAim=false;chosen='';aimPt=null;blueGroupAim=null;redDelayAim=false;
  }
- function explicitOrbEdit(f){
-  const selected=selOrb&&P.pcs.find(p=>p.id===selOrb.uid&&p.f===f);
-  if(!selected||!canControlOrbs(selected)||!currentFieldOrb(selected,selOrb.kind,selOrb.id??null)){orbEditWindow=null;return false}
-  if(P.pl[f].ap>0){orbEditWindow=null;return true}
-  const old=orbEditWindow;
-  if(!old||old.sid!==x||old.rnd!==P.rnd||old.turn!==f||old.uid!==selOrb.uid||old.kind!==selOrb.kind||old.id!==(selOrb.id??null))touchOrbEdit(selected);
-  return !!orbEditWindow&&performance.now()<orbEditWindow.until;
+ freeIntent=null;
+}
+function liveFreeIntent(){
+ if(freeIntent&&!intentActor(freeIntent))cancelFreeIntent();
+ return freeIntent;
+}
+function sameIntent(u,kind,key,orb){
+ const q=liveFreeIntent();
+ return !!q&&!q.active&&q.actor===u&&q.kind===kind&&(kind==='skill'?q.key===key:q.orb===orb);
+}
+function armFreeIntent(u,kind,key,orb=null,param=null){
+ if(Y()||P.over||P.inMenu||P.tool||P.anim||busy()||acting()||sliding()||P.pl[u.f]?.ap<=0||P.selP!==u.id||!P.pcs.includes(u)||u.f!==P.turn)return;
+ if(sameIntent(u,kind,key,orb)){cancelFreeIntent();return}
+ if(kind==='skill'&&!(valid(u,key)&&(freeSkill(u,key)||key==='reserveShadowRescue')))return;
+ if(kind!=='skill'&&(!canControlOrbs(u)||currentFieldOrb(u,key,orb?.id??null)!==orb||kind==='blueMove'&&(!canAimBlue(u,orb)||u.j.freeBlueUsed)))return;
+ freeIntent={sid:x,rnd:P.rnd,turn:P.turn,uid:u.id,actor:u,kind,key,param,orbKind:kind==='skill'?null:key,orbId:orb?.id??null,orb,active:false};
+}
+function sameCastIntent(u,key,follow){
+ const q=liveFreeIntent();return !!q&&q.actor===u&&q.kind==='future'&&q.key===key&&q.follow===follow;
+}
+function armCastIntent(u,key,follow){
+ if(Y()||P.over||P.inMenu||P.tool||P.anim||busy()||acting()||sliding()||P.pl[u.f]?.ap<=0||P.selP!==u.id||u.f!==P.turn||chosen!==key||!valid(u,key)||key==='blue'&&blueGroupAim&&blueGroupAim.length!==1)return;
+ if(sameCastIntent(u,key,follow)){cancelFreeIntent();return}
+ freeIntent={sid:x,rnd:P.rnd,turn:P.turn,uid:u.id,actor:u,kind:'future',key,follow,active:false};
+}
+function intentTitle(q){return q.kind==='future'?(q.key==='blue'?'新苍':'新赫')+' · '+(q.follow==='blueMove'?'借位移':'调控'):q.kind==='skill'?label(q.key==='amp'?'amp':q.key)+(q.key==='amp'?'（解除）':''):q.kind==='blueMove'?'借苍位移':q.orbKind==='red'?'调控赫':'调控苍'}
+function advanceFreeIntent(){
+ const q=liveFreeIntent();
+ if(!q)return false;
+ if(q.active){if(!legalFreeIntent(q)||P.selP!==q.uid||P.tool){cancelFreeIntent();Jn()}return false}
+ const u=intentActor(q);
+ if(P.tool||!legalFreeIntent(q,u)){cancelFreeIntent();It('预设的免费操作条件已失效');Un();return false}
+ // Opening only, never execute/pay or pick a target on the player's behalf.
+ q.active=true;
+ P.selP=u.id;P.selG=null;chosen='';aimPt=null;selOrb=null;blueMoveAim=false;blueGroupAim=null;redDelayAim=false;shikiAim=null;
+ lastTabUnit=u.id;
+ if(q.kind==='skill')duelFamilyTab=duelFamily(u,q.key);
+ else {
+  selOrb={uid:u.id,kind:q.orbKind,id:q.orbId};
+  if(q.kind==='blueMove')blueMoveAim={ownerId:u.id,orbRef:q.orb,targetId:u.id};
  }
+ Nn(u);ao(u);Kn();Un();zn();return true;
+}
+function explicitOrbEdit(f){
+ const u=selOrb&&P.pcs.find(p=>p.id===selOrb.uid&&p.f===f);
+ return !!(u&&P.selP===u.id&&!P.tool&&canControlOrbs(u)&&currentFieldOrb(u,selOrb.kind,selOrb.id??null));
+}
 function canFreeTurn(f){
  if(Y()||P.over||P.inMenu)return false;
- return explicitOrbEdit(f)||P.pcs.some(u=>u.f===f&&freeTacticalOpportunity(u));
+ const q=liveFreeIntent();
+ if(q?.active){
+  if(legalFreeIntent(q)&&P.selP===q.uid&&!P.tool)return true;
+  cancelFreeIntent();
+ }
+ if(explicitOrbEdit(f))return true;
+ return P.shinjuku&&P.pcs.some(u=>u.f===f&&readyShikigami(u).some(m=>['move','attack','breakOrb','regen','guardOwner','spaceArm'].some(a=>{const q=shikiTargets(u,m,a);return q.m.length||q.a.length})));
+}
+function finishFreeWindow(u){
+ if(freeIntent?.active)cancelFreeIntent();
+ if(P.pl[u.f]?.ap<=0||!Tt(u)){selOrb=null;blueMoveAim=false}
 }
 function orbAct(u,kind,op,val,orbId=null){
  if(busy()||acting()||P.anim||P.inMenu||!canControlOrbs(u)||!['orb','red'].includes(kind))return false;
@@ -14406,18 +14509,30 @@ function hint(){
   const u=P.pcs.find(a=>a.id===selOrb.uid);
   if(u?.j?.[selOrb.kind])return (selOrb.kind==='red'?'🔴 正在调控场上「赫」':'🔵 正在调控场上「苍」')+' · 免费调节输出(0-100%) / 不消失'+(selOrb.kind==='red'?' / 回旋':'')+'（不消耗行动点）';
  }
- if(!Y()&&!P.over&&P.pl[P.turn]?.ap<=0&&canFreeTurn(P.turn))return '⚡ 行动点已用完 · 仍有免费操作或独立式神行动，完成后点「结束回合」';
+ const q=liveFreeIntent();
+ if(q)return '⚡ '+(q.active?'确认或取消':'末行动后打开')+'「'+intentTitle(q)+'」 · 不会自动施术';
+ if(!Y()&&!P.over&&P.pl[P.turn]?.ap<=0&&canFreeTurn(P.turn))return '⚡ 独立式神仍可行动 · 用完自动结束回合';
  return '';
 }
-function clear(){chosen='';aimPt=null;selOrb=null;orbEditWindow=null;blueMoveAim=false;blueGroupAim=null;redDelayAim=false;shikiAim=null;lastTabUnit=null;g('juBar').classList.remove('show')}
+function clear(){if(freeIntent?.active||freeIntent?.kind==='future'||P.over||P.inMenu)cancelFreeIntent();chosen='';aimPt=null;selOrb=null;blueMoveAim=false;blueGroupAim=null;redDelayAim=false;shikiAim=null;lastTabUnit=null;g('juBar').classList.remove('show')}
 function use(u,k,b,cell=null,prepTarget=null){
- if(busy()||acting()||(!(k==='amp'&&u.j.amp)&&!isFreeDomainAction(u,k)&&!isFreeSupportAction(u,k)&&!Tt(u))||P.anim||P.over||Y()||P.selP!==u.id)return;
+ if(busy()||acting()||sliding()||(!(k==='amp'&&u.j.amp)&&!isFreeDomainAction(u,k)&&!isFreeSupportAction(u,k)&&!Tt(u))||P.anim||P.over||Y()||P.selP!==u.id)return;
  const out=k==='blue'||k==='red'?castPower[k]:k==='prep'||k==='hiddenWheel'?prepTarget:null;
- if(Va.duelCast(u,k,b,cell,out)){chosen='';aimPt=null;selOrb=null;blueMoveAim=false;blueGroupAim=null;redDelayAim=false;if(acting()){Jn();zn()}else nn(u.id)}
+ const q=liveFreeIntent(),bind=q?.kind==='future'&&q.actor===u&&q.key===k;
+ const prior=bind?new Set(k==='blue'?blueOrbs(u):[u.j.red].filter(Boolean)):null;
+ if(Va.duelCast(u,k,b,cell,out)){
+  if(bind&&freeIntent===q){
+   const created=(k==='blue'?blueOrbs(u):[u.j.red].filter(Boolean)).filter(o=>!prior.has(o));
+   if(created.length===1){const o=created[0];Object.assign(q,{kind:q.follow,orbKind:k==='blue'?'orb':'red',orbId:o.id??null,orb:o})}
+   else cancelFreeIntent();
+  }
+  if(freeIntent?.active)finishFreeWindow(u);chosen='';aimPt=null;selOrb=null;blueMoveAim=false;blueGroupAim=null;redDelayAim=false;if(acting()){Jn();zn()}else nn(u.id)}
 }
 function blueFieldText(out){return '常驻吸力'+blueUnitFieldRad(out)+'格 · '+(P.shinjuku?'单苍基础强度'+orbFieldSteps(out)+'（合力按输出折算）':'每拍最多拉'+orbFieldSteps(out)+'格')+' · 借苍范围'+bluePullRange(out)+'格'}
 function renderOrbControl(bar,u,kind,orbId=null){
  const o=currentFieldOrb(u,kind,orbId);if(!o){selOrb=null;return}
+ const sid=x,rnd=P.rnd,turn=P.turn;
+ const liveUI=el=>el.isConnected&&bar.contains(el)&&sid===x&&rnd===P.rnd&&turn===P.turn&&P.selP===u.id&&P.pcs.includes(u)&&u.f===turn&&!P.inMenu&&!P.over&&!Y()&&currentFieldOrb(u,kind,o.id??null)===o;
  const isRed=kind==='red',sk=isRed?'red':'blue',nm=isRed?'赫':'苍';
  const box=document.createElement('div');
  box.className='ju-ctrl'+(isRed?' red':'');
@@ -14446,11 +14561,11 @@ function renderOrbControl(bar,u,kind,orbId=null){
   stat.textContent=draftOut+'% · '+(delta?'补蓝'+delta:'免费')+' · '+extra+(lack?' (咒力不足)':'');
   applyBtn.textContent='确认输出';applyBtn.disabled=lack||draftOut===curOut;applyBtn.className=applyBtn.disabled?'':'aim';
  };
- rng.oninput=()=>{touchOrbEdit(u);syncStat()};
- applyBtn.onclick=()=>{
-  if(busy()||acting()||P.anim||P.over||Y())return;
+ rng.oninput=syncStat;
+ applyBtn.onclick=()=>{if(!liveUI(applyBtn))return;
+  if(busy()||acting()||sliding()||P.anim||P.over||Y())return;
   if(Va.duelOrb(u,kind,'out',draftOut,o.id??null)){
-   touchOrbEdit(u);
+   finishFreeWindow(u);
    if(!currentFieldOrb(u,kind,o.id??null))selOrb=null;
    panel(u);ao(u);zn();Un();
   }else It('咒力不足');
@@ -14460,9 +14575,9 @@ function renderOrbControl(bar,u,kind,orbId=null){
  holdBtn.className=o.hold?'aim':'';
  holdBtn.textContent=o.hold?'✓ 不消失（点取消）':'不消失 ('+orbCEPrice(u,values.orbHoldCost)+'蓝)';
  holdBtn.disabled=!o.hold&&!orbCanSpend(u,values.orbHoldCost);
- holdBtn.onclick=()=>{
-  if(busy()||acting()||P.anim||P.over||Y())return;
-  if(Va.duelOrb(u,kind,'hold',!o.hold,o.id??null)){touchOrbEdit(u);panel(u);ao(u);zn();Un()}else It('咒力不足');
+ holdBtn.onclick=()=>{if(!liveUI(holdBtn))return;
+  if(busy()||acting()||sliding()||P.anim||P.over||Y())return;
+  if(Va.duelOrb(u,kind,'hold',!o.hold,o.id??null)){finishFreeWindow(u);panel(u);ao(u);zn();Un()}else It('咒力不足');
  };
  box.append(head,rng,stat,applyBtn,holdBtn);
  if(!isRed&&canAimBlue(u,o)){
@@ -14483,17 +14598,18 @@ function renderOrbControl(bar,u,kind,orbId=null){
     mvBtn.textContent=isActive?'取消苍位移':(target===u?'借苍位移':'牵引目标')+(isFree?' (0⚡)':' (1⚡)');
     mvBtn.disabled=!target||(!isFree&&!Tt(u))||!blueHasDestination(target,o,u);
    };
-   select.onchange=()=>{touchOrbEdit(u);if(isActive){blueMoveAim={ownerId:u.id,orbRef:o.id??o,targetId:Number(select.value)};panel(u);ao(u);Un()}else refresh()};
-   mvBtn.onclick=()=>{
-    if(busy()||acting()||P.anim||P.over||Y()||currentBlueOrb(u,o)!==o)return;
-    touchOrbEdit(u);blueMoveAim=isActive?false:{ownerId:u.id,orbRef:o.id??o,targetId:Number(select.value)};
+   select.onchange=()=>{if(isActive){blueMoveAim={ownerId:u.id,orbRef:o.id??o,targetId:Number(select.value)};panel(u);ao(u);Un()}else refresh()};
+   mvBtn.onclick=()=>{if(!liveUI(mvBtn))return;
+    if(busy()||acting()||sliding()||P.anim||P.over||Y()||currentBlueOrb(u,o)!==o)return;
+    if(isActive&&freeIntent?.active){cancelFreeIntent();panel(u);ao(u);Un();return}
+    blueMoveAim=isActive?false:{ownerId:u.id,orbRef:o.id??o,targetId:Number(select.value)};
     chosen='';aimPt=null;panel(u);ao(u);Un();
    };
    refresh();if(visible.length>1)box.append(select);box.append(mvBtn);
   }
  }
  if(isRed&&o.flight){
-  const db=document.createElement('button');db.type='button';db.textContent='提前引爆赫 (0⚡)';db.onclick=()=>{if(!Y()&&Va.duelOrb(u,'red','detonate',null,o.id??null)){touchOrbEdit(u);panel(u);ao(u);zn();Un()}};box.append(db);
+  const db=document.createElement('button');db.type='button';db.textContent='提前引爆赫 (0⚡)';db.onclick=()=>{if(liveUI(db)&&!Y()&&!sliding()&&Va.duelOrb(u,'red','detonate',null,o.id??null)){finishFreeWindow(u);panel(u);ao(u);zn();Un()}};box.append(db);
  }
  if(isRed&&!o.flight){
   const loopBtn=document.createElement('button');
@@ -14501,9 +14617,9 @@ function renderOrbControl(bar,u,kind,orbId=null){
   loopBtn.className=o.loop?'aim':'';
   loopBtn.textContent=o.loop?'✓ 已回旋（点取消）':'回旋 ('+orbCEPrice(u,values.redLoopCost)+'蓝)';
   loopBtn.disabled=!o.loop&&!orbCanSpend(u,values.redLoopCost);
-  loopBtn.onclick=()=>{
-   if(busy()||acting()||P.anim||P.over||Y())return;
-   if(Va.duelOrb(u,'red','loop',!o.loop,o.id??null)){touchOrbEdit(u);panel(u);ao(u);zn();Un()}else It('咒力不足');
+  loopBtn.onclick=()=>{if(!liveUI(loopBtn))return;
+   if(busy()||acting()||sliding()||P.anim||P.over||Y())return;
+   if(Va.duelOrb(u,'red','loop',!o.loop,o.id??null)){finishFreeWindow(u);panel(u);ao(u);zn();Un()}else It('咒力不足');
   };
   box.append(loopBtn);
  }
@@ -14511,12 +14627,20 @@ function renderOrbControl(bar,u,kind,orbId=null){
   const swBtn=document.createElement('button');
   swBtn.type='button';
   swBtn.textContent=isRed?'切到苍':'切到赫';
-  swBtn.onclick=()=>{selOrb={uid:u.id,kind:isRed?'orb':'red',id:(isRed?u.j.orb:u.j.red)?.id??null};blueMoveAim=false;panel(u);ao(u);Un()};
+  swBtn.onclick=()=>{if(!liveUI(swBtn))return;if(freeIntent?.active)cancelFreeIntent();selOrb={uid:u.id,kind:isRed?'orb':'red',id:(isRed?u.j.orb:u.j.red)?.id??null};blueMoveAim=false;panel(u);ao(u);Un()};
   box.append(swBtn);
+ }
+ if(P.pl[u.f].ap>0&&!Y()){
+  for(const [kind0,title] of [['orb','调控'+nm],...(!isRed&&canAimBlue(u,o)&&!u.j.freeBlueUsed?[['blueMove','借苍位移']]:[])]){
+   const pre=document.createElement('button');pre.type='button';pre.dataset.freeIntent=kind0;pre.dataset.orbId=String(o.id??'');
+   const on=sameIntent(u,kind0,kind,o);
+   pre.className=on?'aim':'';pre.textContent=(on?'✓ 取消预设：':'末行动后：')+title;
+   pre.onclick=()=>{if(!liveUI(pre))return;armFreeIntent(u,kind0,kind,o);panel(u);ao(u);Un()};box.append(pre);
+  }
  }
  const closeBtn=document.createElement('button');
  closeBtn.type='button';closeBtn.textContent='收起';
- closeBtn.onclick=()=>{selOrb=null;orbEditWindow=null;blueMoveAim=false;panel(u);ao(u);Un()};
+ closeBtn.onclick=()=>{if(!liveUI(closeBtn))return;if(freeIntent?.active)cancelFreeIntent();selOrb=null;blueMoveAim=false;panel(u);ao(u);Un()};
  box.append(closeBtn);
  syncStat();
  bar.append(box);
@@ -14582,6 +14706,8 @@ function duelWhy(u,k){
 let duelFamilyTab=null;
 function panel(u){
  const bar=g('juBar');bar.classList.toggle('show',!!u.j);
+ const uiSid=x,uiRnd=P.rnd,uiTurn=P.turn;
+ const liveUI=el=>el.isConnected&&bar.contains(el)&&uiSid===x&&uiRnd===P.rnd&&uiTurn===P.turn&&P.selP===u.id&&P.pcs.includes(u)&&u.f===uiTurn&&!P.inMenu&&!P.over&&!Y();
  if(!u.j)return;
  const j=u.j,list=keys(u);
  let prepSelection=prepSkills(u)[0],hiddenSelection='void';
@@ -14602,12 +14728,13 @@ function panel(u){
  const nm=document.createElement('b');nm.textContent=families.find(x=>x[0]===duelFamilyTab)?.[1]||'术式';
  const ap=document.createElement('span');ap.textContent='⚡ '+Lt(u)+' · 咒力 '+u.mana;
  const close=document.createElement('button');close.type='button';close.textContent='收起';close.setAttribute('aria-label','收起术式菜单');
- close.onclick=()=>pickFamily(null);
+ close.onclick=()=>{if(liveUI(close))pickFamily(null)};
  title.append(nm,ap,close);
  const cards=document.createElement('div');cards.className='duel-cards';
  const opts=document.createElement('div');opts.className='duel-options';
  ctx.append(title,cards,opts);
  function pickFamily(id){
+  if(freeIntent?.active||freeIntent?.kind==='future')cancelFreeIntent();
   chosen='';aimPt=null;selOrb=null;blueMoveAim=false;blueGroupAim=null;redDelayAim=false;shikiAim=null;
   duelFamilyTab=id;panel(u);ao(u);Un();
  }
@@ -14631,7 +14758,7 @@ function panel(u){
   const art=document.createElement('i');art.className='duel-icon '+icon;art.textContent=({shadow:'影',domain:'域',amp:'盾',heal:'✚'})[icon]||'';
   const lbl=document.createElement('b');lbl.textContent=name;tab.append(art,lbl);
   const count=document.createElement('small');count.textContent=avail+'项';tab.append(count);
-  tab.onclick=()=>pickFamily(duelFamilyTab===id?null:id);tabs.append(tab);
+  tab.onclick=()=>{if(liveUI(tab))pickFamily(duelFamilyTab===id?null:id)};tabs.append(tab);
  }
  bar.append(ctx,tabs);
  for(const k of list){
@@ -14650,6 +14777,9 @@ function panel(u){
   btn.append(sub);
   if(duelFamily(u,k)!==duelFamilyTab)btn.classList.add('ju-hide');
   btn.onclick=()=>{
+   if(!liveUI(btn)||sliding())return;
+   if(freeIntent?.kind==='future')cancelFreeIntent();
+   if(freeIntent?.active)cancelFreeIntent();
    shikiAim=null;
    if(k==='prep')return use(u,k,null,null,prepSelection);
    if(k==='hiddenWheel')return use(u,k,null,null,hiddenSelection);
@@ -14660,6 +14790,25 @@ function panel(u){
    if(chosen&&!isAimRay(chosen)&&!P.moves.length&&!P.atks.length)It(k==='heavy'?(P.shinjuku?'需对手失衡、受控或正在蓄力':'需对手被定身或脑损达上限'):'没有范围内的目标');
   };
   cards.append(btn);
+  if(duelFamily(u,k)===duelFamilyTab&&P.pl[u.f].ap>0&&!Y()&&!btn.disabled&&(freeSkill(u,k)||k==='reserveShadowRescue')){
+   const pre=document.createElement('button');pre.type='button';pre.dataset.freeIntent=k;
+   const on=sameIntent(u,'skill',k);
+   pre.className=on?'aim':'';pre.textContent=(on?'✓ 取消预设：':'末行动后：')+(k==='amp'?'解除展延':label(k));
+   pre.onclick=()=>{if(!liveUI(pre))return;armFreeIntent(u,'skill',k,null,k==='hiddenWheel'?hiddenSelection:null);panel(u);ao(u);Un()};opts.append(pre);
+  }
+ }
+ const intent=liveFreeIntent();
+ if(intent){
+  const card=document.createElement('div');card.className='ju-ctrl';
+  const text=document.createElement('span');text.textContent=(intent.active?'待确认：':'已预约：')+intentTitle(intent);card.append(text);
+  if(intent.active&&intent.kind==='skill'&&intent.actor===u){
+   const cf=document.createElement('button');cf.type='button';cf.dataset.freeIntentConfirm='1';cf.className='aim';cf.textContent='确认'+intentTitle(intent);
+   cf.disabled=!legalFreeIntent(intent);
+   cf.onclick=()=>{if(liveUI(cf)&&freeIntent===intent&&legalFreeIntent(intent))use(u,intent.key,null,null,intent.param)};card.append(cf);
+  }
+  const cancel=document.createElement('button');cancel.type='button';cancel.dataset.freeIntentCancel='1';cancel.textContent='取消预设';
+  cancel.onclick=()=>{if(!liveUI(cancel))return;cancelFreeIntent();panel(u);ao(u);Un()};card.append(cancel);
+  if(intent.active||!ctx.hidden)opts.prepend(card);else bar.append(card);
  }
  if(P.shinjuku&&!blue(u)&&duelFamilyTab==='shadows'){
   const summons=P.mobs.filter(m=>m.mk==='shikigami'&&m.ownerId===u.id&&m.hp>0);
@@ -14670,7 +14819,7 @@ function panel(u){
     if(act==='spaceArm'&&(m.sk!=='mahoraga'||m.adaptStage<2)||(act==='breakOrb'||act==='guardOwner')&&m.sk!=='mahoraga'||act==='regen'&&m.sk!=='agito'||act==='attack'&&m.sk==='rabbit')continue;
     const b=document.createElement('button');b.type='button';b.textContent=name;
     const q=shikiTargets(u,m,act);b.disabled=!q.m.length&&!q.a.length;b.classList.toggle('aim',shikiAim?.id===m.id&&shikiAim.action===act);
-    b.onclick=()=>{chosen='';aimPt=null;selOrb=null;blueMoveAim=false;shikiAim={ownerId:u.id,id:m.id,action:act};panel(u);ao(u);Un()};box.append(b);
+    b.onclick=()=>{if(!liveUI(b)||sliding())return;if(freeIntent?.active||freeIntent?.kind==='future')cancelFreeIntent();chosen='';aimPt=null;selOrb=null;blueMoveAim=false;shikiAim={ownerId:u.id,id:m.id,action:act};panel(u);ao(u);Un()};box.append(b);
    }
    opts.append(box);
   }
@@ -14689,30 +14838,30 @@ function panel(u){
   for(const orb of duelFamilyTab==='blue'?blueOrbs(u):[]){
    const ob=document.createElement('button');ob.type='button';ob.className=selOrb?.kind==='orb'&&(selOrb.id==null?orb===j.orb:selOrb.id===orb.id)?'aim':'';
    ob.textContent='🔵 调控苍 ('+(orb.c+1)+','+(orb.r+1)+') '+(orb.out??50)+'%'+(orb.hold?' ∞':'')+' (0⚡)';
-   ob.onclick=()=>{chosen='';aimPt=null;blueMoveAim=false;blueGroupAim=null;redDelayAim=false;selOrb=ob.className==='aim'?null:{uid:u.id,kind:'orb',id:orb.id??null};panel(u);ao(u);Un()};
+   ob.onclick=()=>{if(!liveUI(ob))return;if(freeIntent?.active)cancelFreeIntent();chosen='';aimPt=null;blueMoveAim=false;blueGroupAim=null;redDelayAim=false;selOrb=ob.className==='aim'?null:{uid:u.id,kind:'orb',id:orb.id??null};panel(u);ao(u);Un()};
    opts.append(ob);
   }
   if(j.red&&duelFamilyTab==='red'){
    const rb=document.createElement('button');
    rb.type='button';rb.className=selOrb?.kind==='red'?'aim':'';
    rb.textContent='🔴 调控赫 '+(j.red.out??50)+'%'+(j.red.loop?' ↺':'')+(j.red.hold?' ∞':'')+' (0⚡)';
-   rb.onclick=()=>{chosen='';aimPt=null;blueMoveAim=false;blueGroupAim=null;redDelayAim=false;selOrb=selOrb?.kind==='red'?null:{uid:u.id,kind:'red',id:j.red.id??null};panel(u);ao(u);Un()};
+   rb.onclick=()=>{if(!liveUI(rb))return;if(freeIntent?.active)cancelFreeIntent();chosen='';aimPt=null;blueMoveAim=false;blueGroupAim=null;redDelayAim=false;selOrb=selOrb?.kind==='red'?null:{uid:u.id,kind:'red',id:j.red.id??null};panel(u);ao(u);Un()};
    opts.append(rb);
   }
  }
  if(P.shinjuku&&chosen==='blue'&&valid(u,'blue')){
   const groupBtn=document.createElement('button');groupBtn.type='button';
-  groupBtn.textContent=blueGroupAim?'取消多苍布置':'多苍布置（1⚡）';groupBtn.onclick=()=>{blueGroupAim=blueGroupAim?null:[];redDelayAim=false;panel(u);ao(u);Un()};opts.append(groupBtn);
+  groupBtn.textContent=blueGroupAim?'取消多苍布置':'多苍布置（1⚡）';groupBtn.onclick=()=>{if(!liveUI(groupBtn))return;if(freeIntent?.kind==='future')cancelFreeIntent();blueGroupAim=blueGroupAim?null:[];redDelayAim=false;panel(u);ao(u);Un()};opts.append(groupBtn);
   if(blueGroupAim){
    const confirm=document.createElement('button');confirm.type='button';confirm.className='aim';confirm.dataset.blueGroupConfirm='1';confirm.textContent='确认布置 '+blueGroupAim.length+' 颗 '+blueGroupAim.map(p=>'('+(p.c+1)+','+(p.r+1)+')').join(' ');
    confirm.disabled=!blueGroupAim.length||!blueAllowed(u,castPower.blue,blueGroupAim.length)||!orbCanSpend(u,orbCost('blue',castPower.blue)*blueGroupAim.length);
-   confirm.onclick=()=>{use(u,'blue',{blueGroup:true,points:blueGroupAim.map(point)})};opts.append(confirm);
+   confirm.onclick=()=>{if(!liveUI(confirm))return;use(u,'blue',{blueGroup:true,points:blueGroupAim.map(point)})};opts.append(confirm);
   }
  }
  if(P.shinjuku&&chosen==='red'&&valid(u,'red')){
   const delayBtn=document.createElement('button');delayBtn.type='button';delayBtn.className=redDelayAim?'aim':'';
-  delayBtn.textContent=redDelayAim===true?'取消延迟赫':'延迟赫（选落点）';delayBtn.onclick=()=>{redDelayAim=redDelayAim===true?false:true;blueGroupAim=null;panel(u);ao(u);Un()};opts.append(delayBtn);
-  const loopBtn=document.createElement('button');loopBtn.type='button';loopBtn.textContent=(redDelayAim==='loop'?'取消回旋赫':'回旋赫（下回合，追加'+cePrice(u,values.redLoopCost)+'蓝）');loopBtn.onclick=()=>{redDelayAim=redDelayAim==='loop'?false:'loop';blueGroupAim=null;panel(u);ao(u);Un()};opts.append(loopBtn);
+  delayBtn.textContent=redDelayAim===true?'取消延迟赫':'延迟赫（选落点）';delayBtn.onclick=()=>{if(!liveUI(delayBtn))return;if(freeIntent?.kind==='future')cancelFreeIntent();redDelayAim=redDelayAim===true?false:true;blueGroupAim=null;panel(u);ao(u);Un()};opts.append(delayBtn);
+  const loopBtn=document.createElement('button');loopBtn.type='button';loopBtn.textContent=(redDelayAim==='loop'?'取消回旋赫':'回旋赫（下回合，追加'+cePrice(u,values.redLoopCost)+'蓝）');loopBtn.onclick=()=>{if(!liveUI(loopBtn))return;if(freeIntent?.kind==='future')cancelFreeIntent();redDelayAim=redDelayAim==='loop'?false:'loop';blueGroupAim=null;panel(u);ao(u);Un()};opts.append(loopBtn);
  }
  if((chosen==='blue'||chosen==='red')&&valid(u,chosen)){
   const isRed=chosen==='red',box=document.createElement('div');
@@ -14735,13 +14884,21 @@ function panel(u){
   rng.oninput=syncCast;
   box.append(lbl,rng,stat);
   syncCast();
+  if(P.pl[u.f].ap>0&&!Y()&&(isRed||!blueGroupAim||blueGroupAim.length===1)){
+   const k0=chosen;
+   for(const [follow,title] of [['orb','调控新'+(isRed?'赫':'苍')],...(!isRed&&!u.j.freeBlueUsed?[['blueMove','借新苍位移']]:[])]){
+    const pre=document.createElement('button');pre.type='button';pre.dataset.freeIntent='new-'+follow;
+    const on=sameCastIntent(u,k0,follow);pre.className=on?'aim':'';pre.textContent=(on?'✓ 取消预设：':'本次施放后：')+title;
+    pre.onclick=()=>{if(!liveUI(pre))return;armCastIntent(u,k0,follow);panel(u);ao(u);Un()};box.append(pre);
+   }
+  }
   opts.prepend(box);
  }
  if(isAimRay(chosen)&&aimPt&&valid(u,chosen)){
   const fireBtn=document.createElement('button');
   fireBtn.type='button';fireBtn.className='aim';
   fireBtn.textContent='确认发射「'+label(chosen)+'」';
-  fireBtn.onclick=()=>use(u,chosen,aimPt);
+  fireBtn.onclick=()=>{if(liveUI(fireBtn))use(u,chosen,aimPt)};
   opts.append(fireBtn);
  }
  ctx.scrollTop=oldScroll;
@@ -14792,7 +14949,7 @@ function click(c,r,px,py){
   }
   if(blueMoveAim){
    const aim=blueMoveAim;
-   if(P.moves.some(p=>p.c===c&&p.r===r)&&Va.duelBlueMove(u,{c,r},aim.orbRef,aim.targetId)){blueMoveAim=false;selOrb=null;nn(u.id)}
+   if(P.moves.some(p=>p.c===c&&p.r===r)&&Va.duelBlueMove(u,{c,r},aim.orbRef,aim.targetId)){finishFreeWindow(u);blueMoveAim=false;selOrb=null;nn(u.id)}
    return true;
   }
   if(P.shinjuku&&chosen==='blue'&&blueGroupAim){
@@ -14823,7 +14980,7 @@ function click(c,r,px,py){
   if(!chosen){
    const hitO=findOwnOrbAt(c,r);
    if(hitO&&!P.atks.some(p=>p.c===c&&p.r===r)){
-    P.selP=hitO.u.id;selOrb={uid:hitO.u.id,kind:hitO.kind,id:hitO.id};panel(hitO.u);ao(hitO.u);Un();
+    if(freeIntent?.active)cancelFreeIntent();P.selP=hitO.u.id;selOrb={uid:hitO.u.id,kind:hitO.kind,id:hitO.id};panel(hitO.u);ao(hitO.u);Un();
     if(P.snd)he(520,680,.06,'sine');
     return true;
    }
@@ -15142,8 +15299,8 @@ function getPlasma(isBlue){
  if(isBlue)return plasmaBlue||(plasmaBlue=buildPlasmaSheet(true));
  return plasmaRed||(plasmaRed=buildPlasmaSheet(false));
 }
-function reloadAssets(){
- plasmaBlue=plasmaRed=null;
+function reloadAssets(resetPlasma=true){
+ if(resetPlasma)plasmaBlue=plasmaRed=null;
  if(hands.complete&&!hands.naturalWidth)hands.src='duel/hands.webp';
  if(portraits.complete&&!portraits.naturalWidth)portraits.src='duel/seals.webp';
  if(art.gojo.complete&&!art.gojo.naturalWidth)art.gojo.src='icons/gojo.webp';
@@ -15165,7 +15322,7 @@ const busy=()=>!!(scene&&scene.sid===x&&!P.inMenu&&!P.over);
 const ease=p=>(p=Math.max(0,Math.min(1,p)),p*p*(3-2*p));
 function reset(){
  if(scene){clearTimeout(scene.timer);for(const a of scene.voices)a.pause()}
- scene=null;effects=[];scars=[];callout=null;pendingDelay01=null;freeze=null;clearJolt();clearTimeout(lockTimer);actionLock=0;actionLockSid=-1;for(const q of slides){q.u.rx=q.u.c;q.u.ry=q.u.r}slides=[];opened.clear();chosen='';aimPt=null;lastTabUnit=null;castPower={blue:50,red:50};castOutOverride=null;selOrb=null;orbEditWindow=null;blueMoveAim=false;blueGroupAim=null;redDelayAim=false;shikiAim=null;
+ scene=null;effects=[];scars=[];callout=null;pendingDelay01=null;freeze=null;clearJolt();clearTimeout(lockTimer);actionLock=0;actionLockSid=-1;for(const q of slides){q.u.rx=q.u.c;q.u.ry=q.u.r}slides=[];opened.clear();chosen='';aimPt=null;lastTabUnit=null;castPower={blue:50,red:50};castOutOverride=null;selOrb=null;freeIntent=null;blueMoveAim=false;blueGroupAim=null;redDelayAim=false;shikiAim=null;
 }
 function arrival(units=fighters().filter(blue)){
  if(busy()||P.inMenu||P.over||P.shinjuku)return;
@@ -17421,7 +17578,7 @@ function front(t){
   }
  }
 }
-return {stage,sukunaFinalGoal,sukunaWorldQuote,tenShadowsActive,resolveDomainBeat,domainReadyPreview,domainShellRad,initialDomainGeometry,aiGojoCanDeclare,inDomainBatch,refreshDomainContacts,brainLimit,busy,acting,lockEnd,aiming,hint,blackFlashFrame,arrival,gridSample,reset,pause,sound,inspect,make,makeShikigami,makeTerrain,spawnTerrain,setupShinjukuTerrain,onTerrainDestroyed,drawTerrain,cast,orbAct,blueMove,bluePullRange,blueValidTargets,blueOrbs,blueTotal,blueRoom,currentFieldOrb,removeFieldOrb,clearBlueOrbs,combinedBluePath,advanceRedFlight,orbContact,triggerContactFusion,resolvePiercingWaterTrace,resolvePhase4Water,tryReservedDodge,simulateProjectileGravity,pullRubble,reactBrace,applyStagger,exposePhenomenon,scheduleEvent,resolveEvents,endTurn,perceptionWindow,triggerReservedBrace,advanceExposureBeat,tryReservedShadowRescue,shadowRescueQuote,rabbitBlocksLine,mahoNeutralized,shikigamiAction,shikiTargets,throwable,shadowRoutes,guardRedirect,launchWaterProjectile,resolveWaterProjectiles,hiddenAdaptExposure,tryReservedRescue,tickSupport,voidRescueReady,isFreeSupportAction,canFreeUnit,canFreeTurn,damagePacket,cePrice,recordCE,outputCap,healingQuote,guard,onDamage,onShikigamiDeath,onFighterDeath,tick,plan,move,speed,offerAI,offerFreeAI,click,panel,clear,preview,split,draw,drawFieldOrbs,drawShikigami,back,front,drawInZone,hiddenInClosedDomain,inspectRows,inspectShikigami,developerPanel,editGlobal,resetRules,reloadAssets,setBeliefAIEnabled,getBeliefState,observeDuelAction,observeDuelHit,beliefPlan,values};
+return {stage,sliding,settling,advanceFreeIntent,cancelFreeIntent,sukunaFinalGoal,sukunaWorldQuote,tenShadowsActive,resolveDomainBeat,domainReadyPreview,domainShellRad,initialDomainGeometry,aiGojoCanDeclare,inDomainBatch,refreshDomainContacts,brainLimit,busy,acting,lockEnd,aiming,hint,blackFlashFrame,arrival,gridSample,reset,pause,sound,inspect,make,makeShikigami,makeTerrain,spawnTerrain,setupShinjukuTerrain,onTerrainDestroyed,drawTerrain,cast,orbAct,blueMove,bluePullRange,blueValidTargets,blueOrbs,blueTotal,blueRoom,currentFieldOrb,removeFieldOrb,clearBlueOrbs,combinedBluePath,advanceRedFlight,orbContact,triggerContactFusion,resolvePiercingWaterTrace,resolvePhase4Water,tryReservedDodge,simulateProjectileGravity,pullRubble,reactBrace,applyStagger,exposePhenomenon,scheduleEvent,resolveEvents,endTurn,perceptionWindow,triggerReservedBrace,advanceExposureBeat,tryReservedShadowRescue,shadowRescueQuote,rabbitBlocksLine,mahoNeutralized,shikigamiAction,shikiTargets,throwable,shadowRoutes,guardRedirect,launchWaterProjectile,resolveWaterProjectiles,hiddenAdaptExposure,tryReservedRescue,tickSupport,voidRescueReady,isFreeSupportAction,canFreeUnit,canFreeTurn,damagePacket,cePrice,recordCE,outputCap,healingQuote,guard,onDamage,onShikigamiDeath,onFighterDeath,tick,plan,move,speed,offerAI,offerFreeAI,click,panel,clear,preview,split,draw,drawFieldOrbs,drawShikigami,back,front,drawInZone,hiddenInClosedDomain,inspectRows,inspectShikigami,developerPanel,editGlobal,resetRules,reloadAssets,setBeliefAIEnabled,getBeliefState,observeDuelAction,observeDuelHit,beliefPlan,values};
 })();
 const recruits = {
 sukuna:{price:260,age:5,make:(...a)=>Duel.make("sukuna",...a),card:"csukuna",cost:"sukunaCost",limit:"sukunaLim",name:"两面宿傩",ut:"sukuna"},
@@ -18833,7 +18990,7 @@ document.querySelectorAll(".modal").forEach(e => e.onclick = n => {
 n.target === e && "mVic" !== e.id && t(e.id);
 }), function() {
 const t = () => {
-document.hidden || (null !== pa && performance.now() - pa > 1500 && (ga = !0), pa = null,
+document.hidden || (null !== pa && performance.now() - pa > 1500 && (resumeAssetsPending = !0), pa = null,
 ma = -1 / 0, ba(), resumeMatchMusic());
 };
 window.addEventListener("pointerdown",resumeMatchMusic,{passive:true});
@@ -18843,7 +19000,7 @@ pa = performance.now();
 }), window.addEventListener("focus", t), window.addEventListener("pageshow", e => {
 e.persisted && (ga = !0, t());
 }), document.addEventListener("visibilitychange", () => {
-ga = !0, document.hidden ? Sh.clear() : t();
+if(document.hidden)Sh.clear();else{resumeAssetsPending=true;t()}
 });
 for (const t of [ b, na, ea, Is, Fs, js ]) t.addEventListener?.("contextrestored", () => {
 ga = !0, ba();
@@ -18939,7 +19096,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.36',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.37',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
