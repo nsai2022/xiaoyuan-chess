@@ -4306,7 +4306,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.30</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.31</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -13750,7 +13750,10 @@ function beliefFreeAI(u,offer){
    const a=shikiTargets(u,m,'breakOrb').a.filter(q=>visIds.has(q.id));if(a.length)action=['breakOrb',a[0]];
    const hz=hazards().find(h=>h.f!==m.f&&dist(m,h)<=h.maxRad);
    if(!action&&hz){const safe=mv.filter(q=>dist(q,hz)>dist(m,hz)).sort((a,b)=>dist(b,hz)-dist(a,hz))[0];if(safe)action=['move',safe]}
-   if(!action){const ad=u.j.adapts||{},orbs=visible.flatMap(w=>(w.orbs||[]).filter(o=>(ad[o.kind==='orb'?'blue':'red']||0)>=2)).sort((a,b)=>dist(m,a)-dist(m,b));const orb=orbs[0];if(orb){const dest=mv.filter(q=>dist(q,orb)<dist(m,orb)).sort((a,b)=>dist(a,orb)-dist(b,orb))[0];if(dest)action=['move',dest]}}
+   if(!action){const ad=u.j.adapts||{},orbs=visible.flatMap(w=>(w.orbs||[]).filter(o=>(ad[o.kind==='orb'?'blue':'red']||0)>=2)).sort((a,b)=>dist(m,a)-dist(m,b));const orb=orbs[0];if(orb){const dest=mv.filter(q=>dist(q,orb)<dist(m,orb)).sort((a,b)=>dist(a,orb)-dist(b,orb))[0];if(dest){
+    const dangerousPursuit=P.shinjuku&&(P.ad[u.f]||'hard')==='hard'&&m.adaptStage>=2&&u.j.worldReady&&rival?.known&&!rival.concealed&&!rival.stunned&&it(m,rival)>1&&it(dest,rival)<=1&&m.hp<=values.gojoDmg*(rival.injuredArm?.8:1)&&!hz;
+    const ranged= dangerousPursuit?shikiTargets(u,m,'attack').a.find(q=>q.id===rival.id):null;
+    action=ranged?['attack',ranged]:['move',dest]}}}
   }
   if(!action){
    const neutral=beliefMemory(u).observations.some(e=>e.other===rival?.id&&e.kind==='probe'&&e.skill==='mahoSlash'&&e.lost>0&&e.rnd===P.rnd&&e.turn===P.turn);
@@ -18483,7 +18486,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.30',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.31',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
