@@ -4306,7 +4306,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.32</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.33</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -13738,7 +13738,22 @@ function beliefFreeAI(u,offer){
    else if(!action){
     const toward=mv.filter(q=>dist(q,rival)<dist(m,rival));
     const risk=q=>hazards().some(h=>h.f!==m.f&&dist(q,h)<=h.maxRad)?200:0;
-    toward.sort((a,b)=>dist(a,rival)+risk(a)-dist(b,rival)-risk(b));if(toward.length)action=['move',toward[0]];
+    toward.sort((a,b)=>dist(a,rival)+risk(a)-dist(b,rival)-risk(b));
+    let dest=toward[0];
+    if(dest&&P.shinjuku&&(P.ad[u.f]||'hard')==='hard'&&m.adaptStage<2&&u.j.wheelOn===false&&
+      rival.known===true&&!rival.concealed&&!rival.stunned&&!rival.burn&&!rival.amp&&
+      !hazards().some(h=>h.f!==m.f&&dist(m,h)<=h.maxRad)&&it(m,rival)>2&&it(dest,rival)<=1&&
+      !shikiTargets(u,m,'breakOrb').a.some(q=>visible.some(w=>w.known===true&&w.id===q.id&&w.orbs?.some(o=>o.id===q.orbId&&o.retainedCue!==undefined)))&&beliefMemory(u).opponents[String(rival.id)]?.skills?.red?.seen){
+     const ad=u.j.adapts?.red||0;
+     const redRisk=ad<2?orbDmg('red',100)*(ad===1?.55:1):0;
+     const physical=values.gojoDmg*(rival.injuredArm?.8:1);
+     if(redRisk>0&&redRisk<m.hp&&m.hp<=redRisk+physical){
+      const currentRisk=sukunaMahoRisk(u,m,rival,dest);
+      const stand=toward.find(p=>it(p,rival)===2&&risk(p)<=risk(dest)&&sukunaMahoRisk(u,m,rival,p)<=currentRisk+1e-6);
+      if(stand)dest=stand;
+     }
+    }
+    if(dest)action=['move',dest];
    }
   }
   if(!action&&m.sk==='mahoraga'&&m.adaptStage>=2&&u.j.worldReady&&
@@ -18492,7 +18507,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.32',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.33',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
