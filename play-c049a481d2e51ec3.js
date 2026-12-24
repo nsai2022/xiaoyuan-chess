@@ -4321,7 +4321,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.47</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.48</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -11128,6 +11128,45 @@ if(G&&endgameMode&&currentlyKnown&&j.brain>=brainLimit()&&ap===1&&main.stunned&&
   }
  }
  const ownMove=mem.lastOwnMove,ownRecovery=mem.lastReciprocalRecovery;
+ // A paid departure from critical melee range is not complete if the last
+ // action simply returns to that same known danger without a usable attack.
+ // Annotate real offered escapes; the accepted movement ledger commits it.
+ const retreatOrbs=main.orbs||[];
+ const escapeContext=endgameMode&&!G&&currentlyKnown&&foes.length===1&&sukunaGoal?.stage==='probe'&&
+   j.wheelOn&&!j.mahoDead&&j.adapt<4&&!j.phenomena?.inf?.seen&&beliefInfinity(main)&&!j.worldReady&&!j.spaceObserved&&
+   !j.amp&&!j.zone&&!j.pending&&!j.charge&&!j.hiddenAdapt?.active&&!j.burn&&!j.loan&&!j.stun&&!j.stagger&&!u.jStun&&
+   !main.zone&&!main.stunned&&(!main.action||main.action.kind==='rest'||main.action.completed===true)&&
+   !castThreat&&!declarationThreat&&!preservingCombo&&!fusionDanger&&
+   !P.mobs.some(m=>m.hp>0&&m.mk==='shikigami'&&m.ownerId===u.id)&&
+   retreatOrbs.length<=1&&retreatOrbs.every(o=>o.kind==='orb'&&!o.moving&&o.retainedCue===true)&&
+   !['world','worldVow','manifestMaho','shrine','shrineCompact','shrineClosed','observeSpace','cut','cleave','web','fire'].some(legal)&&
+   legal('fist')&&!publicSplit(u,main)&&!hazards().some(h=>h.f!==u.f&&dist(u,h)<=h.maxRad);
+ if(escapeContext){
+  const pathSafe=p=>Array.isArray(p?.path)&&p.path.length>1&&p.path[0].c===u.c&&p.path[0].r===u.r&&p.path.at(-1).c===p.c&&p.path.at(-1).r===p.r&&
+   p.path.every(x=>World.here(u.f,x.c,x.r)&&!publicSplit(x,main)&&!hazards().some(h=>h.f!==u.f&&dist(x,h)<=h.maxRad));
+  const riskAt=p=>{const raw=sukunaMeleeRisk(u,main,p);return netLoop?Math.min(raw,Math.max(110,observedBurst)):raw};
+  const visibleOrbs=retreatOrbs.map(o=>({id:o.id,c:o.c,r:o.r,kind:o.kind,moving:o.moving,retainedCue:o.retainedCue}));
+  if(ap===2&&meleeCritical&&mainDistance<=1&&opts.some(o=>o.k==='fist'&&o.estimate?.targetId===main.id&&o.estimate.damage===0)&&
+    opts.every(o=>o.k==='move'||o.k==='rest'||o.k==='fist'&&o.estimate?.targetId===main.id&&o.estimate.damage===0)){
+   for(const o of result)if(o.k==='move'&&it(o.b,main)>1&&pathSafe(o.b)){
+    const after=riskAt(o.b),threatAfter=obsThreat(o.b);
+    if(after<meleeNow&&!sukunaCriticalMelee(u,after,netLoop)&&threatAfter<=danger)
+     o.criticalEscape={targetId:main.id,target:point(main),targetHp:main.hp,orbs:visibleOrbs,ownerHp:u.hp,ownerCe:u.mana,
+      riskBefore:meleeNow,riskAfter:after,dangerBefore:danger,dangerAfter:threatAfter};
+   }
+  }
+  const prior=ownMove?.criticalEscape,lead=result[0];
+  if(ap===1&&!meleeCritical&&prior&&ownMove.rnd===P.rnd&&ownMove.turn===u.f&&ownMove.acts===u.acts&&ownMove.apAfter===1&&
+    ownMove.to?.c===u.c&&ownMove.to?.r===u.r&&prior.ownerHp===u.hp&&prior.ownerCe===u.mana&&prior.targetId===main.id&&prior.targetHp===main.hp&&
+    prior.target?.c===main.c&&prior.target?.r===main.r&&JSON.stringify(prior.orbs)===JSON.stringify(visibleOrbs)&&
+    prior.riskAfter===meleeNow&&prior.dangerAfter===danger&&lead?.k==='move'&&lead.b.c===ownMove.from?.c&&lead.b.r===ownMove.from?.r&&
+    riskAt(lead.b)===prior.riskBefore&&obsThreat(lead.b)===prior.dangerBefore&&pathSafe(lead.b)&&
+    opts.every(o=>o.k==='rest'||o.k==='move'&&it(o.b,main)<=1&&riskAt(o.b)>meleeNow&&obsThreat(o.b)>=danger&&
+      sukunaCriticalMelee(u,riskAt(o.b),netLoop))){
+   const recovery=result.find(o=>o.k==='rest'&&legal('rest')&&u.mmana-u.mana>=50);
+   if(recovery){const index=result.indexOf(recovery),score=lead.s;lead.s=recovery.s;recovery.s=score;result[0]=recovery;result[index]=lead;}
+  }
+ }
  const reciprocal=p=>ownMove&&ownMove.turn===u.f&&ownMove.to?.c===u.c&&ownMove.to?.r===u.r&&ownMove.from?.c===p.c&&ownMove.from?.r===p.r&&
    (ownMove.rnd===P.rnd&&ownMove.acts===u.acts||ownMove.rnd===P.rnd-1&&ownMove.apAfter===0&&j.brain>=brainLimit());
  const continuation=ap===1&&ownRecovery?.turn===u.f&&ownRecovery.rnd===P.rnd&&ownRecovery.acts===u.acts&&ownRecovery.c===u.c&&ownRecovery.r===u.r;
@@ -14777,13 +14816,14 @@ function offerAI(u,offer){
    });
   }else if(k==='move'){
    offer(900+a.s,'doMove',u,[b.c,b.r],done=>{
-    const track=P.shinjuku&&u.ut==='sukuna'&&(P.ad[u.f]||'hard')==='hard',trackFusion=P.shinjuku&&blue(u)&&(P.ad[u.f]||'hard')==='hard'&&u.j.cd.red===1&&a.fusionPosition,
+    const track=P.shinjuku&&u.ut==='sukuna'&&(P.ad[u.f]||'hard')==='hard',trackEscape=track&&a.criticalEscape,trackFusion=P.shinjuku&&blue(u)&&(P.ad[u.f]||'hard')==='hard'&&u.j.cd.red===1&&a.fusionPosition,
       from={c:u.c,r:u.r},rnd=P.rnd,turn=P.turn,acts=u.acts,ap=P.pl[u.f].ap;
     return an(u,b.c,b.r,()=>{
      if(u.c===b.c&&u.r===b.r){
       confirmGojoGoal(u,a,[]);
       if(track&&P.pcs.includes(u)&&P.rnd===rnd&&P.turn===turn&&u.f===turn&&u.acts>acts&&P.pl[u.f].ap<ap&&(u.c!==from.c||u.r!==from.r))
-       beliefMemory(u).lastOwnMove={from,to:{c:u.c,r:u.r},rnd,turn,acts:u.acts,apAfter:P.pl[u.f].ap};
+       beliefMemory(u).lastOwnMove={from,to:{c:u.c,r:u.r},rnd,turn,acts:u.acts,apAfter:P.pl[u.f].ap,
+        ...(trackEscape&&ap===2&&P.pl[u.f].ap===1&&u.acts===acts+1&&u.hp===trackEscape.ownerHp&&u.mana===trackEscape.ownerCe?{criticalEscape:trackEscape}:{})};
       if(trackFusion&&P.pcs.includes(u)&&P.rnd===rnd&&P.turn===turn&&u.f===turn&&u.acts>acts&&P.pl[u.f].ap<ap&&P.pl[u.f].ap===1&&(u.c!==from.c||u.r!==from.r))
        beliefMemory(u).lastFusionPosition={...trackFusion,from,origin:{c:u.c,r:u.r},rnd,turn,acts:u.acts,apAfter:P.pl[u.f].ap};
      }done();
@@ -19622,7 +19662,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.47',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.48',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
