@@ -4321,7 +4321,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.46</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.47</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -11075,6 +11075,58 @@ if(G&&endgameMode&&currentlyKnown&&j.brain>=brainLimit()&&ap===1&&main.stunned&&
   const recovery=result.find(o=>o.k==='rest');
   if(recovery){const lead=result[0],index=result.indexOf(recovery),score=lead.s;lead.s=recovery.s;recovery.s=score;result[0]=recovery;result[index]=lead;}
  }
+ // First wheel contact is useful only if the planned next action can
+ // actually deliver the probe. Quote the already-known return route using
+ // the same critical-risk and movement score, before paying for approach.
+ const wheelProbeHorizon=endgameMode&&!G&&currentlyKnown&&foes.length===1&&j.wheelOn&&!j.mahoDead&&j.adapt<4&&!j.phenomena?.inf?.seen&&
+    sukunaGoal?.stage==='probe'&&(mem.firstProbeWait?.count??0)<3&&beliefInfinity(main)&&!meleeCritical&&!netLoop&&mainDistance>1&&u.hp>u.mhp*.40&&
+    !j.amp&&!j.zone&&!j.pending&&!j.charge&&!j.hiddenAdapt?.active&&!j.burn&&!j.loan&&!j.stun&&!j.stagger&&!u.jStun&&
+    !main.zone&&!main.stunned&&(!main.action||main.action.completed===true||main.action.kind==='rest')&&!main.orbs?.length&&
+    !castThreat&&!declarationThreat&&!preservingCombo&&!fusionDanger&&!j.worldReady&&!j.spaceObserved&&
+    !P.mobs.some(m=>m.hp>0&&m.mk==='shikigami'&&m.ownerId===u.id)&&
+    !['world','worldVow','manifestMaho','shrine','shrineCompact','shrineClosed','observeSpace','cut','cleave','web','fire'].some(legal)&&
+    legal('fist')&&main.hp>u.dmg+values.reinforceDmg&&!publicSplit(u,main)&&
+    opts.every(o=>o.k==='move'||o.k==='rest')&&!routes.some(p=>!p.unknown&&(obsThreat(p)<danger||sukunaMeleeRisk(u,main,p)<meleeNow))&&!hazards().some(h=>h.f!==u.f&&dist(u,h)<=h.maxRad)&&result[0]?.k==='move';
+ if(wheelProbeHorizon&&ap===2){
+  const lead=result[0],p=lead.b,raw=sukunaMeleeRisk(u,main,p),pd=obsThreat(p);
+  // A path already returned by World.routes is legal in reverse while these
+  // public/own states remain unchanged; no future enemy response is assumed.
+  const path=p.path,steps=p.steps||1;
+  const validReverse=Array.isArray(path)&&path.length>1&&path[0].c===u.c&&path[0].r===u.r&&path.at(-1).c===p.c&&path.at(-1).r===p.r&&
+   path.every(x=>World.here(u.f,x.c,x.r)&&!publicSplit(x,main)&&!hazards().some(h=>h.f!==u.f&&dist(x,h)<=h.maxRad));
+  if(it(p,main)<=1&&raw>meleeNow&&sukunaCriticalMelee(u,raw,netLoop)&&validReverse&&follow(opts.find(o=>o.k==='move'&&o.b===p))===0){
+   // At the quoted adjacent origin, returning to today's origin is a d=1
+   // to d>1 movement. Reuse the ordinary movement and critical escape terms.
+   const retreat=25-Math.abs(mainDistance-1)*27+Math.min(155,(pd-danger)*.48)-.25*steps-60-(pd<160?45:0)+
+    350+Math.min(220,(raw-meleeNow)*.65)+Math.min(40,mainDistance*5);
+   const recovery=result.find(o=>o.k==='rest'&&legal('rest')&&u.mmana-u.mana>=50);
+   // The existing initial fist probe is 325 and costs no CE. A difference
+   // greater than the entire RNG spread proves the contradictory position.
+   if(recovery&&retreat>325+rng&&!result.some(o=>o.k==='move'&&obsThreat(o.b)<danger)){
+    const index=result.indexOf(recovery),score=lead.s;lead.s=recovery.s;recovery.s=score;result[0]=recovery;result[index]=lead;
+    recovery.wheelProbeRecovery={targetId:main.id,target:point(main),hp:main.hp};
+   }
+  }
+ }
+ const wheelRecovery=mem.lastWheelProbeRecovery;
+ if(wheelProbeHorizon&&ap===1&&j.cd.rest>0&&wheelRecovery?.turn===u.f&&wheelRecovery.rnd===P.rnd&&wheelRecovery.acts===u.acts&&
+    wheelRecovery.apAfter===1&&wheelRecovery.c===u.c&&wheelRecovery.r===u.r&&wheelRecovery.targetId===main.id&&
+    wheelRecovery.target?.c===main.c&&wheelRecovery.target?.r===main.r&&wheelRecovery.hp===main.hp&&
+    opts.every(o=>o.k==='move')){
+  const unsafe=o=>o.k==='move'&&it(o.b,main)<=1&&obsThreat(o.b)>=danger&&
+   sukunaCriticalMelee(u,sukunaMeleeRisk(u,main,o.b),netLoop);
+  if(unsafe(result[0])){
+   // The paid recovery was completed. Preserve ordinary useful progress
+   // without re-entering a critical adjacent cell on the last action.
+   const safe=result.find(o=>o.k==='move'&&it(o.b,main)>1&&it(o.b,main)<mainDistance&&obsThreat(o.b)<=danger&&
+    sukunaMeleeRisk(u,main,o.b)<=meleeNow&&!publicSplit(o.b,main)&&Array.isArray(o.b.path)&&o.b.path.length>1&&
+    o.b.path.every(p=>World.here(u.f,p.c,p.r)&&!publicSplit(p,main)&&!hazards().some(h=>h.f!==u.f&&dist(p,h)<=h.maxRad)));
+   if(safe){const lead=result[0],index=result.indexOf(safe),score=lead.s;lead.s=safe.s;safe.s=score;result[0]=safe;result[index]=lead;}
+   // No valid ranked action can exploit this last AP without recreating
+   // the very critical approach we avoided.
+   else if(result.every(unsafe)&&opts.every(unsafe))result.length=0;
+  }
+ }
  const ownMove=mem.lastOwnMove,ownRecovery=mem.lastReciprocalRecovery;
  const reciprocal=p=>ownMove&&ownMove.turn===u.f&&ownMove.to?.c===u.c&&ownMove.to?.r===u.r&&ownMove.from?.c===p.c&&ownMove.from?.r===p.r&&
    (ownMove.rnd===P.rnd&&ownMove.acts===u.acts||ownMove.rnd===P.rnd-1&&ownMove.apAfter===0&&j.brain>=brainLimit());
@@ -14740,10 +14792,12 @@ function offerAI(u,offer){
   }else{
    offer(900+a.s,'duelCast',u,[k,b,null,out??null],done=>{
     const before=a.terminalGoal&&k==='blue'?blueOrbs(u).map(o=>o.id):[];
-    const track=a.reciprocalRecovery&&P.shinjuku&&u.ut==='sukuna'&&(P.ad[u.f]||'hard')==='hard',rnd=P.rnd,turn=P.turn,acts=u.acts,ap=P.pl[u.f].ap;
+    const track=a.reciprocalRecovery&&P.shinjuku&&u.ut==='sukuna'&&(P.ad[u.f]||'hard')==='hard',trackWheel=k==='rest'&&P.shinjuku&&u.ut==='sukuna'&&(P.ad[u.f]||'hard')==='hard'&&a.wheelProbeRecovery,rnd=P.rnd,turn=P.turn,acts=u.acts,ap=P.pl[u.f].ap,ce=u.mana,origin=point(u);
     if(aiGojoCanDeclare(u,k)&&Va.duelCast(u,k,b,null,out??null)){
      if(track&&P.pcs.includes(u)&&P.rnd===rnd&&P.turn===turn&&u.f===turn&&u.acts>acts&&P.pl[u.f].ap<ap)
       beliefMemory(u).lastReciprocalRecovery={c:u.c,r:u.r,rnd,turn,acts:u.acts};
+     if(trackWheel&&P.pcs.includes(u)&&P.rnd===rnd&&P.turn===turn&&u.f===turn&&u.acts===acts+1&&P.pl[u.f].ap===ap-1&&P.pl[u.f].ap===1&&u.mana>ce&&u.c===origin.c&&u.r===origin.r)
+      beliefMemory(u).lastWheelProbeRecovery={...trackWheel,c:u.c,r:u.r,rnd,turn,acts:u.acts,apAfter:P.pl[u.f].ap};
      confirmGojoGoal(u,a,before);zn();setTimeout(done,Math.max(70,(k==='heavy'?735:['purple','fire','world','burst'].includes(k)?760:520)/J(),settle()))
     }else done();
    });
@@ -19568,7 +19622,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.46',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.47',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
