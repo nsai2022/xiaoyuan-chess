@@ -372,6 +372,7 @@ col: "#f2b929"
 let M = b.getContext("2d");
 const y = () => Array(20).fill(null);
 let x = 0, k = 1, v = 36, w = 1, S = "weapon", C = null, L = null;
+let boardRasterRevision=0;
 const T = {
 black: [ "random" ],
 red: [ "random" ]
@@ -1235,6 +1236,7 @@ for (const {tp: n, e: o} of e) Xe(o) || (Qt((o.c + .5) * v, (o.r + .15) * v, "�
 tn(t, n, o, kt(t), !1, t.c, t.r, !1,null,undefined,{area:true}));
 }
 function qe() {
+boardRasterRevision++;
 if(Duel.inDomainBatch?.())return false;
 Civ.restoreOre();Civ.watch();
 de();
@@ -3173,6 +3175,7 @@ const t = P.pcs.filter(t => t.f === P.turn && (f.includes(t.ut) || "devourer" ==
 g("hBoss").classList.toggle("hidden", !o), StI(g("hBossTxt"), o);
 }
 function zn() {
+boardRasterRevision++;
 Oa();Civ.hud();
 const t = P.pl[P.turn], e=Tank.population(P.turn), n = St(P.turn).max;
 g("hGold").textContent = t.g, g("hPcs").textContent = `${e}/${Civ.values.recruit.population}`, g("hTech").textContent = et(P.turn),
@@ -3793,6 +3796,7 @@ function go(){
 }
 let bo = !0, Mo = null;
 function yo() {
+boardRasterRevision++;
 bo = !0;
 }
 function xo(t, e, n) {
@@ -4317,7 +4321,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.41</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.42</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -4472,6 +4476,68 @@ const r=Math.min(b.width,Math.ceil(q[2]*w)), d=Math.min(b.height,Math.ceil(q[3]*
 return r<=l||d<=t ? [0,0,1,1] : [l,t,r-l,d-t];
 }
 let ua = !1, ha = !1, ma = -1 / 0, pa = null, ga = !1, resumeAssetsPending = !1;
+// Only a proven static, sparsely explored ordinary scene may reuse its
+// already rendered native-DPR bitmap. Simulation and the real HUD/turn
+// callbacks still run on every normal animation frame. All other scenes
+// keep the original renderer unconditionally.
+let staticBoardRaster=null;
+function staticBoardKey(t,light,shade,rect){
+ if(!World.active()||P.inMenu||P.over||Y()||P.anim||P.selP!=null||P.selG!=null||P.tool||P.guardAim||P.moves.length||P.atks.length||
+    Ge||De||$a||hr(t)||q.length||$||R||B||E||H.length||j.length||A||_||I||Q||bn||Mn||O.length||W.length||D.length||G.length||
+    xn.length||kn||Aa.length||us.length||ps.length||gs.length||bs||ts||ms||Sh.list.length||Sh.x||Sh.y||Sh.on||b.style.transform||Ur._q?.length||
+    P.duelHazards.length||P.duelRubble.length||P.duelProjectiles.length||P.duelEvents.length||
+    !Duel.rasterIdle()||!Tank.rasterIdle()||!Civ.rasterIdle()||!Camera.rasterIdle()||
+    shade.amount!==0||shade.flash||skyRift||light&&(!ia||ia.target!==ia.value))return null;
+ // Conservative early-stage whitelist: no unsupported animated hardware,
+ // equipment, materials, bosses or moving mob poses. Check bounds before
+ // serializing the small ordinary objects: never stringify the full game.
+ if(P.pcs.length>8||P.res.length>n*o||P.mobs.length>16||
+    P.walls.length!==2||P.wbs.length||P.bws.length||P.gbs.length||P.chart.loot.length||
+    P.pcs.some(u=>u.ut!=="xiaoyuan"||u.j||at(u)!==1||u.away||u.rx!==u.c||u.ry!==u.r||u.scout||u.gold||u.guard||u.reserveGuard||u.exo||u.armor||u.helm||u.boots||u.hands?.some(Boolean))||
+    P.walls.some(b=>b.fac!=="core"||at(b)!==2||b.hp<b.mhp*.5)||
+    P.mobs.some(m=>!["slime","sheep"].includes(m.mk)||m.enh||m.rx!==m.c||m.ry!==m.r||m.hp<0||m.hp>9||m.mk==="slime"&&!(m.scale>=.5&&m.scale<=1)))return null;
+ // Ordinary idle mob animation is confined to a bounded local footprint;
+ // it is handled by dirtyBoardPaint, not frozen into the scene raster.
+ const art=LargeArt.rasterStamp();
+ if(!art)return null;
+ // Asset/font completion, exact light, camera scale, mutation revision,
+ // and the bounded full contents of eligible ordinary entities form the key.
+ // Current screen coordinates are separately checked by raster coverage.
+ try{return JSON.stringify([x,boardRasterRevision,P.turn,P.rnd,P.chart.cells,P.chart.version,
+    b.width,b.height,v,w,Nt.lighting,light,shade,art,document.fonts?.status,
+    P.pl.black.ap,P.pl.red.ap,P.pcs,P.res,P.walls,P.mobs]);}catch{return null}
+}
+function expandedBoardPaint(rect){
+ const [px,py,pw,ph]=rect,pad=Math.ceil(2*v*w),l=Math.max(0,px-pad),u=Math.max(0,py-pad);
+ return [l,u,Math.min(b.width,px+pw+pad)-l,Math.min(b.height,py+ph+pad)-u];
+}
+function rasterCovers(coverage,rect){
+ return coverage&&rect[0]>=coverage[0]&&rect[1]>=coverage[1]&&rect[0]+rect[2]<=coverage[0]+coverage[2]&&rect[1]+rect[3]<=coverage[1]+coverage[3];
+}
+function dirtyBoardPaint(rect){
+ const [px,py,pw,ph]=rect,step=v*w,margin=Math.ceil(.15*step)+2;
+ let lx=px+pw,ly=py+ph,rx=px,ry=py;
+ // Fo() ordinary slime/sheep squish scales by at most 1.05. Its sprite
+ // fits the tile + 0.006-cell south edge; single-digit label and marker
+ // lie there too. A 0.15-cell/2-physical-pixel guard covers edge AA and
+ // neighboring tree/actor overlap; repaint the whole original composition
+ // in this region, including all shadows and highlight stamps.
+ for(const m of P.mobs){
+  const al=Math.floor(m.c*step)-margin,au=Math.floor(m.r*step)-margin,
+    ar=Math.ceil((m.c+1)*step)+margin,ad=Math.ceil((m.r+1)*step)+margin;
+  if(ar<=px||ad<=py||al>=px+pw||au>=py+ph)continue;
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+   const c=m.c+dx,r=m.r+dy;if(!z(c,r)||!World.seen(c,r))continue;
+   const l=Math.max(al,px,Math.floor(c*step)-2),u=Math.max(au,py,Math.floor(r*step)-2),
+    rr=Math.min(ar,px+pw,Math.ceil((c+1)*step)+2),dd=Math.min(ad,py+ph,Math.ceil((r+1)*step)+2);
+   if(l<rr&&u<dd){lx=Math.min(lx,l);ly=Math.min(ly,u);rx=Math.max(rx,rr);ry=Math.max(ry,dd)}
+  }
+ }
+ if(rx<=lx||ry<=ly)return null;
+ // Union can be broad with multiple mobs. Do not add a redundant small
+ // clip when the visible area is already mostly dirty.
+ return (rx-lx)*(ry-ly)>=.65*pw*ph?rect:[lx,ly,rx-lx,ry-ly];
+}
 // Ordinary mobile backgrounding does not imply six lost canvas contexts.
 // Keep resident caches; retry only broken image resources on resume.
 function recoverRenderAssets(full=false){
@@ -4493,13 +4559,14 @@ P.inMenu || ha || (ha = !0, requestAnimationFrame(Ma));
 function Ma(t) {
 if (ha = !1, !P.inMenu && !document.hidden) try {
 if(resumeAssetsPending){
- resumeAssetsPending=false;
+ resumeAssetsPending=false;staticBoardRaster=null;
  // Some implementations expose real context loss through isContextLost()
  // even before the restore event is delivered.
  if([b,na,ea].some(c=>c.getContext("2d")?.isContextLost?.()===true))ga=true;
  if(!ga)recoverRenderAssets();
 }
 ga && function() {
+staticBoardRaster=null;
 Qo.clear(), Ro.clear(), qs.clear(), Ds.clear(), Us.stamps=null, _s = null, Qs = null, sa = null,
 As._c = null, As._k = "", b._lk = "", b._wk = "", b._pwd = b._pwl = null, Is._pM = Is._pD = Is._ps = null;
 for (const t of [ b, na, ea, Is, Fs, js ]) t.width = t.width;
@@ -4555,6 +4622,7 @@ const t = a.line[r - 1];
 go(), syncSkyScene(t);
 const screenKey=window.innerWidth+"/"+window.innerHeight+"/"+o;
 if(bo||Mo?.screenKey!==screenKey||Mo?.dpr!==(window.devicePixelRatio||1)){
+ staticBoardRaster=null;
  const rect=g("stage").getBoundingClientRect();
  if(!rect.width||!rect.height)return;
  bo=false;
@@ -4925,7 +4993,41 @@ mono: e
 // Apply input before calculating the visible area, never skip a board frame
 // just because a finger is down. Sky, lighting, sprites and effects share t.
 Camera.beforePaint();
-const paint=paintBounds(a,s), [px,py,pw,ph]=paint;
+const requestedPaint=paintBounds(a,s);
+let paint=requestedPaint,staticKey=staticBoardKey(t,c,l,requestedPaint),retainRaster=false,retainedCoverage=null;
+if(staticKey&&!LargeArt.rasterSettled(t,requestedPaint))staticKey=null;
+if(staticKey){
+ if(staticBoardRaster?.key===staticKey&&rasterCovers(staticBoardRaster.paint,requestedPaint)&&LargeArt.rasterSettled(t,staticBoardRaster.paint)){
+  const dirty=dirtyBoardPaint(staticBoardRaster.paint);
+  // Keep even offscreen cached mob poses current; native scrolling must
+  // not reveal a stale breathing frame before the next paint. If the
+  // dirty union is large, fall back to the original current viewport.
+  if(dirty&&dirty[2]*dirty[3]>=.65*requestedPaint[2]*requestedPaint[3]){
+   staticKey=null;staticBoardRaster=null;
+  }else if(dirty){paint=dirty;retainedCoverage=staticBoardRaster.paint;staticBoardRaster=null}
+  else retainRaster=true;
+ }else{
+  const expanded=expandedBoardPaint(requestedPaint);
+  if(LargeArt.rasterSettled(t,expanded))paint=expanded;
+  const futureDirty=dirtyBoardPaint(paint);
+  if(futureDirty&&futureDirty[2]*futureDirty[3]>=.65*requestedPaint[2]*requestedPaint[3]){
+   staticKey=null;paint=requestedPaint;
+  }
+  // Erase all stale pixels outside the new coverage before repainting the
+  // larger exact region. The visible viewport is always inside coverage.
+  // Never clear the whole canvas for a dirty-only animation update.
+  staticBoardRaster=null;
+  if(staticKey){M.save();M.setTransform(1,0,0,1,0,0);M.clearRect(0,0,b.width,b.height);M.restore()}
+ }
+}else staticBoardRaster=null;
+if(retainRaster){
+ Camera.atlas(t);
+ // The original renderer invokes qa once per eligible frame. Preserve the
+ // same non-rendering callback when the bitmap does not need to change.
+ P.inMenu || P.anim || P.over || hr(t) || qa(P.turn);
+ return;
+}
+const [px,py,pw,ph]=paint;
 const visible=(col,row,pad=1.25)=>{
  const z=v*w;
  return (col+pad+1)*z>=px&&(col-pad)*z<=px+pw&&
@@ -5663,6 +5765,9 @@ de();
 }
 }
 }(t), Duel.front(t), Civ.overlay(t), Tank.drawEffects(t), Duel.blackFlashFrame(t), M.restore(),Camera.draw(t),Civ.drawAim(), M.restore();
+if(staticKey&&LargeArt.rasterSettled(t,retainedCoverage||paint)&&staticKey===staticBoardKey(t,c,l,retainedCoverage||paint)){
+ staticBoardRaster={key:staticKey,paint:retainedCoverage||paint};
+}
 }(t), function(t = performance.now()) {
 if(Civ.watch(true))qe();
 Ne(t), Ge || P.inMenu || P.over || (De || Y() || P.anim || Duel.settling(t) || $a || hr(t) || !function(t) {
@@ -5676,7 +5781,7 @@ ze())));
 }(t), ua = !1;
 } catch (t) {
 ua || (console.error("[渲染] 本帧出错", t), It("画面异常：" + String(t.message || t).slice(0, 80))),
-ua = !0, b.width = b.width, na.width = na.width;
+ua = !0, staticBoardRaster=null,b.width = b.width, na.width = na.width;
 } finally {
 ba();
 }
@@ -6396,7 +6501,7 @@ const Tank=(()=>{
    ['炮塔方向',Math.round(t.turretAng*180/Math.PI)+'°'],['射程',Math.max(2,value(t,'minRange'))+'–'+value(t,'range')+' 格'],
    ['移动',value(t,'move')+' 格'],['质量',t.mass],['停机',t.off||0],['已行动',t.acts||0]];
  }
- return {advance,resetShots,flying:()=>!!flight,defaults,make,is,counted,population,infantry,value,orderError,deployable,buy,canBoard,board,exit,destroy,reachable,move,step,turnTo,fire,damageScale,preview,manualPreview,humanTurn,ui,update,clearUI,refreshAccess,hint,handle,tick,resetPilot,clearReserve,emp,updateGlobal,reservePilot,aiBuy,aiPlan,threat,shotSerial:()=>fireCounter,drawEffects,inspect,canFree,developerPanel};
+ return {advance,resetShots,flying:()=>!!flight,defaults,make,is,counted,population,infantry,value,orderError,deployable,buy,canBoard,board,exit,destroy,reachable,move,step,turnTo,fire,damageScale,preview,manualPreview,humanTurn,ui,update,clearUI,refreshAccess,hint,handle,tick,resetPilot,clearReserve,emp,updateGlobal,reservePilot,aiBuy,aiPlan,threat,shotSerial:()=>fireCounter,drawEffects,inspect,canFree,developerPanel,rasterIdle:()=>!flight&&!shots.length};
 })();
 
 const Va = {
@@ -8880,7 +8985,7 @@ const Camera=(()=>{
   M.restore();atlas(t);
  }
  hide();
- return {clip,moving,atlas,viewport,beforePaint,level:()=>level,start,hide,layout,message,draw,size,go,zoom,pulse:(x,y,r)=>flashes.push({x,y,r,st:performance.now()})};
+ return {clip,moving,atlas,viewport,beforePaint,level:()=>level,start,hide,layout,message,draw,size,go,zoom,pulse:(x,y,r)=>flashes.push({x,y,r,st:performance.now()}),rasterIdle:()=>!flashes.length&&!pinch};
 })();
 
 // Board-local artwork; no changes to movement, visibility, or target state.
@@ -9226,7 +9331,18 @@ const LargeArt=(()=>{
    if(f)rect(m,.30,1.80,1.40*f,.08,.035,u.off?'#eec566':f<.5?'#fa8265':'#72edaf',null);
   });
  }
- return {sheet,is,actorPass,floor,roof,bar,rubble,collapse,tank,tankBar};
+ function rasterStamp(){
+  const img=sheets.get('core');
+  return img?.complete&&img.naturalWidth&&document.fonts?.status!=='loading'?[img.src,img.naturalWidth,img.naturalHeight,So.naturalWidth,IndImg.naturalWidth,SansImg.naturalWidth].join(':'):null;
+ }
+ function rasterSettled(t,[px,py,pw,ph]){
+  const step=v*w;
+  return P.walls.every(b=>{
+   if((b.c+at(b)+1)*step<px||(b.r+at(b)+1)*step<py||(b.c-1)*step>px+pw||(b.r-1)*step>py+ph)return true;
+   const q=states.get(b);return !!q&&q.to===Number(entered(b))&&q.last===q.to&&t-q.time>=180;
+  });
+ }
+ return {sheet,is,actorPass,floor,roof,bar,rubble,collapse,tank,tankBar,rasterStamp,rasterSettled};
 })();
 
 function held(u,key){return key==='rifle'?u.hands?.some(i=>i?.k===key):!!u[key]}
@@ -17817,7 +17933,7 @@ function front(t){
   }
  }
 }
-return {stage,sliding,settling,advanceFreeIntent,cancelFreeIntent,sukunaFinalGoal,sukunaWorldQuote,tenShadowsActive,resolveDomainBeat,domainReadyPreview,domainShellRad,initialDomainGeometry,aiGojoCanDeclare,inDomainBatch,refreshDomainContacts,brainLimit,busy,acting,lockEnd,aiming,hint,blackFlashFrame,arrival,gridSample,reset,pause,sound,inspect,make,makeShikigami,makeTerrain,spawnTerrain,setupShinjukuTerrain,onTerrainDestroyed,drawTerrain,cast,orbAct,blueMove,bluePullRange,blueValidTargets,blueOrbs,blueTotal,blueRoom,currentFieldOrb,removeFieldOrb,clearBlueOrbs,combinedBluePath,advanceRedFlight,orbContact,triggerContactFusion,resolvePiercingWaterTrace,resolvePhase4Water,tryReservedDodge,simulateProjectileGravity,pullRubble,reactBrace,applyStagger,exposePhenomenon,scheduleEvent,resolveEvents,endTurn,perceptionWindow,triggerReservedBrace,advanceExposureBeat,tryReservedShadowRescue,shadowRescueQuote,rabbitBlocksLine,mahoNeutralized,shikigamiAction,shikiTargets,throwable,shadowRoutes,guardRedirect,launchWaterProjectile,resolveWaterProjectiles,hiddenAdaptExposure,tryReservedRescue,tickSupport,voidRescueReady,isFreeSupportAction,canFreeUnit,canFreeTurn,damagePacket,cePrice,recordCE,outputCap,healingQuote,guard,onDamage,onShikigamiDeath,onFighterDeath,tick,plan,move,speed,offerAI,offerFreeAI,click,panel,clear,preview,split,draw,drawFieldOrbs,drawShikigami,back,front,drawInZone,hiddenInClosedDomain,inspectRows,inspectShikigami,developerPanel,editGlobal,resetRules,reloadAssets,setBeliefAIEnabled,getBeliefState,observeDuelAction,observeDuelHit,beliefPlan,values};
+return {stage,sliding,settling,advanceFreeIntent,cancelFreeIntent,sukunaFinalGoal,sukunaWorldQuote,tenShadowsActive,resolveDomainBeat,domainReadyPreview,domainShellRad,initialDomainGeometry,aiGojoCanDeclare,inDomainBatch,refreshDomainContacts,brainLimit,busy,acting,lockEnd,aiming,hint,blackFlashFrame,arrival,gridSample,reset,pause,sound,inspect,make,makeShikigami,makeTerrain,spawnTerrain,setupShinjukuTerrain,onTerrainDestroyed,drawTerrain,cast,orbAct,blueMove,bluePullRange,blueValidTargets,blueOrbs,blueTotal,blueRoom,currentFieldOrb,removeFieldOrb,clearBlueOrbs,combinedBluePath,advanceRedFlight,orbContact,triggerContactFusion,resolvePiercingWaterTrace,resolvePhase4Water,tryReservedDodge,simulateProjectileGravity,pullRubble,reactBrace,applyStagger,exposePhenomenon,scheduleEvent,resolveEvents,endTurn,perceptionWindow,triggerReservedBrace,advanceExposureBeat,tryReservedShadowRescue,shadowRescueQuote,rabbitBlocksLine,mahoNeutralized,shikigamiAction,shikiTargets,throwable,shadowRoutes,guardRedirect,launchWaterProjectile,resolveWaterProjectiles,hiddenAdaptExposure,tryReservedRescue,tickSupport,voidRescueReady,isFreeSupportAction,canFreeUnit,canFreeTurn,damagePacket,cePrice,recordCE,outputCap,healingQuote,guard,onDamage,onShikigamiDeath,onFighterDeath,tick,plan,move,speed,offerAI,offerFreeAI,click,panel,clear,preview,split,draw,drawFieldOrbs,drawShikigami,back,front,drawInZone,hiddenInClosedDomain,inspectRows,inspectShikigami,developerPanel,editGlobal,resetRules,reloadAssets,setBeliefAIEnabled,getBeliefState,observeDuelAction,observeDuelHit,beliefPlan,values,rasterIdle:()=>!effects.length&&!scars.length&&!slides.length&&!callout&&!freeze&&!joltState&&!busy()&&!acting()&&!aiming()};
 })();
 const recruits = {
 sukuna:{price:260,age:5,make:(...a)=>Duel.make("sukuna",...a),card:"csukuna",cost:"sukunaCost",limit:"sukunaLim",name:"两面宿傩",ut:"sukuna"},
@@ -18970,7 +19086,7 @@ function gear(unit,key,enabled){
 return {progress,resetRules,craftBudget,switchLabel,isAmmoTool,hoverAim,clearHover,drawAim,hands,launch,overlay,restoreOre,risk,dev,values,radarBonus,gear,count,canPay,pay,refund,clear,clearAim,canAct,watch,bounty,craft,start,turn,wrap,alive,death,ai,advance,draw,hud,clearRange,inspectRange,paintRange,moveDanger,click,show,guides,state,grade,has,act,core,targets,rate,blocked,users,on,sprite,
 banner:()=>ammo(selected())?
  (!manualAim()?'':aimScope(aimLocked)?'再次点击该格确认发射（或点其他格调整）':defs[selected()][0]+' · 点目标预览 · '+values[selected()].delay+'回合'):
- selected()?defs[selected()][0]+' · '+hint(selected())+' · 点科研条取消':''};
+ selected()?defs[selected()][0]+' · '+hint(selected())+' · 点科研条取消':'',rasterIdle:()=>!flight&&!shots.length&&!visibleRange&&!manualAim()&&['black','red'].every(f=>!state(f)?.pending&&!state(f)?.zone)};
 })();
 let ri = "black", si = "normal", ii = "normal", li = "hard";
 const ci = (t, e) => document.querySelectorAll(`[data-${t}]`).forEach(n => n.onclick = () => {
@@ -19335,7 +19451,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.41',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.42',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
