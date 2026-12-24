@@ -4321,7 +4321,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.42</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.43</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -9630,6 +9630,10 @@ function sukunaMeleeRisk(u,foe,loc=u){
  const reachable=d<=1?2:d<=stepRange+1?1:0;
  return strike*reachable;
 }
+function sukunaCriticalMelee(u,risk,netLoop){
+ const j=u.j;
+ return risk>0&&(u.hp<=risk*1.7||(!netLoop?j.brain>=brainLimit()-1:!!(j.stun||u.jStun||j.stagger||j.charge))&&u.hp<u.mhp*.55);
+}
 function sukunaVisibleOrbLine(u,p,foe,orb,k,path=[p,orb]){
  const moving=orb.kind==='red'&&orb.moving;
  if(!moving&&k!=='water')return true;
@@ -10164,7 +10168,7 @@ function beliefPlan(u,all=false){
  const castThreat=foes.some(w=>w.zone||w.action&&['void','shrine','voidMini','voidReverse','shrineCompact','shrineClosed'].includes(w.action.kind));
  const heal=healingQuote(u),armCan=heal.canArm;
  const rawMeleeNow=sukunaMeleeRisk(u,main),meleeNow=netLoop&&!G&&!j.stagger&&!j.stun&&!u.jStun&&!j.charge?Math.min(rawMeleeNow,Math.max(110,observedBurst)):rawMeleeNow;
- const meleeCritical=meleeNow>0&&(u.hp<=meleeNow*1.7||(!netLoop?j.brain>=brainLimit()-1:!!(j.stun||u.jStun||j.stagger||j.charge))&&u.hp<u.mhp*.55);
+ const meleeCritical=sukunaCriticalMelee(u,meleeNow,netLoop);
  const healUrgent=low||u.hp<Math.min(u.mhp*.48,danger*2+100)||meleeCritical;
  const saferRoutes=meleeCritical?routes.filter(p=>!p.unknown&&sukunaMeleeRisk(u,main,p)<meleeNow):[];
  const escapePossible=saferRoutes.length>0;
@@ -11002,6 +11006,36 @@ if(G&&endgameMode&&currentlyKnown&&j.brain>=brainLimit()&&ap===1&&main.stunned&&
  for(const o of shortlist)o.s+=follow(o)*.65;
  const result=shortlist.sort((a,b)=>b.s-a.s).map(o=>({k:o.k,b:o.b,out:o.out??null,s:o.s+(Math.random()-.5)*rng,...(o.terminalGoal?{terminalGoal:o.terminalGoal}:{})}));
  result.sort((a,b)=>b.s-a.s);
+ // Do not spend the first action entering a known critical melee window that
+ // the remaining action cannot exploit. Preserve threat reevaluation, actual
+ // counterplay and any already-ranked support/technique offer.
+ const ownMove=mem.lastOwnMove,ownRecovery=mem.lastReciprocalRecovery;
+ const reciprocal=p=>ownMove&&ownMove.turn===u.f&&ownMove.to?.c===u.c&&ownMove.to?.r===u.r&&ownMove.from?.c===p.c&&ownMove.from?.r===p.r&&
+   (ownMove.rnd===P.rnd&&ownMove.acts===u.acts||ownMove.rnd===P.rnd-1&&ownMove.apAfter===0&&j.brain>=brainLimit());
+ const continuation=ap===1&&ownRecovery?.turn===u.f&&ownRecovery.rnd===P.rnd&&ownRecovery.acts===u.acts&&ownRecovery.c===u.c&&ownRecovery.r===u.r;
+ if(endgameMode&&!G&&ap>=1&&j.brain>=brainLimit()&&currentlyKnown&&foes.length===1&&(sukunaGoal?.stage==='probe'||ap===1&&sukunaGoal?.stage==='fallback')&&
+    !meleeCritical&&!j.amp&&!j.zone&&!j.pending&&!j.charge&&!j.hiddenAdapt?.active&&!j.burn&&!j.loan&&
+    !declarationThreat&&!preservingCombo&&!fusionDanger&&(!main.action||main.action.kind==='rest')&&!main.zone&&!main.stunned&&beliefInfinity(main)&&
+    !P.mobs.some(m=>m.hp>0&&m.mk==='shikigami'&&m.ownerId===u.id)&&
+    (main.orbs||[]).every(o=>o.kind==='orb'&&!o.moving)&&(main.orbs||[]).length<=1&&
+    !['world','worldVow','manifestMaho','shrine','shrineCompact','shrineClosed','observeSpace'].some(legal)&&
+    (sukunaGoal?.stage==='fallback'||!['cut','cleave','web','fire'].some(legal))&&
+    !hazards().some(h=>h.f!==u.f&&dist(u,h)<=h.maxRad)&&
+    opts.every(o=>['move','rest','heal','brace','reserveBrace'].includes(o.k))&&result[0]?.k==='move'){
+  const lead=result[0],unsafe=o=>{
+   if(o.k!=='move')return false;
+   const p=o.b,original=opts.find(q=>q.k==='move'&&q.b===p);
+   const raw=sukunaMeleeRisk(u,main,p),risk=netLoop&&!j.stagger&&!j.stun&&!u.jStun&&!j.charge?Math.min(raw,Math.max(110,observedBurst)):raw;
+   return !!original&&it(p,main)>1&&it(p,main)<mainDistance&&follow(original)===0&&obsThreat(p)>=danger&&
+    sukunaCriticalMelee(u,risk,netLoop)&&!hazards().some(h=>h.f!==u.f&&dist(p,h)<=h.maxRad);
+  };
+  const recovery=result.find(o=>o.k==='heal'&&legal('heal')&&(heal.amount>0||heal.canArm)||o.k==='rest'&&legal('rest')&&u.mmana-u.mana>=50);
+  if((reciprocal(lead.b)||continuation)&&recovery&&unsafe(lead)){
+   const index=result.indexOf(recovery),score=lead.s;lead.s=recovery.s;recovery.s=score;result[0]=recovery;result[index]=lead;recovery.reciprocalRecovery=true;
+  }else if(continuation&&j.cd.rest>0&&result.every(unsafe)){
+   result.length=0;
+  }
+ }
  // Preserve the original tactical priority and RNG draws. Only reorder the
  // already highest-ranked reinforce/fist pair when normal reinforcement
  // would move a low-health, visible Maho out of contact. The first ordinary
@@ -14624,11 +14658,25 @@ function offerAI(u,offer){
     }done()
    });
   }else if(k==='move'){
-   offer(900+a.s,'doMove',u,[b.c,b.r],done=>an(u,b.c,b.r,()=>{if(u.c===b.c&&u.r===b.r)confirmGojoGoal(u,a,[]);done()}));
+   offer(900+a.s,'doMove',u,[b.c,b.r],done=>{
+    const track=P.shinjuku&&u.ut==='sukuna'&&(P.ad[u.f]||'hard')==='hard',from={c:u.c,r:u.r},rnd=P.rnd,turn=P.turn,acts=u.acts,ap=P.pl[u.f].ap;
+    return an(u,b.c,b.r,()=>{
+     if(u.c===b.c&&u.r===b.r){
+      confirmGojoGoal(u,a,[]);
+      if(track&&P.pcs.includes(u)&&P.rnd===rnd&&P.turn===turn&&u.f===turn&&u.acts>acts&&P.pl[u.f].ap<ap&&(u.c!==from.c||u.r!==from.r))
+       beliefMemory(u).lastOwnMove={from,to:{c:u.c,r:u.r},rnd,turn,acts:u.acts,apAfter:P.pl[u.f].ap};
+     }done();
+    });
+   });
   }else{
    offer(900+a.s,'duelCast',u,[k,b,null,out??null],done=>{
     const before=a.terminalGoal&&k==='blue'?blueOrbs(u).map(o=>o.id):[];
-    if(aiGojoCanDeclare(u,k)&&Va.duelCast(u,k,b,null,out??null)){confirmGojoGoal(u,a,before);zn();setTimeout(done,Math.max(70,(k==='heavy'?735:['purple','fire','world','burst'].includes(k)?760:520)/J(),settle()))}else done();
+    const track=a.reciprocalRecovery&&P.shinjuku&&u.ut==='sukuna'&&(P.ad[u.f]||'hard')==='hard',rnd=P.rnd,turn=P.turn,acts=u.acts,ap=P.pl[u.f].ap;
+    if(aiGojoCanDeclare(u,k)&&Va.duelCast(u,k,b,null,out??null)){
+     if(track&&P.pcs.includes(u)&&P.rnd===rnd&&P.turn===turn&&u.f===turn&&u.acts>acts&&P.pl[u.f].ap<ap)
+      beliefMemory(u).lastReciprocalRecovery={c:u.c,r:u.r,rnd,turn,acts:u.acts};
+     confirmGojoGoal(u,a,before);zn();setTimeout(done,Math.max(70,(k==='heavy'?735:['purple','fire','world','burst'].includes(k)?760:520)/J(),settle()))
+    }else done();
    });
   }
  }
@@ -19451,7 +19499,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.42',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.43',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
