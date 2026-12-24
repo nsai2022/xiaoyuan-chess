@@ -4321,7 +4321,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.51</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.52</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -11323,16 +11323,28 @@ if(G&&endgameMode&&currentlyKnown&&j.brain>=brainLimit()&&ap===1&&main.stunned&&
     (v.c-u.c)*(main.c-u.c)+(v.r-u.r)*(main.r-u.r)>0&&
     (v.c-main.c)*(u.c-main.c)+(v.r-main.r)*(u.r-main.r)>0&&beliefSegmentDistance(u,main,v)<=.62);
   if(w&&original?.estimate?.damage>=w.hp&&alternative?.estimate?.damage>0&&hostProbe.n>0&&!hostProbe.misses&&hostProbe.mean>.55&&
-     !mayIntercept&&uncertainInheritedAdapt(u,w,lead.k)&&!publicSplit(u,w)&&
-     !opts.some(o=>o!==original&&foes.some(v=>v.known&&!v.concealed&&v.hp>0&&o.estimate?.targetId===v.id&&o.estimate.damage>=v.hp&&
-       (v.id!==w.id||!['blue','red'].includes(o.k))))){
+     !mayIntercept&&uncertainInheritedAdapt(u,w,lead.k)&&!publicSplit(u,w)){
+   const blockingLethals=opts.filter(o=>o!==original&&foes.some(v=>v.known&&!v.concealed&&v.hp>0&&o.estimate?.targetId===v.id&&o.estimate.damage>=v.hp&&
+       (v.id!==w.id||!['blue','red'].includes(o.k))));
+   // An existing reliable same-color finish is better than either a
+   // suspected immune target or the nonlethal host fallback. Do not
+   // invent a shortlist entry or preempt another independent lethal plan.
+   const sameColorFinish=o=>{
+    if(o.k!==lead.k||(o.out??null)!==lead.out||o.estimate?.price>original.estimate.price||o.b?.id==null||o.b.id===w.id||o.b.delayedRed||o.b.loopRed||o.b.orbTarget||o.b.blueGroup)return false;
+    const v=foes.find(q=>q.id===o.b.id&&q.known&&!q.concealed&&q.hp>0&&q.sk!=='mahoraga');
+    return !!v&&!publicSplit(u,v)&&o.estimate?.targetId===v.id&&o.estimate.damage>=v.hp&&
+      (!o.estimate.meta?.rubbleHits||o.estimate.meta.direct>=v.hp);
+   };
+   const finish=blockingLethals.length&&blockingLethals.every(sameColorFinish)
+    ?result.find(q=>q!==lead&&blockingLethals.some(o=>o.k===q.k&&o.b===q.b&&(o.out??null)===q.out)):null;
+   const replacement=blockingLethals.length?finish:rival;
    // Both existing offers create the same color of orb. Keep any independent
    // physical collateral or pending fusion opportunity rather than assuming
    // incomplete observation means confirmed immunity.
    const possibleRubble=lead.k==='blue'&&rubbles().some(rb=>rb.hp>0&&World.here(u.f,rb.c,rb.r)&&dist(u,rb)<=values.perceptionDist&&!publicSplit(u,rb)&&
      (dist(rb,w)<=blueUnitFieldRad(lead.out??50)+bluePullSteps(lead.out??50)||ownBlue.some(o=>dist(rb,o)<=blueUnitFieldRad(o.out??50))));
-   if(!possibleRubble){
-    const score=lead.s;lead.s=rival.s;rival.s=score;
+   if(replacement&&!possibleRubble){
+    const score=lead.s;lead.s=replacement.s;replacement.s=score;
     result.sort((a,b)=>b.s-a.s);
    }
   }
@@ -19757,7 +19769,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.51',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.52',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
