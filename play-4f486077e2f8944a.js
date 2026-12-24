@@ -4321,7 +4321,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.50</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.51</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -11022,13 +11022,6 @@ if(G&&endgameMode&&currentlyKnown&&j.brain>=brainLimit()&&ap===1&&main.stunned&&
  }
  if(endgameMode&&!G)sukunaProbeOffer(u,main,attempt,routes,opts,legal,obsThreat,publicSplit,fusionDanger);
  if(sukunaGoal)sukunaGoalOffer(u,main,sukunaGoal,attempt,routes,opts,fusionDanger);
- // Only supplement a live Shrine with a measurable one-step coverage gain
- // when its present offers are exclusively neutral positioning. A future
- // turn's extra expansion or concealed declaration is not assumed.
- if(endgameMode&&!G&&opts.every(o=>o.k==='move'&&o.s<=25&&it(o.b,main)>=mainDistance&&obsThreat(o.b)>=danger)){
-  const gain=sukunaOpenShrineCoverageGain(u,main);
-  if(gain>0)attempt('expand',null,95+Math.min(100,gain*.22));
- }
 
  // Only own remaining resources and observed opponent state enter the bounded second-action estimate.
  // Also catches terminal-goal reposition offers created outside the ordinary move loop.
@@ -11044,6 +11037,13 @@ if(G&&endgameMode&&currentlyKnown&&j.brain>=brainLimit()&&ap===1&&main.stunned&&
   if(scored.length&&scored.filter(q=>q.s>=cutoff-rng).every(q=>sukunaRescueAlternativeSafe(u,q.o))){
    for(let i=opts.length-1;i>=0;i--)if(opts[i].k==='reserveRescue')opts.splice(i,1);
   }
+ }
+ // Only supplement a live Shrine with a measurable one-step coverage gain
+ // when its present offers are exclusively neutral positioning. A future
+ // turn's extra expansion or concealed declaration is not assumed.
+ if(endgameMode&&!G&&opts.every(o=>o.k==='move'&&o.s<=25&&it(o.b,main)>=mainDistance&&obsThreat(o.b)>=danger)){
+  const gain=sukunaOpenShrineCoverageGain(u,main);
+  if(gain>0)attempt('expand',null,95+Math.min(100,gain*.22));
  }
  opts.sort((a,b)=>b.s-a.s);
  const shortlist=opts.slice(0,6);
@@ -19757,7 +19757,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.50',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.51',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
