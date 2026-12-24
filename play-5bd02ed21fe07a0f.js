@@ -4321,7 +4321,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.53</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.54</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -11010,6 +11010,46 @@ if(G&&endgameMode&&currentlyKnown&&j.brain>=brainLimit()&&ap===1&&main.stunned&&
   const lethal=opts.some(o=>o.estimate?.targetId===main.id&&o.estimate.damage>=main.hp&&o.k!=='prep');
   if(firstPossible&&threat>=u.hp&&u.hp+heal.amount>threat&&u.mana>=heal.cost&&worldAimPoint(main,u,'worldVow')&&!lethal)
    attempt('heal',null,640);
+  // A witnessed shikigami attack can act on its own point before the owner
+  // recalls it and strikes. Only quote the joint risk from current public
+  // geometry and last-round actual injury, not enemy resources or readiness.
+  if(firstPossible&&seen.recallShadows?.seen&&threat<u.hp&&!main.amp&&j.armLost&&!j.reactArmed&&!j.reactDodge&&
+     !j.fusionReserve&&!ownBlue.length&&!ownRed&&!j.charge&&!j.stagger&&!j.stun&&!u.jStun&&
+     !opts.some(o=>foes.some(w=>w.known&&!w.concealed&&w.hp>0&&o.estimate?.targetId===w.id&&o.estimate.damage>=w.hp))){
+   const dangerMaho=foes.filter(w=>w.known&&!w.concealed&&!w.stunned&&w.sk==='mahoraga'&&w.hp>0&&!publicSplit(u,w)&&it(u,w)<=8)
+    .map(w=>({w,rec:mem.opponents[String(w.id)]}))
+    .filter(({rec})=>rec?.publicMahoOwner===main.id&&rec.lastReceived?.kind==='adapted'&&rec.lastReceived.rnd===P.rnd-1&&rec.lastReceived.lost>0);
+   const aim=worldAimPoint(main,u,'worldVow');
+   if(dangerMaho.length===1&&!foes.some(v=>v.known&&!v.concealed&&v.mk==='shikigami'&&v.hp>0&&v.id!==dangerMaho[0].w.id)&&aim&&rayHits(main,aim,'worldVow',[u]).length){
+    const {w,rec}=dangerMaho[0];
+    // An already lost arm cannot be severed again; ordinary spatial attack
+    // is 195 at most. Never reuse a previously observed 420 arm-cut injury.
+    const spatial=Math.min(195,rec.lastReceived.lost),combined=threat+spatial;
+    const escape=routes.some(p=>!p.unknown&&(it(p,w)>8||publicSplit(p,w)));
+    if(combined>=u.hp&&!escape&&!hazards().some(h=>dist(h,u)<=h.maxRad||dist(h,w)<=h.maxRad)){
+     const pct=Math.max(0,Math.min(90,j.brace?.pct??values.braceReducePct));
+     const reduced=d=>Math.max(1,Math.round(d*(1-pct/100)));
+     const guardedHP=u.hp-reduced(threat)-reduced(spatial);
+     let choice=null;
+     if(!j.brace){
+      const braceCost=cost(u,'brace'),braceMargin=legal('brace')&&u.mana>=braceCost?guardedHP:-Infinity;
+      const healMargin=legal('heal')&&u.mana>=heal.cost?u.hp+heal.amount-combined:-Infinity;
+      choice=braceMargin>0&&(healMargin<=0||braceMargin>=healMargin&&braceCost<=heal.cost)?'brace':healMargin>0?'heal':null;
+     }else if(ap===1&&j.last==='brace'&&j.brace.setRnd===P.rnd&&!j.brace.late&&!j.brace.reserved&&
+       guardedHP>spatial&&!j.rctStream&&it(u,w)<=1&&legal('rest')&&u.mmana-u.mana>=50&&!heal.canArm&&
+       !opts.some(o=>o.estimate?.targetId===w.id&&(o.k==='throw'||o.k==='red'&&it(u,w)+redPushSteps(o.out??50)>8||o.k==='reinforce'&&it(u,w)+values.reinforcePush>8))){
+      // Own paid brace has actually resolved. Compare real body-heal quotes
+      // after the credible joint hit, with current CE versus legal rest.
+      // No future income, guaranteed opposing choice or state mutation.
+      const projected={...u,hp:guardedHP},fundedMana=Math.min(u.mmana,u.mana+50);
+      const now=healingQuote(projected),funded=healingQuote({...projected,mana:fundedMana}),full=healingQuote({...projected,mana:u.mmana});
+      const immediate=legal('heal')?heal.amount:0;
+      if(funded.amount>now.amount&&funded.amount===full.amount&&funded.cost<=fundedMana&&funded.amount>=immediate+spatial)choice='rest';
+     }
+     if(choice){const prior=opts.find(o=>o.k===choice&&o.b==null);if(prior)prior.s=Math.max(prior.s,640);else attempt(choice,null,640)}
+    }
+   }
+  }
  }
  if(P.shinjuku&&G&&diff==='hard'&&ownRed?.flight?.kind==='delayed'&&j.fusionReserve&&
     !opts.some(o=>o.estimate?.targetId===main.id&&o.estimate.damage>=main.hp)){
@@ -19792,7 +19832,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.53',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.54',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
