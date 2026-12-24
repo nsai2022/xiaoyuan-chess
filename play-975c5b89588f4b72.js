@@ -4306,7 +4306,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.33</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.34</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -13713,10 +13713,11 @@ function beliefFreeAI(u,offer){
    const red=retained.find(o=>o.kind==='red'&&o.returning!==true);
    const attacks=shikiTargets(u,m,'attack').a;
    const agito=findShikigami(u,'agito');
-   const selfEmergency=sukunaReadyPurpleRisk(u,m,rival)>=m.hp&&!attacks.length;
+   const noRelevantAttacks=attacks.every(q=>q.t==='wall'&&bt(q.t,q.id)?.f==='neutral');
+   const selfEmergency=sukunaReadyPurpleRisk(u,m,rival)>=m.hp&&(!attacks.length||red?.returning===null&&noRelevantAttacks);
    const allyEmergency=agito?.hp>0&&red?.returning===null&&
     sukunaReadyPurpleRisk(u,m,rival,agito)>=agito.hp&&
-    attacks.every(q=>q.t==='wall'&&bt(q.t,q.id)?.f==='neutral')&&
+    noRelevantAttacks&&
     !hazards().some(h=>h.f!==agito.f&&dist(agito,h)<=h.maxRad);
    if((selfEmergency||allyEmergency)&&red&&retained.some(o=>o.kind==='orb')){
     const breaker=shikiTargets(u,m,'breakOrb').a.find(o=>o.id===rival.id&&o.kind==='red'&&o.orbId===red.id);
@@ -13727,7 +13728,13 @@ function beliefFreeAI(u,offer){
    const goal=sukunaFinalGoal(u,rival),currentRisk=goal?.mahoRisk||0;
    if(goal&&currentRisk>=m.hp&&m.adaptStage<2){
     const safer=mv.map(p=>({p,risk:sukunaMahoRisk(u,m,rival,p)})).filter(o=>o.risk<currentRisk&&o.risk<m.hp&&it(o.p,rival)<=Math.max(2,it(m,rival)+1)).sort((a,b)=>a.risk-b.risk||dist(a.p,rival)-dist(b.p,rival))[0];
-    if(safer)action=['move',safer.p];
+    const blueAd=u.j.adapts?.blue||0,blueThreat=blueAd<2?orbDmg('blue',50)*(blueAd===1?.55:1):0;
+    const falseBlueRetreat=safer&&P.shinjuku&&(P.ad[u.f]||'hard')==='hard'&&m.adaptStage<2&&rival.known===true&&!rival.concealed&&!rival.burn&&!rival.amp&&!rival.stunned&&
+      beliefMemory(u).opponents[String(rival.id)]?.skills?.blue?.seen&&blueThreat>=m.hp&&it(safer.p,rival)<=skills.blue[3]&&
+      mv.every(p=>it(p,rival)<=skills.blue[3]&&!split(p,rival))&&shikiTargets(u,m,'attack').a.some(q=>q.id===rival.id)&&
+      !shikiTargets(u,m,'breakOrb').a.some(q=>visible.some(w=>w.known===true&&w.id===q.id&&w.orbs?.some(o=>o.id===q.orbId&&o.retainedCue!==undefined)))&&
+      !hazards().some(h=>h.f!==m.f&&dist(m,h)<=h.maxRad);
+    if(safer&&!falseBlueRetreat)action=['move',safer.p];
    }
    const lethalThreat=rival.action&&['purple','chant','burst'].includes(rival.action.kind)&&u.hp<750;
    if(!action&&lethalThreat){const guards=shikiTargets(u,m,'guardOwner').m;if(guards.length)action=['guardOwner',guards[0]]}
@@ -18507,7 +18514,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.33',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.34',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
