@@ -4441,7 +4441,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.67</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.68</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -10478,6 +10478,12 @@ function beliefPlan(u,all=false){
  }
  const attempt=(k,b,score,dmg=0,out=null,meta=null)=>{
   if(!legal(k)||!Number.isFinite(score)||score<=0||!aiGojoCanDeclare(u,k,foes))return;
+  // The normal paid reserve remains legal after the existing hold action
+  // actually succeeds. An unheld confirmed expiring anchor cannot survive.
+  if(k==='reservePurpleChant'){
+   const renewal=expiringBoundFusionHold(u);
+   if(renewal&&b?.orbId===renewal.anchor.id)return;
+  }
   const w=b?.id!=null&&!b.orbTarget?foes.find(p=>p.id===b.id):null;
   let target=b;
   if(w){
@@ -10782,7 +10788,7 @@ function beliefPlan(u,all=false){
     const duplicate=immune&&existing||name==='blue'&&ownBlue.length&&!ownRed||name==='red'&&ownRed&&!ownBlue.length;
     attempt(name,w,128+boost+(j.zone&&w.zone?85:0)+(completes?125:duplicate?-60:0),orbDmg(name,out),out);
    }
-   if(P.shinjuku&&!w.concealed&&skillKeys.has('red')&&!ownRed&&d<=4&&!w.stunned&&u.mana>=cePrice(u,values.redBaseCost)+cePrice(u,values.redLoopCost)+35&&!publicSplit(u,w)&&beliefProbe(u,w,'red').mean>.3){
+   if(P.shinjuku&&!w.concealed&&skillKeys.has('red')&&!ownRed&&d<=4&&!w.stunned&&u.mana>=cePrice(u,values.redBaseCost)+cePrice(u,values.redLoopCost)+35&&!publicSplit(u,w)&&!observedMahoImmunity(u,w,'red')&&beliefProbe(u,w,'red').mean>.3){
     const closePressure=d<=2&&(w.amp||['fist','heavy','reinforce','throw'].includes(w.action?.kind));
     const score=210+(w.action?.kind==='world'?80:0)+(closePressure?115:d<=2?70:0)+(j.focus?25:0)+(j.rct<values.armRegenRctMin?45:0)-(ownBlue.length?60:0);
     attempt('red',{loopRed:true,targetId:w.id,c:w.c,r:w.r,...(diff==='hard'&&w.known===true&&!loopRear(u,w)?{publicRearInvalid:true}:{})},score,0,50);
@@ -11660,6 +11666,37 @@ if(G&&endgameMode&&currentlyKnown&&j.brain>=brainLimit()&&ap===1&&main.stunned&&
  const reciprocal=p=>ownMove&&ownMove.turn===u.f&&ownMove.to?.c===u.c&&ownMove.to?.r===u.r&&ownMove.from?.c===p.c&&ownMove.from?.r===p.r&&
    (ownMove.rnd===P.rnd&&ownMove.acts===u.acts||ownMove.rnd===P.rnd-1&&ownMove.apAfter===0&&j.brain>=brainLimit());
  const continuation=ap===1&&ownRecovery?.turn===u.f&&ownRecovery.rnd===P.rnd&&ownRecovery.acts===u.acts&&ownRecovery.c===u.c&&ownRecovery.r===u.r;
+ // A real escape while maintaining Amplification must not spend its last
+ // action undoing that same escape, with no attack or changed public state.
+ // This independent, flat-board fallback uses only the already scored Rest.
+ const ampEscapeContext=endgameMode&&!Layer.active()&&!G&&currentlyKnown&&foes.length===1&&sukunaGoal?.stage==='fallback'&&
+   j.brain>=brainLimit()&&j.armLost&&j.amp&&!j.worldReady&&j.cd.heal>0&&!j.zone&&!j.pending&&!j.charge&&!j.hiddenAdapt?.active&&!j.burn&&!j.loan&&!j.stun&&!j.stagger&&!u.jStun&&
+   !main.zone&&!main.stunned&&(!main.action||main.action.kind==='rest'||main.action.completed===true)&&
+   !declarationThreat&&!preservingCombo&&!fusionDanger&&beliefInfinity(main)&&
+   !ownedShiki.length&&retreatOrbs.every(o=>!o.moving)&&
+   !['world','worldVow','manifestMaho','observeSpace','cut','cleave','web','fire'].some(legal)&&
+   !publicSplit(u,main)&&!hazards().some(h=>h.f!==u.f&&dist(u,h)<=h.maxRad);
+ if(ampEscapeContext){
+  const own=JSON.stringify([u.hp,u.mana,j.rct,j.brain,j.armLost,j.amp,j.cd.heal,j.rctStream,j.worldReady,j.spaceObserved]);
+  const known=JSON.stringify([main.id,point(main),main.hp,main.injuredArm,main.burn,main.amp,main.zone,main.stunned,main.action??null,retreatOrbs]);
+  const pathSafe=p=>Array.isArray(p?.path)&&p.path.length>1&&p.path[0].c===u.c&&p.path[0].r===u.r&&p.path.at(-1).c===p.c&&p.path.at(-1).r===p.r&&
+    p.path.every(x=>World.here(u.f,x.c,x.r)&&!publicSplit(x,main)&&!hazards().some(h=>h.f!==u.f&&dist(x,h)<=h.maxRad));
+  const rawRisk=p=>sukunaMeleeRisk(u,main,p);
+  if(ap===2&&meleeCritical&&meleeNow>0){
+   for(const o of result)if(o.k==='move'&&pathSafe(o.b)&&rawRisk(o.b)===0&&obsThreat(o.b)<=danger)
+    o.ampEscape={own,known,risk:meleeNow,danger,safeDanger:obsThreat(o.b)};
+  }
+  const prior=ownMove?.ampEscape,lead=result[0],rest=result.find(o=>o.k==='rest');
+  const unsafe=o=>o.k==='move'&&it(o.b,main)>1&&it(o.b,main)<mainDistance&&
+    sukunaCriticalMelee(u,rawRisk(o.b),netLoop)&&obsThreat(o.b)>=danger&&pathSafe(o.b);
+  if(ap===1&&prior&&ownMove.rnd===P.rnd&&ownMove.turn===u.f&&ownMove.acts===u.acts&&ownMove.apAfter===1&&
+    ownMove.to?.c===u.c&&ownMove.to?.r===u.r&&prior.own===own&&prior.known===known&&!meleeCritical&&meleeNow===0&&danger===prior.safeDanger&&
+    lead?.k==='move'&&lead.b.c===ownMove.from?.c&&lead.b.r===ownMove.from?.r&&
+    rawRisk(lead.b)===prior.risk&&obsThreat(lead.b)===prior.danger&&
+    rest&&legal('rest')&&u.mana<u.mmana&&opts.every(o=>o.k==='rest'||unsafe(o))&&result.every(o=>o.k==='rest'||unsafe(o))){
+   const i=result.indexOf(rest),rank=lead.s;lead.s=rest.s;rest.s=rank;result[0]=rest;result[i]=lead;
+  }
+ }
  if(endgameMode&&!G&&ap>=1&&j.brain>=brainLimit()&&currentlyKnown&&foes.length===1&&(sukunaGoal?.stage==='probe'||ap===1&&sukunaGoal?.stage==='fallback')&&
     !meleeCritical&&!j.amp&&!j.zone&&!j.pending&&!j.charge&&!j.hiddenAdapt?.active&&!j.burn&&!j.loan&&
     !declarationThreat&&!preservingCombo&&!fusionDanger&&(!main.action||main.action.kind==='rest'||main.action.completed===true)&&!main.zone&&!main.stunned&&beliefInfinity(main)&&
@@ -15329,6 +15366,14 @@ function plan(u,all=false){
 // the current Red cell, with the complete two-cell return geometry known.
 // No hidden occupancy or adaptation state is used to suppress an offer.
 function knownImmuneStationaryLoop(u,r,foes){
+ // A returning Red has no fusion contact and normally disappears on impact.
+ // Preserve ordinary Red placement/retention; decline only a loop explicitly
+ // locked to a currently visible target on this same orb cell with confirmed public immunity.
+ // Leave unknown, missing or differently situated targets to the old quote.
+ if(publicAdaptObserver(u)&&r?.targetId!=null&&!r.flight&&!r.loop&&!r.hold){
+  const target=foes.find(w=>w.id===r.targetId&&w.hp>0&&w.known&&!w.concealed);
+  if(target&&layerSame(r,target)&&dist(r,target)<.01&&!split(u,target)&&!split(r,target)&&observedMahoImmunity(u,target,'red'))return true;
+ }
  if(!publicAdaptObserver(u)||Lt(u)!==0||!r||r.flight||r.loop||r.hold||u.j.zone||u.j.pending||u.j.fusionReserve||
     blueOrbs(u).length)return false;
  const visible=foes.filter(w=>w.known&&!w.concealed);
@@ -15347,6 +15392,25 @@ function knownImmuneStationaryLoop(u,r,foes){
  // The path around a stationary adjacent target is exactly rear, target.
  // A different possible endpoint/obstacle keeps the old quote unchanged.
  return !knownBlock(rear)&&!knownBlock(w);
+}
+// A confirmed delayed flight with two owner endings left must keep its exact
+// unheld TTL-one anchor through the intervening owner start. Quote only the
+// remaining actual costs, never the historical paid Red/reservation totals.
+function expiringBoundFusionHold(u){
+ if(!P.shinjuku||!blue(u)||(P.ad[u.f]||'hard')!=='hard'||!u?.j)return null;
+ const j=u.j,goal=beliefMemory(u).gojoFinisherGoal,red=j.red,flight=red?.flight;
+ if(goal?.kind!=='fusion'||!['flight','reserve','protect'].includes(goal.stage)||
+    !red||goal.redId!==red.id||flight?.kind!=='delayed'||flight.ends!==2||
+    goal.anchorId==null||flight.anchorId!==goal.anchorId)return null;
+ const anchor=currentBlueOrb(u,goal.anchorId);
+ if(!anchor||anchor.hold||anchor.ttl!==1||fusionTarget(u)!==anchor||!layerSame(red,anchor))return null;
+ const booked=j.fusionReserve;
+ if(booked&&(booked.redId!==red.id||booked.blueId!==anchor.id||booked.ownEnds<2))return null;
+ const hold=orbCEPrice(u,values.orbHoldCost),reserve=booked?0:cost(u,'reservePurpleChant');
+ const safety=Math.max(18,Math.ceil(cost(u,'heal')*.6),j.rctStream?cost(u,'heal'):0);
+ const ready=canControlOrbs(u)&&orbCanSpend(u,values.orbHoldCost)&&
+   (booked||Lt(u)>=1&&valid(u,'reservePurpleChant'))&&u.mana>=hold+reserve+safety;
+ return {anchor,hold,reserve,safety,ready:!!ready};
 }
 function beliefFreeAI(u,offer){
  if(P.shinjuku&&typeof readyShikigami==='function')for(const m of readyShikigami(u)){
@@ -15546,7 +15610,9 @@ function beliefFreeAI(u,offer){
    if(best)offer(1984,'duelBlueMove',u,[best.p,best.o.id,u.id],done=>{Va.duelBlueMove(u,best.p,best.o.id,u.id);zn();setTimeout(done,Math.max(70,settle()))});
   }
   const offerOrb=(kind,o,op,score)=>offer(score,'duelOrb',u,[kind,op,true,o.id??null],done=>{Va.duelOrb(u,kind,op,true,o.id??null);zn();done()});
-  if(own.length&&u.mana>=values.orbHoldCost+35&&(ap<=1||!red)){
+  const renewal=expiringBoundFusionHold(u);
+  if(renewal?.ready)offerOrb('orb',renewal.anchor,'hold',1950);
+  else if(own.length&&u.mana>=values.orbHoldCost+35&&(ap<=1||!red)){
    const mem=beliefMemory(u),terminal=P.shinjuku&&(P.ad[u.f]||'hard')==='hard'&&mem.gojoFinisherGoal;
    const active=terminal&&!['abandoned','complete'].includes(terminal.stage);
    const goal=P.shinjuku?mem.fusionGoal:null;
@@ -15636,14 +15702,15 @@ function offerAI(u,offer){
    });
   }else if(k==='move'){
    offer(900+a.s,'doMove',u,[b.c,b.r],done=>{
-    const track=P.shinjuku&&u.ut==='sukuna'&&(P.ad[u.f]||'hard')==='hard',trackEscape=track&&a.criticalEscape,trackFusion=P.shinjuku&&blue(u)&&(P.ad[u.f]||'hard')==='hard'&&u.j.cd.red===1&&a.fusionPosition,
+    const track=P.shinjuku&&u.ut==='sukuna'&&(P.ad[u.f]||'hard')==='hard',trackEscape=track&&a.criticalEscape,trackAmpEscape=track&&a.ampEscape,trackFusion=P.shinjuku&&blue(u)&&(P.ad[u.f]||'hard')==='hard'&&u.j.cd.red===1&&a.fusionPosition,
       from={c:u.c,r:u.r},rnd=P.rnd,turn=P.turn,acts=u.acts,ap=P.pl[u.f].ap;
     return an(u,b.c,b.r,()=>{
      if(u.c===b.c&&u.r===b.r){
       confirmGojoGoal(u,a,[]);
       if(track&&P.pcs.includes(u)&&P.rnd===rnd&&P.turn===turn&&u.f===turn&&u.acts>acts&&P.pl[u.f].ap<ap&&(u.c!==from.c||u.r!==from.r))
        beliefMemory(u).lastOwnMove={from,to:{c:u.c,r:u.r},rnd,turn,acts:u.acts,apAfter:P.pl[u.f].ap,
-        ...(trackEscape&&ap===2&&P.pl[u.f].ap===1&&u.acts===acts+1&&u.hp===trackEscape.ownerHp&&u.mana===trackEscape.ownerCe?{criticalEscape:trackEscape}:{})};
+        ...(trackEscape&&ap===2&&P.pl[u.f].ap===1&&u.acts===acts+1&&u.hp===trackEscape.ownerHp&&u.mana===trackEscape.ownerCe?{criticalEscape:trackEscape}:{}),
+        ...(trackAmpEscape&&ap===2&&P.pl[u.f].ap===1&&u.acts===acts+1?{ampEscape:trackAmpEscape}:{})};
       if(trackFusion&&P.pcs.includes(u)&&P.rnd===rnd&&P.turn===turn&&u.f===turn&&u.acts>acts&&P.pl[u.f].ap<ap&&P.pl[u.f].ap===1&&(u.c!==from.c||u.r!==from.r))
        beliefMemory(u).lastFusionPosition={...trackFusion,from,origin:{c:u.c,r:u.r},rnd,turn,acts:u.acts,apAfter:P.pl[u.f].ap};
      }done();
@@ -20582,7 +20649,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.67',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.68',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
