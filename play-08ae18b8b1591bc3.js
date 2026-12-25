@@ -439,11 +439,90 @@ tool: null,
 anim: !1,
 over: !1
 };
+// A floor is a world coordinate, never the currently viewed floor.
+const Layer=(()=>{
+ const active=()=>P.duelMap==='vertical-city';
+ const floorOf=p=>active()&&Number.isInteger(p?.floor)?p.floor:0;
+ const isTower=w=>active()&&w?.duelKind==='building'&&w.floors===4&&w.size===2;
+ const buildings=()=>active()?P.walls.filter(w=>isTower(w)&&w.hp>0):[];
+ const buildingAt=(c,r)=>buildings().find(w=>rt(w,c,r))||null;
+ const validFloor=f=>Number.isInteger(f)&&f>=0&&f<=3;
+ const support=(c,r,f=0)=>Number.isInteger(c)&&Number.isInteger(r)&&z(c,r)&&validFloor(f)&&(f===0||!!buildingAt(c,r));
+ const same=(a,b)=>!active()||floorOf(a)===floorOf(b)||isTower(a)||isTower(b);
+ const explicit=p=>!!(p?.type||Number.isInteger(p?.floor));
+ const canEnter=u=>!!u&&at(u)===1&&(u.ut==='xiaoyuan'||u.ut==='sans'||u.ut==='gojo'||u.ut==='sukuna'||u.mk==='shikigami');
+ function occupantsAt(c,r,floor=0,ignore=null){
+  if(!active())return World.occupantsAt(c,r,ignore);
+  if(!support(c,r,floor))return [];
+  return [...P.pcs,...P.mobs,...P.gbs.filter(w=>!w.ex),...P.walls,...P.bws,...P.wbs,...P.res].filter(w=>w.id!==ignore&&!w.away&&(w.hp??1)>0&&(isTower(w)||floorOf(w)===floor)&&rt(w,c,r));
+ }
+ function stairsAt(c,r,floor=0){
+  const w=buildingAt(c,r);
+  if(!w||!validFloor(floor))return null;
+  const nw=c===w.c&&r===w.r,se=c===w.c+1&&r===w.r+1;
+  const up=(floor===0&&nw)||(floor===1&&se)||(floor===2&&nw);
+  const down=(floor===1&&nw)||(floor===2&&se)||(floor===3&&nw);
+  return up||down?{c,r,floor:floor+(up?1:-1),dir:up?'up':'down',buildingId:w.id}:null;
+ }
+ function canStand(u,c,r,passable=null,floor=floorOf(u)){
+  if(!u||!support(c,r,floor)||(floor>0&&!canEnter(u)))return false;
+  const size=at(u);
+  for(let dx=0;dx<size;dx++)for(let dy=0;dy<size;dy++){
+   const x=c+dx,y=r+dy;
+   if(!support(x,y,floor))return false;
+   if(!occupantsAt(x,y,floor,u.id).every(w=>isTower(w)?canEnter(u):!!passable?.(w,x,y)))return false;
+  }
+  return true;
+ }
+ function routeLanding(u,c,r,floor=floorOf(u)){
+  if(!canStand(u,c,r,null,floor))return null;
+  const stair=canEnter(u)&&stairsAt(c,r,floor);
+  if(!stair)return {c,r,floor};
+  if(!World.canStand(u,c,r,null,stair.floor))return null;
+  return {c,r,floor:stair.floor};
+ }
+ function makeTower(c,r){
+  if(!active()||!emptyFootprint(c,r,2))return null;
+  const w=Duel.makeTerrain('building',c,r,Duel.values.cityTowerHp);w.size=2;w.floors=4;return w;
+ }
+ function setup(){
+  if(!active())return;
+  for(const [c,r] of [[4,2],[9,2],[4,7],[9,7]]){
+   const w=makeTower(c,r);if(w)P.walls.push(w);
+  }
+  for(const [c,r] of [[6,3],[7,6]])Duel.spawnTerrain('bridge',c,r);
+ }
+ function collapse(w){
+  if(!isTower(w))return;
+  const victims=[...P.pcs,...P.mobs].filter(u=>u.hp>0&&!u.away&&rt(w,u.c,u.r)).sort((a,b)=>floorOf(a)-floorOf(b)||a.id-b.id);
+  const rate=Math.max(0,Number(Duel.values.buildingCollapsePerFloor)||0);
+  const drops=[];
+  for(const u of victims){
+   const floor=floorOf(u);
+   let landed=true;
+   if(floor>0){
+    const cells=[];
+    for(let c=w.c-1;c<=w.c+2;c++)for(let r=w.r-1;r<=w.r+2;r++)if(canStand(u,c,r,null,0))cells.push({c,r});
+    cells.sort((a,b)=>K(a.c,a.r,u.c,u.r)-K(b.c,b.r,u.c,u.r)||Math.abs(a.c-u.c)+Math.abs(a.r-u.r)-Math.abs(b.c-u.c)-Math.abs(b.r-u.r)||a.r-b.r||a.c-b.c);
+    const p=cells[0];landed=!!p;
+    if(p){u.floor=0;u.c=u.rx=p.c;u.r=u.ry=p.r}
+   }
+   drops.push({u,floor,landed});
+  }
+  for(const {u,floor,landed} of drops){
+   const damage=landed?Math.max(1,floor)*rate:u.hp;
+   if(damage>0)damageEntity({id:w.id,f:'neutral',c:w.c,r:w.r,floor:0,kills:0},u.type,u,damage,false,undefined,undefined,false,null,'collapse',true);
+  }
+  for(const {u} of drops)if(u.hp>0)World.arrive(u);
+ }
+ return {active,floorOf,isTower,explicit,same,buildings,buildingAt,support,occupantsAt,stairsAt,canEnter,canStand,routeLanding,makeTower,setup,collapse};
+})();
 let $ = null, A = null, _ = null, E = null, I = null, Q = null, R = null, B = null, H = [], j = [], O = [], W = [], q = [], D = [], G = [], N = null, Z = null;
 const V = () => "boss" === P.gameType, z = (t, e) => t >= 0 && t < n && e >= 0 && e < o, K = (t, e, n, o) => Math.max(Math.abs(t - n), Math.abs(e - o)), F = (t, e) => t + Math.floor(Math.random() * (e - t + 1)), U = t => Math.max(1, Math.floor(Math.sqrt(t))), J = () => "aivai" === P.mode ? P.spd : 1, Y = () => "aivai" === P.mode || "pve" === P.mode && P.turn !== P.pf, X = (t, e) => !!t && "neutral" !== t && e?.f === t, tt = t => "black" === t ? "red" : "black", et = t => P.pl[t]?.civ?.age || 1, nt = t => P.pcs.find(e => e.f === t && "sans" === e.ut) || null, ot = t => P.pcs.find(e => e.f === t && "king_slime" === e.ut) || null, at = t => t?.size || ("king_slime" === t?.ut ? 2 : 1), rt = (t, e, n) => !!t && !t.away && e >= t.c && e < t.c + at(t) && n >= t.r && n < t.r + at(t), st = t => ({
 x: t.c + at(t) / 2,
 y: t.r + at(t) / 2
 }), it = (t, e) => {
+if(Layer.active()&&Layer.explicit(t)&&Layer.explicit(e)&&!Layer.same(t,e))return Infinity;
 if ("devourer" === t.ut || "devourer" === e.ut) {
 const n = "devourer" === t.ut ? Or(t) : [ t ], o = "devourer" === e.ut ? Or(e) : [ e ];
 let a = 1 / 0;
@@ -456,7 +535,7 @@ return a;
 }
 const n = at(t), o = at(e);
 return Math.max(Math.max(0, e.c - (t.c + n - 1), t.c - (e.c + o - 1)), Math.max(0, e.r - (t.r + n - 1), t.r - (e.r + o - 1)));
-}, lt = (t, e, n = null) => P.pcs.find(o => o.id !== n && rt(o, t, e)) || null, ct = (t, e) => P.mobs.find(n => n.c === t && n.r === e) || null, ft = (t, e) => P.wbs.find(n => n.c === t && n.r === e) || null, dt = (t, e) => P.walls.find(w => rt(w,t,e)) || null, ut = (t, e) => P.bws.find(n => n.c === t && n.r === e) || null, ht = (t, e) => P.gbs.find(n => n.c === t && n.r === e && !n.ex) || null, resourceAt = (t,e)=>P.res.find(n=>n.c===t&&n.r===e)||null, mt = (t, e, n = null) => lt(t, e, n) || ct(t, e) || ht(t, e) || dt(t, e) || ut(t, e) || ft(t, e) || resourceAt(t,e), pt = (t, e, n = null) => z(t, e) && !mt(t, e, n), emptyFootprint=(c,r,size=1,ignore=null)=>{if(!Number.isInteger(c)||!Number.isInteger(r)||!Number.isInteger(size)||size<1||!z(c,r)||!z(c+size-1,r+size-1))return false;for(let dx=0;dx<size;dx++)for(let dy=0;dy<size;dy++)if(!pt(c+dx,r+dy,ignore))return false;return true;}, gt = (t,e,n=null)=>emptyFootprint(t,e,2,n), bt = (t, e) => ("piece" === t ? P.pcs : "mob" === t ? P.mobs : "res" === t ? P.res : "wb" === t ? P.wbs : "wall" === t ? P.walls : P.bws).find(t => t.id === e) || null, Mt = t => "xiaoyuan" === t.ut && t.hands.find(t => t && "shield" === t.k && t.hp>0) || null, yt = t => {
+}, lt = (t, e, n = null,floor=0) => P.pcs.find(o => o.id !== n && (!Layer.active()||Layer.floorOf(o)===floor) && rt(o, t, e)) || null, ct = (t, e,floor=0) => P.mobs.find(n => (!Layer.active()||Layer.floorOf(n)===floor)&&n.c === t && n.r === e) || null, ft = (t, e,floor=0) => P.wbs.find(n => (!Layer.active()||Layer.floorOf(n)===floor)&&n.c === t && n.r === e) || null, dt = (t, e,floor=0) => P.walls.find(w => (!Layer.active()||Layer.isTower(w)||Layer.floorOf(w)===floor)&&rt(w,t,e)) || null, ut = (t, e,floor=0) => P.bws.find(n => (!Layer.active()||Layer.floorOf(n)===floor)&&n.c === t && n.r === e) || null, ht = (t, e,floor=0) => P.gbs.find(n => (!Layer.active()||Layer.floorOf(n)===floor)&&n.c === t && n.r === e && !n.ex) || null, resourceAt = (t,e,floor=0)=>P.res.find(n=>(!Layer.active()||Layer.floorOf(n)===floor)&&n.c===t&&n.r===e)||null, mt = (t, e, n = null,floor=0) => lt(t,e,n,floor) || ct(t,e,floor) || ht(t,e,floor) || dt(t,e,floor) || ut(t,e,floor) || ft(t,e,floor) || resourceAt(t,e,floor), pt = (t,e,n=null,floor=0) => z(t,e) && !mt(t,e,n,floor), emptyFootprint=(c,r,size=1,ignore=null)=>{if(!Number.isInteger(c)||!Number.isInteger(r)||!Number.isInteger(size)||size<1||!z(c,r)||!z(c+size-1,r+size-1))return false;for(let dx=0;dx<size;dx++)for(let dy=0;dy<size;dy++)if(!pt(c+dx,r+dy,ignore))return false;return true;}, gt = (t,e,n=null)=>emptyFootprint(t,e,2,n), bt = (t, e) => ("piece" === t ? P.pcs : "mob" === t ? P.mobs : "res" === t ? P.res : "wb" === t ? P.wbs : "wall" === t ? P.walls : P.bws).find(t => t.id === e) || null, Mt = t => "xiaoyuan" === t.ut && t.hands.find(t => t && "shield" === t.k && t.hp>0) || null, yt = t => {
 if ("xiaoyuan" !== t.ut) return null;
 let e = null;
 for (const n of t.hands) n && "weapon" === h[n.k].kind && (!e || h[n.k].dmg > h[e.k].dmg) && (e = n);
@@ -1210,7 +1289,7 @@ clearTimeout(P.aiT), P.aiT = null;
 C = null, document.querySelectorAll(".modal").forEach(t => t.classList.remove("open"));
 };
 function Oe() {
-_a = [], Qa.innerHTML = Ra.innerHTML = "", mr(), x++, vn(), He(), ce(), P.inMenu = !0, P.duelHazards = [], P.duelRubble = [], P.duelProjectiles = [], P.duelEvents = [], P.duelDomainBeat=null, P.lastDomainBeat=null, Duel.reset(), window.dispatchEvent(new Event('xy-menu')), Camera.hide(), Civ.clear(), Civ.hud(),
+_a = [], Qa.innerHTML = Ra.innerHTML = "", mr(), x++, vn(), He(), ce(), P.inMenu = !0, P.duelHazards = [], P.duelRubble = [], P.duelProjectiles = [], P.duelEvents = [], P.duelDomainBeat=null, P.lastDomainBeat=null, Duel.reset(), LayerView.reset(),window.dispatchEvent(new Event('xy-menu')), Camera.hide(), Civ.clear(), Civ.hud(),
 ei(), go(), P.anim = !1, $ = A = _ = E = I = Q = R = B = null, H = [], j = [], q = [],
 D = [], G = [], N = null, je(), Jn(), Fn(null), g("mainMenu").style.display = "flex";
 }
@@ -1562,7 +1641,7 @@ a: s
 };
 }
 if ("sans" === t.ut && "summon_gb" === e) {
-if (t.mana >= 10) for (let e = -wt(t); e <= wt(t); e++) for (let n = -wt(t); n <= wt(t); n++) (e || n) && pt(t.c + e, t.r + n) && r.push({
+if (t.mana >= 10&&Layer.floorOf(t)===0) for (let e = -wt(t); e <= wt(t); e++) for (let n = -wt(t); n <= wt(t); n++) (e || n) && pt(t.c + e, t.r + n) && r.push({
 c: t.c + e,
 r: t.r + n,
 gb: 1
@@ -1573,7 +1652,7 @@ a: s
 };
 }
 r.push(...World.routes(t));
-if ("sans" === t.ut && "bone_wall" === e && t.mana >= 1) for (let e = -3; e <= 3; e++) for (let n = -3; n <= 3; n++) K(0, 0, e, n) > 1 && World.canBuild(t.c+e,t.r+n) && pt(t.c + e, t.r + n) && r.push({
+if ("sans" === t.ut && "bone_wall" === e && t.mana >= 1&&Layer.floorOf(t)===0) for (let e = -3; e <= 3; e++) for (let n = -3; n <= 3; n++) K(0, 0, e, n) > 1 && World.canBuild(t.c+e,t.r+n) && pt(t.c + e, t.r + n) && r.push({
 c: t.c + e,
 r: t.r + n,
 bw: 1
@@ -1583,7 +1662,7 @@ if ("sans" !== t.ut || t.mana >= 1) {
 const e = new Set;
 for (let n = -f; n <= f; n++) for (let o = -f; o <= f; o++) {
 if (!n && !o) continue;
-const a = t.c + n, r = t.r + o, homeB = containingBuilding(t), i = (homeB && rt(homeB, a, r) ? lt(a, r, t.id) || ft(a, r) : null) || mt(a, r, t.id) || Wr(a, r);
+const a = t.c + n, r = t.r + o, homeB = containingBuilding(t), floor=Layer.floorOf(t), i = (homeB && rt(homeB,a,r)?lt(a,r,t.id,floor)||ft(a,r,floor):null)||mt(a,r,t.id,floor)||(floor===0?Wr(a,r):null);
 i && !e.has(i.type + i.id) && ("piece" !== i.type && "wb" !== i.type && "wall" !== i.type && "bw" !== i.type || i.f === t.f ? "mob" === i.type && i.f !== t.f ? (e.add(i.type + i.id),
 s.push({
 c: a,
@@ -1613,29 +1692,30 @@ for(const attack of r.a.slice()){
  if(attack.t!=="wall")continue;
  const wall=bt("wall",attack.id);
  if(!wall||at(wall)<2)continue;
- for(const cell of World.cells(wall))if(!lt(cell.c,cell.r,t.id)&&K(t.c,t.r,cell.c,cell.r)<=vt(t)&&!r.a.some(q=>q.id===wall.id&&q.c===cell.c&&q.r===cell.r))
+ for(const cell of World.cells(wall))if(!lt(cell.c,cell.r,t.id,Layer.floorOf(t))&&K(t.c,t.r,cell.c,cell.r)<=vt(t)&&!r.a.some(q=>q.id===wall.id&&q.c===cell.c&&q.r===cell.r))
   r.a.push({...attack,...cell});
 }
+if(Layer.active()){for(const p of [...r.m,...r.a])p.floor=Layer.floorOf(t);r.a=r.a.filter(p=>Layer.same(t,bt(p.t,p.id)));}
 World.filter(t,r);return s && (r.m = r.m.filter(e => e.gb || e.bw || fs(t, e.c, e.r, s))), r;
 }
 const Ue = (t, e, n) => !!t.guard && Math.cos(Math.atan2(n - t.r, e - t.c) - t.guard.ang) < -.25;
-function Je(t, e, n, o, a) {
-const source=dt(t,e),target=dt(n,o);
+function Je(t, e, n, o, a,floor=0) {
+const source=dt(t,e,floor),target=dt(n,o,floor);
 const r = 3 * Math.max(Math.abs(n - t), Math.abs(o - e));
 for (let s = 1; s < r; s++) {
 const i = Math.round(t + (n - t) * s / r), l = Math.round(e + (o - e) * s / r);
 if (i === t && l === e || i === n && l === o) continue;
-const c = ut(i, l);
+const c = ut(i,l,floor);
 if (c) return {
 tp: "bw",
 e: c, c:i, r:l
 };
-const f = dt(i, l);
+const f = dt(i,l,floor);
 if (f&&f!==source&&f!==target) return {
 tp: "wall",
 e: f, c:i, r:l
 };
-const d = lt(i, l);
+const d = lt(i,l,null,floor);
 if (d && d.f !== a && d.guard && !Ue(d, t, e)) return {
 tp: "piece",
 e: d, c:i, r:l
@@ -1643,20 +1723,20 @@ e: d, c:i, r:l
 }
 return null;
 }
-function Ye(t, e, n, o, a) {
+function Ye(t, e, n, o, a,floor=0) {
 const r = Math.cos(n), s = Math.sin(n);
 let i = o, l = null, c = null;
 const f = (n, o) => {
 const a = (n.c + .5) * v - t, f = (n.r + .5) * v - e, d = a * r + f * s;
 d > .25 * v && d < i && Math.abs(-a * s + f * r) <= .52 * v && (i = d, l = n.entity||n, c = o);
 };
-for (const t of P.bws) f(t, "bw");
-const source=dt(Math.floor(t/v),Math.floor(e/v));
-for (const wall of P.walls) if(wall!==source) for(const cell of World.cells(wall)) {
+for (const t of P.bws) if(!Layer.active()||Layer.floorOf(t)===floor)f(t, "bw");
+const source=dt(Math.floor(t/v),Math.floor(e/v),floor);
+for (const wall of P.walls) if(wall!==source&&(!Layer.active()||Layer.isTower(wall)||Layer.floorOf(wall)===floor)) for(const cell of World.cells(wall)) {
  const x0=(cell.c+.5)*v-t,y0=(cell.r+.5)*v-e,d=x0*r+y0*s;
  if(d>.25*v&&d<i&&Math.abs(-x0*s+y0*r)<=.52*v){i=d;l=wall;c="wall";}
 }
-for (const n of P.pcs) if(n.f !== a && n.guard && Math.cos(Math.atan2(e - (n.r + .5) * v, t - (n.c + .5) * v) - n.guard.ang) >= -.25) for(const cell of World.cells(n))f({...cell,entity:n}, "piece");
+for (const n of P.pcs) if((!Layer.active()||Layer.floorOf(n)===floor)&&n.f !== a && n.guard && Math.cos(Math.atan2(e - (n.r + .5) * v, t - (n.c + .5) * v) - n.guard.ang) >= -.25) for(const cell of World.cells(n))f({...cell,entity:n}, "piece");
 return {
 d: i,
 hit: l,
@@ -1676,11 +1756,12 @@ dur: Math.max(240, Math.round(420 / J()))
 }
 function containingBuilding(u){
 const w=(u?.type==="piece"||u?.type==="wb")&&!u.away?dt(u.c,u.r):null;
-return w&&at(w)>1&&w.hp>0?w:null;
+return w&&at(w)>1&&w.hp>0&&!Layer.isTower(w)?w:null;
 }
 function tn(t,e,n,o,a,r,i,l,c,weapon,mode={}){
+if(Layer.active()&&t&&n&&!Layer.same(mode.duelSource??t,n))return false;
 if(!n||!t||mode?.area||!Number.isFinite(o)||o<=0||X(t.f,n))return damageEntity(t,e,n,o,a,r,i,l,c,weapon,false,false,mode);
-const target=containingBuilding(n), shell=target || (e==="wall"&&at(n)>1?n:null);
+const target=containingBuilding(n), shell=target || (e==="wall"&&at(n)>1&&!Layer.isTower(n)?n:null);
 const source=Number.isFinite(r)?dt(r,i):containingBuilding(t)||dt(t.c,t.r);
 if(!shell||shell===source)return damageEntity(t,e,n,o,a,r,i,l,c,weapon,false,false,mode);
 if(!World.canHit(t.f,n))return false;
@@ -1703,6 +1784,7 @@ if(destroyed&&left>0){
 return n===shell?destroyed:n.hp<=0;
 }
 function damageEntity(t, e, n, o, a, r, i, l, c,weapon,environment=false,covered=false,mode={}) {
+if(Layer.active()&&!environment&&t&&n&&!Layer.same(mode.duelSource??t,n))return false;
 if(n&&!World.canHit(t?.f,n))return false;
 if(!environment&&(e==='wall'||e==='wb')&&weapon!=='tankCrush'){o=Math.round(o*World.armor(t,e,weapon)*100)/100;if(o<=0)return false;}
 if(Tank.is(n)){o=Math.round(o*Tank.damageScale(t,n,r,i,weapon,mode)*100)/100;if(o<=0)return false;}
@@ -1855,7 +1937,9 @@ fl && Da(t.f, "full", 1);
 if("shikigami"===n.mk)Duel.onShikigamiDeath(n);
 P.mobs = P.mobs.filter(t => t.id !== n.id), Qe();
 } else "res" === e ? (P.res = P.res.filter(t => t.id !== n.id), Qe()) : "wb" === e ? P.wbs = P.wbs.filter(t => t.id !== n.id) : "wall" === e ? (P.walls = P.walls.filter(t => t.id !== n.id), n.duelKind && Duel.onTerrainDestroyed(n)) : "bw" === e && (P.bws = P.bws.filter(t => t.id !== n.id));
-if(e==="wall"&&at(n)>1){
+if(e==="wall"&&Layer.isTower(n)){
+ Layer.collapse(n);
+}else if(e==="wall"&&at(n)>1){
  if(typeof LargeArt!=="undefined")LargeArt.collapse?.(n);
  if(Civ.values.interior.collapseDamage>0)for(const u of [...P.pcs,...P.wbs])if(!u.away&&rt(n,u.c,u.r))
   damageEntity({id:n.id,f:"neutral",c:n.c,r:n.r,kills:0},u.type,u,Civ.values.interior.collapseDamage,false,undefined,undefined,false,null,undefined,true);
@@ -1871,6 +1955,7 @@ function nn(t) {
 if (!qe()) {
 if (!Y()) {
 const e = P.pcs.find(e => e.id === t);
+if(e&&(Tt(e)||Tank.canFree(e)||Duel.canFreeUnit(e)))LayerView.follow(e);
 e && (Tt(e)||Tank.canFree(e)||Duel.canFreeUnit(e)) ? ("sans" === e.ut && "teleport" === P.sk && e.mana < 5 && (P.sk = "bone_wall"),
 "king_slime" === e.ut && "ks_tp" === P.ksk && e.mana < 20 && (P.ksk = "slam"), P.selP = e.id,
 Nn(e), ao(e), Kn(), Un()) : Jn();
@@ -1910,6 +1995,7 @@ ec: e,
 er: n,
 st: performance.now(),
 path:route.path,
+...(Layer.active()?{floor:Layer.floorOf(t),land:route.land||null}:{}),
 dur: Math.max(60, Math.round(("king_slime" === t.ut ? 240 : 140) / J()))
 };
 return true;
@@ -1976,7 +2062,7 @@ return true;
 }
 function fn(t, e, n, o, a) {
 const r = bt(e, n);
-if (!r || !World.canHit(t.f,r) || X(t.f, r)) return o?.(), !1;
+if (!r || !Layer.same(t,r) || !World.canHit(t.f,r) || X(t.f, r)) return o?.(), !1;
 en(t), P.anim = !0, Jn(), zn();
 const s = "devourer" === r.ut ? qr(r, t, a) : r, i = Math.min(12, Math.max(0, s.c - (13 === s.c ? 1 : 0))), l = Math.min(rows()-2, Math.max(0, s.r - (rows()-1 === s.r ? 1 : 0))), c = !cs(t) && "devourer" !== r.ut && !r.deposit && t.mass > (r.mass || 1), f = Math.random() < .1 + (P.pl[t.f]?.boost.crit || 0) / 100, d = f ? kt(t) + U(kt(t)) : kt(t);
 he(220, 90, .28, "sine"), N = o || (() => nn(t.id)), R = {
@@ -2001,6 +2087,7 @@ hit: !1
 };
 }
 function dn(t, e, n, o) {
+if(Layer.floorOf(t)>0)return false;
 t.mana < 1 || !World.canBuild(e,n) || !pt(e, n) || (t.mana -= 1, en(t), Jn(), P.bws.push({
 id: k++,
 type: "bw",
@@ -2015,6 +2102,7 @@ tl: 1
 zn(), (o || (() => nn(t.id)))());
 }
 function un(t, e, n, o) {
+if(Layer.floorOf(t)>0)return false;
 if (t.mana < 10 || !pt(e, n)) return;
 t.mana -= 10, en(t), Jn();
 const {sc: a, sr: r} = _n(t.f, n), s = {
@@ -2057,7 +2145,7 @@ function standardStrike(t,type,target){
   t.hands?.find(i=>i?.k==="rifle") || (toolItem&&(!heldItem||it(t,target)<=1&&h[toolItem.k].dmg>h[heldItem.k].dmg)?toolItem:heldItem);
  const weapon=item?.k,tool=h[weapon]?.kind==="tool"?weapon:null;
  const ranged=weapon==="rifle"||weapon==="stone_spear"||weapon==="iron_spear";
- const block=ranged&&it(t,target)>=2?Je(t.c,t.r,target.c,target.r,t.f):null;
+ const block=ranged&&it(t,target)>=2?Je(t.c,t.r,target.c,target.r,t.f,Layer.floorOf(t)):null;
  if(block){type=block.tp;target=block.e;}
  const base=kt(t);
  const damage=resource?(item?h[weapon].dmg:1):weapon==="rifle"?rangedDamage(base,it(t,target),vt(t)):Math.max(base,tool?h[tool].dmg:0);
@@ -2119,13 +2207,13 @@ if(P.shinjuku&&t.j?.pending)return false;
 if(Tank.is(t))return Tank.fire(t,e,n,o,a);
 if ("devourer" === t.ut) {
 const r = bt(e, n);
-if (!r || !World.canHit(t.f,r) || X(t.f, r)) return !1;
+if (!r || !Layer.same(t,r) || !World.canHit(t.f,r) || X(t.f, r)) return !1;
 const s = "devourer" === r.ut ? a || Or(r).slice().sort((e, n) => Vr(t, e.c, e.r) - Vr(t, n.c, n.r))[0] : a || r;
 return Yr(t, s.c, s.r, o, !0);
 }
 if ("king_slime" === t.ut) return fn(t, e, n, o, a);
 let r = bt(e, n);
-if (!r || !World.canHit(t.f,r) || X(t.f, r)) return o?.(), !1;
+if (!r || !Layer.same(t,r) || !World.canHit(t.f,r) || X(t.f, r)) return o?.(), !1;
 if ("devourer" === r.ut && (r = {
 ...r,
 ...qr(r, t, a),
@@ -2136,7 +2224,7 @@ t.mana -= 1, en(t), P.anim = !0, Jn(), zn(), N = o || (() => nn(t.id));
 const n = "bone_spin" === P.sk ? "spin" : "wall";
 let a = e, s = r;
 if ("spin" === n) {
-const e = Je(t.c, t.r, r.c, r.r, t.f);
+const e = Je(t.c,t.r,r.c,r.r,t.f,Layer.floorOf(t));
 e && (a = e.tp, s = e.e, Qt((s.c + .5) * v, (s.r + .15) * v, "阻挡!", "#0284c7", !0, 0, "shield"));
 }
 return we("spin" === n ? "spin" : "bone"), void (_ = {
@@ -2207,7 +2295,7 @@ dur: 260
 ...r,
 ...qr(r, t, a)
 });
-const s = Je(t.c, t.r, r.c, r.r, t.f);
+const s = Je(t.c,t.r,r.c,r.r,t.f,Layer.floorOf(t));
 s && (e = s.tp, r = s.e, n = s.e.id, Qt((r.c + .5) * v, (r.r + .15) * v, "阻挡!", "#0284c7", !0, 0, "shield")),
 t.acted = t.fire = t.ex = !0, P.anim = !0, Jn(), t.ang = Math.atan2(r.r - t.r, r.c - t.c),
 we("dash"), N = o || (() => {
@@ -2222,6 +2310,7 @@ dmg: t.dashDmg ?? 50,
 id: t.id,
 oid: t.oid,
 f: t.f,
+...(Layer.active()?{floor:Layer.floorOf(t)}:{}),
 sc: t.c,
 sr: t.r,
 ec: r.c,
@@ -2296,9 +2385,29 @@ Tank.resetShots();
 bn = Mn = null, xn = [], kn = 0, yn = 1, Ur._q && (Ur._q.length = 0), Sh.clear();
 }
 function wn(t, e) {
+if(!Layer.same(t,e))return false;
 return e && World.canHit(t.f,e)&&!e.away && e.f !== t.f && [ "piece", "mob" ].includes(e.type) && e.hp > 0;
 }
 function Sn(t, e, n, o) {
+if(Layer.active()){
+ const floor=Layer.floorOf(t);
+ if(cs(t))return {c:t.c,r:t.r,crash:false};
+ let c=t.c,r=t.r,crash=false;
+ for(let i=0;i<o;i++){
+  const nx=c+e,ny=r+n;
+  let blocked=false;
+  for(let dx=0;dx<at(t);dx++)for(let dy=0;dy<at(t);dy++){
+   const x=nx+dx,y=ny+dy;
+   if(!Layer.support(x,y,floor)){crash=true;blocked=true;continue}
+   for(const w of Layer.occupantsAt(x,y,floor,t.id)){
+    if(Layer.isTower(w)&&Layer.canEnter(t))continue;
+    blocked=true;if(w.type==="wall"||w.type==="bw")crash=true;
+   }
+  }
+  if(blocked)break;c=nx;r=ny;
+ }
+ return {c,r,crash};
+}
 if (cs(t)) return {
 c: t.c,
 r: t.r,
@@ -2406,6 +2515,7 @@ return {
 id: k++,
 oid: t.id,
 f: t.f,
+...(Layer.active()?{floor:Layer.floorOf(t)}:{}),
 c: l,
 r: c,
 rx: f,
@@ -2449,6 +2559,7 @@ dmg: t.dmg ?? 1,
 id: t.id,
 oid: t.oid,
 f: t.f,
+...(Layer.active()?{floor:Layer.floorOf(t)}:{}),
 sc: t.c,
 sr: t.r,
 ox: (t.c + .5) * v,
@@ -2776,19 +2887,19 @@ const AiTurn=(()=>{
   const row=u=>[u.id,u.c,u.r,u.hp,u.mhp,u.mana,u.stam,u.gold,u.off,u.acted,u.ex,u.away,
    u.j,u.actLeft,u.apRnd,u.regenPool,u.ttl,u.pilot?.id,u.ring?.id,u.charge?.x,u.guard?.ang,u.wheelCD,u.cool,
    u.hullAng,u.turretAng,u.dodgeUntil,u.cr?.k,u.armorHp,u.helmHp,u.exoHp,
-   u.hands?.map(q=>q&&[q.k,q.hp])];
+   u.hands?.map(q=>q&&[q.k,q.hp]),...(Layer.active()?[Layer.floorOf(u)]:[])];
   return JSON.stringify([P.chart?.version,Tank.shotSerial?.(),P.duelHazards,P.duelRubble,P.duelProjectiles,P.duelEvents,team.g,team.reactDebt||0,c?.steel,c?.arms,c?.uranium,c?.bombs,
    team.bag.map(q=>q&&[q.k,q.n]),...[P.pcs,P.res,P.mobs,P.walls,P.wbs,P.bws,P.gbs].map(a=>a.map(row))]);
  }
  const animate=()=>!!(Tank.flying()||$||A||_||E||I||Q||R||B||bn||H.length||q.length||Ur._q?.length);
- const argsKey=args=>args.map(q=>q&&typeof q==="object"?[q.id??null,q.t??null,q.c??null,q.r??null,q.part??null,q.orbTarget?q.ownerId:null,q.orbTarget?q.kind:null]:
+ const argsKey=args=>args.map(q=>q&&typeof q==="object"?[q.id??null,q.t??null,q.c??null,q.r??null,q.part??null,q.orbTarget?q.ownerId:null,q.orbTarget?q.kind:null,...(Layer.active()?[Layer.floorOf(q),q.land?.floor??null]:[])]:
   typeof q==="number"?Math.round(q*100)/100:q);
  function resume(s){s.pending?.wake(0);}
 
- function remember(s,u,c,r){
-  if(!u||u.c===c&&u.r===r)return;
+ function remember(s,u,c,r,floor=0){
+  if(!u||u.c===c&&u.r===r&&(!Layer.active()||Layer.floorOf(u)===floor))return;
   const key=u.f+":"+u.id,previous=(recent.get(key)||[]).filter(q=>q.round>=s.round-4);
-  previous.push({c,r,round:s.round},{c:u.c,r:u.r,round:s.round});
+  previous.push({c,r,round:s.round,...(Layer.active()?{floor}:{})},{c:u.c,r:u.r,round:s.round,...(Layer.active()?{floor:Layer.floorOf(u)}:{})});
   recent.set(key,previous.slice(-8));
   if(recent.size>256)for(const key of recent.keys()){
    if(!P.pcs.some(p=>p.f+":"+p.id===key))recent.delete(key);
@@ -2796,10 +2907,10 @@ const AiTurn=(()=>{
  }
  function visited(u,q){
   const h=recent.get(u.f+":"+u.id)||[];
-  return h.some(p=>p.round>=P.rnd-4&&p.c===q.c&&p.r===q.r);
+  return h.some(p=>p.round>=P.rnd-4&&p.c===q.c&&p.r===q.r&&(!Layer.active()||Layer.floorOf(p)===(q.land?.floor??Layer.floorOf(q))));
  }
  function motionScore(u,q,opponents,goals=[],siegeSupport=new Map){
-  const next={...u,c:q.c,r:q.r,ut:u.ut==='devourer'?"":u.ut},f=u.f;
+  const next={...u,c:q.c,r:q.r,...(Layer.active()?{floor:q.land?.floor??Layer.floorOf(u)}:{}),ut:u.ut==='devourer'?"":u.ut},f=u.f;
   const survival=AiExchange.move(u,next,opponents);
   if(survival==null)return null;
   const beforeEscape=survival>=175;
@@ -2855,8 +2966,8 @@ const AiTurn=(()=>{
   const s=current(f);if(!live(s)||paused()||s.pending)return false;
   for(const a of offered){
    if(s.failures>=32)break;
-   const u=a.p,team=P.pl[f],c=u.c,r=u.r;
-   const before=state(f),key=JSON.stringify([a.name,u.id,c,r,argsKey(a.args),before]);
+   const u=a.p,team=P.pl[f],c=u.c,r=u.r,floor=Layer.floorOf(u);
+   const before=state(f),key=JSON.stringify([a.name,u.id,c,r,argsKey(a.args),before,...(Layer.active()?[floor]:[])]);
    if(s.failed.has(key))continue;
    const oldAp=team.ap,oldActs=u.acts,pilot=u.pilot,pilotActs=pilot?.acts;
    const flight={accepted:false,started:performance.now(),timer:null,wake:null};
@@ -2894,7 +3005,7 @@ const AiTurn=(()=>{
     if(!owns())return;
     clearTimeout(flight.timer);s.pending=null;
     const progress=flight.accepted||state(f)!==before;
-    if(progress)remember(s,u,c,r);else refund();
+    if(progress)remember(s,u,c,r,floor);else refund();
     // A pending animation still finishes while paused; only planning waits for
     // unpause. Its timer doesn't share P.aiT, which the pause button cancels.
     defer(s,()=>Gn(f),Math.max(55,Math.round(145/J())));
@@ -3175,6 +3286,7 @@ const t = P.pcs.filter(t => t.f === P.turn && (f.includes(t.ut) || "devourer" ==
 g("hBoss").classList.toggle("hidden", !o), StI(g("hBossTxt"), o);
 }
 function zn() {
+LayerView.refresh();
 boardRasterRevision++;
 Oa();Civ.hud();
 const t = P.pl[P.turn], e=Tank.population(P.turn), n = St(P.turn).max;
@@ -3201,6 +3313,7 @@ const t = P.pcs.find(t => t.id === P.selP);
 "sans" === t?.ut && document.querySelectorAll("[data-sk]").forEach(e => {
 const n = e.dataset.sk, o = "teleport" === n ? 5 : "summon_gb" === n ? 10 : 1;
 e.className = "skbtn" + (t.mana < o ? " dis" : "") + (P.sk === n ? "teleport" === n ? " tp" : "summon_gb" === n ? " gb" : " act" : "");
+const upper=LayerView.active()&&Layer.floorOf(t)>0;e.disabled=upper&&n==="summon_gb";if(upper&&n==="bone_wall")e.title="上层仅可移动 · 骨墙需要地面空间";else if(upper&&n==="summon_gb")e.title="需要地面空间";else e.removeAttribute("title");
 }), "king_slime" === t?.ut && document.querySelectorAll("[data-ksk]").forEach(e => {
 const n = e.dataset.ksk, o = "ks_tp" === n ? 20 : "ks_sum" === n ? 30 : 0;
 e.className = "skbtn" + (t.mana < o ? " dis" : "") + (P.ksk === n ? "ks_tp" === n ? " tp" : "ks_sum" === n ? " ks" : " act" : "");
@@ -3526,7 +3639,8 @@ r: a
 });
 }
 }
-function ro(t, e, n, o) {
+function ro(t, e, n, o, floor=LayerView.floor()) {
+floor=LayerView.active()?floor:0;if(!Number.isInteger(floor)||floor<0||floor>3)return;
 Civ.clearRange();
 if (P.inMenu || !z(t, e)) return;
 if(World.active()&&!P.guardAim&&!Duel.aiming()&&P.selG==null&&!P.tool?.startsWith('dev')&&!World.here(P.turn,t,e)&&!P.moves.some(q=>q.c===t&&q.r===e&&q.unknown))return It('尚未探索 · 先移动小圆');
@@ -3535,6 +3649,7 @@ if (!P.tool?.startsWith("dev")) return !1;
 if (!Sr()) return !0;
 if ("devSpawn" === P.tool) {
 const {name: n, group: o, make: a, size: r, f: s, facility} = wr;
+if(floor>0&&(facility||r!==1||!wr.layerKind))return It("上层仅支持单格可上楼单位");
 if (facility) {
 if (Civ.dev.build(s, facility, t, e)) Lr("已放置 " + n);
 else It(facility === "core" && Civ.core(s) ? "这个阵营已有核心基地" :
@@ -3542,22 +3657,23 @@ else It(facility === "core" && Civ.core(s) ? "这个阵营已有核心基地" :
 return !0;
 }
 if (["walls","wbs","bws"].includes(o)&&!World.canBuild(t,e))return It("地上有掉落装备，请先拾取");
-if ((2 === r ? gt : "wbs" === o ? (c0, r0) => World.canPlaceBench(s, c0, r0) : pt)(t, e)) {
+const probe={type:o==="mobs"?"mob":"piece",ut:wr.layerKind,mk:wr.sk?"shikigami":undefined,sk:wr.sk,size:1,f:s,c:t,r:e,floor,hp:1};
+if (floor>0?Layer.canStand(probe,t,e,null,floor):(2 === r ? gt : "wbs" === o ? (c0, r0) => World.canPlaceBench(s, c0, r0) : pt)(t, e)) {
 const owner=wr.sk?P.pcs.find(p=>p.id===wr.ownerId&&p.f===s&&p.ut==='sukuna'&&p.hp>0&&!p.away):null;
 if(wr.sk&&(!owner||!devShikiSlot(owner,wr.sk))){It('式神主人或召唤槽已失效，请重新选择');return !0}
-const r = a(s, t, e,owner);
+const r = a(s,t,e,owner);if(!r)return It("需要完整可放置楼房空间");if(LayerView.active())r.floor=floor;
 P[o].push(r),World.reveal(P.pl[r.f]?r.f:P.turn,t,e,r.scout?2:1,at(r)), "devourer" === r.ut && P.pl[r.f] && (P.pl[r.f].ap = Math.min(St(r.f).max, P.pl[r.f].ap + 2)),
 Lr("已召唤 " + n);
 } else It(2 === r ? "需要连续 2×2 空位" : "请点击空位");
 } else {
-const hits = World.occupantsAt(t, e), worm = Wr(t, e);
+const hits = World.occupantsAt(t,e,null,floor), worm = LayerView.atFloor(Wr(t,e),floor)?Wr(t,e):null;
 if (worm && !hits.includes(worm)) hits.push(worm);
 hits.length > 1 ? Qr(hits) : hits.length ? Ir(hits[0]) : It("请点选棋盘上的对象");
 }
 return !0;
 }(t, e)) return;
 if ("inspect" === P.tool) {
-const hits = World.occupantsAt(t, e), worm = Wr(t, e);
+const hits = World.occupantsAt(t,e,null,floor), worm = LayerView.atFloor(Wr(t,e),floor)?Wr(t,e):null;
 if (worm && !hits.includes(worm)) hits.push(worm);
 const describe=function(t) {
 let e;
@@ -3569,6 +3685,7 @@ e = [ [ "❤️ 血量", `${t.hp}/${t.mhp}` ], [ "⚡️ 移动", `${wt(t)}格` 
 "devourer" === t.ut && e.push([ "头部受伤", t.headMult + "倍" ], [ "身体受伤", t.bodyMult + "倍" ], [ "尾部受伤", t.tailMult + "倍" ], [ "操作", "移动 " + t.move + " 格 · 每轮回魔15，接触每个敌人再回10" ]),
 "sans" === t.ut && e.push([ "闪避", "最多 2 🍗 · 无敌 1 秒" ], [ "重力操控", "10 🔮 · 质量 ≤ 100" ], [ "大风车", Tn(t) + " 🔮 · " + (t.wheelCD ? "冷却 " + t.wheelCD + " 回合" : "就绪") ]);
 if (t.j) e.push(...Duel.inspectRows(t));
+if(LayerView.active())e.push(["当前位置",LayerView.label(Layer.floorOf(t))]);
 } else "mob" === t.type && "shikigami" === t.mk ? (g("iName").textContent = `名字: ${t.n}`, g("iRole").textContent = ("black" === t.f ? "黑方 (蓝标)" : "红方 (红标)") + " · 十种影法术式神", e = Duel.inspectShikigami(t)) : "mob" === t.type ? (g("iName").textContent = `名字: ${t.n}`, g("iRole").textContent = t.enh ? `跟随${"black" === t.f ? "黑方(蓝标)" : "red" === t.f ? "红方(红标)" : "史莱姆之王"} · 自动攻击` : "slime" === t.mk ? "中立 · 小怪（受击反击）" : "中立温顺 · 动物（受击逃跑）",
 e = [ [ "❤️ 血量", `${t.hp}/${t.mhp}` ], [ "🗡 伤害", `${t.dmg}` ], [ "🕋 质量", `${t.mass}kg` ], [ "🍗 体力", `${t.stam}/${t.mstam}` ], [ "⚡️ 移动", `${t.spd}格` ], [ "🎲 骰子", `${t.dice}` ], [ "🧠 智力", `${t.int}` ], [ "🔮 魔力", `${t.mana}` ], [ "👁 视野", "0%" ], [ "👁‍🗨 阵营", t.enh ? t.f : "slime" === t.mk ? "中立" : "0" ], [ "🃏 地位", "slime" === t.mk ? "小怪" : "动物" ] ]) : (StI(g("iName"), t.n || ("wb" === t.type ? t.tier===3 ? "工业工作台 (Lv.3)" : 2 === t.tier ? "重型工作台(🌎2)" : "普通工作台(🌎1)" : "bw" === t.type ? "骨墙" : "龙骨炮")),
 g("iRole").textContent = t.f ? "black" === t.f ? "黑方 (蓝标)" : "红方 (红标)" : "中立自然资源",
@@ -3592,11 +3709,11 @@ if(hits.length>1)Qr(hits,describe);
 else if(hits.length)describe(hits[0]);
 return;
 }
-if (Y()&&!P.inMenu)Duel.inspect(t,e);
+if (Y()&&!P.inMenu)Duel.inspect(t,e,floor);
 if (P.over || Y() || pr()) return;
-if (P.anim || Duel.acting()||Duel.sliding()) { if (!P.tool) Duel.inspect(t, e); return; }
-if(Tank.handle(t,e))return;
-if(!P.tool&&Duel.click(t,e,n,o))return;if(Civ.click(t,e))return;
+if (P.anim || Duel.acting()||Duel.sliding()) { if (!P.tool) Duel.inspect(t,e,floor); return; }
+if(floor===0&&Tank.handle(t,e))return;
+if(!P.tool&&Duel.click(t,e,n,o,floor))return;if(Civ.click(t,e))return;
 if(Civ.inspectRange(t,e))return;
 if (ms) return function(t, e) {
 const {p: n, key: o, sel: a} = ms;
@@ -3619,7 +3736,7 @@ return l.className = "skbtn", l.textContent = "取消", l.onclick = () => {
 $s(n), ao(n);
 }, void a.replaceChildren(r, s, l);
 }
-const r = is(n).find(n => rt(n, t, e) || "devourer" === n.ut && Or(n).some(n => n.c === t && n.r === e));
+const r = is(n).find(n => LayerView.atFloor(n,floor)&&(rt(n,t,e)||"devourer"===n.ut&&Or(n).some(n=>n.c===t&&n.r===e)));
 Ts(n, o, t, e, +a.value, r) || It("请选择可用的敌方目标");
 }(t, e);
 if (so()) return function(t, e) {
@@ -3629,7 +3746,7 @@ if (rt(Mn, t, e)) return ho();
 const n = st(Mn), o = (Math.round(4 * Math.atan2(e + .5 - n.y, t + .5 - n.x) / Math.PI) + 10) % 8;
 return mo(...gn[o]);
 }
-const o = lt(t, e) || ct(t, e);
+const o = lt(t,e,null,floor) || ct(t,e,floor);
 return o === n ? Jn() : wn(n, o) ? "wheel" === P.sk ? An(n, o, yn) : o.mass > 100 ? It("目标质量超过 100") : (Mn = o,
 P.atks = [], void Kn()) : It("请选择敌方棋子或生物");
 }(t, e);
@@ -3640,6 +3757,7 @@ const e = Math.atan2(o - (t.r + .5) * v, n - (t.c + .5) * v);
 return P.guardAim = !1, on(t, e);
 }
 }
+if(floor>0&&(P.tool?.startsWith("build")||Object.hasOwn(recruits,P.tool)))return It("上层不可建造或招募");
 if(P.tool?.startsWith("build")){
  if(!World.canBuild(t,e))return It("地上有掉落装备，请先拾取");
  if(!World.near(P.turn,t,e))return It("请在小圆周围建设");
@@ -3667,7 +3785,7 @@ const a = P.gbs.find(t => t.id === P.selG && !t.ex);
 if (a) {
 if (t === a.c && e === a.r) return Jn();
 if ("laser" === P.gcmd) return mn(a, Math.atan2(o - (a.r + .5) * v, n - (a.c + .5) * v));
-const r = mt(t, e) || Wr(t, e);
+const r = mt(t,e,null,floor) || (LayerView.atFloor(Wr(t,e),floor)?Wr(t,e):null);
 return r && "gb" !== r.type && !X(a.f, r) && K(a.c, a.r, t, e) <= (a.rng ?? 7) ? pn(a, r.type, r.id, void 0, {
 c: t,
 r: e
@@ -3676,19 +3794,21 @@ r: e
 }
 if (null !== P.selP) {
 const n = P.pcs.find(t => t.id === P.selP);
-if (n) {
-const o = P.atks.find(n => n.c === t && n.r === e);
+if (n&&LayerView.atFloor(n,floor)) {
+const o = P.atks.find(n=>n.c===t&&n.r===e&&LayerView.atFloor(n,floor));
+if(LayerView.preferMove(t,e,floor))return void an(n,t,e);
+if(LayerView.blockedDefaultStair(t,e,floor))return It("楼梯出口受阻或不可达");
 if (o&&n.j)return;if (o) return hn(n, o.t, o.id, void 0, o);
-const a = P.moves.find(n => n.c === t && n.r === e);
+const a = P.moves.find(n=>n.c===t&&n.r===e&&LayerView.atFloor(n,floor));
 if (a) return void (a.tp ? rn(n, t, e) : a.kstp ? sn(n, t, e) : a.bw ? dn(n, t, e) : a.gb ? un(n, t, e, t => {
 P.selG = t.id, P.gcmd = "laser", g("gbBar").classList.add("show"), Kn(), Un();
 }) : an(n, t, e));
 }
 }
-const a = ht(t, e);
+const a = floor===0?ht(t,e):null;
 if (a?.f === P.turn && !a.acted) return Jn(), P.selG = a.id, P.gcmd = "laser", g("gbBar").classList.add("show"),
 Kn(), void Un();
-const r = ft(t, e);
+const r = floor===0?ft(t,e):null;
 if (r?.f === P.turn) return Jn(), function(t) {
 if (t.cr) return function(t) {
 const e = m.find(e => e.k === t.cr.k);
@@ -3700,7 +3820,7 @@ Na(), t.cr = null, It("已取消，材料全部退回，未扣行动点"), zn();
 }(t);
 C = t, Yn(t), g("mCraft").classList.add("open");
 }(r);
-const s = lt(t, e) || P.pcs.find(n => "devourer" === n.ut && n.f === P.turn && Or(n).some(n => n.c === t && n.r === e));
+const s = lt(t,e,null,floor) || P.pcs.find(n => LayerView.atFloor(n,floor)&&"devourer" === n.ut && n.f === P.turn && Or(n).some(n => n.c === t && n.r === e));
 if (s?.f === P.turn) {
 if (s.gold) return It("金雕像 · 本回合禁锢");
 if (!Tt(s)&&!P.pcs.some(t=>Tank.canBoard(s,t))&&!Duel.canFreeUnit(s)) return It(P.pl[P.turn].ap <= 0 ? "⚡ 行动点已耗尽，请结束回合" : "该棋子本回合已行动" + Ct(s) + "次" + ("xiaoyuan" === s.ut ? "（长按穿装备）" : ""));
@@ -3722,7 +3842,7 @@ gravity: "点敌方目标，再选推动方向",
 wheel: "点敌方目标，八炮齐射",
 summon_gb: "点 3 格内的空位召唤",
 teleport: "点紫色空位瞬移",
-bone_wall: t.mana ? "邻格移动，远格造骨墙" : "魔力耗尽，可移动到邻格",
+bone_wall: LayerView.active()&&Layer.floorOf(t)>0?"上层邻格移动 · 骨墙需要地面空间":t.mana ? "邻格移动，远格造骨墙" : "魔力耗尽，可移动到邻格",
 bone_spin: "点敌人发射旋骨"
 }[P.sk], StI(io, "重力操控 10🔮"), StI(lo, t.wheelCD ? "大风车 冷却" + t.wheelCD : "大风车 " + o + "🔮"),
 co.textContent = 1 === yn ? "↻ 顺时针" : "↺ 逆时针", io.className = "skbtn" + ("gravity" === P.sk ? " act" : t.mana < 10 ? " dis" : ""),
@@ -4321,7 +4441,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.63</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.64</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -4701,7 +4821,14 @@ const movingTank=$.tankMove;
 if(e&&!movingTank){World.walk(e,$,n);const p=World.pose($,n);e.rx=p.c;e.ry=p.r;}
 if (movingTank?(!e||Tank.step(e,$,n)):n>=1) {
 if(e){
- if(!movingTank&&World.canStand(e,$.ec,$.er)&&ds(e,$.ec,$.er)){e.c=e.rx=$.ec;e.r=e.ry=$.er;World.arrive(e)}
+ if(!movingTank&&World.canStand(e,$.ec,$.er)&&ds(e,$.ec,$.er)){
+  const land=Layer.active()?Layer.routeLanding(e,$.ec,$.er,$.floor):null;
+  if(!Layer.active()||land){
+   e.c=e.rx=$.ec;e.r=e.ry=$.er;if(Layer.active())e.floor=land.floor;
+   World.arrive(e);
+   if(Layer.active()&&typeof LayerView!=='undefined'&&!Y())LayerView.follow(e);
+  }else{e.rx=e.c;e.ry=e.r}
+ }
  else {e.rx=e.c;e.ry=e.r;}
 }
 $ = null, P.anim = !1;
@@ -5117,11 +5244,12 @@ M.restore();
 }
 
 for(const b of P.walls)if(LargeArt.is(b)&&visible(b.c+(at(b)-1)/2,b.r+(at(b)-1)/2,at(b)/2+.55))Duel.drawInZone(b,t,()=>LargeArt.floor(b,t));
+LayerView.drawFloors(t,visible);
 if (Civ.guides(t), ["ks","tank"].includes(P.tool) || "devSpawn" === P.tool && 2 === wr.size) for (let t = 0; t < 13; t++) for (let e = 0; e < rows()-1; e++) (P.tool==="tank"?Tank.deployable(P.turn,t,e):P.tool==="ks"?World.spawn(P.turn,t,e,true):gt(t,e)) && (M.fillStyle = "rgba(37,99,235,.12)",
 M.fillRect(t * v, e * v, 2 * v, 2 * v)); else if (P.tool && (P.tool.startsWith("build") || Object.hasOwn(recruits, P.tool) || "devSpawn" === P.tool)) for (let t = 0; t < n; t++) for (let e = 0; e < o; e++) ("devSpawn" === P.tool && wr.facility ? Civ.dev.eligible(wr.f,wr.facility,t,e) : P.tool==="devSpawn"?("wbs"===wr.group?World.canPlaceBench(wr.f,t,e):(!["walls","bws"].includes(wr.group)||World.canBuild(t,e))&&pt(t,e)):Object.hasOwn(recruits,P.tool)?World.spawn(P.turn,t,e):"build_wb"===P.tool?World.near(P.turn,t,e)&&World.canPlaceBench(P.turn,t,e):World.canBuild(t,e)&&World.near(P.turn,t,e)&&pt(t,e)) && (M.fillStyle = "rgba(22,163,74,.12)",
 M.fillRect(t * v, e * v, v, v));
 const f = P.pcs.find(t => t.id === P.selP);
-if (f&&!Duel.hiddenInClosedDomain(f)) {
+if (f&&LayerView.shows(f)&&!Duel.hiddenInClosedDomain(f)) {
 const t = at(f);
 M.save(), M.strokeStyle = "#38bdf8", M.lineWidth = 2, M.setLineDash([ 4, 3 ]), M.strokeRect(f.c * v + 2, f.r * v + 2, v * t - 4, v * t - 4),
 M.restore();
@@ -5129,6 +5257,7 @@ M.restore();
 Civ.paintRange();
 const dangerMoves=Civ.moveDanger();
 P.moves.forEach(t => {
+if(!LayerView.shows(t))return;
 M.fillStyle = t.tp || t.kstp ? "rgba(139,92,246,.16)" : t.gb ? "rgba(14,165,233,.16)" : t.bw ? "rgba(100,116,139,.15)" : "rgba(56,189,248,.13)",
 M.fillRect(t.c * v, t.r * v, v, v);
 if(dangerMoves(t)){
@@ -5137,6 +5266,7 @@ if(dangerMoves(t)){
  M.strokeRect(t.c*v+2,t.r*v+2,v-4,v-4);
 }
 }), P.atks.forEach(t => {
+if(!LayerView.shows(t)||LayerView.preferMove(t.c,t.r)||LayerView.blockedDefaultStair(t.c,t.r))return;
 M.fillStyle = "rgba(217,56,58,.14)", M.fillRect(t.c * v, t.r * v, v, v), M.strokeStyle = "rgba(217,56,58,.8)",
 M.lineWidth = 2, M.strokeRect(t.c * v + 1, t.r * v + 1, v - 2, v - 2);
 });
@@ -5238,7 +5368,7 @@ const x0 = (q.c + .5) * v, y0 = (q.r + .52) * v;
 a("rock" === q.k ? "stone" : q.k + "_ore", x0, y0, .82 * v), HpD(q.hp, (q.c + .94) * v, (q.r + .22) * v, Math.max(8, Math.round(.18 * v)), da("#555"));
 });
 }
-for (const q of P.walls) if(!LargeArt.is(q)&&visible(q.c,q.r))Duel.drawInZone(q, t, () => zo(q));
+for (const q of P.walls) if(!LayerView.isTower(q)&&LayerView.shows(q)&&!LargeArt.is(q)&&visible(q.c,q.r))Duel.drawInZone(q, t, () => zo(q));
 for (const q of P.bws) {
 if(!visible(q.c,q.r))continue;
 Duel.drawInZone(q, t, () => {
@@ -5400,13 +5530,14 @@ a.portals = a.portals.filter(e => null == e.end || t - e.end < 350), M.restore()
 const duelGhosts=Duel.pullGhosts(t),duelDrawPcs=duelGhosts.length?[...P.pcs,...duelGhosts.filter(e=>e.type==='piece')]:P.pcs,
  duelDrawMobs=duelGhosts.length?[...P.mobs,...duelGhosts.filter(e=>e.type==='mob')]:P.mobs;
 for (const e of duelDrawMobs){
+if(!LayerView.shows(e))continue;
 const pose=Ko(e,t);
 if(visible(pose.rx,pose.ry,2.0))actors.draw(e,()=>Duel.drawInZone(e,t,()=>{if("shikigami"===e.mk)Duel.drawShikigami(e,t,pose);else{M.save(),Mr(e),Fo(e,t,pose),M.restore()}}),pose);
 }
 Duel.drawFieldOrbs(t,visible);
-for(const u of duelDrawPcs)if(u.j&&visible(u.rx,u.ry,2))actors.draw(u,()=>Duel.draw(u,t));
-for (const q of duelDrawPcs) if(q.ut==='tank'&&!q.away&&visible(q.rx+.5,q.ry+.5,1.55))actors.draw(q,()=>Duel.drawInZone(q,t,()=>LargeArt.tank(q)));
-for (const e of duelDrawPcs.filter(t => "xiaoyuan" === t.ut).sort((a,b)=>a.ry-b.ry)) {
+for(const u of duelDrawPcs)if(u.j&&LayerView.shows(u)&&visible(u.rx,u.ry,2))actors.draw(u,()=>Duel.draw(u,t));
+for (const q of duelDrawPcs) if(q.ut==='tank'&&!q.away&&LayerView.shows(q)&&visible(q.rx+.5,q.ry+.5,1.55))actors.draw(q,()=>Duel.drawInZone(q,t,()=>LargeArt.tank(q)));
+for (const e of duelDrawPcs.filter(t => "xiaoyuan" === t.ut&&LayerView.shows(t)).sort((a,b)=>a.ry-b.ry)) {
 const n = (e.rx + .5) * v, o = (e.ry + .52) * v, r = .28 * v, s = e.f === P.turn ? Lt(e) : 0;
 actors.draw(e,()=>Duel.drawInZone(e,t,()=>{
 if (M.save(), e.f !== P.turn || 0 !== s || P.over || (M.globalAlpha = .55), Mr(e),
@@ -5438,7 +5569,7 @@ M.fill(); else M.font = `900 ${Math.max(9, Math.round(.2 * v))}px sans-serif`, M
 M.textAlign = "left", M.fillText("✓", (e.rx + .08) * v, (e.ry + .24) * v);
 }));
 }
-for (const e of duelDrawPcs.filter(t => "king_slime" === t.ut)) {
+for (const e of duelDrawPcs.filter(t => "king_slime" === t.ut&&LayerView.shows(t))) {
 let n = 0;
 if (R?.id === e.id) {
 const p0 = Math.min(1, Math.max(0, (t - R.st) / R.dur));
@@ -5455,7 +5586,7 @@ M.beginPath(), M.arc((e.rx + .14 + .12 * k0) * v, (e.ry + .14) * v, Math.max(2.4
 M.fill();
 }}));
 }
-for (const e of duelDrawPcs) if ("sans" === e.ut) {
+for (const e of duelDrawPcs) if ("sans" === e.ut&&LayerView.shows(e)) {
 const n = O.find(t => t.id === e.id), o = n ? Math.sin((t - n.st) / n.dur * Math.PI) * v * .44 * n.dir : 0, a = (e.rx + .5) * v + o, r = (e.ry + .52) * v, s = e.f === P.turn ? Lt(e) : 0;
 actors.draw(e,()=>Duel.drawInZone(e,t,()=>{
 M.save(), e.f !== P.turn || s || P.over || (M.globalAlpha = .65), Wo(e,a,r,!!n), M.restore();
@@ -5494,7 +5625,7 @@ if (t) {
 const e = (t.c + .5) * v, a = (t.r + .5) * v;
 if (Math.hypot(L.x - e, L.y - a) > .35 * v) {
 t.ang = Math.atan2(L.y - a, L.x - e);
-const r = Ye(e, a, t.ang, Math.hypot(n, o) * v * 1.5, t.f);
+const r = Ye(e, a, t.ang, Math.hypot(n, o) * v * 1.5, t.f,Layer.floorOf(t));
 M.save(), M.strokeStyle = "rgba(2,132,199,.55)", M.lineWidth = 2.5, M.setLineDash([ 7, 5 ]),
 M.beginPath(), M.moveTo(e, a), M.lineTo(e + Math.cos(t.ang) * r.d, a + Math.sin(t.ang) * r.d),
 M.stroke(), M.restore();
@@ -5799,7 +5930,7 @@ const n = s * s * 16;
 e.rx = t.sc - Math.cos(t.ang) * n, e.ry = t.sr - Math.sin(t.ang) * n, t.ox = (e.rx + .5) * v,
 t.oy = (e.ry + .5) * v;
 }
-const c = Ye(t.ox, t.oy, t.ang, Math.hypot(n, o) * v * 1.5, t.f);
+const c = Ye(t.ox, t.oy, t.ang, Math.hypot(n, o) * v * 1.5, t.f,Layer.floorOf(t));
 if (i > .1 * v && a - t.lt >= 50) {
 const blockedShell=c.tp==="wall"?c.hit:null;
 t.lt = a, c.hit && !X(t.f, c.hit) && tn(l, c.tp, c.hit, t.dmg ?? 1, !1, t.sc, t.sr, !1,null,undefined,{ranged:true});
@@ -5822,7 +5953,7 @@ for (const e of [ ...P.wbs ]) e.f !== t.f && (!blockedShell || !rt(blockedShell,
 return s;
 }
 function ka(t, e) {
-const a = (e - t.st) / t.dur, r = v * Math.sin(a * Math.PI), s = Ye(t.ox, t.oy, t.ang, Math.hypot(n, o) * v * 1.5, t.f);
+const a = (e - t.st) / t.dur, r = v * Math.sin(a * Math.PI), s = Ye(t.ox, t.oy, t.ang, Math.hypot(n, o) * v * 1.5, t.f,Layer.floorOf(t));
 M.save(), M.translate(t.ox, t.oy), M.rotate(t.ang), M.fillStyle = "rgba(186,230,253,.8)",
 M.fillRect(0, .55 * -r, s.d, 1.1 * r), M.fillStyle = "#fff", M.fillRect(0, .4 * -r, s.d, .8 * r),
 M.restore();
@@ -5894,8 +6025,8 @@ yieldCarry: {}
 }(t), P.pcs = [], P.res = [], P.wbs = [], P.walls = [], P.bws = [], P.gbs = [],
 P.mobs = [], P.duelHazards = [], P.duelRubble = [], P.duelProjectiles = [], P.duelEvents = [], P.duelDomainBeat=null, P.lastDomainBeat=null, P.selP = P.selG = null, P.moves = [], P.atks = [], P.tool = null, P.guardAim = !1,
 P.anim = !1, P.over = !1, $ = A = _ = E = I = Q = R = B = null, H = [], j = [],
-O = [], W = [], q = [], D = [], G = [], N = null, Civ.resetRules(), Duel.resetRules(), P.shinjuku = V() && "shinjuku" === bossPreset, V()) if (P.shinjuku) {
-const g0=Duel.make("gojo", "black", 1, 5),s0=Duel.make("sukuna", "red", 12, 5);g0.j.openingVeil=true;P.pcs.push(g0,s0);Duel.setupShinjukuTerrain();
+O = [], W = [], q = [], D = [], G = [], N = null, Civ.resetRules(), Duel.resetRules(), P.shinjuku = V() && "shinjuku" === bossPreset,P.duelMap=V()?(mapPreset??(P.shinjuku?'legacy-city':'plain')):'plain',LayerView.reset(), V()) if (P.shinjuku) {
+const g0=Duel.make("gojo", "black", 1, 5),s0=Duel.make("sukuna", "red", 12, 5);g0.j.openingVeil=true;P.pcs.push(g0,s0);
 } else for (const [t, e] of Object.entries(T)) {
 const n = o - 2 * e.length;
 e.forEach((o, a) => {
@@ -5903,6 +6034,7 @@ const r = "random" === o ? f[F(0, f.length - 1)] : o, s = 2 * a + Math.round(n *
 P.pcs.push(["gojo","sukuna"].includes(r)?Duel.make(r,t,t==="black"?1:12,s):"sans" === r ? $e(t, "black" === t ? 2 : 11, s) : Ae(t, "black" === t ? 1 : 11, s));
 });
 } else World.seed();
+if(V()){if(P.duelMap==="vertical-city")Layer.setup();else if(P.duelMap==="legacy-city")Duel.setupShinjukuTerrain()}
 Civ.start();if(!V())Re(!0);Camera.start();
 for (const t of [ "black", "red" ]) P.pl[t].ap = St(t).base;
 je();
@@ -6053,6 +6185,14 @@ function Na() {
 Ta = Pa = null;
 }
 function Za(t, e, n) {
+if(Layer.active()){
+ const prefix=ZaFlat(t,e,n);
+ const points=n.filter(q=>q&&typeof q==="object").map(q=>[Layer.floorOf(q),q.land?.floor??null,...(q.blueGroup&&Array.isArray(q.points)?q.points.map(Layer.floorOf):[])]);
+ return JSON.stringify([prefix,Layer.floorOf(e),points]);
+}
+return ZaFlat(t,e,n);
+}
+function ZaFlat(t,e,n){
 if ("duelCast" === t) {
 const b = n[1];
 return JSON.stringify([ t, e.id, n[0], b?.orbTarget ? [b.ownerId,b.kind,b.orbId??null,b.c,b.r] : b?.blueGroup ? ["blueGroup",...(Array.isArray(b.points)?b.points.map(p=>[p?.c,p?.r]):[])]:b?.delayedRed?["delayedRed",b.c,b.r,...(b.anchorId!=null?[b.anchorId]:[])]:b?.id ?? (b && Number.isFinite(b.c) ? b.c + "," + b.r : null), n[3] ?? null ]);
@@ -6751,9 +6891,9 @@ if(sk&&!devShikiSlot(owner,sk))return It('该主人已有此式神、已收回�
 wr = {
 name: e,
 group: o,
-make: a,
-size: r,
-f: side,sk,ownerId:owner?.id??null
+make:LayerView.active()&&e==="高楼建筑（可破坏）"?((f,c,r)=>Layer.makeTower(c,r)):a,
+size:LayerView.active()&&e==="高楼建筑（可破坏）"?2:r,
+f: side,sk,ownerId:owner?.id??null,layerKind:sk?"shikigami":e==="Sans"?"sans":(["gojo","sukuna","xiaoyuan","scout"].includes(n.split(" ")[0])?n.split(" ")[0]=== "scout"?"xiaoyuan":n.split(" ")[0]:null)
 }, kr.close(), Fn("devSpawn");
 } ]);
 }
@@ -7053,6 +7193,8 @@ waterUnitRadius: "压缩水流命中单位半径",
 rubbleDmg: "瓦砾撞击伤害",
 bridgeHp: "城市桥梁生命",
 buildingHp: "高楼建筑生命",
+cityTowerHp: "立体城区楼体生命",
+buildingCollapsePerFloor: "高楼每层塌方伤害",
 bluePullLowRange: "低出力苍主动引力距离",
 bluePullMidRange: "普通苍主动引力距离",
 bluePullMaxRange: "最大苍主动引力距离",
@@ -7256,7 +7398,7 @@ e.splice(1,0,["黑闪概率 · "+Duel.values.fistCritPct+"%","黑闪 概率 暴�
 }]);
 e.push(["全局数值 · 咒术对决（五条悟/宿傩）","gojo sukuna 五条 宿傩 领域 黑闪",()=>{
 const [data,apply]=Duel.editGlobal();
-_r("全局数值 · 咒术对决",data,{},false,apply,{gojoHp:[1,99999],gojoMana:[1,99999],gojoDmg:[1,99999],gojoMove:[1,14],sukunaHp:[1,99999],sukunaMana:[1,99999],sukunaDmg:[1,99999],sukunaMove:[1,14],domainHp:[1,99999],domainTtl:[1,99],hurtCollapse:[1,99999],fistCritPct:[0,100,"any"],parryPct:[0,100],counterPct:[0,200],mahoHp:[1,99999],agitoHp:[1,99999],burstDmg1:[1,99999],burstDmg2:[1,99999],burstRad1:[1,12,"any"],burstRad2:[1,18,"any"],vowTurns:[1,5],fireTurns:[1,5],purpleTurns:[0,5],breakWorld:[1,99999],breakFire:[1,99999],breakVow:[1,99999],blueBaseCost:[1,500],blueBaseDmg:[1,99999],blueBasePull:[0,14],redBaseCost:[1,500],redBaseDmg:[1,99999],redBasePush:[0,14],redSlamDmg:[0,99999],redLoopBaseDmg:[1,99999],orbHoldCost:[0,200],redLoopCost:[0,200],orbBaseRad:[0,14,"any"],orbBaseSteps:[0,14],chantRctPct:[0,100,"any"],chantRctCost:[0,500],armBreakDmg:[50,99999],armRegenRctMin:[35,100],armRegenCost:[0,200],braceCost:[0,200],braceReducePct:[0,90],braceLatePct:[0,90],perceptionDist:[1,20],veilPerceptionDist:[1,20],healRctRatio:[10,100],prepCost:[0,200],prepBoostPct:[0,200],blueFistBonus:[0,999],blueFistCost:[0,100],rubbleDmg:[0,999],bridgeHp:[10,9999],buildingHp:[10,9999],bluePullLowRange:[1,8],bluePullMidRange:[1,8],bluePullMaxRange:[1,8],blueProjRadBase:[0.2,8,"any"],blueProjRadChant:[0.2,10,"any"],blueProjGravBase:[0,100,"any"],blueProjGravChant:[0,100,"any"],maxBlueOrbs:[1,8],blueGroupMax:[1,8],blueSharedOutput:[1,100],blueVectorMax:[1,8],redFlightEnds:[1,4],fusionUnchantedPct:[0,200],fusionFalloffPct:[0,90],fusionSelfPct:[0,100],fusionChantCost:[1,500],blueChantCost:[1,200],dodgeReserveCost:[0,200],gojoOutputCap:[1,1000],sukunaOutputCap:[1,1000],gojoEfficiency:[25,500],sixEyesEfficiency:[100,300],sukunaEfficiency:[25,500],reinforceCost:[1,200],reinforceDmg:[0,999],reinforcePush:[0,4],blackFlashRctGain:[0,100],ampTechniquePct:[0,100],domainBrainLimit:[1,20],domainInjuryCollapse:[1,99999],domainShinjukuTtl:[1,30],domainUpkeep:[0,100],domainMiniOuterRad:[0.5,4,"any"],domainReverseOuterHp:[1,99999],domainMiniOuterHp:[1,99999],domainInnerHp:[1,99999],domainReverseInnerHp:[1,99999],domainOuterPressure:[1,99999],domainSacrificeMul:[1,5,"any"],domainShrineDmg:[1,9999],domainVoidDmg:[1,9999],domainCompactRad:[3,7],domainSimpleHp:[1,9999],domainBasketHp:[1,9999],domainFlowerHp:[1,9999],domainFlowerPct:[0,100],domainDelayInfo:[0,10],domainDelayPower:[0,9999],hiddenAdaptCost:[0,500],hiddenVoidExposureThreshold:[1,12,"any"],mahoRescueCost:[1,500],rctStreamHealPct:[0,100,"any"],rctStreamDrain:[0,100,"any"],adaptBeatGain:[0,4,"any"],redAdaptHitGain:[0.05,2,"any"],redAdaptBeatGain:[0,2,"any"],mahoManifestCost:[0,500],mahoShadowRescueCost:[1,500],mahoArmDamage:[1,9999],mahoArmRange:[1,14,"any"],mahoNeutralRange:[0.5,8,"any"],mahoBreakRange:[0.5,8,"any"],mahoSpaceHits:[1,8],agitoRegenPool:[0,9999],agitoRegenHp:[1,9999],agitoRegenCostPer100:[1,500],rabbitHp:[1,9999],rabbitCost:[0,500],rabbitTurns:[1,10],rabbitSightScale:[0,100],waterCost:[0,500],waterDmg:[1,9999],waterSpeed:[0.1,30,"any"],waterUnitRadius:[0.1,0.49,"any"],duelThrowWallDmg:[0,999],blueGroupTtl:[1,8],duelThrowDmg:[0,999],duelThrowCost:[1,200],shadowStepCost:[1,200],shadowStepRange:[1,8],duelThrowSteps:[1,5],loopBlackFlashBonus:[0,100]});
+_r("全局数值 · 咒术对决",data,{},false,apply,{gojoHp:[1,99999],gojoMana:[1,99999],gojoDmg:[1,99999],gojoMove:[1,14],sukunaHp:[1,99999],sukunaMana:[1,99999],sukunaDmg:[1,99999],sukunaMove:[1,14],domainHp:[1,99999],domainTtl:[1,99],hurtCollapse:[1,99999],fistCritPct:[0,100,"any"],parryPct:[0,100],counterPct:[0,200],mahoHp:[1,99999],agitoHp:[1,99999],burstDmg1:[1,99999],burstDmg2:[1,99999],burstRad1:[1,12,"any"],burstRad2:[1,18,"any"],vowTurns:[1,5],fireTurns:[1,5],purpleTurns:[0,5],breakWorld:[1,99999],breakFire:[1,99999],breakVow:[1,99999],blueBaseCost:[1,500],blueBaseDmg:[1,99999],blueBasePull:[0,14],redBaseCost:[1,500],redBaseDmg:[1,99999],redBasePush:[0,14],redSlamDmg:[0,99999],redLoopBaseDmg:[1,99999],orbHoldCost:[0,200],redLoopCost:[0,200],orbBaseRad:[0,14,"any"],orbBaseSteps:[0,14],chantRctPct:[0,100,"any"],chantRctCost:[0,500],armBreakDmg:[50,99999],armRegenRctMin:[35,100],armRegenCost:[0,200],braceCost:[0,200],braceReducePct:[0,90],braceLatePct:[0,90],perceptionDist:[1,20],veilPerceptionDist:[1,20],healRctRatio:[10,100],prepCost:[0,200],prepBoostPct:[0,200],blueFistBonus:[0,999],blueFistCost:[0,100],rubbleDmg:[0,999],bridgeHp:[10,9999],buildingHp:[10,9999],cityTowerHp:[10,9999],buildingCollapsePerFloor:[0,9999],bluePullLowRange:[1,8],bluePullMidRange:[1,8],bluePullMaxRange:[1,8],blueProjRadBase:[0.2,8,"any"],blueProjRadChant:[0.2,10,"any"],blueProjGravBase:[0,100,"any"],blueProjGravChant:[0,100,"any"],maxBlueOrbs:[1,8],blueGroupMax:[1,8],blueSharedOutput:[1,100],blueVectorMax:[1,8],redFlightEnds:[1,4],fusionUnchantedPct:[0,200],fusionFalloffPct:[0,90],fusionSelfPct:[0,100],fusionChantCost:[1,500],blueChantCost:[1,200],dodgeReserveCost:[0,200],gojoOutputCap:[1,1000],sukunaOutputCap:[1,1000],gojoEfficiency:[25,500],sixEyesEfficiency:[100,300],sukunaEfficiency:[25,500],reinforceCost:[1,200],reinforceDmg:[0,999],reinforcePush:[0,4],blackFlashRctGain:[0,100],ampTechniquePct:[0,100],domainBrainLimit:[1,20],domainInjuryCollapse:[1,99999],domainShinjukuTtl:[1,30],domainUpkeep:[0,100],domainMiniOuterRad:[0.5,4,"any"],domainReverseOuterHp:[1,99999],domainMiniOuterHp:[1,99999],domainInnerHp:[1,99999],domainReverseInnerHp:[1,99999],domainOuterPressure:[1,99999],domainSacrificeMul:[1,5,"any"],domainShrineDmg:[1,9999],domainVoidDmg:[1,9999],domainCompactRad:[3,7],domainSimpleHp:[1,9999],domainBasketHp:[1,9999],domainFlowerHp:[1,9999],domainFlowerPct:[0,100],domainDelayInfo:[0,10],domainDelayPower:[0,9999],hiddenAdaptCost:[0,500],hiddenVoidExposureThreshold:[1,12,"any"],mahoRescueCost:[1,500],rctStreamHealPct:[0,100,"any"],rctStreamDrain:[0,100,"any"],adaptBeatGain:[0,4,"any"],redAdaptHitGain:[0.05,2,"any"],redAdaptBeatGain:[0,2,"any"],mahoManifestCost:[0,500],mahoShadowRescueCost:[1,500],mahoArmDamage:[1,9999],mahoArmRange:[1,14,"any"],mahoNeutralRange:[0.5,8,"any"],mahoBreakRange:[0.5,8,"any"],mahoSpaceHits:[1,8],agitoRegenPool:[0,9999],agitoRegenHp:[1,9999],agitoRegenCostPer100:[1,500],rabbitHp:[1,9999],rabbitCost:[0,500],rabbitTurns:[1,10],rabbitSightScale:[0,100],waterCost:[0,500],waterDmg:[1,9999],waterSpeed:[0.1,30,"any"],waterUnitRadius:[0.1,0.49,"any"],duelThrowWallDmg:[0,999],blueGroupTtl:[1,8],duelThrowDmg:[0,999],duelThrowCost:[1,200],shadowStepCost:[1,200],shadowStepRange:[1,8],duelThrowSteps:[1,5],loopBlackFlashBonus:[0,100]});
 
 
 }]);
@@ -8509,7 +8651,7 @@ const World=(()=>{
  const apart=(f,enemy)=>active()&&!P.chart.joined&&side(f)&&enemy===tt(f);
  function cells(entity){
   const out=[],size=at(entity);
-  for(let dy=0;dy<size;dy++)for(let dx=0;dx<size;dx++)out.push({c:entity.c+dx,r:entity.r+dy});
+  for(let dy=0;dy<size;dy++)for(let dx=0;dx<size;dx++)out.push({c:entity.c+dx,r:entity.r+dy,...(Layer.active()?{floor:Layer.floorOf(entity)}:{})});
   return out;
  }
  const buildingAt=(x,y)=>dt(x,y);
@@ -8520,7 +8662,8 @@ const World=(()=>{
   const b=buildingAt(u.c,u.r);return interior(b)?b:null;
  };
  const canHit=(f,u)=>!active()||!side(f)||(!apart(f,u?.f)&&(!u||u.ut==='devourer'&&P.chart.joined||cells(u).some(q=>here(f,q.c,q.r))));
- function occupantsAt(x,y,ignore=null){
+ function occupantsAt(x,y,ignore=null,floor=0){
+  if(Layer.active())return Layer.occupantsAt(x,y,floor,ignore);
   return [lt(x,y,ignore),ct(x,y),ht(x,y),dt(x,y),ut(x,y),ft(x,y),resourceAt(x,y)].filter(Boolean);
  }
  function canPlace(x,y,size=1,okOccupant=null){
@@ -8536,7 +8679,12 @@ const World=(()=>{
   const list=occupantsAt(x,y);
   return !list.length||list.every(q=>interior(q)&&q.f===f);
  }
- function canStand(u,x,y,passable=null){if(cells({c:x,r:y,size:at(u)}).some(p=>Duel.split(u,p)))return false;
+ function canStand(u,x,y,passable=null,floor=Layer.floorOf(u)){
+  if(Layer.active()){
+   if(cells({c:x,r:y,size:at(u),floor}).some(p=>Duel.split(u,p)))return false;
+   return Layer.canStand(u,x,y,passable,floor);
+  }
+  if(cells({c:x,r:y,size:at(u)}).some(p=>Duel.split(u,p)))return false;
   const size=at(u);
   if(!u||!Number.isInteger(x)||!Number.isInteger(y)||!z(x,y)||!z(x+size-1,y+size-1))return false;
   for(let dx=0;dx<size;dx++)for(let dy=0;dy<size;dy++){
@@ -8620,15 +8768,18 @@ const World=(()=>{
  }
  function routes(u,limit=wt(u)){
   if(P.shinjuku&&u.j?.pending)return [];
-  const origin={c:u.c,r:u.r},seen=new Set([idx(u.c,u.r)]),open=[{...origin,steps:0,path:[origin]}],result=[];
+  const layered=Layer.active(),floor=Layer.floorOf(u);
+  const origin={c:u.c,r:u.r,...(layered?{floor}:{})},seen=new Set([idx(u.c,u.r)]),open=[{...origin,steps:0,path:[origin]}],result=[];
   for(let i=0;i<open.length;i++){
    const p=open[i];if(p.steps>=limit)continue;
    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
     if(!dx&&!dy)continue;
     const c=p.c+dx,r=p.r+dy,key=idx(c,r);
     if(seen.has(key)||!footprintKnown(u,c,r)||!canStand(u,c,r))continue;
-    const q={c,r,steps:p.steps+1,path:[...p.path,{c,r}]};
-    seen.add(key);open.push(q);result.push(q);
+    const land=layered?Layer.routeLanding(u,c,r,floor):null;
+    if(layered&&!land)continue;
+    const cell={c,r,...(layered?{floor}:{})},q={...cell,steps:p.steps+1,path:[...p.path,cell],...(layered&&land.floor!==floor?{land}:{})};
+    seen.add(key);if(!q.land)open.push(q);result.push(q);
    }
   }
   return result;
@@ -8690,7 +8841,7 @@ const World=(()=>{
   }
  }
  function arrive(u){
-  if(P.shinjuku&&u?.j)Duel.refreshDomainContacts?.();
+  if((P.shinjuku||Layer.active())&&u?.j)Duel.refreshDomainContacts?.();
   if(!active()||!side(u.f))return;
   reveal(u.f,u.c,u.r,u.scout?2:1,at(u));
   if(u.ut!=='xiaoyuan')return;
@@ -8988,6 +9139,151 @@ const Camera=(()=>{
  }
  hide();
  return {clip,moving,atlas,viewport,beforePaint,level:()=>level,start,hide,layout,message,draw,size,go,zoom,pulse:(x,y,r)=>flashes.push({x,y,r,st:performance.now()}),rasterIdle:()=>!flashes.length&&!pinch};
+})();
+
+// View-layer only: floor choice never changes actor coordinates, AP or camera.
+const LayerView=(()=>{
+ let viewed=0;
+ const labels=['1F · 一楼/地面','2F · 二楼','3F · 三楼','屋顶'];
+ const active=()=>typeof Layer!=='undefined'&&Layer.active();
+ const floor=()=>active()?viewed:0;
+ const label=f=>labels[f]??labels[0];
+ const isTower=b=>active()&&Layer.isTower(b);
+ function atFloor(q,f=floor()){return !!q&&(!active()||isTower(q)||Layer.floorOf(q)===f)}
+ function shows(q){return !active()||!q||atFloor(q)}
+ // Shared visual and actual click precedence: a reachable tower floor
+ // tile is a walkway first, unless a real unit on the viewed floor is
+ // an attack target. Explicit skills do not expose a real ordinary World.routes.path.
+ function preferMove(c,r,f=floor(),moves=P.moves,attacks=P.atks){
+  return active()&&!!Layer.buildingAt(c,r)&&moves.some(p=>p.c===c&&p.r===r&&atFloor(p,f)&&Array.isArray(p.path)&&p.path.length>1)&&
+   attacks.filter(p=>p.c===c&&p.r===r&&atFloor(p,f)).every(p=>p.t!=='orb'&&isTower(bt(p.t,p.id)));
+ }
+ function blockedDefaultStair(c,r,f=floor()){
+  if(!active()||!Layer.stairsAt(c,r,f)||preferMove(c,r,f))return false;
+  const u=P.pcs.find(p=>p.id===P.selP);
+  if(!u||u.j||!Layer.canEnter(u)||u.ut==='sans'&&P.sk!=='bone_wall')return false;
+  const hits=P.atks.filter(p=>p.c===c&&p.r===r&&atFloor(p,f));
+  return hits.length>0&&hits.every(p=>p.t!=='orb'&&isTower(bt(p.t,p.id)));
+ }
+ function refresh(){
+  const root=g('layerPicker');if(!root)return;
+  const show=active()&&!P.inMenu;
+  if(root.hidden===show)root.hidden=!show;
+  if(!show)return;
+  root.querySelectorAll('[data-floor]').forEach(b=>{const on=Number(b.dataset.floor)===viewed;if(b.getAttribute('aria-pressed')!==String(on))b.setAttribute('aria-pressed',String(on))});
+  root.title='当前查看：'+label(viewed)+'。切换仅查看楼层，不消耗行动点。';
+ }
+ function show(f,clear=true){
+  if(!active()||P.inMenu||!Number.isInteger(f)||f<0||f>3)return false;
+  if(viewed===f)return true;
+  viewed=f;
+  if(clear){
+   const selected=P.pcs.find(u=>u.id===P.selP);
+   if(selected&&!atFloor(selected,f)||P.selG!=null)Jn();
+  }
+  boardRasterRevision++;staticBoardRaster=null;refresh();ba();
+  return true;
+ }
+ function follow(u){
+  return !!(active()&&u&&!Y()&&P.mode!=='aivai'&&u.f===P.turn&&show(Layer.floorOf(u),false));
+ }
+ function reset(){viewed=0;refresh()}
+ function bind(){const root=g('layerPicker');if(root)root.onclick=e=>{const b=e.target.closest('[data-floor]');if(b)show(Number(b.dataset.floor))}}
+ const ink='#29323d';
+ function shape(points,fill,stroke=ink,width=.052){
+  M.beginPath();points.forEach(([a,b],i)=>i?M.lineTo(a,b):M.moveTo(a,b));M.closePath();
+  if(fill){M.fillStyle=fill;M.fill()}if(stroke){M.strokeStyle=stroke;M.lineWidth=width;M.stroke()}
+ }
+ function rect(x,y,w,h,rad,fill,stroke=ink,width=.052){
+  M.beginPath();M.roundRect(x,y,w,h,rad);
+  if(fill){M.fillStyle=fill;M.fill()}if(stroke){M.strokeStyle=stroke;M.lineWidth=width;M.stroke()}
+ }
+ function seg(x,y,x2,y2,col,width){M.beginPath();M.moveTo(x,y);M.lineTo(x2,y2);M.lineWidth=width;M.strokeStyle=col;M.stroke()}
+ function stair(b,cell,stair){
+  const x=cell.c-b.c,y=cell.r-b.r,up=stair.dir==='up',accent=up?'#ffd37b':'#9cd7ec';
+  // A 1x1 marker, leaves tile centre free for an actor; direction is explicit.
+  rect(x+.10,y+.10,.80,.80,.11,'#e1e8ec', '#586778',.042);
+  rect(x+.17,y+.22,.66,.56,.08,'#a7b7c3','#586778',.035);
+  for(let i=0;i<4;i++)seg(x+.20,y+.29+i*.12,x+.80,y+.29+i*.12,'#64798d',.042);
+  M.save();M.translate(x+.50,y+.50);
+  shape(up?[[0,-.29],[-.22,-.02],[-.10,-.02],[-.10,.25],[.10,.25],[.10,-.02],[.22,-.02]]:
+    [[0,.29],[-.22,.02],[-.10,.02],[-.10,-.25],[.10,-.25],[.10,.02],[.22,.02]],accent,ink,.045);
+  M.restore();
+  M.fillStyle='#203246';M.font='900 .20px system-ui';M.textAlign='center';M.textBaseline='bottom';
+  M.fillText(stair.floor===3?'屋顶':(stair.floor+1)+'F',x+.5,y+.91);
+ }
+ function tower(b){
+  const f=floor(),broken=b.hp<((b.mhp??b.hp)*.5),roof=f===3;
+  M.save();
+  try{
+   M.translate(b.c*v,b.r*v);M.scale(v,v);M.lineJoin='round';M.lineCap='round';
+   // Board-native shallow 2.5D: square exact floor, offset front/side
+   // wall planes. The cutaway leaves every accessible tile readable.
+   rect(-.04,.05,2.20,2.57,.12,'#1b2c472b',null);
+   // The existing square floor is the cutaway plane. Three-story wall
+   // projection remains attached to its physical front/right edges.
+   shape([[0,0],[.20,-.27],[2.20,-.27],[2,0]],'#dbe5e9',ink,.065);
+   shape([[2,0],[2.20,-.27],[2.20,2.30],[2,2.55]],'#6a8499',ink,.066);
+   rect(0,1.94,2, .61,.05,'#9eb4c2',ink,.062);
+   for(let story=0;story<3;story++){
+    const wy=1.99+story*.165,activeStory=f<3&&story===2-f;
+    rect(.075,wy,1.85,.12,.025,activeStory?'#c8dce6':'#829cad', '#506477',.025);
+    for(let col=0;col<5;col++)rect(.16+col*.34,wy+.018,.22,.081,.014,activeStory?'#ebf8ff':'#b7dce9','#3f596c',.022);
+    if(activeStory)rect(.045,wy+.02,.055,.08,.015,'#ffd158',ink,.02);
+    seg(2,wy,2.20,wy-.25,'#405e72',.035);
+   }
+   // Three stacked facade levels on the visible forward lip, compact
+   // blue windows and simple dark rails; structural walls do not cover pawn cells.
+   rect(.045,.045,1.91,1.91,.07,roof?'#bacad3':'#edf1ef',ink,.067);
+   for(let r=0;r<2;r++)for(let c=0;c<2;c++){
+    rect(c+.07,r+.07,.86,.86,.04,roof?((r+c)%2?'#b7c8d2':'#c7d5dd'):((r+c)%2?'#e3e9e8':'#eef3f0'),null);
+   }
+   seg(1,.08,1,1.92,'#91a3af',.033);seg(.08,1,1.92,1,'#91a3af',.033);
+   if(roof){
+    // Flat rooftop: parapet around edges; stairs/down hatch are real tiles.
+    rect(.055,.055,1.89,.13,.04,'#c0d0d8',ink,.035);
+    seg(.17,.14,1.83,.14,'#ffd158',.055);
+    rect(1.82,.185,.12,1.65,.03,'#a8bfcf',ink,.030);
+    rect(.055,.185,.12,1.65,.03,'#a8bfcf',ink,.030);
+    rect(.055,1.82,1.89,.12,.03,'#a8bfcf',ink,.030);
+   }else{
+    // North half-wall only outside tile centre so indoor pawns never get
+    // beige overlays. Small upper-wall cyan window motifs.
+    rect(.08,.08,1.84,.16,.045,'#8fa8b8',ink,.04);
+    for(let c=0;c<4;c++)rect(.18+c*.44,.075,.28,.075,.02,'#c6efff','#37596e',.02);
+    rect(.04,.23,.11,1.47,.03,'#a3b9c6',ink,.035);
+    // A pale translucent roof outline communicates the cutaway without
+    // tinting the actors or covering the stair marker.
+    rect(.19,.20,1.62,1.61,.06,'#dce7ef18','#90aabd70',.035);
+    rect(1.85,.23,.11,1.47,.03,'#89a4b4',ink,.035);
+   }
+   for(let r=0;r<2;r++)for(let c=0;c<2;c++){
+    const cell={c:b.c+c,r:b.r+r},st=Layer.stairsAt(cell.c,cell.r,f);
+    if(st)stair(b,cell,st);
+   }
+   if(broken){
+    seg(1.19,.24,1.40,.45,'#4f5862',.06);seg(1.40,.45,1.23,.62,'#4f5862',.045);seg(1.23,.62,1.50,.80,'#4f5862',.045);
+   }
+   // HP is a shared tower structural value, on the lip, never painted
+   // over centre/standing pawn or on a different unit's HUD.
+   const ratio=Math.max(0,Math.min(1,b.hp/(b.mhp||1)));
+   rect(.60,2.43,.80,.105,.035,'#344654',ink,.025);
+   if(ratio>0)rect(.61,2.442,.78*ratio,.08,.025,broken?'#ed8b77':'#76cba8',null);
+  }finally{M.restore()}
+ }
+ function drawFloors(t,visible){
+  if(!active())return;
+  if(floor()>0){
+   // There is no walkable air outside the 2×2 floor footprints.
+   M.save();M.fillStyle='rgba(49,70,90,.35)';M.fillRect(0,0,14*v,rows()*v);M.restore();
+  }
+  for(const b of Layer.buildings()){
+   if(!visible(b.c+.5,b.r+.5,2))continue;
+   const p={...b,floor:floor()};
+   Duel.drawInZone(p,t,()=>tower(b));
+  }
+ }
+ return {active,floor,label,isTower,atFloor,shows,preferMove,blockedDefaultStair,refresh,show,follow,reset,bind,drawFloors};
 })();
 
 // Board-local artwork; no changes to movement, visibility, or target state.
@@ -9353,7 +9649,7 @@ return Math.round(base*(1-.3*Math.max(0,Math.min(1,(d-1)/Math.max(1,range-1)))))
 }
 const Duel=(()=>{
 const mahoSpatialAttackDamage=195;
-const defaults={gojoHp:2500,gojoMana:250,gojoDmg:85,gojoMove:4,sukunaHp:2850,sukunaMana:500,sukunaDmg:90,sukunaMove:4,domainHp:600,domainTtl:5,hurtCollapse:420,fistCritPct:15,parryPct:40,counterPct:35,mahoHp:950,agitoHp:460,burstDmg1:320,burstDmg2:720,burstRad1:4.2,burstRad2:9.5,vowTurns:2,fireTurns:2,purpleTurns:0,breakWorld:320,breakFire:420,breakVow:520,blueBaseCost:15,blueBaseDmg:120,blueBasePull:2,redBaseCost:28,redBaseDmg:200,redBasePush:3,redSlamDmg:80,redLoopBaseDmg:145,orbHoldCost:6,redLoopCost:8,orbBaseRad:3,orbBaseSteps:1,chantRctPct:80,chantRctCost:36,armBreakDmg:380,armRegenRctMin:75,armRegenCost:20,braceCost:8,braceReducePct:45,braceLatePct:18,perceptionDist:10,veilPerceptionDist:4,healRctRatio:80,prepCost:18,prepBoostPct:35,blueFistBonus:85,blueFistCost:30,rubbleDmg:75,bridgeHp:90,buildingHp:160,bluePullLowRange:1,bluePullMidRange:2,bluePullMaxRange:3,blueProjRadBase:1,blueProjRadChant:2.3,blueProjGravBase:4,blueProjGravChant:26,maxBlueOrbs:8,blueGroupMax:4,blueSharedOutput:100,blueVectorMax:3,redFlightEnds:2,fusionUnchantedPct:70,fusionFalloffPct:35,fusionSelfPct:22,fusionChantCost:76,blueChantCost:18,dodgeReserveCost:0,gojoOutputCap:200,sukunaOutputCap:220,gojoEfficiency:100,sixEyesEfficiency:140,sukunaEfficiency:100,reinforceCost:8,reinforceDmg:35,reinforcePush:1,blackFlashRctGain:25,ampTechniquePct:45,domainBrainLimit:5,domainInjuryCollapse:400,domainShinjukuTtl:12,domainUpkeep:6,domainMiniOuterRad:1.25,domainReverseOuterHp:950,domainMiniOuterHp:1600,domainInnerHp:600,domainReverseInnerHp:220,domainOuterPressure:720,domainSacrificeMul:1.65,domainShrineDmg:170,domainVoidDmg:125,domainCompactRad:5,domainSimpleHp:220,domainBasketHp:300,domainFlowerHp:170,domainFlowerPct:75,domainDelayInfo:2,domainDelayPower:300,hiddenAdaptCost:18,hiddenVoidExposureThreshold:2,mahoRescueCost:75,rctStreamHealPct:25,rctStreamDrain:4,adaptBeatGain:.5,redAdaptHitGain:.5,redAdaptBeatGain:.05,mahoManifestCost:25,mahoShadowRescueCost:75,mahoArmDamage:420,mahoArmRange:8,mahoNeutralRange:2,mahoBreakRange:2,mahoSpaceHits:2,agitoRegenPool:120,agitoRegenHp:220,agitoRegenCostPer100:14,rabbitHp:35,rabbitCost:25,rabbitTurns:2,rabbitSightScale:50,waterCost:26,waterDmg:140,waterSpeed:5,waterUnitRadius:.30,duelThrowWallDmg:120,blueGroupTtl:2,duelThrowDmg:65,duelThrowCost:8,shadowStepCost:12,shadowStepRange:4,duelThrowSteps:2,loopBlackFlashBonus:15};
+const defaults={gojoHp:2500,gojoMana:250,gojoDmg:85,gojoMove:4,sukunaHp:2850,sukunaMana:500,sukunaDmg:90,sukunaMove:4,domainHp:600,domainTtl:5,hurtCollapse:420,fistCritPct:15,parryPct:40,counterPct:35,mahoHp:950,agitoHp:460,burstDmg1:320,burstDmg2:720,burstRad1:4.2,burstRad2:9.5,vowTurns:2,fireTurns:2,purpleTurns:0,breakWorld:320,breakFire:420,breakVow:520,blueBaseCost:15,blueBaseDmg:120,blueBasePull:2,redBaseCost:28,redBaseDmg:200,redBasePush:3,redSlamDmg:80,redLoopBaseDmg:145,orbHoldCost:6,redLoopCost:8,orbBaseRad:3,orbBaseSteps:1,chantRctPct:80,chantRctCost:36,armBreakDmg:380,armRegenRctMin:75,armRegenCost:20,braceCost:8,braceReducePct:45,braceLatePct:18,perceptionDist:10,veilPerceptionDist:4,healRctRatio:80,prepCost:18,prepBoostPct:35,blueFistBonus:85,blueFistCost:30,rubbleDmg:75,bridgeHp:90,buildingHp:160,cityTowerHp:480,buildingCollapsePerFloor:80,bluePullLowRange:1,bluePullMidRange:2,bluePullMaxRange:3,blueProjRadBase:1,blueProjRadChant:2.3,blueProjGravBase:4,blueProjGravChant:26,maxBlueOrbs:8,blueGroupMax:4,blueSharedOutput:100,blueVectorMax:3,redFlightEnds:2,fusionUnchantedPct:70,fusionFalloffPct:35,fusionSelfPct:22,fusionChantCost:76,blueChantCost:18,dodgeReserveCost:0,gojoOutputCap:200,sukunaOutputCap:220,gojoEfficiency:100,sixEyesEfficiency:140,sukunaEfficiency:100,reinforceCost:8,reinforceDmg:35,reinforcePush:1,blackFlashRctGain:25,ampTechniquePct:45,domainBrainLimit:5,domainInjuryCollapse:400,domainShinjukuTtl:12,domainUpkeep:6,domainMiniOuterRad:1.25,domainReverseOuterHp:950,domainMiniOuterHp:1600,domainInnerHp:600,domainReverseInnerHp:220,domainOuterPressure:720,domainSacrificeMul:1.65,domainShrineDmg:170,domainVoidDmg:125,domainCompactRad:5,domainSimpleHp:220,domainBasketHp:300,domainFlowerHp:170,domainFlowerPct:75,domainDelayInfo:2,domainDelayPower:300,hiddenAdaptCost:18,hiddenVoidExposureThreshold:2,mahoRescueCost:75,rctStreamHealPct:25,rctStreamDrain:4,adaptBeatGain:.5,redAdaptHitGain:.5,redAdaptBeatGain:.05,mahoManifestCost:25,mahoShadowRescueCost:75,mahoArmDamage:420,mahoArmRange:8,mahoNeutralRange:2,mahoBreakRange:2,mahoSpaceHits:2,agitoRegenPool:120,agitoRegenHp:220,agitoRegenCostPer100:14,rabbitHp:35,rabbitCost:25,rabbitTurns:2,rabbitSightScale:50,waterCost:26,waterDmg:140,waterSpeed:5,waterUnitRadius:.30,duelThrowWallDmg:120,blueGroupTtl:2,duelThrowDmg:65,duelThrowCost:8,shadowStepCost:12,shadowStepRange:4,duelThrowSteps:2,loopBlackFlashBonus:15};
 
 
 const values={...defaults};
@@ -9367,19 +9663,57 @@ const hazards=()=>P.duelHazards||(P.duelHazards=[]);
 const rubbles=()=>P.duelRubble||(P.duelRubble=[]);
 const events=()=>P.duelEvents||(P.duelEvents=[]);
 const projectiles=()=>P.duelProjectiles||(P.duelProjectiles=[]);
-const dist=(a,b)=>Math.hypot(a.c-b.c,a.r-b.r);
+const layerTag=(p,ref=p)=>Layer.active()?{...p,floor:Layer.floorOf(ref)}:p;
+const layerHas=p=>p&&(p.floor!=null||p.type!=null||p.ut!=null||p.mk!=null);
+const layerSame=(a,b)=>!Layer.active()||!layerHas(a)||!layerHas(b)||Layer.same(a,b);
+const dist=(a,b)=>layerSame(a,b)?Math.hypot(a.c-b.c,a.r-b.r):Infinity;
 const cellsOf=b=>!b||!Number.isFinite(b.c)?[]:b.ut==='devourer'?Or(b):b.type?World.cells(b):[b];
 const closestCell=(a,b)=>{
- const cs=cellsOf(b);if(!cs.length)return null;
+ const cs0=cellsOf(b);if(!cs0.length||!layerSame(a,b))return null;
+ const cs=Layer.active()&&Layer.buildings().includes(b)?cs0.map(p=>layerTag(p,a)):cs0;
  let best=cs[0],m=dist(a,best);
  for(let i=1;i<cs.length;i++){const d=dist(a,cs[i]);if(d<m){m=d;best=cs[i]}}
  return best;
 };
 const minDist=(a,b)=>{const p=closestCell(a,b);return p?dist(a,p):Infinity};
-const inside=(q,b)=>cellsOf(b).some(p=>dist(q,p)<=q.rad);
+const inside=(q,b)=>layerSame(q,b)&&cellsOf(b).some(p=>dist(q,Layer.active()&&Layer.buildings().includes(b)?layerTag(p,q):p)<=q.rad);
 const split=(a,b)=>a&&b&&Number.isFinite(a.c)&&P.pcs.some(u=>u.j?.zone&&u.hp>0&&(blue(u)||P.shinjuku&&u.j.zone.closed)&&inside(u.j.zone,a)!==inside(u.j.zone,b));
-const enemies=u=>[...P.pcs,...P.mobs,...P.walls.filter(w=>!w.duelKind),...P.wbs,...P.bws].filter(b=>b.hp>0&&!b.away&&!X(u.f,b)&&World.canHit(u.f,b));
-const attackables=u=>[...enemies(u),...P.walls.filter(w=>w.duelKind&&w.hp>0&&World.canHit(u.f,w))];
+const strategicEnemies=u=>[...P.pcs,...P.mobs,...P.walls.filter(w=>!w.duelKind),...P.wbs,...P.bws].filter(b=>b.hp>0&&!b.away&&!X(u.f,b)&&World.canHit(u.f,b));
+const enemies=(u,source=u)=>strategicEnemies(u).filter(b=>layerSame(source,b));
+const attackables=(u,source=u)=>[...enemies(u,source),...P.walls.filter(w=>w.duelKind&&w.hp>0&&World.canHit(u.f,w)&&layerSame(source,w))];
+function layerTopoDistance(p,target){
+ const L=Layer.floorOf(p),F=Layer.floorOf(target),A=L?Layer.buildingAt(p.c,p.r):null,B=F?Layer.buildingAt(target.c,target.r):null;
+ const xy=(a,b)=>Math.hypot(a.c-b.c,a.r-b.r);
+ const stairDistance=(tower,level,direction)=>{
+  if(!tower)return 0;
+  let best=Infinity;
+  for(let r=tower.r;r<tower.r+2;r++)for(let c=tower.c;c<tower.c+2;c++){
+   const st=Layer.stairsAt(c,r,level);
+   if(st&&Math.sign(st.floor-level)===direction)best=Math.min(best,xy(p,{c,r}));
+  }
+  return best;
+ };
+ if(L>0&&A!==B)return L*16+F*16+stairDistance(A,L,-1)+xy(A||p,B||target);
+ if(L===0&&F>0)return F*16+xy(p,B||target);
+ if(L!==F)return Math.abs(L-F)*16+stairDistance(A,L,Math.sign(F-L));
+ return xy(p,target);
+}
+function layerMoves(u,all=false){
+ const foes=strategicEnemies(u),route=World.routes(u,u.mk==='shikigami'?(u.spd||3):undefined);
+ const score=p=>Math.min(Infinity,...foes.map(f=>layerTopoDistance(p.land||p,f)));
+ const options=route.filter(p=>Number.isFinite(score(p))).map(p=>({k:'move',b:p,s:300-score(p)})).sort((a,b)=>b.s-a.s);
+ return all?options:options[0];
+}
+function layerNeedsRoute(u){
+ if(!Layer.active()||!u?.j||u.j.pending||u.j.charge)return false;
+ const foes=strategicEnemies(u),L=Layer.floorOf(u),tower=L?Layer.buildingAt(u.c,u.r):null;
+ if(!foes.length)return false;
+ // A different floor cannot be hit directly. Separate upper towers are
+ // connected by their stairs and ground only; don't blindly pace the rooftop.
+ if(foes.some(w=>layerSame(u,w)&&(!L||Layer.buildingAt(w.c,w.r)===tower)))return false;
+ const attackKeys=new Set(['fist','heavy','reinforce','blue','red','cut','cleave','web','fire','world','worldVow','water','purple','chant']);
+ return !foes.some(w=>layerSame(u,w)&&keys(u).some(k=>attackKeys.has(k)&&valid(u,k)&&targetable(u,w,k)));
+}
 const infinity=b=>b.ut==='gojo'&&!b.j.burn&&!b.j.loan&&!b.j.amp;
 const ownerOf=m=>{
  const owners=P.pcs.filter(u=>u.f===m.f&&u.ut==='sukuna'&&u.j&&u.hp>0&&!u.away);
@@ -9424,7 +9758,7 @@ function beliefConcealed(observer,subject){
  return typeof rabbitBlocksLine==='function'&&rabbitBlocksLine(observer,subject)&&dist(observer,subject)>values.perceptionDist*Math.max(0,(values.rabbitSightScale||0)/100);
 }
 function perceptionAllows(observer,subject,impact=false){
- if(!observer?.j||observer.hp<=0||observer.away||!subject||X(observer.f,subject))return false;
+ if(!observer?.j||observer.hp<=0||observer.away||!subject||!layerSame(observer,subject)||X(observer.f,subject))return false;
  if(impact)return true;
  return !!(!beliefConcealed(observer,subject)&&World.canHit(observer.f,subject)&&dist(observer,subject)<=values.perceptionDist);
 }
@@ -9491,7 +9825,7 @@ function observeDuelHit(actor,target,key,lost,nominal,completedAction=null){
 // The same publicly painted infinity glyph is available to a current observer.
 const orbRetentionGlyph=o=>!!o?.hold;
 function publicOrb(o,kind,observer=null){
- return o&&Number.isFinite(o.c)&&Number.isFinite(o.r)?{id:o.id??null,kind,c:o.c,r:o.r,moving:!!o.flight,...(P.shinjuku&&observer?.ut==='sukuna'&&(P.ad[observer.f]||'hard')==='hard'&&World.here(observer.f,o.c,o.r)&&dist(observer,o)<=values.perceptionDist&&!split(observer,o)?{retainedCue:orbRetentionGlyph(o)}:{}),...(P.shinjuku&&observer?.ut==='sukuna'&&(P.ad[observer.f]||'hard')==='hard'&&kind==='red'&&World.here(observer.f,o.c,o.r)&&dist(observer,o)<=values.perceptionDist&&!split(observer,o)?{returning:o.loop===true?true:o.flight?false:null}:{})}:null;
+ return o&&Number.isFinite(o.c)&&Number.isFinite(o.r)?{id:o.id??null,kind,c:o.c,r:o.r,...(Layer.active()?{floor:Layer.floorOf(o)}:{}),moving:!!o.flight,...(P.shinjuku&&observer?.ut==='sukuna'&&(P.ad[observer.f]||'hard')==='hard'&&World.here(observer.f,o.c,o.r)&&dist(observer,o)<=values.perceptionDist&&!split(observer,o)?{retainedCue:orbRetentionGlyph(o)}:{}),...(P.shinjuku&&observer?.ut==='sukuna'&&(P.ad[observer.f]||'hard')==='hard'&&kind==='red'&&World.here(observer.f,o.c,o.r)&&dist(observer,o)<=values.perceptionDist&&!split(observer,o)?{returning:o.loop===true?true:o.flight?false:null}:{})}:null;
 }
 // Actual rendered completion evidence, separate from the finite combat probe
 // ring: no silent time progress, hidden wheel counter or estimated immunity.
@@ -9578,9 +9912,9 @@ function beliefObservation(u,v){
  if(v.j?.red)orbs.push(publicOrb(v.j.red,'red',u));
  // These are board-visible tokens, silhouettes, areas and physical injuries only.
  // Never copy mana, cooldown, adaptation counters, wheel or reaction/charge intent.
- const state={id:v.id,f:v.f,type:v.type,ut:v.ut,mk:v.mk,sk:v.sk,size:at(v),c:v.c,r:v.r,hp:v.hp,mhp:v.mhp,
+ const state={id:v.id,f:v.f,type:v.type,ut:v.ut,mk:v.mk,sk:v.sk,size:at(v),c:v.c,r:v.r,...(Layer.active()?{floor:Layer.floorOf(v)}:{}),hp:v.hp,mhp:v.mhp,
   amp:!!v.j?.amp,injuredArm:!!v.j?.armLost,stunned:!!v.jStun,
-  zone:q?{c:q.c,r:q.r,rad:q.outerRad??q.rad}:null,orbs:orbs.filter(Boolean).filter(o=>dist(u,o)<=values.perceptionDist).map(o=>{if(!visible)delete o.retainedCue;return o}),
+  zone:q?{...point(q),rad:q.outerRad??q.rad}:null,orbs:orbs.filter(Boolean).filter(o=>dist(u,o)<=values.perceptionDist).map(o=>{if(!visible)delete o.retainedCue;return o}),
   burn:r.burnUntil>=P.rnd&&r.burnUntil>0,known:visible,concealed:false,
   action:P.shinjuku&&(P.ad[u.f]||'hard')!=='easy'&&visible&&v.j?.pending&&typeof v.j.pending==='object'&&domainSkills.has(v.j.pending.kind)
     ?{kind:v.j.pending.kind,rnd:v.j.pending.rnd,aim:{c:v.j.pending.c,r:v.j.pending.r},pending:true}
@@ -10032,11 +10366,13 @@ function sukunaRescueAlternativeSafe(u,o){
 }
 function beliefPlan(u,all=false){
  if(!Tt(u)||u.j.charge)return all?[]:undefined;
+ if(layerNeedsRoute(u))return layerMoves(u,all);
  const j=u.j,G=blue(u),ap=Lt(u),diff=P.ad[u.f]||'hard',skillKeys=new Set(keys(u));
  const real=enemies(u),foes=real.map(v=>beliefObservation(u,v)).filter(Boolean),byId=new Map(real.map(v=>[v.id,v]));
  const opts=[],rng=diff==='hard'?9:28;
- const routes=j.pending?[]:World.routes(u);
+ const routes=j.pending?[]:World.routes(u).filter(p=>!Layer.active()||layerSame(u,p.land||p));
  if(!foes.length){
+  if(Layer.active())return layerMoves(u,all);
   const home=World.home(tt(u.f)),moves=routes.map(b=>({k:'move',b,s:World.exploreScore(u,b)+Math.max(0,30-dist(b,home))})).sort((a,b)=>b.s-a.s);
   return all?moves:moves[0];
  }
@@ -11651,7 +11987,18 @@ function aiGojoCanDeclare(u,k,observed=null,from=u){
 }
 const domainPhysical=new Set(['fist','heavy','reinforce']);
 function brainLimit(){return P.shinjuku?values.domainBrainLimit:4}
-function refreshDomainContacts(){if(P.shinjuku)for(const fighter of fighters())refreshContact(fighter)}
+function refreshDomainContacts(){
+ for(const fighter of fighters()){
+  if(Layer.active()){
+   const j=fighter.j;
+   if(j.zone&&!Layer.same(j.zone,fighter))collapse(fighter);
+   if(j.pending&&((typeof j.pending==='object'&&!Layer.same(j.pending,fighter))||(Number.isInteger(j.pendingFloor)&&j.pendingFloor!==Layer.floorOf(fighter)))){j.pending=false;delete j.pendingFloor;j.burn=Math.max(j.burn||0,3)}
+   if(j.charge&&!Layer.same(j.charge,fighter))interruptCharge(fighter,'楼层变更·蓄力打断!');
+   if(j.reactDodge&&Number.isInteger(j.reactDodge.floor)&&!Layer.same(j.reactDodge,fighter))j.reactDodge=null;
+  }
+  if(P.shinjuku)refreshContact(fighter);
+ }
+}
 function domainShellRad(q){return q?.outerRad??q?.rad??0}
 function isFreeDomainAction(u,k){return !!(P.shinjuku&&u?.j?.zone&&!blue(u)&&['dropInnerSureHit','restoreInnerSureHit'].includes(k))}
 function contactGojo(u){return fighters().find(w=>blue(w)&&!X(u.f,w)&&it(u,w)<=1&&!split(u,w))||null}
@@ -11767,12 +12114,12 @@ function movingOrbSlashBlocker(u,b,k,visibleOnly=false){
  const owner=P.pcs.find(w=>w.id===b.ownerId&&!X(u.f,w)&&w.hp>0&&!w.away),orb=owner&&currentFieldOrb(owner,'red',b.orbId??null);
  if(!orb?.flight||orb.c!==b.c||orb.r!==b.r)return null;
  const end=point(orb),start=point(u),targetT=segmentDisk(start,end,end,.42);
- const entities=[...P.pcs,...P.mobs,...P.walls,...P.wbs,...P.bws,...(P.res||[])].filter(w=>w!==u&&w.hp>0&&!w.away&&(!visibleOnly||World.canHit(u.f,w)));
+ const entities=[...P.pcs,...P.mobs,...P.walls,...P.wbs,...P.bws,...(P.res||[])].filter(w=>w!==u&&w.hp>0&&!w.away&&layerSame(u,w)&&(!visibleOnly||World.canHit(u.f,w)));
  let first=null,best=targetT-1e-6;
  for(const w of entities)for(const q of cellsOf(w)){const t=segmentDisk(start,end,q,w.type==='wall'||w.type==='wb'?.49:values.waterUnitRadius);if(t<best){first={entity:w,cell:q};best=t}}
  return first;
 }
-const targetable=(u,b,k)=>k==='fist'?!b?.orbTarget&&!!blueFistQuote(u,b):b?.orbTarget?(['cut','cleave','water'].includes(k)&&!split(u,b)&&it(u,b)<=skills[k][3]&&!movingOrbSlashBlocker(u,b,k,true)):isAimRay(k)?(!!b&&Number.isFinite(b.c)&&Number.isFinite(b.r)&&Math.hypot(b.c-u.c,b.r-u.r)>.05&&(!b.type||!split(u,b))):(!split(u,b)&&it(u,b)<=skills[k][3]&&(!P.shinjuku||!['cut','red'].includes(k)||!rabbitBlocksLine(u,b))&&(k!=='heavy'||heavyExposed(b))&&(k!=='burst'||minDist(u.j.orb,b)<=values.burstRad2));
+const targetable=(u,b,k)=>layerSame(u,b)&&(k==='fist'?!b?.orbTarget&&!!blueFistQuote(u,b):b?.orbTarget?(['cut','cleave','water'].includes(k)&&!split(u,b)&&it(u,b)<=skills[k][3]&&!movingOrbSlashBlocker(u,b,k,true)):isAimRay(k)?(!!b&&Number.isFinite(b.c)&&Number.isFinite(b.r)&&Math.hypot(b.c-u.c,b.r-u.r)>.05&&(!b.type||!split(u,b))):(!split(u,b)&&it(u,b)<=skills[k][3]&&(!P.shinjuku||!['cut','red'].includes(k)||!rabbitBlocksLine(u,b))&&(k!=='heavy'||heavyExposed(b))&&(k!=='burst'||minDist(u.j.orb,b)<=values.burstRad2)));
 function wall(u){return live().find(b=>(blue(b)||P.shinjuku&&b.j.zone?.closed)&&b!==u&&!X(u.f,b)&&World.canHit(u.f,b)&&Math.abs(dist(u,b.j.zone)-(P.shinjuku&&b.j.zone.outerRad!=null?domainShellRad(b.j.zone):b.j.zone.rad))<=1.42)}
 const personalShrine=new Set(['cut','cleave','web','fire','world','worldVow']);
 function tenShadowsActive(u){
@@ -11826,8 +12173,8 @@ function valid(u,k){
  case 'shrink':return q&&q.rad>(blue(u)?1:3)&&(!blue(u)||dist(q,u)<=q.rad/2);
  case 'blue':return !P.shinjuku||blueAllowed(u,castOutOverride??1);
  case 'red':return !P.shinjuku||!j.red?.flight;
- case 'purple':return !!(j.orb&&j.red&&!j.red.flight);
- case 'burst':return !P.shinjuku&&!!(j.orb&&j.red&&!j.red.flight)&&!j.cd.purple&&!hazards().some(h=>h.ownerId===u.id);
+ case 'purple':return !!(j.orb&&j.red&&!j.red.flight&&layerSame(u,j.orb)&&layerSame(u,j.red));
+ case 'burst':return !P.shinjuku&&!!(j.orb&&j.red&&!j.red.flight&&layerSame(u,j.orb)&&layerSame(u,j.red))&&!j.cd.purple&&!hazards().some(h=>h.ownerId===u.id);
  case 'chant':return !q&&(!P.shinjuku||preparedFor(u,k)||!!j.openingVeil);
  case 'vow':return !P.shinjuku&&!j.vowed&&!q&&u.hp>350;
  case 'amp':return !j.burn||j.amp;
@@ -11839,7 +12186,7 @@ function valid(u,k){
  case 'shadowStep':return P.shinjuku&&!blue(u)&&!j.amp&&!j.burn&&!j.loan&&!j.hiddenAdapt?.active&&shadowRoutes(u).length>0;
  case 'reserveDodge':return P.shinjuku&&!j.reactDodge&&!j.reactArmed&&!j.brace&&!j.stagger&&World.routes(u).length>0;
  case 'reservePurpleChant':return P.shinjuku&&blue(u)&&!!j.red?.flight&&!j.fusionReserve&&!!fusionTarget(u);
- case 'blueChantBoost':return P.shinjuku&&blue(u)&&blueOrbs(u).some(o=>o.gravityChantRnd!==P.rnd);
+ case 'blueChantBoost':return P.shinjuku&&blue(u)&&blueOrbs(u).some(o=>layerSame(u,o)&&o.gravityChantRnd!==P.rnd);
  case 'manifestMaho':return P.shinjuku&&!blue(u)&&!j.hiddenAdapt?.active&&!j.mahoDead&&j.wheelOn&&j.adapt>=4&&!findShikigami(u,'mahoraga')&&summonLandingAvailable(u);
  case 'observeSpace':return P.shinjuku&&!blue(u)&&!!j.spaceObserved&&!j.worldReady;
  case 'rabbit':return P.shinjuku&&!blue(u)&&!j.hiddenAdapt?.active&&!j.rabbitDead&&!findShikigami(u,'rabbit')&&summonLandingAvailable(u);
@@ -11857,7 +12204,7 @@ function valid(u,k){
  default:return true;
  }
 }
-const summonCellLegal=(u,c,r)=>pt(c,r)&&!split(u,{c,r});
+const summonCellLegal=(u,c,r)=>(Layer.active()?World.canStand(u,c,r):pt(c,r))&&!split(u,layerTag({c,r},u));
 function summonLandingAvailable(u){for(let r=0;r<rows();r++)for(let c=0;c<14;c++)if(summonCellLegal(u,c,r))return true;return false}
 function spawnCellNear(u,ref=u){
  let best=null,sc=Infinity;
@@ -11889,6 +12236,7 @@ function spawnShikigami(owner,sk,ref=owner,allowHidden=false){
   delete owner.j.recalledShadows[sk];
  }else s=makeShikigami(sk,owner.f,pos.c,pos.r,owner);
  if(P.shinjuku&&sk==='mahoraga'&&mahoStageFor(owner)===2)s.adaptStage=2;
+ if(Layer.active())s.floor=Layer.floorOf(owner);
  P.mobs.push(s);
  World.arrive(s);
  observePublicMahoManifest(owner,s);
@@ -12320,16 +12668,19 @@ function lockAction(ms,uid){
 }
 function addScar(k,a,b,ms,extra={}){if(scars.length>=28)scars.shift();const s={xid:x,k,a:point(a),b:point(b),start:performance.now(),ms:ms/J(),...extra};scars.push(s);return s}
 const opened=new Set();
-const point=u=>({c:u.c,r:u.r});
+const point=u=>layerTag({c:u.c,r:u.r},u);
 function fx(u,k,b=u,ms=520){
- const e={xid:x,k,a:point(u),b:point(b),start:performance.now(),ms:ms/J(),G:blue(u)};effects.push(e);return e;
+ const e={xid:x,k,a:point(u),b:point(b),start:performance.now(),ms:ms/J(),G:blue(u)};if(Layer.active()&&emissionPoint){e.a=layerTag(e.a,emissionPoint);e.b=layerTag(e.b,emissionPoint)}effects.push(e);return e;
 }
 // Only callers with a frozen, already emitted impact set may finish that
 // set after its source dies. Nested fresh attacks retain their alive guard.
+let emissionPoint=null;
+function fromEmission(source,fn){const prev=emissionPoint;emissionPoint=source;try{return fn()}finally{emissionPoint=prev}}
 function hit(u,b,d,k,cell=null,derivedImpact=false,emitted=false,completedAction=null){
  if(!(b.hp>0&&(u.hp>0||domainApplying||emitted)))return 0;
+ if(!layerSame(emissionPoint||u,b))return 0;
  const before=b.hp,atHit=cell?point(cell):point(b),wheelEvidence=witnessedWheelContact(u,b,derivedImpact);
- const packet=damagePacket(d,k),mode={duelPacket:packet,duelDerivedImpact:derivedImpact};
+ const packet=damagePacket(d,k),mode={duelPacket:packet,duelDerivedImpact:derivedImpact,...(Layer.active()?{duelSource:emissionPoint||u,area:!!emissionPoint}: {})};
  const total=packet.parts.reduce((sum,p)=>sum+p.amount,0);
  if(total<=0)return 0;
  tn(u,b.type,b,total,false,u.c,u.r,false,cell,k,mode);
@@ -12368,7 +12719,7 @@ function collapse(u){
  fx(u,blue(u)?'break':'shrineBreak',q,760).rad=q.rad;
  u.j.zone=null;u.j.burn=3;
 }
-function move(u,p){u.c=u.rx=p.c;u.r=u.ry=p.r;World.arrive(u);if(P.shinjuku)for(const w of fighters())refreshContact(w)}
+function move(u,p){if(Layer.active()){p=p.land||p;u.floor=p.floor??Layer.floorOf(u)}u.c=u.rx=p.c;u.r=u.ry=p.r;World.arrive(u);if(P.shinjuku)for(const w of fighters())refreshContact(w)}
 let slides=[];
 function slide(u,p,ms=300,delay=0,path=null,chain=false){
  const lead=slides.find(q=>q.u===u&&q.chain&&performance.now()<q.start+q.ms);
@@ -12407,13 +12758,14 @@ function settle(){
  const t=performance.now();
  return Math.min(1600,Math.max(0,actionLockSid===x?actionLock-t:0,...effects.map(e=>e.start+e.ms-t),...slides.map(q=>q.start+q.ms-t)));
 }
-const movable=(owner,b,kind='')=>{if(!(b.hp>0&&(b.type==='piece'||b.mk==='shikigami')&&at(b)===1&&b.ut!=='devourer'&&!infinity(b)&&enemies(owner).includes(b)))return false;if(b.mk==='shikigami'&&b.sk==='mahoraga'&&kind){const ad=ownerOf(b)?.j?.adapts;if(kind==='blue'&&(ad?.blue||0)>=2||kind==='red'&&(ad?.red||0)>=2)return false}return true};
+const movable=(owner,b,kind='',source=owner)=>{if(!(b.hp>0&&(b.type==='piece'||b.mk==='shikigami')&&at(b)===1&&b.ut!=='devourer'&&!infinity(b)&&enemies(owner,source).includes(b)))return false;if(b.mk==='shikigami'&&b.sk==='mahoraga'&&kind){const ad=ownerOf(b)?.j?.adapts;if(kind==='blue'&&(ad?.blue||0)>=2||kind==='red'&&(ad?.red||0)>=2)return false}return true};
 function speed(u,val){
  if(val<=1||!u||!P.duelHazards?.length)return val;
  if(hazards().some(hz=>hz.f!==u.f&&dist(u,hz)<=hz.maxRad))return Math.max(1,val-1);
  return val;
 }
 function stepToward(b,p){
+ if(!layerSame(b,p))return null;
  const dc=Math.sign(p.c-b.c),dr=Math.sign(p.r-b.r);
  for(const [x,y] of [[dc,dr],[dc,0],[0,dr]]){
   if(!x&&!y)continue;
@@ -12423,6 +12775,7 @@ function stepToward(b,p){
  return null;
 }
 function pullToward(b,p,steps=2){
+ if(!layerSame(b,p))return null;
  let cur=point(b),moved=false;
  for(let i=0;i<steps;i++){
   const dc=Math.sign(p.c-cur.c),dr=Math.sign(p.r-cur.r);
@@ -12435,9 +12788,10 @@ function pullToward(b,p,steps=2){
   if(!nxt)break;
   cur=nxt;moved=true;
  }
- return moved?cur:null;
+ return moved?layerTag(cur,b):null;
 }
 function pushAway(b,p,steps=1,fallback=null){
+ if(!layerSame(b,p))return null;
  let cur=point(b),moved=false;
  for(let i=0;i<steps;i++){
   let dc=Math.sign(cur.c-p.c),dr=Math.sign(cur.r-p.r);
@@ -12452,7 +12806,7 @@ function pushAway(b,p,steps=1,fallback=null){
   if(!nxt)break;
   cur=nxt;moved=true;
  }
- return moved?cur:null;
+ return moved?layerTag(cur,b):null;
 }
 function gridCrossings(from,to){
  let x=Math.round(from.c),y=Math.round(from.r);
@@ -12471,10 +12825,10 @@ function gridCrossings(from,to){
    y+=sy;iy++;out.push({c:x,r:y,corners:[]});
   }
  }
- return out;
+ return Layer.active()?out.map(p=>({...layerTag(p,from),corners:p.corners.map(q=>layerTag(q,from))})):out;
 }
-function rubbleOccupants(c,r){
- const all=[...World.occupantsAt(c,r),Wr(c,r)];
+function rubbleOccupants(c,r,ref=null){
+ const all=Layer.active()&&ref?Layer.occupantsAt(c,r,Layer.floorOf(ref)).filter(w=>!Layer.buildings().includes(w)):[...World.occupantsAt(c,r),Wr(c,r)];
  return [...new Set(all.filter(w=>w&&w.hp>0&&!w.away))];
 }
 function rubbleStepBlocked(u,rb,p){
@@ -12517,14 +12871,14 @@ function blueOrbs(u){return !u?.j?[]:[u.j.orb,...(Array.isArray(u.j.extraBlue)?u
 function blueTotal(u){return blueOrbs(u).reduce((sum,orb)=>sum+(orb.out??50),0)}
 function blueRoom(u,orb=null){return P.shinjuku?Math.max(0,Math.min(values.blueSharedOutput,100)-blueTotal(u)+(orb?(orb.out??50):0)):100}
 function blueAllowed(u,out,count=1){return !P.shinjuku||blueOrbs(u).length+count<=Math.min(8,values.maxBlueOrbs)&&out*count<=blueRoom(u)}
-function blueGroundOK(u,p,skill='blue'){return !!(p&&Number.isInteger(p.c)&&Number.isInteger(p.r)&&z(p.c,p.r)&&World.here(u.f,p.c,p.r)&&!split(u,p)&&it(u,p)<=skills[skill][3])}
+function blueGroundOK(u,p,skill='blue'){return !!(p&&layerSame(u,p)&&(!Layer.active()||Layer.support(p.c,p.r,Layer.floorOf(u)))&&Number.isInteger(p.c)&&Number.isInteger(p.r)&&z(p.c,p.r)&&World.here(u.f,p.c,p.r)&&!split(u,p)&&it(u,p)<=skills[skill][3])}
 // Ordinary Blue/Red may be aimed at an empty board cell. Existing field
 // orbs do not occupy a chess square; entities use the same public visibility
 // as the ordinary target picker rather than introducing a hidden-unit probe.
 function groundOrbOK(u,p,k){
  return !!(u&&blue(u)&&['blue','red'].includes(k)&&blueGroundOK(u,p,k)&&
   (p.c!==u.c||p.r!==u.r)&&
-  !rubbleOccupants(p.c,p.r).some(w=>w===u||X(u.f,w)||World.canHit(u.f,w)));
+  !rubbleOccupants(p.c,p.r,u).some(w=>w===u||X(u.f,w)||World.canHit(u.f,w)));
 }
 function currentBlueOrb(u,ref=null){
  if(!u?.j||!P.pcs.includes(u))return null;
@@ -12537,7 +12891,7 @@ function currentFieldOrb(u,kind,ref=null){
  return o&&(ref==null||ref===o||typeof ref==='number'&&o.id===ref)?o:null;
 }
 function addBlueOrb(u,p,extra){
- const o=makeBlueOrb(p,extra);
+ const o=makeBlueOrb(layerTag(p,u),extra);
  if(!P.shinjuku){clearBlueOrbs(u);u.j.orb=o}
  else if(!u.j.orb)u.j.orb=o;
  else{(u.j.extraBlue??=[]).unshift(u.j.orb);u.j.orb=o}
@@ -12613,8 +12967,8 @@ function blueFistRoute(u,b,actual=false){
  if(!steps||!b||dist(u,b)>blueUnitFieldRad(50)||!z(b.c,b.r))return null;
  const tile=(who,c,r)=>{
   if(!z(c,r)||!World.here(u.f,c,r)||split(b,{c,r}))return false;
-  if(actual)return !Wr(c,r)&&World.canStand(b,c,r)&&!rubbleOccupants(c,r).some(w=>w!==b);
-  return !rubbleOccupants(c,r).some(w=>w!==b&&(w===u||X(u.f,w)||
+  if(actual)return !Wr(c,r)&&World.canStand(b,c,r)&&!rubbleOccupants(c,r,b).some(w=>w!==b);
+  return !rubbleOccupants(c,r,b).some(w=>w!==b&&(w===u||X(u.f,w)||
    (['wall','wb','bw','res'].includes(w.type)?World.canHit(u.f,w):perceptionAllows(u,w))));
  };
  const open=[[point(b)]],seen=new Set([b.c+','+b.r]);
@@ -12625,7 +12979,7 @@ function blueFistRoute(u,b,actual=false){
   const next=[];
   for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){
    if(!dc&&!dr)continue;
-   const p={c:cur.c+dc,r:cur.r+dr},key=p.c+','+p.r;
+   const p=layerTag({c:cur.c+dc,r:cur.r+dr},b),key=p.c+','+p.r;
    if(seen.has(key)||!blueRouteStep(b,cur,p,u,tile))continue;
    next.push(p);
   }
@@ -12635,7 +12989,7 @@ function blueFistRoute(u,b,actual=false){
  return null;
 }
 function blueFistQuote(u,b,view=null){
- if(!u||!b||!Number.isFinite(b.c)||!Number.isFinite(b.r)||split(u,b))return null;
+ if(!u||!b||!Number.isFinite(b.c)||!Number.isFinite(b.r)||!layerSame(u,b)||split(u,b))return null;
  const ready=blueFistReady(u),price=blueFistPrice(u);
  if(it(u,b)<=1)return {remote:false,enhanced:ready,price};
  if(!ready||u.j.pending||dist(u,b)>blueUnitFieldRad(50)||!(b.type==='piece'||b.mk==='shikigami')||at(b)!==1||
@@ -12648,7 +13002,7 @@ function blueFistQuote(u,b,view=null){
  return path&&path.length>1?{remote:true,enhanced:true,price,path}:null;
 }
 function bluePath(u,from,to,orb){
- if(!u||!from||!to||!orb||!Number.isInteger(to.c)||!Number.isInteger(to.r)||!z(to.c,to.r)||split(u,to))return null;
+ if(!u||!from||!to||!orb||!layerSame(u,orb)||!layerSame(u,to)||!Number.isInteger(to.c)||!Number.isInteger(to.r)||!z(to.c,to.r)||split(u,to))return null;
  if(from.c===to.c&&from.r===to.r||dist(to,orb)>=dist(from,orb)-1e-8)return null;
  const open=[[point(from)]],seen=new Set([from.c+','+from.r]);
  while(open.length){
@@ -12659,7 +13013,7 @@ function bluePath(u,from,to,orb){
    if(!dc&&!dr)continue;
    const c=cur.c+dc,r=cur.r+dr,key=c+','+r;
    if(seen.has(key)||!blueRouteStep(u,cur,{c,r},orb))continue;
-   neighbors.push({c,r});
+   neighbors.push(layerTag({c,r},u));
   }
   neighbors.sort((a,b)=>dist(a,to)-dist(b,to)||dist(a,orb)-dist(b,orb));
   for(const q of neighbors){seen.add(q.c+','+q.r);open.push([...path,q])}
@@ -12675,7 +13029,7 @@ function orbCanSpend(u,nominal){return nominal<=orbOutputCap(u)&&u.mana>=orbCEPr
 function spendOrb(u,nominal,category){if(!orbCanSpend(u,nominal))return false;const cost=orbCEPrice(u,nominal);u.mana-=cost;recordCE(u,category,cost,nominal);return true}
 function orbTuneQuote(u,kind,out,paid){const total=orbCost(kind,out),deltaNominal=Math.max(0,total-paid);return {total,deltaNominal,delta:orbCEPrice(u,deltaNominal),can:total<=orbOutputCap(u)&&u.mana>=orbCEPrice(u,deltaNominal)}}
 function canAimBlue(u,orb){
- return !!(u?.j&&blue(u)&&orb&&currentBlueOrb(u,orb)===orb&&u.hp>0&&!u.away&&u.f===P.turn&&!u.jStun&&!u.j.stun&&!u.j.stagger&&!u.j.burn&&!u.j.loan&&!u.j.amp&&!u.j.pending&&!u.j.charge&&!u.gold&&!P.over&&orbCanSpend(u,values.orbHoldCost));
+ return !!(u?.j&&blue(u)&&orb&&layerSame(u,orb)&&currentBlueOrb(u,orb)===orb&&u.hp>0&&!u.away&&u.f===P.turn&&!u.jStun&&!u.j.stun&&!u.j.stagger&&!u.j.burn&&!u.j.loan&&!u.j.amp&&!u.j.pending&&!u.j.charge&&!u.gold&&!P.over&&orbCanSpend(u,values.orbHoldCost));
 }
 function blueMove(u,dest,orbRef=null,targetId=u?.id){
  if(busy()||acting()||P.anim||P.inMenu||!u?.j)return false;
@@ -12771,8 +13125,8 @@ function suction(u){
  if(!P.shinjuku){
   const orb=orbs[0],out=orb.out??50,rad=blueUnitFieldRad(out),steps=orbFieldSteps(out);
   let pulled=pullRubble(u,orb)>0;
-  for(const b of enemies(u)){
-   if(!movable(u,b,'blue')||dist(b,orb)>rad)continue;
+  for(const b of enemies(u,orb)){
+   if(!movable(u,b,'blue',orb)||dist(b,orb)>rad)continue;
    const q=pullToward(b,orb,steps);
    if(q){const e=fx(u,'pull',orb,620);e.a=point(b);slide(b,q,420);pulled=true}
   }
@@ -12786,9 +13140,10 @@ function suction(u){
   eligible.sort((a,b)=>dist(a,rb)-dist(b,rb)||a.id-b.id);
   if(pullRubble(u,eligible[0],rb.id)>0)pulled=true;
  }
- for(const b of enemies(u)){
-  if(!movable(u,b,'blue'))continue;
-  const path=combinedBluePath(u,b,orbs);
+ for(const b of (Layer.active()?strategicEnemies(u):enemies(u))){
+  const local=Layer.active()?orbs.filter(o=>layerSame(o,b)):orbs;
+  if(!local.length||!movable(u,b,'blue',local[0]))continue;
+  const path=combinedBluePath(u,b,local);
   if(path){const q=path[path.length-1],e=fx(u,'pull',q,620);e.a=point(b);slide(b,q,420,0,path);pulled=true}
  }
  if(pulled&&P.snd)he(90,260,.3,'sine');
@@ -12797,8 +13152,8 @@ function repulsion(u){
  const red=u.j.red;if(!red||red.flight)return;
  const out=red.out??50,rad=orbFieldRad(out),steps=orbFieldSteps(out);
  let pushed=false;
- for(const b of enemies(u)){
-  if(!movable(u,b,'red')||dist(b,red)>rad)continue;
+ for(const b of enemies(u,red)){
+  if(!movable(u,b,'red',red)||dist(b,red)>rad)continue;
   const q=pushAway(b,red,steps,u);
   if(q){
    const e=fx(u,'dust',q,620);e.a=point(b);e.travel=180+90*steps;
@@ -12811,7 +13166,7 @@ function repulsion(u){
 // delayed Red. A paid exact booking breaks ties at the SAME contact cell;
 // never skip a different earlier cell. No speculative body/terrain reads.
 function blueContactAt(u,red,p,ref=null){
- const live=blueOrbs(u).filter(o=>dist(o,p)<.01&&currentBlueOrb(u,o)===o);
+ const live=blueOrbs(u).filter(o=>layerSame(red,p)&&layerSame(red,o)&&dist(o,p)<.01&&currentBlueOrb(u,o)===o);
  if(ref!=null){const id=typeof ref==='object'?ref.orbId??ref.id:ref;return live.find(o=>o.id===id)||null}
  const booked=u.j.fusionReserve;
  const preferred=booked?.redId===red.id&&booked.ownEnds>0?live.find(o=>o.id===booked.blueId):null;
@@ -12877,7 +13232,7 @@ function triggerContactFusion(u,red,bOrb,actualRedPath=null,waterVisuals=null){
    if(d>radius)continue;
    unique.add(w.id);
    const amount=Math.max(0,Math.round(nominal*(1-values.fusionFalloffPct/100*d/radius)));
-   const lost=hit(u,w,amount,'burst2',w.ut==='devourer'||at(w)>1?cell:null);
+   const lost=fromEmission(center,()=>hit(u,w,amount,'burst2',w.ut==='devourer'||at(w)>1?cell:null));
    report.hits.push({id:w.id,amount,lost,distance:d});
   }
   if(u.hp>0&&dist(center,u)<=radius){const d=dist(center,u),amount=Math.round(nominal*(1-values.fusionFalloffPct/100*d/radius)*values.fusionSelfPct/100);report.self=selfHit(u,amount,'self')}
@@ -12903,9 +13258,9 @@ function triggerContactFusion(u,red,bOrb,actualRedPath=null,waterVisuals=null){
 function resolvePiercingWaterTrace(shot,owner,view=null){
  const from=shot.from,to=shot.to,speed=Number(shot.speed);
  if(!from||!to||![from.c,from.r,to.c,to.r,speed].every(Number.isFinite)||speed<=0||dist(from,to)<.001)return {invalid:true,path:[]};
- const blues=view?.projectedBlues??fighters().filter(w=>!X(owner.f,w)).flatMap(w=>blueOrbs(w).filter(o=>!view||view.includeOrb(w,o)).map(o=>({owner:w,orb:o})));
- const reds=view?.projectedReds??fighters().filter(w=>!X(owner.f,w)&&w.j.red&&(!view||view.includeOrb(w,w.j.red))).map(w=>({owner:w,orb:w.j.red}));
- const entities=[...P.pcs,...P.mobs,...P.walls,...P.wbs,...P.bws,...(P.res||[])].filter(w=>(view?w.id!==owner.id:w!==owner)&&w.hp>0&&!w.away&&(!view||view.includeEntity(w))).map(w=>view?.projectEntity?view.projectEntity(w):w);
+ const blues=(view?.projectedBlues??fighters().filter(w=>!X(owner.f,w)).flatMap(w=>blueOrbs(w).filter(o=>!view||view.includeOrb(w,o)).map(o=>({owner:w,orb:o})))).filter(({orb})=>layerSame(from,orb));
+ const reds=(view?.projectedReds??fighters().filter(w=>!X(owner.f,w)&&w.j.red&&(!view||view.includeOrb(w,w.j.red))).map(w=>({owner:w,orb:w.j.red}))).filter(({orb})=>layerSame(from,orb));
+ const entities=[...P.pcs,...P.mobs,...P.walls,...P.wbs,...P.bws,...(P.res||[])].filter(w=>(view?w.id!==owner.id:w!==owner)&&w.hp>0&&!w.away&&layerSame(from,w)&&(!view||view.includeEntity(w))).map(w=>view?.projectEntity?view.projectEntity(w):w);
  const chargedOrb=(w,o)=>view?view.charged(w,o):gravityChanted(o);
  // A projected quote is one synchronous, immutable geometry calculation.
  // Cache footprint and immunity inputs for its numerical integration only.
@@ -12960,7 +13315,7 @@ function resolvePiercingWaterTrace(shot,owner,view=null){
    }
   }
   choose(segmentDisk(p,next,to,.18),{missed:true});
-  const endpoint={c:p.c+(next.c-p.c)*bestT,r:p.r+(next.r-p.r)*bestT};
+  const endpoint=layerTag({c:p.c+(next.c-p.c)*bestT,r:p.r+(next.r-p.r)*bestT},from);
   if(view?view.split(p,endpoint):split(p,endpoint))hit0={blocked:true,barrier:true};
   if(!summaryOnly)for(const {orb:o} of blues)minBlueDist=Math.min(minBlueDist,segmentDistance(p,endpoint,o));
   p=endpoint;
@@ -12981,10 +13336,10 @@ function resolvePhase4Water(shot,owner,waterVisuals=null){
   if(orb){removeFieldOrb(target,'red',orb);Qt((orb.c+.5)*v,(orb.r+.15)*v,'穿血击碎赫','#7dd3fc',true,0,'spark')}
  }else if(result.hitKind==='entity'&&result.hitTarget){
   const target=[...P.pcs,...P.mobs,...P.walls,...P.wbs,...P.bws,...(P.res||[])].find(p=>p.id===result.hitId&&p.hp>0);
-  if(target)result.actual=hit(owner,target,Math.max(0,shot.damage||0),'water');
+  if(target)result.actual=fromEmission(shot.from,()=>hit(owner,target,Math.max(0,shot.damage||0),'water'));
  }
  if(result.intercepted){Qt((result.end.c+.5)*v,(result.end.r+.15)*v,'苍吸入穿血','#38bdf8',true,0,'spark')}
- const e=fx(owner,'water',result.end,1150);e.path=result.path.map(point);e.a=point(e.path[0]||shot.from);e.intercepted=result.intercepted;
+ const e=fromEmission(shot.from,()=>fx(owner,'water',result.end,1150));e.path=result.path.map(point);e.a=point(e.path[0]||shot.from);e.intercepted=result.intercepted;
  e.captureOwnerId=result.orbOwnerId;e.captureOrbId=result.orbId;e.targetOrbId=shot.targetOrbId;e.waterRound=P.rnd;
  if(result.intercepted){
   const captor=P.pcs.find(q=>q.id===result.orbOwnerId),o=captor&&currentBlueOrb(captor,result.orbId);
@@ -12999,12 +13354,13 @@ function resolvePhase4Water(shot,owner,waterVisuals=null){
 function tryReservedDodge(target,attacker,aim,k){
  const slot=target.j?.reactDodge;
  if(!slot||target.hp<=0||!P.pcs.includes(target)||target.jStun||target.j.stun||target.j.stagger||target.away||X(attacker.f,target))return false;
- const dest={c:slot.c,r:slot.r};
+ if(Layer.active()&&slot.floor!=null&&!Layer.same(target,slot))return false;
+ const dest=layerTag({c:slot.c,r:slot.r},target);
  if(!rayHits(attacker,aim,k,[target]).length)return false;
  const legal=World.route(target,dest.c,dest.r);
- if(!legal||split(target,dest)||rayHits(attacker,aim,k,[{...target,...dest}]).length)return false;
+ if(!legal||split(target,dest)||rayHits(attacker,aim,k,[{...target,...(legal?.land||dest)}]).length)return false;
  target.j.reactDodge=null;target.j.lastReaction={kind:'dodge',prepaid:true,rnd:P.rnd,offTurn:target.f!==P.turn};
- slide(target,dest,240,0,legal.path);
+ slide(target,Layer.active()?legal:dest,240,0,legal.path);
  Qt((dest.c+.5)*v,(dest.r+.12)*v,'预留闪避','#38bdf8',true,0,'shield');
  return true;
 }
@@ -13020,10 +13376,10 @@ function detonateRed(u,red,target=null){
  const flight=red?.flight;if(!flight||u.j.red!==red)return false;
  if(target&&target.hp>0&&!X(u.f,target)){
   const old=point(u),loc=point(red),dmg=flight.damage||orbDmg('red',red.out??50);
-  const lost=hit(u,target,dmg,flight.kind==='loop'?'redLoop':'red',at(target)>1?loc:null);
+  const lost=fromEmission(red,()=>hit(u,target,dmg,flight.kind==='loop'?'redLoop':'red',at(target)>1?loc:null));
   if(P.shinjuku&&flight.kind==='loop'&&lost>0&&target.hp>0&&target.j){applyStagger(target,1);u.j.lastLoopHit={targetId:target.id,rnd:P.rnd,lost}}
   const from=flight.trail[Math.max(0,flight.trail.length-2)]||flight.origin||old;
-  if(target.hp>0&&movable(u,target,'red')){
+  if(target.hp>0&&movable(u,target,'red',red)){
    const q=pushAway(target,from,flight.steps??redPushSteps(red.out??50),u);
    if(q)slide(target,q,270);
   }
@@ -13042,13 +13398,13 @@ function advanceRedFlight(u,maxSteps=Number.MAX_SAFE_INTEGER,waterVisuals=null){
  let steps=0;const showFrom=flight.trail.length-1;
  while(flight.index<flight.path.length&&steps<maxSteps&&red.flight){
   const p=flight.path[flight.index],from=point(red);
-  if(!z(p.c,p.r)||split(from,p)){detonateRed(u,red);return true}
+  if(!z(p.c,p.r)||!layerSame(from,p)||split(from,p)){detonateRed(u,red);return true}
   if(p.c!==from.c&&p.r!==from.r){
    const corners=[{c:p.c,r:from.r},{c:from.c,r:p.r}];
-   if(corners.some(q=>rubbleOccupants(q.c,q.r).some(w=>w!==u))){detonateRed(u,red);return true}
+   if(corners.some(q=>rubbleOccupants(q.c,q.r,red).some(w=>w!==u))){detonateRed(u,red);return true}
   }
   red.c=p.c;red.r=p.r;flight.index++;steps++;flight.trail.push(point(red));
-  const occupants=rubbleOccupants(p.c,p.r).filter(w=>w!==u);
+  const occupants=rubbleOccupants(p.c,p.r,red).filter(w=>w!==u);
   const blocker=occupants.find(w=>!X(u.f,w));
   if(blocker){detonateRed(u,red,blocker);return true}
   if(occupants.length){detonateRed(u,red);return true}
@@ -13065,8 +13421,9 @@ function loopRear(u,target){
  return z(rear.c,rear.r)?rear:null;
 }
 function loopFlightPath(u,red,target){
+ if(!layerSame(red,target))return null;
  const from=point(red),direct=point(target),rear=loopRear(u,target);
- if(!rear||split(from,rear))return null;
+ if(!rear||!layerSame(red,target)||split(from,rear))return null;
  const seen=new Set([from.c+','+from.r]),queue=[[from]],limit=12;
  while(queue.length){
   const path=queue.shift(),cur=path[path.length-1];
@@ -13076,8 +13433,8 @@ function loopFlightPath(u,red,target){
   for(let dc=-1;dc<=1;dc++)for(let dr=-1;dr<=1;dr++){
    if(!dc&&!dr)continue;
    const p={c:cur.c+dc,r:cur.r+dr},key=p.c+','+p.r;
-   if(seen.has(key)||!z(p.c,p.r)||split(from,p)||rubbleOccupants(p.c,p.r).some(w=>w!==u))continue;
-   if(dc&&dr&&[{c:p.c,r:cur.r},{c:cur.c,r:p.r}].some(q=>rubbleOccupants(q.c,q.r).some(w=>w!==u)))continue;
+   if(seen.has(key)||!z(p.c,p.r)||split(from,p)||rubbleOccupants(p.c,p.r,red).some(w=>w!==u))continue;
+   if(dc&&dr&&[{c:p.c,r:cur.r},{c:cur.c,r:p.r}].some(q=>rubbleOccupants(q.c,q.r,red).some(w=>w!==u)))continue;
    next.push(p);
   }
   next.sort((a,b)=>dist(a,rear)-dist(b,rear));
@@ -13086,7 +13443,7 @@ function loopFlightPath(u,red,target){
  return null;
 }
 function beginRedLoop(u,red){
- const foes=enemies(u).filter(p=>!split(u,p)),tgt=foes.find(p=>p.id===red.targetId)||foes.sort((a,b)=>dist(red,a)-dist(red,b))[0];
+ const foes=enemies(u,red).filter(p=>!split(red,p)),tgt=foes.find(p=>p.id===red.targetId)||foes.sort((a,b)=>dist(red,a)-dist(red,b))[0];
  const path=tgt&&loopFlightPath(u,red,tgt);
  red.loop=false;
  if(!path){if(!red.hold)removeFieldOrb(u,'red',red);return false}
@@ -13160,26 +13517,27 @@ function worldAimPoint(u,p,k){
  const dx=p.c-u.c,dy=p.r-u.r,len=Math.hypot(dx,dy);
  if(!Number.isFinite(len)||len<=.05)return null;
  const limit=skills[k][3];
- if(len<=limit)return {c:p.c,r:p.r};
- return {c:u.c+(dx/len)*limit,r:u.r+(dy/len)*limit};
+ if(len<=limit)return layerTag({c:p.c,r:p.r},u);
+ return layerTag({c:u.c+(dx/len)*limit,r:u.r+(dy/len)*limit},u);
 }
 // The vow and later world slash share the same actual impact width.
 const rayHalf=k=>k==='worldVow'?.65:aimRay.has(k)?.82:.65;
 function rayEnd(u,p,extra=1.8){
  const dx=p.c-u.c,dy=p.r-u.r,len=Math.hypot(dx,dy);
- if(len<1e-6)return {c:u.c+1,r:u.r};
+ if(len<1e-6)return layerTag({c:u.c+1,r:u.r},u);
  const nx=dx/len,ny=dy/len;
  const tx=nx>0?(14-u.c+extra)/nx:nx<0?(u.c+1+extra)/-nx:Infinity;
  const ty=ny>0?(rows()-u.r+extra)/ny:ny<0?(u.r+1+extra)/-ny:Infinity;
  const d0=Math.min(tx,ty);
- return {c:u.c+nx*d0,r:u.r+ny*d0};
+ return layerTag({c:u.c+nx*d0,r:u.r+ny*d0},u);
 }
 function rayHits(u,p,k,list=attackables(u)){
  const dx=p.c-u.c,dy=p.r-u.r,len=Math.hypot(dx,dy),hw=rayHalf(k),out=[];
  for(const b of list){
-  if(split(u,b))continue;
+  if(!layerSame(u,b)||split(u,b))continue;
   let best=null,bestProj=Infinity;
-  for(const q of cellsOf(b)){
+  for(const q0 of cellsOf(b)){
+   const q=Layer.active()&&Layer.buildings().includes(b)?layerTag(q0,u):q0;
    const x0=q.c-u.c,y0=q.r-u.r;
    if(len<1e-6){
     if(Math.hypot(x0,y0)<=hw){best=q;bestProj=0;break}
@@ -13244,14 +13602,14 @@ function triggerBurstStage1(u,mult=1){
  const j=u.j,orb=j.orb,redPos=j.red||j.orb;
  fuse(u,orb,redPos,orb);
  removeFieldOrb(u,'orb',orb);removeFieldOrb(u,'red',j.red);j.cd.purple=4;j.cd.burst=4;
- const hObj={id:k++,f:u.f,ownerId:u.id,c:orb.c,r:orb.r,stage:1,rad:values.burstRad1,maxRad:values.burstRad2,dmg1:Math.round(values.burstDmg1*mult),dmg2:Math.round(values.burstDmg2*mult),dueTurn:u.f,start:performance.now()+420/J()};
+ const hObj={id:k++,f:u.f,ownerId:u.id,...point(orb),stage:1,rad:values.burstRad1,maxRad:values.burstRad2,dmg1:Math.round(values.burstDmg1*mult),dmg2:Math.round(values.burstDmg2*mult),dueTurn:u.f,start:performance.now()+420/J()};
  hazards().push(hObj);
- const impacts=enemies(u).map(w=>({w,tCell:closestCell(orb,w)})).filter(q=>q.tCell&&dist(orb,q.tCell)<=hObj.rad),seen=new Set();
+ const impacts=enemies(u,orb).map(w=>({w,tCell:closestCell(orb,w)})).filter(q=>q.tCell&&dist(orb,q.tCell)<=hObj.rad),seen=new Set();
  emittedImpactBatch(()=>{
   for(const {w,tCell} of impacts){
    if(seen.has(w.id)||w.hp<=0)continue;seen.add(w.id);
-   hit(u,w,hObj.dmg1,'burst1',w.ut==='devourer'||at(w)>1?tCell:null,false,true);
-   if(w.hp>0&&movable(u,w)){const q=pullToward(w,orb,2);if(q)slide(w,q,360,420)}
+   fromEmission(orb,()=>hit(u,w,hObj.dmg1,'burst1',w.ut==='devourer'||at(w)>1?tCell:null,false,true));
+   if(w.hp>0&&movable(u,w,'',orb)){const q=pullToward(w,orb,2);if(q)slide(w,q,360,420)}
   }
   if(u.hp>0&&dist(orb,u)<=hObj.rad)selfHit(u,Math.round(hObj.dmg1*.2),'self');
  });
@@ -13268,11 +13626,11 @@ function triggerBurstStage2(hObj){
   for(const {w,tCell} of impacts){
    if(seen.has(w.id)||w.hp<=0)continue;seen.add(w.id);
    const mult=w.mk==='shikigami'?2.6:1;
-   hit(src,w,Math.round(hObj.dmg2*mult),'burst2',w.ut==='devourer'||at(w)>1?tCell:null,false,true);
+   fromEmission(hObj,()=>hit(src,w,Math.round(hObj.dmg2*mult),'burst2',w.ut==='devourer'||at(w)>1?tCell:null,false,true));
   }
   if(owner&&owner.hp>0&&dist(hObj,owner)<=hObj.maxRad)selfHit(owner,Math.round(hObj.dmg2*.22),'self');
  });
- fx(src,'burst2',hObj,980).rad=hObj.maxRad;
+ fromEmission(hObj,()=>fx(src,'burst2',hObj,980)).rad=hObj.maxRad;
  Sh.add(12,560,1);
  if(P.snd){he(150,28,.65,'sawtooth');he(720,90,.28,'triangle')}
 }
@@ -13339,7 +13697,7 @@ function cast(u,k,b,cell=null,out=null){
  const ground=!!b?.groundOrb;
  if(ground){
   if(b.orbTarget||b.blueGroup||b.delayedRed||b.loopRed||!groundOrbOK(u,{c:b.c,r:b.r},k))return false;
-  b={c:b.c,r:b.r,groundOrb:true};cell=null;
+  b=layerTag({c:b.c,r:b.r,groundOrb:true},u);cell=null;
  }
  let isOrbTgt=!!(b?.orbTarget&&['cut','cleave','water'].includes(k)),orbIntercept=false;
  const loopLaunch=!!(P.shinjuku&&k==='red'&&b?.loopRed),loopTarget=loopLaunch?attackables(u).find(w=>w.id===b.targetId&&w.hp>0&&!w.away):null;
@@ -13364,18 +13722,19 @@ function cast(u,k,b,cell=null,out=null){
  const orbObj=currentFieldOrb(orbOwner,b?.kind,b?.orbId??null);
  const chantOrb=k==='blueChantBoost'?currentBlueOrb(u,b?.orbId??b?.id??null):null;
  const reserveOrb=k==='reservePurpleChant'?fusionTarget(u,b?.orbId??b?.id??null):null;
- if(k==='blueChantBoost'&&(!chantOrb||chantOrb.gravityChantRnd===P.rnd||split(u,chantOrb)))return false;
- if(k==='reservePurpleChant'&&!reserveOrb)return false;
+ if(k==='blueChantBoost'&&(!chantOrb||!layerSame(u,chantOrb)||chantOrb.gravityChantRnd===P.rnd||split(u,chantOrb)))return false;
+ if(k==='reservePurpleChant'&&(!reserveOrb||!layerSame(u,reserveOrb)))return false;
  if(k==='throw'&&!throwable(u,b))return false;
- if(k==='shadowStep'&&(!b||!shadowRoutes(u).some(p=>p.c===b.c&&p.r===b.r)))return false;
- if(k==='reserveDodge'&&(!b||!Number.isInteger(b.c)||!Number.isInteger(b.r)||!World.route(u,b.c,b.r)))return false;
+ if(k==='shadowStep'&&(!b||!layerSame(u,b)||!shadowRoutes(u).some(p=>p.c===b.c&&p.r===b.r)))return false;
+ if(k==='reserveDodge'&&(!b||!layerSame(u,b)||!Number.isInteger(b.c)||!Number.isInteger(b.r)||!World.route(u,b.c,b.r)))return false;
+ if(b&&layerHas(b)&&!layerSame(u,b)&&!b.orbTarget)return false;
  const worldTarget=worldAimSkill(k)&&b&&(b.ut==='devourer'||at(b)>1)?(cell||closestCell(u,b)):b;
  const worldAim=worldAimSkill(k)?worldAimPoint(u,worldTarget,k):null;
  if(worldAimSkill(k)&&!worldAim)return false;
  if(['reservePurpleChant','blueChantBoost','reserveDodge','shadowStep'].includes(k)){}
- else if(k==='warp'){if(!b||split(u,b)||!World.here(u.f,b.c,b.r)||!World.canStand(u,b.c,b.r)||it(u,b)>8)return false}
+ else if(k==='warp'){if(!b||!layerSame(u,b)||split(u,b)||!World.here(u.f,b.c,b.r)||!World.canStand(u,b.c,b.r)||it(u,b)>8)return false}
  else if(isOrbTgt){
-  if(!orbObj||orbObj.c!==b.c||orbObj.r!==b.r||!World.here(u.f,b.c,b.r)||split(u,orbObj)||it(u,orbObj)>skills[k][3])return false;
+  if(!orbObj||!layerSame(u,orbObj)||orbObj.c!==b.c||orbObj.r!==b.r||!World.here(u.f,b.c,b.r)||split(u,orbObj)||it(u,orbObj)>skills[k][3])return false;
   const block=movingOrbSlashBlocker(u,b,k);
   if(block){if(!attackables(u).includes(block.entity))return false;b=block.entity;cell=block.cell;isOrbTgt=false;orbIntercept=true}
  }
@@ -13398,7 +13757,7 @@ function cast(u,k,b,cell=null,out=null){
  if(hadPrep)j.chantBoost=null;
  const multi=b&&(b.ut==='devourer'||at(b)>1);
  const hitCell=multi?(cell||closestCell(u,b)):null;
- let loc=worldAim|| (group?point(gp[0]):hitCell?point(hitCell):point(b||u));
+ let loc=worldAim|| (group?point(gp[0]):hitCell?point(hitCell):point(b||u));if(Layer.active())loc=layerTag(loc,u);
  j.last=k;
  observeDuelAction(u,k,b,loc,(k==='prep'&&prepTarget==='chant'&&j.openingVeil)||(k==='chant'&&(prepVeiled||j.openingVeil)));
  switch(k){
@@ -13432,7 +13791,7 @@ function cast(u,k,b,cell=null,out=null){
   lockAction(300,u.id);return true
  }
  case 'reserveDodge':{
-  j.reactDodge={c:b.c,r:b.r,paid:paidCost,rnd:P.rnd};
+  j.reactDodge={...layerTag({c:b.c,r:b.r},u),paid:paidCost,rnd:P.rnd};
   Qt((u.c+.5)*v,(u.r+.1)*v,'已预留闪避','#38bdf8',true,0,'shield');
   return true
  }
@@ -13498,11 +13857,11 @@ function cast(u,k,b,cell=null,out=null){
     Qt((u.c+.5)*v,(u.r+.1)*v,'脑损极限·领域展开失败','#dc2626',true,0,'warn');
     return true;
    }
-   j.pending={kind:k,rnd:P.rnd,readyWork:readyWork(u),hurt:0,c:u.c,r:u.r,id:k==='void'||k==='voidReverse'||k==='voidMini'?'void':'shrine'};
+   j.pending={kind:k,rnd:P.rnd,readyWork:readyWork(u),hurt:0,...point(u),id:k==='void'||k==='voidReverse'||k==='voidMini'?'void':'shrine'};
    j.cd[blue(u)?'void':'shrine']=skills[k][2];for(const skill of domainSkills)j.cd[skill]=skills[k][2];
    return true;
   }
-  j.pending=true;break;
+  j.pending=true;if(Layer.active())j.pendingFloor=Layer.floorOf(u);break;
  }
  case 'reverse':
   q.rev=!q.rev;if(P.shinjuku&&q.batched){q.stance=q.rev?'reverse':'normal';const oldInner=q.innerHP;q.innerHP=q.outerHP;q.outerHP=oldInner;q.hp=q.outerHP}break;
@@ -13937,6 +14296,7 @@ function orbAct(u,kind,op,val,orbId=null){
 }
 function moveShikigamiToward(m,target){
  if(!target||m.hp<=0)return;
+ if(Layer.active()){const route=World.routes(m,m.spd||3).filter(p=>Layer.same(m,p.land||p));const dest=route.sort((a,b)=>dist(a,target)-dist(b,target))[0];if(dest&&dist(dest,target)<dist(m,target))slide(m,dest,260,0,dest.path);return}
  let best={c:m.c,r:m.r},bestD=it(m,target);
  const lim=m.spd||3;
  for(let dy=-lim;dy<=lim;dy++)for(let dx=-lim;dx<=lim;dx++){
@@ -13949,6 +14309,7 @@ function moveShikigamiToward(m,target){
  if(best.c!==m.c||best.r!==m.r)slide(m,best,260);
 }
 function moveShikigamiAway(m,hz){
+ if(Layer.active()){const route=World.routes(m,m.spd||3);const dest=route.sort((a,b)=>dist(b.land||b,hz)-dist(a.land||a,hz))[0];if(dest&&dist(dest.land||dest,hz)>dist(m,hz)){slide(m,dest,260,0,dest.path);return true}return false}
  let best={c:m.c,r:m.r},bestD=dist(m,hz);
  const lim=m.spd||3;
  for(let dy=-lim;dy<=lim;dy++)for(let dx=-lim;dx<=lim;dx++){
@@ -14007,7 +14368,7 @@ function removeShikiOrb(u,kind,orb){
  if(selOrb?.uid===u.id&&selOrb.kind===kind)selOrb=null;
 }
 function launchWaterProjectile(u,target,orb=null){
- if(!P.shinjuku||!u?.j||!P.pcs.includes(u)||!target||!Number.isFinite(target.c)||!Number.isFinite(target.r))return false;
+ if(!layerSame(u,orb||target)||!P.shinjuku||!u?.j||!P.pcs.includes(u)||!target||!Number.isFinite(target.c)||!Number.isFinite(target.r))return false;
  const pr={id:k++,kind:'water',ownerId:u.id,f:u.f,from:point(u),to:point(orb||target),targetOrbId:orb?.id??null,targetOwnerId:target.orbTarget?target.ownerId:null,targetOrbKind:target.orbTarget?target.kind:null,targetUnitId:target.orbTarget?null:target.id??null,speed:Math.max(.1,values.waterSpeed),damage:Math.max(1,values.waterDmg),dueTurn:tt(u.f),setRnd:P.rnd};
  projectiles().push(pr);
  for(const observer of fighters().filter(w=>w.id===pr.targetOwnerId&&pr.targetOrbKind==='red'&&blue(w)&&beliefActive(w)&&(P.ad[w.f]||'hard')==='hard'&&perceptionAllows(w,u))){
@@ -14074,14 +14435,14 @@ const readyShikigami=owner=>P.mobs.filter(m=>shikiReady(owner,m));
 function shikiTargets(owner,m,action){
  if(!shikiReady(owner,m))return {m:[],a:[]};
  if(action==='move')return {m:World.routes(m,m.spd||3).filter(q=>!split(m,q)&&World.here(m.f,q.c,q.r)),a:[]};
- if(action==='guardOwner'&&m.sk==='mahoraga'){const ms=World.routes(m,m.spd||3).filter(q=>!split(m,q)&&it(q,owner)<=1);if(it(m,owner)<=1&&!split(m,owner))ms.push({...point(m),path:[point(m)]});return {m:ms,a:[]}}
+ if(action==='guardOwner'&&m.sk==='mahoraga'){const ms=World.routes(m,m.spd||3).filter(q=>layerSame(q.land||q,owner)&&!split(m,q)&&it(q.land||q,owner)<=1);if(it(m,owner)<=1&&!split(m,owner))ms.push({...point(m),path:[point(m)]});return {m:ms,a:[]}}
  if(action==='spaceArm'&&m.sk==='mahoraga'&&m.adaptStage>=2){
-  const a=attackables(owner).filter(w=>w.j&&!w.j.armLost&&w.hp>0&&!split(m,w)&&minDist(m,w)<=values.mahoArmRange).flatMap(w=>cellsOf(w).map(p=>({...point(p),id:w.id,t:w.type})));
+  const a=attackables(owner,m).filter(w=>w.j&&!w.j.armLost&&w.hp>0&&!split(m,w)&&minDist(m,w)<=values.mahoArmRange).flatMap(w=>cellsOf(w).map(p=>({...Layer.active()&&Layer.buildings().includes(w)?layerTag(point(p),m):point(p),id:w.id,t:w.type})));
   return {m:[],a};
  }
  if(action==='attack'&&m.sk!=='rabbit'){
   const range=m.sk==='mahoraga'&&m.adaptStage>=2?8:m.sk==='mahoraga'?2:1;
-  return {m:[],a:attackables(owner).filter(w=>!split(m,w)&&it(m,w)<=range).flatMap(w=>cellsOf(w).map(p=>({...point(p),id:w.id,t:w.type})))};
+  return {m:[],a:attackables(owner,m).filter(w=>!split(m,w)&&it(m,w)<=range).flatMap(w=>cellsOf(w).map(p=>({...Layer.active()&&Layer.buildings().includes(w)?layerTag(point(p),m):point(p),id:w.id,t:w.type})))};
  }
  if(action==='breakOrb'&&m.sk==='mahoraga'){
   const ad=ensureAdapts(owner.j),a=[];
@@ -14092,7 +14453,7 @@ function shikiTargets(owner,m,action){
   return {m:[],a};
  }
  if(action==='regen'&&m.sk==='agito'){
-  const a=[m,owner].filter(w=>!split(m,w)&&it(m,w)<=2&&agitoRegenQuote(owner,m,w).ok).map(w=>({...point(w),id:w.id,t:w.type}));
+  const a=[m,owner].filter(w=>layerSame(m,w)&&!split(m,w)&&it(m,w)<=2&&agitoRegenQuote(owner,m,w).ok).map(w=>({...point(w),id:w.id,t:w.type}));
   return {m:[],a};
  }
  return {m:[],a:[]};
@@ -14118,16 +14479,16 @@ function shikigamiAction(owner,id,action,target){
  if(!shikiReady(owner,m)||busy()||acting()||P.anim||!target)return false;
  const legal=shikiTargets(owner,m,action);
  if(action==='guardOwner'){
-  const dest=legal.m.find(p=>p.c===target.c&&p.r===target.r);if(!dest)return false;
+  const dest=legal.m.find(p=>p.c===target.c&&p.r===target.r&&layerSame(p,target));if(!dest)return false;
   m.actLeft--;if(dest.c!==m.c||dest.r!==m.r)slide(m,dest,260,0,dest.path);m.guardOwner={ownerId:owner.id,rnd:P.rnd};
   for(const g of fighters().filter(w=>blue(w)&&!X(owner.f,w)))for(const o of blueOrbs(g))if(dist(m,o)<=blueUnitFieldRad(o.out??50)&&!split(m,o)){advanceTechAdapt(owner,'blue',m);break}
   Qt((m.c+.5)*v,(m.r+.1)*v,'护卫中','#93c5fd',false,0,'shield');lockAction(330,owner.id);return true
  }
  if(action==='move'){
-  const dest=legal.m.find(p=>p.c===target.c&&p.r===target.r);if(!dest)return false;
+  const dest=legal.m.find(p=>p.c===target.c&&p.r===target.r&&layerSame(p,target));if(!dest)return false;
   m.actLeft--;slide(m,dest,260,0,dest.path);lockAction(260,owner.id);return true;
  }
- const a=legal.a.find(p=>p.id===target.id&&p.c===target.c&&p.r===target.r&&(p.t!=='orb'||p.kind===target.kind&&(p.orbId??null)===(target.orbId??null)));
+ const a=legal.a.find(p=>p.id===target.id&&p.c===target.c&&p.r===target.r&&layerSame(p,target)&&(p.t!=='orb'||p.kind===target.kind&&(p.orbId??null)===(target.orbId??null)));
  if(!a)return false;
  if(action==='breakOrb'){
   const g=P.pcs.find(u=>u.id===a.id&&u.hp>0),orb=g&&findFieldOrb(g,a.kind,a);
@@ -14163,7 +14524,7 @@ function shikigamiAction(owner,id,action,target){
  return false;
 }
 function chooseShikigamiAction(owner,m){
- const foes=enemies(owner).filter(w=>!split(m,w)&&w.hp>0).sort((a,b)=>dist(m,a)-dist(m,b)),target=foes[0];
+ const foes=enemies(owner,m).filter(w=>!split(m,w)&&w.hp>0).sort((a,b)=>dist(m,a)-dist(m,b)),target=foes[0];
  const mv=shikiTargets(owner,m,'move').m;
  if(m.sk==='agito'){
   const regenerables=shikiTargets(owner,m,'regen').a.sort((a,b)=>{
@@ -14183,9 +14544,10 @@ function chooseShikigamiAction(owner,m){
  if(limb)return ['spaceArm',limb];
  const a=shikiTargets(owner,m,'attack').a.sort((a,b)=>(bt(a.t,a.id)?.ut==='gojo'?-100:0)-(bt(b.t,b.id)?.ut==='gojo'?-100:0)||dist(m,a)-dist(m,b));
  if(a.length)return ['attack',a[0]];
- if(!target)return null;
+ if(!target){const p=Layer.active()?layerMoves(m)?.b:null;return p?['move',p]:null;}
  const focus=m.sk==='rabbit'?{c:(owner.c+target.c)/2,r:(owner.r+target.r)/2}:target;
  const dest=mv.filter(p=>dist(p,focus)<dist(m,focus)).sort((a,b)=>dist(a,focus)-dist(b,focus))[0];
+ if(!dest&&Layer.active()){const p=layerMoves(m)?.b;if(p)return ['move',p]}
  return dest?['move',dest]:null;
 }
 function tickShikigami(f){
@@ -14198,11 +14560,12 @@ function tickShikigami(f){
   const ow=ownerOf(m);
   if(!ow){P.mobs=P.mobs.filter(q=>q!==m);continue}
   if(ow.j.amp||P.shinjuku&&ow.j.hiddenAdapt?.active)continue;
-  const foes=enemies(ow).filter(w=>!split(m,w)).sort((a,b)=>it(m,a)-it(m,b));
+  const foes=enemies(ow,m).filter(w=>!split(m,w)).sort((a,b)=>it(m,a)-it(m,b));
   const tgt=foes[0];
+  if(Layer.active()&&!tgt){const q=layerMoves(m)?.b;if(q)slide(m,q,260,0,q.path);continue}
   if(m.sk==='agito'){
    const healAmt=Math.round(105*(ow.j.rct??100)/100);
-   if(ow.hp<ow.mhp||ow.j.armLost){
+   if(layerSame(m,ow)&&(ow.hp<ow.mhp||ow.j.armLost)){
     ow.hp=Math.min(ow.mhp,ow.hp+healAmt);fx(ow,'heal',ow,420);
     if(ow.j.armLost&&(ow.j.rct??100)>=60){ow.j.armLost=false;Qt((ow.c+.5)*v,(ow.r+.08)*v,'颚吐反转再生断臂!','#22c55e',true,0,'spark')}
    }
@@ -14281,7 +14644,7 @@ function domainReadyPreview(units){
  const declarations=units.filter(u=>domainDeclarationReady(u)&&Number.isFinite(u.j.pending.readyWork));
  if(declarations.length<2)return null;
  const sorted=declarations.slice().sort((a,b)=>a.j.pending.readyWork-b.j.pending.readyWork||a.id-b.id);
- const fast=sorted[0],slow=sorted.find(u=>u.f!==fast.f);
+ const fast=sorted[0],slow=sorted.find(u=>u.f!==fast.f&&layerSame(u,fast));
  if(!slow||slow.j.pending.readyWork===fast.j.pending.readyWork)return null;
  return {fastId:fast.id,slowId:slow.id};
 }
@@ -14293,12 +14656,13 @@ function deployDomain(u,beat){
  const mode=p.kind,rev=mode==='voidReverse',mini=mode==='voidMini';
  const {innerRad,outerRad,closed}=initialDomainGeometry(u,mode);
  const outerHp=mini?values.domainMiniOuterHp:rev?values.domainReverseOuterHp:values.domainHp;
- const q={c:p.c,r:p.r,rad:innerRad,innerRad,outerRad,outerHP:outerHp,maxOuterHP:outerHp,innerHP:rev?values.domainReverseInnerHp:values.domainInnerHp,maxInnerHP:rev?values.domainReverseInnerHp:values.domainInnerHp,hp:outerHp,hurt:p.hurt||0,injury:p.hurt||0,depth:0,ttl:values.domainShinjukuTtl,start:performance.now(),resized:mode==='shrineCompact',closed,rev,sureInner:true,stance:mini?'mini':rev?'reverse':mode==='shrineCompact'?'compact':closed?'closed':'open',ownerId:u.id,bornBeat:beat,readyWork:p.readyWork,batched:true};
+ const q={...point(p),rad:innerRad,innerRad,outerRad,outerHP:outerHp,maxOuterHP:outerHp,innerHP:rev?values.domainReverseInnerHp:values.domainInnerHp,maxInnerHP:rev?values.domainReverseInnerHp:values.domainInnerHp,hp:outerHp,hurt:p.hurt||0,injury:p.hurt||0,depth:0,ttl:values.domainShinjukuTtl,start:performance.now(),resized:mode==='shrineCompact',closed,rev,sureInner:true,stance:mini?'mini':rev?'reverse':mode==='shrineCompact'?'compact':closed?'closed':'open',ownerId:u.id,bornBeat:beat,readyWork:p.readyWork,batched:true};
  j.zone=q;
  fx(u,blue(u)?'void':'shrine',u,950);
  return q;
 }
 function shellCoverage(shrine,shell){
+ if(!layerSame(shrine,shell))return 0;
  if(shrine.closed)return 0;
  const r=domainShellRad(shell),R=domainShellRad(shrine),center=dist(shrine,shell);
  if(center-R>=r||center+R<=r)return 0;
@@ -14351,7 +14715,7 @@ function resolveDomainBeat(beat=P.rnd-1){
    }
   }
   if(q.sureInner===false)continue;
-  const foes=enemies(u).filter(w=>insideDomainView(q,w));
+  const foes=enemies(u,q).filter(w=>insideDomainView(q,w));
   for(const w of foes){
    const counter=active.find(v=>!X(u.f,v)&&v.j.zone.sureInner!==false&&insideDomainView(v.j.zone,w));
    const contacted=blue(u)&&w.j?.amp&&w.j.ampContact===u.id&&it(u,w)<=1;
@@ -14526,7 +14890,7 @@ function tick(f){
   if(P.snd)he(65,360,.65);
   const startedAt=performance.now();
   for(const u of list.filter(u=>u.j.pending&&u.hp>0)){
-   const j=u.j;j.pending=false;j.zone={...point(u),rad:blue(u)?4:7,hp:values.domainHp,hurt:0,depth:0,ttl:values.domainTtl,start:startedAt,resized:false};
+   const j=u.j;j.pending=false;if(Layer.active())delete j.pendingFloor;j.zone={...point(u),rad:blue(u)?4:7,hp:values.domainHp,hurt:0,depth:0,ttl:values.domainTtl,start:startedAt,resized:false};
    fx(u,blue(u)?'void':'shrine',u,950);
   }
   const d01=pendingDelay01;pendingDelay01=null;
@@ -14635,6 +14999,7 @@ function bestRay(u,k,foes,dmg){
 }
 function plan(u,all=false){
  if(beliefActive(u))return beliefPlan(u,all);
+ if(Tt(u)&&layerNeedsRoute(u))return layerMoves(u,all);
  const G=blue(u),j=u.j,q=j.zone,opts=[],ap=Lt(u),diff=P.ad[u.f]||'hard';
  const noise=diff==='easy'?115:diff==='normal'?48:17;
  const moveNoise=diff==='easy'?75:diff==='normal'?32:12;
@@ -14643,6 +15008,7 @@ function plan(u,all=false){
  if(!Tt(u)||j.pending&&!P.shinjuku||j.charge)return all?[]:undefined;
  const foes=enemies(u);
  if(!foes.length){
+  if(Layer.active())return layerMoves(u,all);
   if(!World.active())return all?[]:undefined;
   const home=World.home(tt(u.f));
   const explore=World.routes(u).map(a=>({k:'move',b:a,s:World.exploreScore(u,a)+Math.max(0,30-dist(a,home))})).sort((a,b)=>b.s-a.s);
@@ -15079,6 +15445,7 @@ function beliefFreeAI(u,offer){
     }
    }
   }
+  if(!action&&Layer.active()){const p=layerMoves(m)?.b;if(p)action=['move',p]}
   if(!action)continue;
   offer(action[0]==='move'?1700:2050,'duelShikigami',u,[m.id,...action],done=>{if(Va.duelShikigami(u,m.id,...action)){zn();setTimeout(done,Math.max(70,settle()))}else done()});
  }
@@ -15281,21 +15648,21 @@ function preview(u){
   const tgs=blueValidTargets(u,orb),target=tgs.find(w=>w.id===aim.targetId);
   if(!target||!World.canHit(u.f,target)){blueMoveAim=false;return {m,a:[]}}
   const canMv=(target===u&&tgs.length===1&&!u.j.freeBlueUsed)||Tt(u);
-  if(canMv)for(let c=0;c<n;c++)for(let r=0;r<rows();r++)if(World.here(u.f,c,r)&&bluePath(target,point(target),{c,r},orb))m.push({c,r});
+  if(canMv)for(let c=0;c<n;c++)for(let r=0;r<rows();r++)if(World.here(u.f,c,r)&&bluePath(target,point(target),layerTag({c,r},target),orb))m.push(layerTag({c,r},target));
   return {m,a:[]};
  }
  if(!Tt(u))return {m:[],a:[]};
  const k=chosen||'fist',m=!chosen?World.routes(u):[],a=[];
  if(P.shinjuku&&u.j.pending&&!domainPhysical.has(k))return {m:[],a:[]};
  if(P.shinjuku&&((k==='blue'&&blueGroupAim)||(k==='red'&&redDelayAim===true))){
-  for(let c=0;c<n;c++)for(let r=0;r<rows();r++)if(blueGroundOK(u,{c,r},k)&&(k!=='red'||c!==u.c||r!==u.r))m.push({c,r});
+  for(let c=0;c<n;c++)for(let r=0;r<rows();r++)if(blueGroundOK(u,{c,r},k)&&(k!=='red'||c!==u.c||r!==u.r))m.push(layerTag({c,r},u));
   return {m,a:[]};
  }
  if(k==='reserveDodge')return {m:World.routes(u),a:[]};
  if(k==='shadowStep')return {m:shadowRoutes(u),a:[]};
  if(k==='blueChantBoost')return {m:blueOrbs(u).filter(o=>o.gravityChantRnd!==P.rnd&&!split(u,o)).map(o=>({c:o.c,r:o.r,orbId:o.id})),a:[]};
  if(k==='warp'){
-  for(let c=0;c<14;c++)for(let r=0;r<rows();r++)if(!split(u,{c,r})&&it(u,{c,r})<=8&&World.here(u.f,c,r)&&World.canStand(u,c,r))m.push({c,r});
+  for(let c=0;c<14;c++)for(let r=0;r<rows();r++)if(!split(u,layerTag({c,r},u))&&it(u,{c,r})<=8&&World.here(u.f,c,r)&&World.canStand(u,c,r))m.push(layerTag({c,r},u));
  }else if(skills[k]?.[3]&&!((k==='blue'||k==='red')&&!orbCanSpend(u,orbCost(k,castPower[k])))){
   const rng=k==='fist'?blueFistReach(u):skills[k][3],seen=new Set();
   for(const w of attackables(u)){
@@ -15308,39 +15675,39 @@ function preview(u){
     const key=p.c+','+p.r+':'+w.id;
     if(seen.has(key))continue;
     seen.add(key);
-    a.push({c:p.c,r:p.r,id:w.id,t:w.type,part:p.part});
+    a.push({...layerTag({c:p.c,r:p.r},u),id:w.id,t:w.type,part:p.part});
     pushed=true;
    }
    if(!pushed&&z(w.c,w.r))a.push({...point(w),id:w.id,t:w.type});
   }
   if(blue(u)&&['blue','red'].includes(k)&&!blueGroupAim&&!redDelayAim&&valid(u,k)&&
      (k!=='blue'||blueAllowed(u,castPower.blue))){
-   for(let c=0;c<n;c++)for(let r=0;r<rows();r++)if(groundOrbOK(u,{c,r},k))m.push({c,r,groundOrb:true});
+   for(let c=0;c<n;c++)for(let r=0;r<rows();r++)if(groundOrbOK(u,{c,r},k))m.push(layerTag({c,r,groundOrb:true},u));
   }
   if(!blue(u)&&['cut','cleave','water'].includes(k)){
    for(const w of enemies(u)){
     if(w.ut!=='gojo'||!w.j)continue;
     for(const [kind,o0] of [['red',w.j.red],...blueOrbs(w).map(o=>['orb',o])]){
-     if(!o0||!z(o0.c,o0.r)||split(u,o0)||it(u,o0)>rng||!World.here(u.f,o0.c,o0.r))continue;
-     a.push({c:o0.c,r:o0.r,id:w.id,t:'orb',orbKind:kind,orbId:o0.id??null});
+     if(!o0||!layerSame(u,o0)||!z(o0.c,o0.r)||split(u,o0)||it(u,o0)>rng||!World.here(u.f,o0.c,o0.r))continue;
+     a.push({...point(o0),id:w.id,t:'orb',orbKind:kind,orbId:o0.id??null});
     }
    }
   }
  }
  return {m,a};
 }
-function blueZoneHit(c,r){
+function blueZoneHit(c,r,floor=0){
  let best=null;
  for(const h of live()){
-  if(!blue(h))continue;
+  if(!blue(h)||Layer.active()&&Layer.floorOf(h.j.zone)!==floor)continue;
   if(dist({c,r},h.j.zone)<=visualBlueRadius(h.j.zone,h)+.35){
    if(!best||h.j.zone.rad<best.j.zone.rad)best=h;
   }
  }
  return best;
 }
-function inspect(c,r){
- const h=blueZoneHit(c,r);
+function inspect(c,r,floor=0){
+ const h=blueZoneHit(c,r,floor);
  if(h){
   if(opened.has(h.id))opened.delete(h.id);
   else opened.add(h.id);
@@ -15354,6 +15721,7 @@ function aiming(){
  return !!(u?.j&&isAimRay(chosen)&&valid(u,chosen));
 }
 function hint(){
+ if(Layer.active()&&aiming())return '同层瞄准 · 楼板阻断术式；点击方向后确认发射';
  if(aiming())return aimPt?'✨ 已锁定「'+label(chosen)+'」方向 · 点「确认发射」或再次点击同方向发射':'✨ 点击棋盘任意方向瞄准「'+label(chosen)+'」发射轨迹';
  if(shikiAim)return '式神仅有1行动点 · 点击高亮目标执行'+({move:'移动',attack:'攻击',spaceArm:'空间斩瞄准手臂',breakOrb:'斩碎术式',regen:'反转',guardOwner:'护卫主人'}[shikiAim.action]||'');
  if(blueMoveAim)return '🔵 点击朝向苍的合法空格，确认选中目标位移';
@@ -15675,7 +16043,7 @@ function panel(u){
     if(act==='spaceArm'&&(m.sk!=='mahoraga'||m.adaptStage<2)||(act==='breakOrb'||act==='guardOwner')&&m.sk!=='mahoraga'||act==='regen'&&m.sk!=='agito'||act==='attack'&&m.sk==='rabbit')continue;
     const b=document.createElement('button');b.type='button';b.textContent=name;
     const q=shikiTargets(u,m,act);b.disabled=!q.m.length&&!q.a.length;b.classList.toggle('aim',shikiAim?.id===m.id&&shikiAim.action===act);
-    b.onclick=()=>{if(!liveUI(b)||sliding())return;if(freeIntent?.active||freeIntent?.kind==='future')cancelFreeIntent();chosen='';aimPt=null;selOrb=null;blueMoveAim=false;shikiAim={ownerId:u.id,id:m.id,action:act};panel(u);ao(u);Un()};box.append(b);
+    b.onclick=()=>{if(!liveUI(b)||sliding())return;if(freeIntent?.active||freeIntent?.kind==='future')cancelFreeIntent();chosen='';aimPt=null;selOrb=null;blueMoveAim=false;shikiAim={ownerId:u.id,id:m.id,action:act};if(Layer.active()&&typeof LayerView!=='undefined')LayerView.show(Layer.floorOf(m),false);panel(u);ao(u);Un()};box.append(b);
    }
    opts.append(box);
   }
@@ -15762,22 +16130,22 @@ function panel(u){
  // slider are both immediately visible, even on a short mobile viewport.
  if(chosen==='blue'||chosen==='red'){cards.classList.add('duel-cast-strip')}else if(selOrb||shikiAim)ctx.insertBefore(opts,cards);
 }
-function findOwnOrbAt(c,r){
+function findOwnOrbAt(c,r,floor=0){
  for(const u of fighters()){
   if(!canControlOrbs(u))continue;
-  const hits=[...blueOrbs(u).map(o=>({u,kind:'orb',id:o.id??null,o})),...(u.j.red?[{u,kind:'red',id:u.j.red.id??null,o:u.j.red}]:[])].filter(x=>x.o.c===c&&x.o.r===r);
+  const hits=[...blueOrbs(u).map(o=>({u,kind:'orb',id:o.id??null,o})),...(u.j.red?[{u,kind:'red',id:u.j.red.id??null,o:u.j.red}]:[])].filter(x=>x.o.c===c&&x.o.r===r&&(!Layer.active()||Layer.floorOf(x.o)===floor));
   if(!hits.length)continue;
   const i=hits.findIndex(x=>selOrb?.uid===u.id&&selOrb.kind===x.kind&&selOrb.id===x.id);
   return hits[(i+1)%hits.length];
  }
  return null;
 }
-function click(c,r,px,py){
+function click(c,r,px,py,floor=0){
  let u=P.pcs.find(a=>a.id===P.selP);
  if(P.shinjuku&&!P.tool&&shikiAim){
   const m=P.mobs.find(q=>q.id===shikiAim.id),act=shikiAim.action;
   if(!shikiReady(u,m)){shikiAim=null;return true}
-  const legal=shikiTargets(u,m,act),list=(['move','guardOwner'].includes(act)?legal.m:legal.a).filter(q=>q.c===c&&q.r===r);
+  const legal=shikiTargets(u,m,act),list=(['move','guardOwner'].includes(act)?legal.m:legal.a).filter(q=>q.c===c&&q.r===r&&(!Layer.active()||Layer.floorOf(q)===floor));
   const execute=target=>{if(Va.duelShikigami(u,m.id,act,target)){shikiAim=null;nn(u.id);zn()}};
   if(list.length===1)execute(list[0]);
   else if(list.length>1){Cr('选择式神目标','<div id="duelTargetChoices" class="col"></div>');for(const target of list){const btn=document.createElement('button');btn.type='button';btn.textContent=target.t==='orb'?target.kind==='red'?'残留赫':'残留苍':bt(target.t,target.id)?.n||'目标';btn.onclick=()=>{kr.close();execute(target)};g('duelTargetChoices').append(btn)}}
@@ -15785,12 +16153,13 @@ function click(c,r,px,py){
   return true;
  }
  if(P.shinjuku&&!P.tool&&!(u?.j&&chosen)){
-  const m=P.mobs.find(q=>q.c===c&&q.r===r&&q.mk==='shikigami'&&q.f===P.turn&&q.hp>0),ow=m&&ownerOf(m);
+  const m=P.mobs.find(q=>q.c===c&&q.r===r&&q.mk==='shikigami'&&q.f===P.turn&&q.hp>0&&(!Layer.active()||Layer.floorOf(q)===floor)),ow=m&&ownerOf(m);
   if(shikiReady(ow,m)){
    Jn();P.selP=ow.id;Nn(ow);shikiAim={ownerId:ow.id,id:m.id,action:'move'};panel(ow);ao(ow);Kn();Un();return true;
   }
  }
  if(u?.j&&!P.tool){
+  if(Layer.active()&&Layer.floorOf(u)!==floor&&!shikiAim)return false;
   if(isAimRay(chosen)&&valid(u,chosen)){
    if(c===u.c&&r===u.r){chosen='';aimPt=null;panel(u);ao(u);Un();return true}
    const foeHit=enemies(u).some(w=>!split(u,w)&&cellsOf(w).some(q=>q.c===c&&q.r===r));
@@ -15801,28 +16170,28 @@ function click(c,r,px,py){
     const sameDir=Math.abs(Math.atan2(Math.sin(a1-a2),Math.cos(a1-a2)))<.14||Math.round(aimPt.c)===c&&Math.round(aimPt.r)===r;
     if(sameDir){use(u,chosen,aimPt);return true}
    }
-   aimPt=worldAimSkill(chosen)?worldAimPoint(u,pt,chosen):pt;panel(u);Un();return true;
+   aimPt=layerTag(worldAimSkill(chosen)?worldAimPoint(u,pt,chosen):pt,u);panel(u);Un();return true;
   }
   if(blueMoveAim){
    const aim=blueMoveAim;
-   if(P.moves.some(p=>p.c===c&&p.r===r)&&Va.duelBlueMove(u,{c,r},aim.orbRef,aim.targetId)){finishFreeWindow(u);blueMoveAim=false;selOrb=null;nn(u.id)}
+   if(P.moves.some(p=>p.c===c&&p.r===r&&(!Layer.active()||Layer.floorOf(p)===floor))&&Va.duelBlueMove(u,layerTag({c,r},{floor}),aim.orbRef,aim.targetId)){finishFreeWindow(u);blueMoveAim=false;selOrb=null;nn(u.id)}
    return true;
   }
   if(P.shinjuku&&chosen==='blue'&&blueGroupAim){
    if(P.moves.some(p=>p.c===c&&p.r===r)){
     const i=blueGroupAim.findIndex(p=>p.c===c&&p.r===r);
     if(i>=0)blueGroupAim.splice(i,1);
-    else if(blueGroupAim.length<values.blueGroupMax&&blueAllowed(u,castPower.blue,blueGroupAim.length+1))blueGroupAim.push({c,r});
+    else if(blueGroupAim.length<values.blueGroupMax&&blueAllowed(u,castPower.blue,blueGroupAim.length+1))blueGroupAim.push(layerTag({c,r},{floor}));
     panel(u);ao(u);Un();
    }
    return true;
   }
   if(P.shinjuku&&chosen==='red'&&redDelayAim===true){
-   if(P.moves.some(p=>p.c===c&&p.r===r))use(u,'red',{delayedRed:true,c,r});
+   if(P.moves.some(p=>p.c===c&&p.r===r))use(u,'red',layerTag({delayedRed:true,c,r},{floor}));
    return true;
   }
-  if(chosen==='shadowStep'&&P.moves.some(p=>p.c===c&&p.r===r)){use(u,'shadowStep',{c,r});return true}
-  if(chosen==='reserveDodge'&&P.moves.some(p=>p.c===c&&p.r===r)){use(u,'reserveDodge',{c,r});return true}
+  if(chosen==='shadowStep'&&P.moves.some(p=>p.c===c&&p.r===r)){use(u,'shadowStep',layerTag({c,r},{floor}));return true}
+  if(chosen==='reserveDodge'&&P.moves.some(p=>p.c===c&&p.r===r)){use(u,'reserveDodge',layerTag({c,r},{floor}));return true}
   if(chosen==='blueChantBoost'){
    const targets=P.moves.filter(p=>p.c===c&&p.r===r);
    if(targets.length===1){use(u,'blueChantBoost',targets[0]);return true}
@@ -15832,17 +16201,21 @@ function click(c,r,px,py){
     return true
    }
   }
-  if(chosen==='warp'&&P.moves.some(p=>p.c===c&&p.r===r)){use(u,'warp',{c,r});return true}
+  if(chosen==='warp'&&P.moves.some(p=>p.c===c&&p.r===r)){use(u,'warp',layerTag({c,r},{floor}));return true}
   if(!chosen){
-   const hitO=findOwnOrbAt(c,r);
+   const hitO=findOwnOrbAt(c,r,floor);
    if(hitO&&!P.atks.some(p=>p.c===c&&p.r===r)){
     if(freeIntent?.active)cancelFreeIntent();P.selP=hitO.u.id;selOrb={uid:hitO.u.id,kind:hitO.kind,id:hitO.id};panel(hitO.u);ao(hitO.u);Un();
     if(P.snd)he(520,680,.06,'sine');
     return true;
    }
   }
-  const targets=P.atks.filter(p=>p.c===c&&p.r===r);
-  const strike=(a,k)=>{if(P.shinjuku&&k==='red'&&redDelayAim==='loop'&&a.t!=='orb')use(u,k,{loopRed:true,targetId:a.id,c:a.c,r:a.r});else if(a.t==='orb')use(u,k,{orbTarget:true,ownerId:a.id,kind:a.orbKind,orbId:a.orbId??null,c:a.c,r:a.r});else use(u,k,bt(a.t,a.id),a)};
+  const targets=P.atks.filter(p=>p.c===c&&p.r===r&&(!Layer.active()||Layer.floorOf(p)===floor));
+  if(Layer.active()&&!chosen&&targets.length&&targets.every(a=>Layer.buildings().includes(bt(a.t,a.id)))){
+   if(P.moves.some(p=>p.c===c&&p.r===r&&Layer.floorOf(p)===floor)&&World.route(u,c,r))return false;
+   if(Layer.stairsAt(c,r,floor)){It('楼梯落点不可达或已被占用');return true}
+  }
+  const strike=(a,k)=>{if(P.shinjuku&&k==='red'&&redDelayAim==='loop'&&a.t!=='orb')use(u,k,{loopRed:true,targetId:a.id,c:a.c,r:a.r});else if(a.t==='orb')use(u,k,{orbTarget:true,ownerId:a.id,kind:a.orbKind,orbId:a.orbId??null,...point(a)});else use(u,k,bt(a.t,a.id),a)};
   if(targets.length>1&&targets.some(a=>a.t==='orb')){
    const k=chosen||'cut';Cr('选择斩击目标','<div id="duelTargetChoices" class="col"></div>');
    for(const a of targets){const btn=document.createElement('button');btn.type='button';btn.textContent=a.t==='orb'?'斩碎残留'+(a.orbKind==='red'?'赫':'苍'):'攻击 '+(bt(a.t,a.id)?.n||'敌人');btn.onclick=()=>{kr.close();if(P.pcs.includes(u)&&chosen===k)strike(a,k)};g('duelTargetChoices').append(btn)}
@@ -15854,7 +16227,7 @@ function click(c,r,px,py){
    if(p){use(u,chosen,p);return true}
   }
  }else if(!P.tool){
-  const hitO=findOwnOrbAt(c,r);
+  const hitO=findOwnOrbAt(c,r,floor);
   if(hitO){
    Jn();P.selP=hitO.u.id;selOrb={uid:hitO.u.id,kind:hitO.kind,id:hitO.id};Nn(hitO.u);ao(hitO.u);Kn();Un();
    if(P.snd)he(520,680,.06,'sine');
@@ -15862,7 +16235,7 @@ function click(c,r,px,py){
   }
  }
  if(P.tool)return false;
- const h=blueZoneHit(c,r);
+ const h=blueZoneHit(c,r,floor);
  if(h){
   const isOpen=open(h.j.zone,h);
   if(!isOpen){opened.add(h.id);return true}
@@ -16109,7 +16482,7 @@ function editGlobal(){
    if(u.j?.recalledShadows)for(const m of Object.values(u.j.recalledShadows))resizeHP(m,shikiHP(m));
   }
   for(const m of P.mobs)resizeHP(m,shikiHP(m));
-  for(const w of P.walls)resizeHP(w,w.duelKind==='bridge'?'bridgeHp':w.duelKind==='building'?'buildingHp':null);
+  for(const w of P.walls)resizeHP(w,Layer.isTower(w)?'cityTowerHp':w.duelKind==='bridge'?'bridgeHp':w.duelKind==='building'?'buildingHp':null);
  }];
 }
 const portraits=new Image;
@@ -17739,9 +18112,11 @@ function visualBlueRadius(q,h,t){
 }
 // Domain membership follows the actual simulation's logical radius, not the
 // small physical shell used for a closed view. A pocket can be larger inside.
+function renderDomainFloor(pt){return Layer.active()&&Layer.isTower(pt)&&typeof LayerView!=='undefined'?LayerView.floor():Layer.floorOf(pt)}
+function renderDomainMatches(zone,pt){return !Layer.active()||Layer.floorOf(zone)===renderDomainFloor(pt)}
 function blueZonesAt(pt,t){
  if(!pt||!Number.isFinite(pt.c)||!Number.isFinite(pt.r))return null;
- const found=live().filter(h=>blue(h)&&inside(h.j.zone,pt));
+ const found=live().filter(h=>blue(h)&&renderDomainMatches(h.j.zone,pt)&&inside(h.j.zone,pt));
  return found.length?found:null;
 }
 function staticDomainArt(pt){
@@ -17751,9 +18126,10 @@ function hiddenInClosedDomain(pt){
  return !!blueZonesAt(pt)?.some(h=>!open(h.j.zone,h));
 }
 function drawInZone(pt,t,fn){
- const zones=live().filter(blue);
+ if(Layer.active()&&typeof LayerView!=='undefined'&&!LayerView.shows(pt))return;
+ const zones=live().filter(u=>blue(u)&&renderDomainMatches(u.j.zone,pt));
  if(!zones.length||!pt||!Number.isFinite(pt.c)||!Number.isFinite(pt.r))return fn();
- const terrain=staticDomainArt(pt),occupied=cellsOf(pt),clips=[];
+ const terrain=staticDomainArt(pt),occupied=Layer.active()&&Layer.isTower(pt)?cellsOf(pt).map(p=>layerTag(p,{floor:renderDomainFloor(pt)})):cellsOf(pt),clips=[];
  for(const h of zones){
   const q=h.j.zone,isOpen=open(q,h),r=visualBlueRadius(q,h,t),member=inside(q,pt);
   // Never project a pocket inhabitant onto the outer world. This includes
@@ -17786,6 +18162,7 @@ function back(t){
  animate(t);
  for(const u of live().sort((a,b)=>Number(blue(a))-Number(blue(b)))){
   const q=u.j.zone,r=radius(q,t);
+  if(Layer.active()&&typeof LayerView!=='undefined'&&!LayerView.shows(q))continue;
   place(q);
   if(blue(u)&&open(q,u)){
    const g=M.createRadialGradient(0,0,0,0,0,r);
@@ -17808,7 +18185,7 @@ function back(t){
   M.restore()
  }
  scars=scars.filter(s=>s.xid===x&&t-s.start<s.ms);
- const closedB=live().filter(h=>blue(h)&&!open(h.j.zone,h));
+ const closedB=live().filter(h=>blue(h)&&!open(h.j.zone,h)&&(!Layer.active()||typeof LayerView==='undefined'||LayerView.shows(h.j.zone)));
  for(const s of scars){
   if(s.k==='bfShards'||t<s.start)continue;
   const sp=(t-s.start)/s.ms,al=Math.pow(Math.max(0,1-sp),1.5);
@@ -18097,7 +18474,7 @@ function draw(u,t,unclipped=false){
 // Field objects are board-anchored even if the owner/cinematic portrait is
 // outside the viewport. The caller passes the exact board culling predicate.
 function drawFieldOrbs(t,visible=()=>true){
- const seen=o=>!World.active()||World.here(P.turn,o.c,o.r);
+ const seen=o=>(!Layer.active()||typeof LayerView==='undefined'||LayerView.shows(o))&&(!World.active()||World.here(P.turn,o.c,o.r));
  for(const u of fighters()){
   const j=u.j;
   for(const o of blueOrbs(u)){
@@ -18111,7 +18488,7 @@ function drawFieldOrbs(t,visible=()=>true){
    // Exclude the animated physical bubbles from the entire sampled trail,
    // including a trail that starts/ends outside while crossing a closed shell.
    for(const h of live()){
-    if(!blue(h)||open(h.j.zone,h))continue;
+    if(!blue(h)||open(h.j.zone,h)||!layerSame(h.j.zone,red))continue;
     const q=h.j.zone,r=visualBlueRadius(q,h,t);
     M.beginPath();M.rect(0,0,14*v,rows()*v);M.arc((q.c+.5)*v,(q.r+.5)*v,r*v,0,tau,true);M.clip('evenodd');
    }
@@ -18123,7 +18500,7 @@ function drawFieldOrbs(t,visible=()=>true){
    M.stroke();M.restore();
   }
   if(!visible(red.c,red.r,3)||!seen(red))continue;
-  drawInZone(red,t,()=>{place(red);const same=blueOrbs(u).some(o=>o.c===red.c&&o.r===red.r);if(same)M.translate(.27,-.27);orb(t,false,orbVisualScale(red.out??50)*(same?.72:1),{out:red.out??50,hold:orbRetentionGlyph(red),loop:!!red.loop,selected:selOrb?.uid===u.id&&selOrb.kind==='red'});M.restore()});
+  drawInZone(red,t,()=>{place(red);const same=blueOrbs(u).some(o=>layerSame(o,red)&&o.c===red.c&&o.r===red.r);if(same)M.translate(.27,-.27);orb(t,false,orbVisualScale(red.out??50)*(same?.72:1),{out:red.out??50,hold:orbRetentionGlyph(red),loop:!!red.loop,selected:selOrb?.uid===u.id&&selOrb.kind==='red'});M.restore()});
  }
 
 }
@@ -18248,7 +18625,7 @@ function blackFlashFrame(t){
  if(P.inMenu||busy()){if(freeze)freeze=null;stepJolt(t);return}
  const W=14*v,H=rows()*v,L=Math.hypot(W,H);
  const visiblePt=pt=>{
-  if(!pt||!Number.isFinite(pt.c))return false;
+  if(!pt||!Number.isFinite(pt.c)||Layer.active()&&typeof LayerView!=='undefined'&&!LayerView.shows(pt))return false;
   const cx0=Math.max(0,Math.min(13,Math.round(pt.c))),cy0=Math.max(0,Math.min(rows()-1,Math.round(pt.r)));
   if(World.active()&&!World.seen(cx0,cy0))return false;
   return !blueZonesAt(pt,t)?.some(h=>!open(h.j.zone,h));
@@ -18426,7 +18803,7 @@ function blackFlashFrame(t){
  }
 }
 function front(t){
- const zones=live();
+ const zones=live().filter(u=>!Layer.active()||typeof LayerView==='undefined'||LayerView.shows(u.j.zone));
  for(const u of zones.filter(blue)){
   const q=u.j.zone,isOpen=open(q,u),r=visualBlueRadius(q,u,t);
   place(q);
@@ -18539,7 +18916,7 @@ function front(t){
  }
  effects=effects.filter(e=>e.xid===x&&t-e.start<e.ms);
  for(const e of effects){
-  if(t<e.start)continue;
+  if(t<e.start||Layer.active()&&typeof LayerView!=='undefined'&&!LayerView.shows(e.k==='spray'?e.b:e.a))continue;
   const p=(t-e.start)/e.ms;
   if(e.k==='break'||e.k==='shrineBreak')action(e,p,t);
   else drawInZone(e.k==='spray'?e.b:e.a,t,()=>action(e,p,t));
@@ -18820,7 +19197,7 @@ if(d0<bd){bd=d0;best={c:u.c+dx,r:u.r+dy}}
 }
 if(best)dst=best;
 }
-const blk=K(w.c,w.r,dst.c,dst.r)>=2?Je(w.c,w.r,dst.c,dst.r,w.f):null;
+const blk=K(w.c,w.r,dst.c,dst.r)>=2?Je(w.c,w.r,dst.c,dst.r,w.f,Layer.floorOf(w)):null;
 const hit=blk?blk.e:u,end=blk?blk.e:dst;
 const angle=Math.atan2(end.r-w.r,end.c-w.c),now=performance.now();
 const start=Math.max(now,w.aim?.end??0),from=w.aim?.to??(w.f==='red'?Math.PI:0);
@@ -19779,7 +20156,7 @@ g("bossChoices").querySelector(`[data-team="${n}"]${i}`)?.focus?.({
 preventScroll: !0
 });
 }
-let bossPreset = "free";
+let bossPreset = "free", mapPreset = null;
 function ui() {
 Tank.ui();
 function t(t) {
@@ -19822,13 +20199,18 @@ t.classList.toggle("active", on), t.classList.toggle("red", on && "shinjuku" ===
 });
 };
 document.querySelectorAll("[data-bmode]").forEach(t => t.onclick = () => { bossPreset = t.dataset.bmode, syncBossPreset(); });
-syncBossPreset();
+const syncMapPreset=()=>{
+ document.querySelectorAll('[data-dmap]').forEach(t=>{const on=t.dataset.dmap===(mapPreset??'plain');t.classList.toggle('active',on);t.setAttribute('aria-pressed',String(on))});
+};
+document.querySelectorAll('[data-dmap]').forEach(t=>t.onclick=()=>{mapPreset=t.dataset.dmap;syncMapPreset()});
+LayerView.bind();
+syncBossPreset();syncMapPreset();
 g("tabStd").onclick = () => {
 P.gameType = "standard", P.shinjuku = !1, g("tabStd").classList.add("active"), g("tabBoss").classList.remove("active"),
 g("bossIntro").classList.add("hidden"), g("btnPvP").className = "pbtn dark";
 }, g("tabBoss").onclick = () => {
 P.gameType = "boss", g("tabBoss").classList.add("active"), g("tabStd").classList.remove("active"),
-g("bossIntro").classList.remove("hidden"), g("btnPvP").className = "pbtn boss", syncBossPreset();
+g("bossIntro").classList.remove("hidden"), g("btnPvP").className = "pbtn boss", mapPreset??="plain",syncMapPreset(),syncBossPreset();
 }, g("btnPvP").onclick = () => {
 P.mode = "pvp", ja();
 }, g("btnPvE").onclick = () => {
@@ -19982,6 +20364,7 @@ C && Yn(C);
 const e = P.pcs.find(t => t.id === P.selP);
 if ("sans" !== e?.ut) return;
 const n = t.dataset.sk, o = "teleport" === n ? 5 : "summon_gb" === n ? 10 : 1;
+if(LayerView.active()&&Layer.floorOf(e)>0&&n==="summon_gb")return It("需要地面空间");
 if (e.mana < o) return It("🔮 魔力不足");
 Mn = null, P.sk = n, ao(e), Kn(), Un();
 }), document.querySelectorAll("[data-ksk]").forEach(t => t.onclick = () => {
@@ -20103,7 +20486,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.63',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.64',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';

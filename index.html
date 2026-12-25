@@ -15,7 +15,12 @@
 <link rel="icon" type="image/png" href="icons/icon-192.png"/>
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png"/>
 <link rel="stylesheet" href="css/style.css"/>
-<style>.boss-slot{display:flex;flex-wrap:wrap;align-items:center;gap:4px}.boss-slot>span{min-width:1.4em;text-align:center}.boss-slot button{flex:1 1 56px;padding:4px 5px;font-size:11px;white-space:nowrap}#juBar.show{display:flex;flex-wrap:wrap;gap:4px;max-height:24dvh;overflow:auto;justify-content:center}#juBar strong{width:100%;font-size:12px;text-align:center}#juBar .ju-tabs{display:flex;gap:5px;width:100%;justify-content:center;margin-bottom:2px}#juBar .ju-tab{flex:1;max-width:128px;text-align:center;font-size:12px;font-weight:800;padding:4px 6px;border:2px solid #252431;border-radius:9px;background:#fffdf5;color:#172234;cursor:pointer;user-select:none}#juBar .ju-tab.on{background:#ffd158}#juBar .ju-tab.alert:not(.on){background:#ffe0df;border-color:#d9383a}#juBar button{font-size:12px;padding:5px 8px;border:2px solid #252431;background:#ecf6ff;color:#172234;border-radius:9px}#juBar button.aim{background:#ffd479}#juBar button:disabled{opacity:.46}#juBar button.ju-hide{display:none}#juBar .ju-ctrl{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;width:100%;padding:5px 7px;border:2px solid #252431;border-radius:10px;background:#fffdf5;font-size:12px}#juBar .ju-ctrl input[type=range]{width:124px;accent-color:#2563eb;cursor:pointer}#juBar .ju-ctrl.red input[type=range]{accent-color:#e11d48}#juBar .ju-ctrl .lack{color:#dc2626;font-weight:800}</style></head>
+<style>.boss-slot{display:flex;flex-wrap:wrap;align-items:center;gap:4px}.boss-slot>span{min-width:1.4em;text-align:center}.boss-slot button{flex:1 1 56px;padding:4px 5px;font-size:11px;white-space:nowrap}#juBar.show{display:flex;flex-wrap:wrap;gap:4px;max-height:24dvh;overflow:auto;justify-content:center}#juBar strong{width:100%;font-size:12px;text-align:center}#juBar .ju-tabs{display:flex;gap:5px;width:100%;justify-content:center;margin-bottom:2px}#juBar .ju-tab{flex:1;max-width:128px;text-align:center;font-size:12px;font-weight:800;padding:4px 6px;border:2px solid #252431;border-radius:9px;background:#fffdf5;color:#172234;cursor:pointer;user-select:none}#juBar .ju-tab.on{background:#ffd158}#juBar .ju-tab.alert:not(.on){background:#ffe0df;border-color:#d9383a}#juBar button{font-size:12px;padding:5px 8px;border:2px solid #252431;background:#ecf6ff;color:#172234;border-radius:9px}#juBar button.aim{background:#ffd479}#juBar button:disabled{opacity:.46}#juBar button.ju-hide{display:none}#juBar .ju-ctrl{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;width:100%;padding:5px 7px;border:2px solid #252431;border-radius:10px;background:#fffdf5;font-size:12px}#juBar .ju-ctrl input[type=range]{width:124px;accent-color:#2563eb;cursor:pointer}#juBar .ju-ctrl.red input[type=range]{accent-color:#e11d48}#juBar .ju-ctrl .lack{color:#dc2626;font-weight:800}</style><style>
+#layerPicker{position:absolute;top:65px;right:7px;z-index:6;display:flex;align-items:center;gap:3px;padding:4px 5px;background:#fffcf3e8;border:2px solid #252431;border-radius:10px;box-shadow:0 2px #24243075;touch-action:manipulation;font:800 11px/1.05 system-ui;white-space:nowrap}
+#layerPicker[hidden]{display:none}#layerPicker button{font:inherit;min-height:29px;min-width:31px;color:#203046;border:1.5px solid #253045;border-radius:6px;background:#e4edf5;padding:3px 5px}
+#layerPicker button[aria-pressed=true]{background:#ffd158;color:#201c22;border-color:#252431}#layerPicker button:focus-visible{outline:2px solid #2d89dc;outline-offset:2px}
+@media(max-height:510px){#layerPicker{top:59px;right:4px;gap:2px;padding:3px}#layerPicker button{min-height:25px;min-width:27px;padding:2px 3px}}
+</style></head>
 <body>
 <main id="unofficial" hidden>
   <section>
@@ -39,7 +44,12 @@
     <div id="bossIntro" class="hidden">
       <div class="seg two" id="bossPreset" style="margin-bottom:8px">
         <button class="sbtn active" data-bmode="free" type="button">⚔️ 自由对战</button>
-        <button class="sbtn" data-bmode="shinjuku" type="button">📜 新宿决战</button>
+        <button class="sbtn" data-bmode="shinjuku" type="button">📜 原著新宿规则</button>
+      </div>
+      <span class="cfg-lbl">地图（与对战规则、阵容独立）</span>
+      <div class="seg two" id="duelMapPreset" style="margin-bottom:8px">
+        <button type="button" class="sbtn active" data-dmap="plain" aria-pressed="true">普通平地</button>
+        <button type="button" class="sbtn" data-dmap="vertical-city" aria-pressed="false">新宿城区 · 多层</button>
       </div>
       <div id="shinjukuCard" class="sub-cfg" style="display:none;text-align:center;margin-bottom:8px">
         <b>蓝方：五条悟　VS　红方：两面宿傩</b>
@@ -129,7 +139,7 @@
     <button class="pbtn dark">完成</button>
   </form>
 </dialog>
-<main class="stage" id="stage"><div id="bossMeters" aria-label="Boss 状态"></div><div id="toasts" class="toasts" role="status"></div><canvas id="skyCanvas" aria-hidden="true"></canvas><div id="boardScroll"><div class="cframe"><canvas id="gameCanvas"></canvas></div></div></main>
+<main class="stage" id="stage"><div id="layerPicker" hidden role="group" aria-label="当前查看楼层"><span>楼层</span><button type="button" data-floor="0" aria-pressed="true">1F</button><button type="button" data-floor="1" aria-pressed="false">2F</button><button type="button" data-floor="2" aria-pressed="false">3F</button><button type="button" data-floor="3" aria-pressed="false">屋顶</button></div><div id="bossMeters" aria-label="Boss 状态"></div><div id="toasts" class="toasts" role="status"></div><canvas id="skyCanvas" aria-hidden="true"></canvas><div id="boardScroll"><div class="cframe"><canvas id="gameCanvas"></canvas></div></div></main>
 <aside id="actionTray" aria-label="操作区">
 <div id="riftBar" class="skbar"></div>
   <div id="banner" class="banner"><span id="bannerTxt"></span><button id="btnBanCancel" class="b-cancel" type="button">取消</button></div>
@@ -174,5 +184,5 @@
 <div id="mInsp" class="modal"><div class="mcard"><button class="mclose" data-close="mInsp" type="button">✕</button><h3 id="iName" class="mtitle">属性</h3><p id="iRole" class="msub"></p><div id="iGrid" class="igrid"></div></div></div>
 <div id="mVic" class="modal"><div class="mcard" style="max-width:340px"><h2 id="vTitle" class="mtitle">胜利!</h2><a class="officialCredit" href="https://nsai2022.github.io/xiaoyuan-chess/" target="_blank" rel="noopener noreferrer">nsai2022 制作 · 免费游玩 · 禁止商用与倒卖</a><p id="vSub" class="msub"></p><div class="col"><button id="btnAgain" class="pbtn dark" type="button">再来一局</button><button id="btnBack" class="pbtn" type="button">返回主页</button></div></div></div>
 <dialog id="devPanel" aria-labelledby="devTitle"><header style="display:flex;align-items:center;justify-content:space-between"><strong id="devTitle"></strong><button id="devClose" class="hbtn" type="button">关闭</button></header><div id="devBody"></div></dialog>
-<script src="play-232994769d83825a.js" integrity="sha384-omzK3eUKSOIUNTIxUBlcXrBi93w64Qc6PXgZixZ22DiABfz8LjBgK7RZm3g+BX/S"></script></body>
+<script src="play-08ae18b8b1591bc3.js" integrity="sha384-HUc4BFLPuL/UZJK0F6UWgmoLg/78PiJA7knQJALYLDeoBlNgNCZMytYaQhRwsd+K"></script></body>
 </html>
