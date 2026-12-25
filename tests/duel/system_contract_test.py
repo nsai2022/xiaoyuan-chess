@@ -154,7 +154,7 @@ async()=>{const {P,D,World,ok,boot,fixture,idle,finish}=qa;await boot();
  ok(api.Va.duelCast(s,'shrine'),'paid Shrine');await finish('red');
  ok(s.j.pending?.readyWork===1,'slow declaration actual');
  ok(api.Va.duelCast(g,'void'),'paid Void');await idle();ok(g.j.pending?.readyWork===0,'fast actual');
- if(!control){D.values.fistCritPct=100;ok(api.Va.duelCast(g,'fist',s),'actual BF after both declarations');ok(g.j.lastStrike.isBF&&!s.j.armLost&&s.jStun===2&&s.j.pending,'slower pending invalidated by actual hard CC');}
+ if(!control){D.values.fistCritPct=100;ok(api.Va.duelCast(g,'fist',s),'actual BF after both declarations');ok(g.j.lastStrike.isBF&&!s.j.armLost&&s.jStun===2&&!s.j.pending,'slower declaration canceled by actual hard CC');}
  const info=s.j.infoBrain;const beat=D.resolveDomainBeat(P.rnd);const out={info:s.j.infoBrain-info,delay:beat.delay,deploy:beat.deploy,damage:beat.damage,stun:s.jStun,control};await idle();return out;
  }
  const invalidSlow=await duel(false),bothValid=await duel(true);

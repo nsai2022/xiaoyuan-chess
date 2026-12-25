@@ -4441,7 +4441,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.66</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.67</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -12250,6 +12250,7 @@ function interruptCharge(u,msg='打断!'){
  let did=false;
  if(u.j.chantBoost){u.j.chantBoost=null;did=true}
  if(u.jStun||u.j.stun||u.j.stagger)clearDefensiveState(u);
+ if(u.j.pending&&!domainDeclarationReady(u)){cancelDomainDeclaration(u);did=true}
  if(!u.j.charge)return did;
  const k=u.j.charge.k;
  u.j.charge=null;
@@ -12711,12 +12712,19 @@ function selfHit(u,d,k){
  }
  return dmg;
 }
-function collapse(u){
+function collapse(u,shellReveal=null){
  if(!u.j.zone)return;
  observeDuelCollapse(u);
  const q=u.j.zone;
  opened.delete(u.id);
- fx(u,blue(u)?'break':'shrineBreak',q,760).rad=q.rad;
+ const broken=fx(u,blue(u)?'break':'shrineBreak',q,760);broken.rad=q.rad;
+ if(shellReveal){
+  broken.shellReveal=shellReveal;
+  if(scene?.release&&!scene.intro&&scene.sid===x){
+   broken.shellReveal.sceneAt=clock(performance.now());
+   (scene.shellBreaks||(scene.shellBreaks=[])).push(broken);
+  }
+ }
  u.j.zone=null;u.j.burn=3;
 }
 function move(u,p){if(Layer.active()){p=p.land||p;u.floor=p.floor??Layer.floorOf(u)}u.c=u.rx=p.c;u.r=u.ry=p.r;World.arrive(u);if(P.shinjuku)for(const w of fighters())refreshContact(w)}
@@ -14641,7 +14649,14 @@ function emittedImpactBatch(fn){
 function inDomainBatch(){return domainApplying||emittedImpactDepth>0}
 function domainDeclarationReady(u){
  const j=u?.j,p=j?.pending;
- return !!(p&&typeof p==='object'&&u.hp>0&&!j.armLost&&j.brain<brainLimit()&&!j.stun&&!u.jStun&&!j.burn&&!j.amp);
+ return !!(p&&(P.shinjuku?typeof p==='object':p===true)&&P.pcs.includes(u)&&u.hp>0&&!u.away&&!j.armLost&&j.brain<brainLimit()&&!j.stun&&!u.jStun&&!j.burn&&!j.loan&&!j.amp&&(!Layer.active()||(typeof p==='object'?Layer.same(p,u):!Number.isInteger(j.pendingFloor)||j.pendingFloor===Layer.floorOf(u))));
+}
+function cancelDomainDeclaration(u){
+ if(!u?.j?.pending)return false;
+ u.j.pending=false;delete u.j.pendingFloor;return true;
+}
+function pruneDomainDeclarations(){
+ for(const u of fighters())if(u.j.pending&&!domainDeclarationReady(u))cancelDomainDeclaration(u);
 }
 function domainReadyPreview(units){
  const declarations=units.filter(u=>domainDeclarationReady(u)&&Number.isFinite(u.j.pending.readyWork));
@@ -14654,7 +14669,7 @@ function domainReadyPreview(units){
 function deployDomain(u,beat){
  const j=u.j,p=j.pending;if(!p||typeof p!=='object')return null;
  const deployable=domainDeclarationReady(u);
- j.pending=false;
+ cancelDomainDeclaration(u);
  if(!deployable)return null;
  const mode=p.kind,rev=mode==='voidReverse',mini=mode==='voidMini';
  const {innerRad,outerRad,closed}=initialDomainGeometry(u,mode);
@@ -14770,13 +14785,18 @@ function resolveDomainBeat(beat=P.rnd-1){
    const q=u.j.zone;if(!q)continue;
    q.ttl--;
    const outer=q.outerHP<=0,inner=q.innerHP<=0,body=q.hurt>=values.hurtCollapse||(q.injury||0)>=values.domainInjuryCollapse;
-   if(outer||inner||body||!insideDomainView(q,u)||q.ttl<=0||u.hp<=0)endings.push({u,q,outer,inner,body});
+   if(outer||inner||body||!insideDomainView(q,u)||q.ttl<=0||u.hp<=0){
+    const pressure=outer&&blue(u)&&q.bornBeat===beat&&shellIntents.find(a=>a.target===u&&a.source.j.zone?.bornBeat===beat);
+    const shrine=pressure&&pressure.source.j.zone;
+    const shellReveal=shrine?{shell:{...point(q),rad:domainShellRad(q)},shrine:{...point(shrine),rad:shrine.outerRad??shrine.rad,depth:shrine.outerRad??shrine.rad}}:null;
+    endings.push({u,q,outer,inner,body,shellReveal});
+   }
   }
   for(const ending of endings){
-   const {u,q,outer,inner,body}=ending;
+   const {u,q,outer,inner,body,shellReveal}=ending;
    if(outer&&blue(u))u.j.shellBroken=(u.j.shellBroken||0)+1;
    log.collapse.push({id:u.id,outer,inner,body,expired:q.ttl<=0});
-   collapse(u);
+   collapse(u,shellReveal);
   }
   // Do not reset actual pressure until a logical beat has completed.
   for(const u of zones)if(u.j.zone)u.j.zone.hurt=0;
@@ -14787,6 +14807,7 @@ function resolveDomainBeat(beat=P.rnd-1){
  return log;
 }
 function tick(f){
+ pruneDomainDeclarations();
  const list=fighters(),own=list.filter(u=>u.f===f);
  if(P.shinjuku)for(const u of list)advanceExposureBeat(u,f);
  for(const u of own)if(u.hp>0){u.j.brace=null;u.j.reactArmed=null;u.j.reactDodge=null}
@@ -14889,16 +14910,18 @@ function tick(f){
    }
   }
  }
- if(!P.shinjuku&&own.some(u=>u.j.pending&&u.hp>0)){
+ pruneDomainDeclarations();
+ if(!P.shinjuku&&own.some(domainDeclarationReady)){
   if(P.snd)he(65,360,.65);
   const startedAt=performance.now();
-  for(const u of list.filter(u=>u.j.pending&&u.hp>0)){
-   const j=u.j;j.pending=false;if(Layer.active())delete j.pendingFloor;j.zone={...point(u),rad:blue(u)?4:7,hp:values.domainHp,hurt:0,depth:0,ttl:values.domainTtl,start:startedAt,resized:false};
+  const deployed=new Set();
+  for(const u of list.filter(domainDeclarationReady)){
+   const j=u.j;cancelDomainDeclaration(u);deployed.add(u.id);j.zone={...point(u),rad:blue(u)?4:7,hp:values.domainHp,hurt:0,depth:0,ttl:values.domainTtl,start:startedAt,resized:false};
    fx(u,blue(u)?'void':'shrine',u,950);
   }
   const d01=pendingDelay01;pendingDelay01=null;
   if(d01){
-   const fast=P.pcs.find(u=>u.id===d01.fastId&&u.j?.zone&&u.hp>0),slow=P.pcs.find(u=>u.id===d01.slowId&&u.j?.zone&&u.hp>0);
+   const fast=P.pcs.find(u=>deployed.has(u.id)&&u.id===d01.fastId&&u.j?.zone&&u.hp>0),slow=P.pcs.find(u=>deployed.has(u.id)&&u.id===d01.slowId&&u.j?.zone&&u.hp>0);
    if(fast&&slow&&inside(fast.j.zone,slow)){
     if(blue(fast)){
      callout={text:'你中招了!!「无量空处」!!!',start:performance.now(),ms:1350/J()};
@@ -16672,7 +16695,10 @@ function pause(){
  }
 }
 function stage(f,done){
- const units=fighters().filter(u=>P.shinjuku?domainDeclarationReady(u):u.j.pending);
+ // A paid declaration can be interrupted after its initial legality check.
+ // Never show an invalid declaration or let its control timer expire into a cast.
+ pruneDomainDeclarations();
+ const units=fighters().filter(domainDeclarationReady);
  if(P.shinjuku){
   if(f!=='black')return done();
   if(!units.length){resolveDomainBeat(P.rnd-1);return done()}
@@ -18843,6 +18869,33 @@ function blackFlashFrame(t){
   M.restore();
  }
 }
+// Visual-only snapshot of a shell actually lost in the deployment beat.
+// Its original break effect still owns exactly the old duration and locks.
+function paintSameBeatShell(e,t){
+ const q=e.shellReveal.shell,a=e.shellReveal.shrine;
+ const onScene=scene?.sid===x&&scene.shellBreaks?.includes(e);
+ const age=onScene?clock(t)-e.shellReveal.sceneAt:(t-e.start)*760/e.ms;
+ if(age<0||age>=760||Layer.active()&&typeof LayerView!=='undefined'&&!LayerView.shows(q))return;
+ const reveal=240;
+ if(age>=reveal){action({...e,a:q,b:q,rad:q.rad},(age-reveal)/(760-reveal),t);return}
+ const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+ const r=q.rad*(reduced?1:.72+.28*ease(age/35));
+ if(r<=0)return;
+ place(q);
+ const g=M.createRadialGradient(-.36*r,-.48*r,.015*r,0,0,r);
+ ['#5c6486','#1b203a','#070815','#03040c','#1a2742','#deffff'].forEach((c,i)=>g.addColorStop([0,.24,.61,.86,.967,1][i],c));
+ disc(0,0,r,g,'white',.045);
+ if(age>=85){
+  const strength=ease((age-85)/130);
+  M.save();M.globalAlpha*=strength;
+  rain(q,r,a,reduced?e.start:e.start+age/Math.max(1,onScene?scene.speed:J()));
+  for(let i=0;i<Math.ceil(strength*9);i++){
+   M.save();M.rotate(i*2.4);line(r,0,r*.86,-.13,'#cee9ff',.027);line(r*.86,-.13,r*.72,.14,'white',.018);M.restore()
+  }
+  M.restore();
+ }
+ M.restore();
+}
 function front(t){
  const zones=live().filter(u=>!Layer.active()||typeof LayerView==='undefined'||LayerView.shows(u.j.zone));
  for(const u of zones.filter(blue)){
@@ -18956,8 +19009,10 @@ function front(t){
   }
  }
  effects=effects.filter(e=>e.xid===x&&t-e.start<e.ms);
+ const revealBreaks=new Set([...(scene?.sid===x?scene.shellBreaks||[]:[]),...effects.filter(e=>e.shellReveal)]);
+ for(const e of revealBreaks)if(e.xid===x)paintSameBeatShell(e,t);
  for(const e of effects){
-  if(t<e.start||Layer.active()&&typeof LayerView!=='undefined'&&!LayerView.shows(e.k==='spray'?e.b:e.a))continue;
+  if(e.shellReveal||t<e.start||Layer.active()&&typeof LayerView!=='undefined'&&!LayerView.shows(e.k==='spray'?e.b:e.a))continue;
   const p=(t-e.start)/e.ms;
   if(e.k==='break'||e.k==='shrineBreak')action(e,p,t);
   else drawInZone(e.k==='spray'?e.b:e.a,t,()=>action(e,p,t));
@@ -20527,7 +20582,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.64',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.67',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
