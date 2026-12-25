@@ -47,7 +47,9 @@ def run(script,is_candidate):
    if not p.is_relative_to(repo) or not p.is_file():return route.fulfill(status=404)
    if p.name=='index.html':return route.fulfill(content_type='text/html',body=re.sub(r' integrity="[^"]+"','',p.read_text()))
    if p.name.startswith('play-') and p.suffix=='.js':
-    src=script.read_text().replace('return {stage,sukunaFinalGoal,','return {stage,sukunaFusionThreat,sukunaWaterPrediction,beliefObservation,sukunaFinalGoal,')
+    src=script.read_text();marker='return {stage,'
+    assert src.count(marker)==1,'Duel export marker changed or ambiguous'
+    src=src.replace(marker,'return {stage,sukunaFusionThreat,sukunaWaterPrediction,beliefObservation,',1)
     pos=src.rfind('}();')
     return route.fulfill(content_type='text/javascript',body=src[:pos]+HOOK+src[pos:])
    return route.fulfill(path=p)

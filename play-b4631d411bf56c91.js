@@ -4445,7 +4445,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.76</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.77</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -9736,11 +9736,50 @@ function layerBlockedStairSupport(u,foes,route,score){
  if(valid(u,'rest')&&u.mana<u.mmana)options.push({k:'rest',b:null,s:220+Math.min(50,u.mmana-u.mana)});
  return options.sort((a,b)=>b.s-a.s);
 }
+// Reuse the already confirmed blocked-stair/no-progress condition. A
+// fully recovered stranded boss may remove the visible supporting tower,
+// but only by one actually affordable deterministic direct terrain hit.
+// This is not a cross-floor attack: normal collapse and target placement
+// settle in the shared engine. No inference about the upper foe's HP/CE.
+function layerBlockedTowerAction(u,foe){
+ const j=u.j;
+ if(!Layer.active()||!P.shinjuku||(P.ad[u.f]||'hard')!=='hard'||!j||
+    !['gojo','sukuna'].includes(u.ut)||!foe||!['gojo','sukuna'].includes(foe.ut)||
+    Layer.floorOf(u)!==0||Layer.floorOf(foe)<=0||u.hp<u.mhp||u.mana<u.mmana||
+    j.armLost||j.burn||j.loan||j.amp||j.stun||j.stagger||u.jStun||j.chantBoost||
+    j.zone||j.pending||j.charge||j.red||blueOrbs(u).length||j.fusionReserve||
+    hazards().some(h=>h.f!==u.f&&dist(u,h)<=h.maxRad))return null;
+ const tower=Layer.buildingAt(foe.c,foe.r);
+ if(!tower||tower.hp<=0||!World.canHit(u.f,tower)||!World.cells(tower).every(p=>World.here(u.f,p.c,p.r))||
+    !attackables(u).includes(tower)||split(u,tower))return null;
+ // Collapse also hurts ground occupants. Never demolish a support beneath
+ // the actor or a known ally, including a shikigami on another floor.
+ const inFootprint=w=>World.cells(w).some(p=>p.c>=tower.c&&p.c<tower.c+at(tower)&&p.r>=tower.r&&p.r<tower.r+at(tower));
+ if([u,...P.pcs,...P.mobs].some(w=>w.hp>0&&!w.away&&X(u.f,w)&&inFootprint(w)))return null;
+ const available=k=>keys(u).includes(k)&&valid(u,k)&&targetable(u,tower,k);
+ const destroys=(k,damage)=>Math.round(damage*World.armor(u,'wall',k)*100)/100>=tower.hp;
+ const options=[];
+ if(blue(u)&&available('red')){
+  for(let out=1;out<=100;out++){
+   const nominal=orbCost('red',out),price=cePrice(u,nominal);
+   if(nominal<=outputCap(u)&&price<=u.mana&&destroys('red',orbDmg('red',out))){
+    options.push({k:'red',b:tower,out,s:250,price});break;
+   }
+  }
+ }else if(!blue(u)){
+  for(const [k,damage] of [['cut',100],['cleave',180]])
+   if(available(k)&&destroys(k,damage))options.push({k,b:tower,s:250,price:cost(u,k)});
+ }
+ return options.sort((a,b)=>a.price-b.price)[0]||null;
+}
 function layerMoves(u,all=false){
  const foes=strategicEnemies(u),route=World.routes(u,u.mk==='shikigami'?(u.spd||3):undefined);
  const score=p=>Math.min(Infinity,...foes.map(f=>layerTopoDistance(p.land||p,f)));
  const support=layerBlockedStairSupport(u,foes,route,score);
- if(support)return all?support:support[0];
+ if(support){
+  if(!support.length){const demolition=layerBlockedTowerAction(u,foes[0]);if(demolition)support.push(demolition)}
+  return all?support:support[0];
+ }
  const options=route.filter(p=>Number.isFinite(score(p))).map(p=>({k:'move',b:p,s:300-score(p)})).sort((a,b)=>b.s-a.s);
  return all?options:options[0];
 }
@@ -10276,8 +10315,9 @@ function gojoWaterAssessment(u,foes,red){
  const anchor=fusionTarget(u);
  if(!anchor||u.j.zone||foes.some(w=>w.known&&!w.concealed&&w.zone))return {reserveUnsafe:false,defense:null};
  const {seen,view}=gojoWaterView(u,foes);
- let reserveUnsafe=false,defense=null;
- for(const shot of observedWatersForRed(u,red)){
+ let reserveUnsafe=false,defense=null,terrainDefense=null;
+ const shots=observedWatersForRed(u,red);
+ for(const shot of shots){
   const observed=seen.get(shot.ownerId);
   if(observed&&(observed.amp||observed.burn||observed.stunned))continue;
   const owner={id:shot.ownerId,f:shot.f};
@@ -10290,8 +10330,44 @@ function gojoWaterAssessment(u,foes,red){
   if(defense||gravityChanted(anchor))continue;
   const boosted=resolvePiercingWaterTrace(shot,owner,{...view,charged:(w,o)=>w===u&&(o.id===anchor.id||gravityChanted(o))});
   if(boosted.intercepted&&boosted.orbOwnerId===u.id&&boosted.orbId===anchor.id)defense={anchor,shot,base,boosted};
+  // A redirected shot can also hit known neutral terrain away from the flight.
+  // This is not a Blue capture; preserve exact physical hitKind and IDs.
+  else if(shots.length===1&&observed&&!Layer.active()&&boosted.hitTarget&&boosted.hitKind==='entity'){
+   const terrain=P.walls.find(w=>w.id===boosted.hitId&&w.hp>0&&w.f==='neutral'&&w.duelKind&&at(w)===1&&World.canHit(u.f,w));
+   if(terrain)terrainDefense={anchor,shot,base,boosted,terrainId:terrain.id};
+  }
  }
- return {reserveUnsafe,defense};
+ return {reserveUnsafe,defense,...(terrainDefense?{terrainDefense}:{})};
+}
+// A neutral-terrain diversion is worth a paid action only when the
+// currently observed, exact same-Blue fusion has a short, affordable,
+// useful continuation. No optimistic enemy movement or hidden occupancy.
+function gojoTerrainDefenseWorth(u,foes,red,quote){
+ const j=u.j,anchor=quote?.anchor,flight=red?.flight;
+ if(!P.shinjuku||!blue(u)||(P.ad[u.f]||'hard')!=='hard'||Layer.active()||!anchor?.hold||
+    red!==j.red||fusionTarget(u)!==anchor||flight?.kind!=='delayed'||flight.ends!==1||flight.anchorId!==anchor.id||
+    Lt(u)!==2||j.fusionReserve||j.zone||j.pending||j.charge||j.burn||j.loan||j.amp||j.stun||j.stagger||
+    !valid(u,'blueChantBoost')||!valid(u,'reservePurpleChant')||
+    foes.some(w=>!w.known||w.concealed||w.zone||w.action?.pending)||
+    hazards().some(h=>h.f!==u.f&&dist(u,h)<=h.maxRad))return false;
+ const safety=Math.max(18,Math.ceil(cost(u,'heal')*.6),j.rctStream?cost(u,'heal'):0);
+ if(u.mana<cost(u,'blueChantBoost')+cost(u,'reservePurpleChant')+safety)return false;
+ const path=flight.path.slice(flight.index);
+ if(!path.length||dist(path.at(-1),anchor)>.01)return false;
+ const allied=[...P.pcs,...P.mobs].filter(w=>w!==u&&w.hp>0&&!w.away&&X(u.f,w));
+ const terrain=[...P.walls,...P.wbs,...P.bws,...(P.res||[])].filter(w=>w.hp>0&&(X(u.f,w)||World.canHit(u.f,w)));
+ const bodies=[...foes,...allied,...terrain],clear=p=>z(p.c,p.r)&&World.here(u.f,p.c,p.r)&&
+   !bodies.some(w=>cellsOf(w).some(q=>dist(p,q)<.01));
+ for(let i=0;i<path.length;i++){
+  const p=path[i],from=i?path[i-1]:red;
+  if(!clear(p)||blueOrbs(u).some(o=>o.id!==anchor.id&&dist(o,p)<.01)||
+     p.c!==from.c&&p.r!==from.r&&(!clear({c:p.c,r:from.r})||!clear({c:from.c,r:p.r})))return false;
+ }
+ const scale=Math.sqrt(Math.max(0,Math.min(100,anchor.out??50))*Math.max(0,Math.min(100,red.out??50)))/100,rad=Math.max(.5,values.burstRad2*scale);
+ const nominal=Math.max(0,Math.round((values.burstDmg1+values.burstDmg2)*scale*(1+values.prepBoostPct/100)));
+ const rawHarm=p=>dist(p,anchor)<=rad?Math.max(0,nominal*(1-values.fusionFalloffPct/100*dist(p,anchor)/rad)):0;
+ const harm=p=>Math.round(rawHarm(p)),self=Math.round(rawHarm(u)*values.fusionSelfPct/100);
+ return u.hp>Math.max(u.mhp*.55,self+300)&&foes.some(w=>w.mk==='shikigami'&&w.sk!=='rabbit'&&w.hp>0&&harm(w)>=w.hp);
 }
 // Compatibility for existing defense quote tests and callers.
 function gojoWaterDefense(u,foes,red){return gojoWaterAssessment(u,foes,red).defense}
@@ -11519,6 +11595,14 @@ if(G&&endgameMode&&currentlyKnown&&j.brain>=brainLimit()&&ap===1&&main.stunned&&
   const guarded=Math.round(quote*(1-Math.max(0,Math.min(90,values.braceReducePct,100))/100));
   if(quote>=main.hp&&guarded>=main.hp*.5&&!beliefProbe(u,main,'chant').misses)
    attempt('prep',null,Math.max(...opts.map(o=>o.s))+Math.min(100,guarded*.12),0,'chant');
+ }
+ // Independent late quote: retain every existing attack/defense priority
+ // when a real immediately lethal offer already removes an opponent.
+ if(waterAssessment?.terrainDefense&&gojoTerrainDefenseWorth(u,foes,ownRed,waterAssessment.terrainDefense)&&
+    !opts.some(o=>o.s>=740||foes.some(w=>w.known&&!w.concealed&&w.hp>0&&
+      (o.estimate?.targetId==null||o.estimate.targetId===w.id)&&o.estimate?.damage>=w.hp))){
+  const {anchor}=waterAssessment.terrainDefense;
+  attempt('blueChantBoost',{c:anchor.c,r:anchor.r,orbId:anchor.id},740);
  }
  opts.sort((a,b)=>b.s-a.s);
  const shortlist=opts.slice(0,6);
@@ -20803,7 +20887,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.76',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.77',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
