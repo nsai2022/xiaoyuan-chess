@@ -4321,7 +4321,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.57</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.58</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -12690,17 +12690,36 @@ function repulsion(u){
  }
  if(pushed&&P.snd)he(240,80,.2,'sawtooth');
 }
+// Single live-contact identity for the reservation preview and actual
+// delayed Red. A paid exact booking breaks ties at the SAME contact cell;
+// never skip a different earlier cell. No speculative body/terrain reads.
+function blueContactAt(u,red,p,ref=null){
+ const live=blueOrbs(u).filter(o=>dist(o,p)<.01&&currentBlueOrb(u,o)===o);
+ if(ref!=null){const id=typeof ref==='object'?ref.orbId??ref.id:ref;return live.find(o=>o.id===id)||null}
+ const booked=u.j.fusionReserve;
+ const preferred=booked?.redId===red.id&&booked.ownEnds>0?live.find(o=>o.id===booked.blueId):null;
+ return preferred||live[0]||null;
+}
 function fusionTarget(u,ref=null){
  const r=u?.j?.red;if(r?.flight?.kind!=='delayed'||!Array.isArray(r.flight.path)||r.flight.index>=r.flight.path.length)return null;
- const end=r.flight.path.at(-1);
- const chosen=ref==null?blueOrbs(u).find(o=>end&&dist(o,end)<.01):currentBlueOrb(u,typeof ref==='object'?ref.orbId??ref.id:ref);
- return chosen&&end&&dist(chosen,end)<.01&&currentBlueOrb(u,chosen)===chosen?chosen:null;
+ for(let i=r.flight.index;i<r.flight.path.length;i++){
+  const p=r.flight.path[i],first=blueContactAt(u,r,p);
+  if(first)return ref==null?first:blueContactAt(u,r,p,ref);
+ }
+ return null;
 }
 // Normalize stale serialized active bookings without touching historic
 // evidence or returning already paid costs.
 function refreshFusionReserve(u){
  const r=u?.j?.fusionReserve;
- if(r&&(r.ownEnds<=0||u.j.red?.id!==r.redId||!fusionTarget(u,r.blueId)))u.j.fusionReserve=null;
+ if(!r)return;
+ const red=u.j.red,blue=currentBlueOrb(u,r.blueId),flight=red?.flight;
+ // A temporary earlier Blue may disappear before arrival. Keep the paid
+ // exact reservation while its own anchor still lies on the remaining
+ // delayed path. If an earlier contact really happens, that different
+ // Blue receives no chant and the collision consumes the reservation.
+ if(r.ownEnds<=0||red?.id!==r.redId||!blue||flight?.kind!=='delayed'||!Array.isArray(flight.path)||
+   !flight.path.slice(flight.index).some(p=>dist(blue,p)<.01))u.j.fusionReserve=null;
 }
 function gravityChanted(o){return o?.gravityChantRnd===P.rnd}
 function triggerContactFusion(u,red,bOrb,actualRedPath=null,waterVisuals=null){
@@ -12912,7 +12931,7 @@ function advanceRedFlight(u,maxSteps=Number.MAX_SAFE_INTEGER,waterVisuals=null){
   const blocker=occupants.find(w=>!X(u.f,w));
   if(blocker){detonateRed(u,red,blocker);return true}
   if(occupants.length){detonateRed(u,red);return true}
-  const b=blueOrbs(u).find(o=>dist(o,red)<.01);
+  const b=flight.kind==='loop'?null:blueContactAt(u,red,red);
   if(b&&flight.kind!=='loop'){orbContact(u,red,b,flight.trail.slice(showFrom),waterVisuals);return true}
  }
  if(flight.index>=flight.path.length&&red.flight)detonateRed(u,red);
@@ -19907,7 +19926,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.57',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.58',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
