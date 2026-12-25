@@ -4445,7 +4445,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.71</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.72</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -9702,9 +9702,45 @@ function layerTopoDistance(p,target){
  if(L!==F)return Math.abs(L-F)*16+stairDistance(A,L,Math.sign(F-L));
  return xy(p,target);
 }
+// A blocked remote landing is a real movement obstruction, not a new
+// source of information about its blocker. When already beside that
+// stair, use the same legal landing query the movement preview uses.
+function layerBlockedStairSupport(u,foes,route,score){
+ if(!Layer.active()||!P.shinjuku||!u?.j||(P.ad[u.f]||'hard')!=='hard'||foes.length!==1||
+    !Tt(u)||u.j.zone||u.j.pending||u.j.charge||u.j.red?.flight||u.j.fusionReserve||u.j.reactDodge||
+    hazards().some(h=>h.f!==u.f&&dist(u,h)<=h.maxRad))return null;
+ const target=foes[0],floor=Layer.floorOf(u),goalFloor=Layer.floorOf(target);
+ if(floor===goalFloor)return null;
+ const originTower=floor?Layer.buildingAt(u.c,u.r):null,goalTower=goalFloor?Layer.buildingAt(target.c,target.r):null;
+ const tower=floor?originTower:goalTower;
+ const dir=floor?(originTower!==goalTower?-1:Math.sign(goalFloor-floor)):1;
+ if(!tower||!dir)return null;
+ const current=score(u);
+ // Real landing and strictly better topology routes retain old priority.
+ // In particular stepping off one's currently occupied stair and then
+ // stepping back down is lawful and must not be classified as a loop.
+ if(!Number.isFinite(current)||route.some(p=>p.land||score(p)+1e-6<current))return null;
+ const stairs=cellsOf(tower).filter(p=>{
+  const info=Layer.stairsAt(p.c,p.r,floor);
+  return info&&Math.sign(info.floor-floor)===dir;
+ });
+ if(!stairs.length||!stairs.every(p=>Math.max(Math.abs(p.c-u.c),Math.abs(p.r-u.r))===1&&
+    World.here(u.f,p.c,p.r)&&World.canStand(u,p.c,p.r,null,floor)&&!Layer.routeLanding(u,p.c,p.r,floor)))return null;
+ // No valid stair landing or useful route now. Spend a genuine recovery
+ // action instead of paying for equal-distance pacing; replan afterward.
+ const options=[];
+ if(valid(u,'heal')){
+  const q=healingQuote(u);
+  if(q.amount>0||q.canArm)options.push({k:'heal',b:null,s:220+Math.min(100,q.amount*.2)+(q.canArm?120:0)});
+ }
+ if(valid(u,'rest')&&u.mana<u.mmana)options.push({k:'rest',b:null,s:220+Math.min(50,u.mmana-u.mana)});
+ return options.sort((a,b)=>b.s-a.s);
+}
 function layerMoves(u,all=false){
  const foes=strategicEnemies(u),route=World.routes(u,u.mk==='shikigami'?(u.spd||3):undefined);
  const score=p=>Math.min(Infinity,...foes.map(f=>layerTopoDistance(p.land||p,f)));
+ const support=layerBlockedStairSupport(u,foes,route,score);
+ if(support)return all?support:support[0];
  const options=route.filter(p=>Number.isFinite(score(p))).map(p=>({k:'move',b:p,s:300-score(p)})).sort((a,b)=>b.s-a.s);
  return all?options:options[0];
 }
@@ -20693,7 +20729,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.71',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.72',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
