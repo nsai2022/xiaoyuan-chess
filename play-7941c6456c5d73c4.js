@@ -4321,7 +4321,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.55</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.56</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -9460,7 +9460,9 @@ function observeDuelHit(actor,target,key,lost,nominal,completedAction=null){
  if(!beliefDuel()||!actor||!target||X(actor.f,target))return;
  const direct=actor.j?actor:ownerOf(actor);
  if(direct?.j){
-  const r=beliefEvent(direct,target,{kind:'probe',skill:key,lost:Math.max(0,lost),nominal:Math.max(0,nominal)});
+  const contact=P.shinjuku&&direct.ut==='sukuna'&&(P.ad[direct.f]||'hard')==='hard'&&actor===direct&&target.ut==='gojo'&&lost>0&&['fist','reinforce','heavy','throw','黑闪'].includes(key)&&it(actor,target)<=1
+   ?[actor.c,actor.r,target.c,target.r]:null;
+  const r=beliefEvent(direct,target,{kind:'probe',skill:key,lost:Math.max(0,lost),nominal:Math.max(0,nominal),...(contact?{contact,contactBlocked:!z(target.c+Math.sign(target.c-actor.c),target.r+Math.sign(target.r-actor.r))}:{})});
   const probeKey=key==='黑闪'?'fist':key==='redLoop'?'red':key;
   const context=observedContext(direct,target),p=r.probes[probeKey]||(r.probes[probeKey]={});
   const q=p[context]||(p[context]={n:0,misses:0,mean:1,last:0});
@@ -9470,7 +9472,9 @@ function observeDuelHit(actor,target,key,lost,nominal,completedAction=null){
  }
  const defender=target.j?target:ownerOf(target);
  if(defender?.j&&defender!==direct){
-  const r=beliefEvent(defender,actor,{kind:'received',skill:key,lost:Math.max(0,lost)});
+  const contact=P.shinjuku&&defender.ut==='sukuna'&&(P.ad[defender.f]||'hard')==='hard'&&target===defender&&actor.ut==='gojo'&&lost>0&&['fist','reinforce','heavy','throw','黑闪'].includes(key)&&it(actor,target)<=1
+   ?[target.c,target.r,actor.c,actor.r]:null;
+  const r=beliefEvent(defender,actor,{kind:'received',skill:key,lost:Math.max(0,lost),...(contact?{contact,contactBlocked:!z(target.c+Math.sign(target.c-actor.c),target.r+Math.sign(target.r-actor.r))}:{})});
   const a=r.skills[key]||(r.skills[key]={seen:0,last:0});
   a.seen++;a.last=P.rnd;
   r.lastReceived={kind:key,rnd:P.rnd,lost:Math.max(0,lost)};
@@ -10438,7 +10442,7 @@ function beliefPlan(u,all=false){
    if(P.shinjuku&&!w.concealed&&skillKeys.has('red')&&!ownRed&&d<=4&&!w.stunned&&u.mana>=cePrice(u,values.redBaseCost)+cePrice(u,values.redLoopCost)+35&&!publicSplit(u,w)&&beliefProbe(u,w,'red').mean>.3){
     const closePressure=d<=2&&(w.amp||['fist','heavy','reinforce','throw'].includes(w.action?.kind));
     const score=210+(w.action?.kind==='world'?80:0)+(closePressure?115:d<=2?70:0)+(j.focus?25:0)+(j.rct<values.armRegenRctMin?45:0)-(ownBlue.length?60:0);
-    attempt('red',{loopRed:true,targetId:w.id,c:w.c,r:w.r},score,0,50);
+    attempt('red',{loopRed:true,targetId:w.id,c:w.c,r:w.r,...(diff==='hard'&&w.known===true&&!loopRear(u,w)?{publicRearInvalid:true}:{})},score,0,50);
    }
    if(hasOrbs){
     const dx=w.c-u.c,dy=w.r-u.r,len=Math.hypot(dx,dy)||1;
@@ -11388,6 +11392,40 @@ if(G&&endgameMode&&currentlyKnown&&j.brain>=brainLimit()&&ap===1&&main.stunned&&
     const score=lead.s;lead.s=replacement.s;replacement.s=score;
     result.sort((a,b)=>b.s-a.s);
    }
+  }
+ }
+ // A repeated real exchange against opposing board edges has no usable
+ // shove direction. Only reconsider an already-ranked one-step flank
+ // which leaves contact, resources and threat unchanged but opens a
+ // physically valid push lane. Do not invent a follow-up or guarantee a hit.
+ if(endgameMode&&!G&&ap===2&&j.amp&&j.signed&&j.armLost&&j.worldReady&&
+    currentlyKnown&&foes.filter(w=>w.known&&!w.concealed&&w.hp>0).length===1&&
+    beliefInfinity(main)&&it(u,main)===1&&!publicSplit(u,main)&&!main.stunned&&!main.zone&&!main.action&&
+    !j.zone&&!j.pending&&!j.charge&&!j.burn&&!j.loan&&!j.stun&&!u.jStun&&!j.stagger&&
+    !main.orbs?.length&&!hazards().some(h=>dist(h,u)<=h.maxRad||dist(h,main)<=h.maxRad)&&
+    !P.mobs.some(m=>m.ownerId===u.id&&m.hp>0&&m.mk==='shikigami')&&
+    result[0]?.k==='reinforce'&&result[0].b?.id===main.id&&
+    opts.every(o=>['move','rest','fist','reinforce'].includes(o.k))&&legal('reinforce')&&
+    values.reinforcePush===1&&u.mana>=cost(u,'reinforce')&&main.hp>2*(u.dmg+values.reinforceDmg)){
+  const pushFrom=p=>({c:main.c+Math.sign(main.c-p.c),r:main.r+Math.sign(main.r-p.r)});
+  const returnPush={c:u.c+Math.sign(u.c-main.c),r:u.r+Math.sign(u.r-main.r)};
+  const oldPush=pushFrom(u),recent=mem.observations.filter(e=>e.other===main.id&&P.rnd-e.rnd<=3&&e.contact);
+  const same=recent.every(e=>e.contact[0]===u.c&&e.contact[1]===u.r&&e.contact[2]===main.c&&e.contact[3]===main.r);
+  const incoming=recent.filter(e=>e.kind==='received'&&e.skill==='throw'&&e.lost>0&&e.contactBlocked===true);
+  const ownHit=recent.some(e=>e.kind==='probe'&&e.skill==='reinforce'&&e.lost>0&&e.contactBlocked===true&&e.rnd<P.rnd);
+  const movedSince=mem.lastOwnMove&&recent.length&&mem.lastOwnMove.rnd>=recent[0].rnd;
+  if(!z(oldPush.c,oldPush.r)&&!z(returnPush.c,returnPush.r)&&same&&ownHit&&incoming.length>=2&&
+     new Set(incoming.map(e=>e.rnd)).size>=2&&!movedSince){
+   const flank=result.find(o=>{
+    if(o.k!=='move'||o.b?.unknown||!Array.isArray(o.b?.path)||o.b.path.length!==2||it(o.b,main)!==1||
+       obsThreat(o.b)>danger||sukunaMeleeRisk(u,main,o.b)>meleeNow||publicSplit(o.b,main))return false;
+    const lane=pushFrom(o.b);
+    return z(lane.c,lane.r)&&World.here(u.f,lane.c,lane.r)&&dist(u,lane)<=values.perceptionDist&&!publicSplit(main,lane)&&
+      it(o.b,lane)>1&&!rubbleOccupants(lane.c,lane.r).some(v=>v!==u&&(X(u.f,v)||perceptionAllows(u,v)))&&
+      o.b.path.every(p=>World.here(u.f,p.c,p.r)&&!hazards().some(h=>dist(h,p)<=h.maxRad))&&
+      !hazards().some(h=>dist(h,lane)<=h.maxRad);
+   });
+   if(flank){const i=result.indexOf(flank),lead=result[0],score=lead.s;lead.s=flank.s;flank.s=score;result[0]=flank;result[i]=lead}
   }
  }
  return all?result:result[0];
@@ -12853,11 +12891,15 @@ function advanceRedFlight(u,maxSteps=Number.MAX_SAFE_INTEGER,waterVisuals=null){
  if(flight.index>=flight.path.length&&red.flight)detonateRed(u,red);
  return true;
 }
-function loopFlightPath(u,red,target){
- const from=point(red),direct=point(target),dx=Math.sign(target.c-u.c),dy=Math.sign(target.r-u.r);
+function loopRear(u,target){
+ const dx=Math.sign(target.c-u.c),dy=Math.sign(target.r-u.r);
  if(!dx&&!dy)return null;
  const rear={c:target.c+dx,r:target.r+dy};
- if(!z(rear.c,rear.r)||split(from,rear))return null;
+ return z(rear.c,rear.r)?rear:null;
+}
+function loopFlightPath(u,red,target){
+ const from=point(red),direct=point(target),rear=loopRear(u,target);
+ if(!rear||split(from,rear))return null;
  const seen=new Set([from.c+','+from.r]),queue=[[from]],limit=12;
  while(queue.length){
   const path=queue.shift(),cur=path[path.length-1];
@@ -14854,7 +14896,7 @@ function beliefFreeAI(u,offer){
   const activeMaho=findShikigami(u,'mahoraga'),analysisNeed=P.shinjuku&&!j.mahoDead&&(j.wheelOn&&j.adapt<4||activeMaho&&activeMaho.actLeft>0);
   const response=P.shinjuku&&!G&&domainThreat&&!j.zone&&j.brain<brainLimit()&&ap>0&&u.mana>=cost(u,'shrine');
   if(fusionCanStop)free('amp',2200);
-  else if(!G&&main&&P.shinjuku&&(P.ad[u.f]||'hard')==='hard'&&ap>0&&!domainThreat&&(()=>{const q=sukunaWorldQuote(u,main);return j.worldReady&&q&&(q.lethal||q.urgent)&&u.mana>=cost(u,j.signed?'world':'worldVow')})())free('amp',2180);
+  else if(!G&&main&&P.shinjuku&&(P.ad[u.f]||'hard')==='hard'&&ap>0&&!domainThreat&&(()=>{const q=sukunaWorldQuote(u,main);return j.worldReady&&(!j.signed||!j.armLost)&&q&&(q.lethal||q.urgent)&&u.mana>=cost(u,j.signed?'world':'worldVow')})())free('amp',2180);
   else if(response||(!preserve&&(domainThreat||j.wheelOn||j.worldReady||activeMaho)&&ap>0)||analysisNeed&&!j.ampContact&&u.hp>u.mhp*.25&&!j.zone)free('amp',1960);
  }
  if(G&&canControlOrbs(u)){
@@ -14979,6 +15021,9 @@ function offerAI(u,offer){
  if(!list.length)return;
  for(const a of list.slice(0,4)){
   const {k,b,out}=a;
+  // Keep the scored shortlist and its random draws intact. Do not enqueue
+  // an impossible board-edge return already established from a visible target.
+  if(deferLoop&&k==='red'&&b?.loopRed&&b.publicRearInvalid===true)continue;
   if(k==='orbReallocate'){
    offer(900+a.s,'duelOrb',u,['orb','out',b.amount,b.orbId],done=>{
     if(P.shinjuku&&blue(u)&&(P.ad[u.f]||'hard')==='hard'&&Va.duelOrb(u,'orb','out',b.amount,b.orbId)){
@@ -19835,7 +19880,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.55',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.56',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
