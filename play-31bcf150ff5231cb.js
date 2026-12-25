@@ -4445,7 +4445,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.79</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.80</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -11549,6 +11549,19 @@ if(G&&endgameMode&&currentlyKnown&&j.brain>=brainLimit()&&ap===1&&main.stunned&&
   const lethal=opts.some(o=>o.estimate?.targetId===main.id&&o.estimate.damage>=main.hp&&o.k!=='prep');
   if(firstPossible&&threat>=u.hp&&u.hp+heal.amount>threat&&u.mana>=heal.cost&&worldAimPoint(main,u,'worldVow')&&!lethal)
    attempt('heal',null,640);
+  // The same actual witnessed first-vow window may remain lethal after
+  // spending the first AP. A payable brace is a real alternative to an
+  // insufficient or unaffordable heal; do not presume an enemy will cast.
+  if(firstPossible&&ap===1&&seen.observeSpace.last>=P.rnd-1&&threat>=u.hp&&
+     foes.length===1&&layerSame(u,main)&&!lethal&&!j.brace&&!j.reactArmed&&!j.reactDodge&&!u.reserveGuard&&
+     !j.charge&&!j.stagger&&!j.stun&&!u.jStun&&!j.fusionReserve&&!ownRed?.flight&&
+     !hazards().some(h=>h.f!==u.f&&dist(u,h)<=h.maxRad)&&
+     !(legal('heal')&&u.hp+heal.amount>threat)&&legal('brace')&&
+     !opts.some(o=>['brace','reserveBrace','reserveDodge'].includes(o.k))){
+   const aim=worldAimPoint(main,u,'worldVow');
+   const guarded=Math.max(1,Math.round(threat*(1-Math.max(0,Math.min(90,values.braceReducePct))/100)));
+   if(aim&&rayHits(main,aim,'worldVow',[u]).length&&u.hp>guarded)attempt('brace',null,640);
+  }
   // A witnessed shikigami attack can act on its own point before the owner
   // recalls it and strikes. Only quote the joint risk from current public
   // geometry and last-round actual injury, not enemy resources or readiness.
@@ -20939,7 +20952,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.79',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.80',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
