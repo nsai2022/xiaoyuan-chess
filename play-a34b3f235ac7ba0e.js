@@ -4321,7 +4321,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.60</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.61</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -10917,7 +10917,15 @@ function beliefPlan(u,all=false){
    // field orb. If another currently visible target permits a second
    // paid orb action in this very turn, a few CE of premium buys actual
    // setup value; otherwise a cheaper physical kill wins the comparison.
-   if(existing.some(q=>['blue','red','purple'].includes(q.k)&&q.estimate.price<=chosen.price))continue;
+   const samePrice=existing.filter(q=>['blue','red','purple'].includes(q.k)&&q.estimate.price<=chosen.price);
+   // A minimum-output lethal Blue may already be the ordinary ranked offer.
+   // Reuse that accepted legal option instead of skipping the comparison
+   // and paying for Red's irrelevant overkill. Preserve a prepared spell
+   // and any current Blue+Red pair planning in the pre-existing gates.
+   const reused=best?.k==='red'&&chosen.kind==='blue'&&chosen.direct>=w.hp&&!j.chantBoost&&!ownBlue.length&&!ownRed&&
+     samePrice.every(q=>q.k==='blue')&&
+     best.estimate.price>chosen.price?samePrice.find(q=>q.k==='blue'&&q.estimate.price===chosen.price&&q.out===chosen.out):null;
+   if(samePrice.length&&!reused)continue;
    const next=chosen.kind==='blue'?'red':'blue';
    const usefulOrb=ap>=2&&visible.some(v=>v.id!==w.id&&byId.has(v.id)&&!publicSplit(u,v)&&
      ((chosen.kind==='blue'&&ownRed&&!ownRed.flight||chosen.kind==='red'&&ownBlue.length)&&!j.cd.purple&&u.mana>=chosen.price+cost(u,'purple')||
@@ -10931,7 +10939,8 @@ function beliefPlan(u,all=false){
     // of killing Agito over a higher priority lethal main-character action.
     const replace=new Set(existing.filter(q=>['blue','red','purple'].includes(q.k)&&q.estimate.price>chosen.price));
     for(let i=opts.length-1;i>=0;i--)if(replace.has(opts[i]))opts.splice(i,1);
-    opts.push({k:chosen.kind,b:target,out:chosen.out,s:best.s,estimate:{price:chosen.price,damage:w.hp,targetId:w.id,meta:{direct:chosen.direct,rubbleHits:chosen.nearby}}});
+    if(reused)reused.s=best.s;
+    else opts.push({k:chosen.kind,b:target,out:chosen.out,s:best.s,estimate:{price:chosen.price,damage:w.hp,targetId:w.id,meta:{direct:chosen.direct,rubbleHits:chosen.nearby}}});
    }else if(chosen.nearby>0&&chosen.total>=w.hp){
     // No direct lethal option exists. A legal visible rubble trajectory is
     // a real low-cost finish candidate, below an already legal main kill.
@@ -11452,6 +11461,40 @@ if(G&&endgameMode&&currentlyKnown&&j.brain>=brainLimit()&&ap===1&&main.stunned&&
      return !!o&&o.estimate?.targetId===main.id&&o.estimate.damage>=120&&o.estimate.price<=original?.estimate?.price;
     });
     if(replacement){const index=result.indexOf(replacement),score=lead.s;lead.s=replacement.s;replacement.s=score;result[0]=replacement;result[index]=lead}
+   }
+  }
+ }
+ // A guaranteed two-action finish of an ordinary adjacent summon is
+ // preferable to nonlethal Blue setup when Red is cooling down and there
+ // is no more urgent action. Use only an already ranked fist; the next
+ // action is independently requoted from the actual hit result.
+ if(endgameMode&&G&&ap===2&&currentlyKnown&&foes.length===2&&mainDistance>1&&j.cd.red>0&&
+    !ownBlue.length&&!ownRed&&!j.chantBoost&&!j.armLost&&!j.zone&&!j.pending&&!j.charge&&!j.fusionReserve&&
+    !j.burn&&!j.loan&&!j.amp&&!j.stagger&&!j.openingVeil&&!main.zone&&!main.stunned&&!castThreat&&!declarationThreat&&
+    danger===0&&u.hp>Math.max(u.mhp*.65,observedBurst*1.5)&&
+    !hazards().some(h=>h.f!==u.f&&dist(u,h)<=h.maxRad)&&
+    !opts.some(o=>foes.some(w=>w.known&&!w.concealed&&w.hp>0&&o.estimate?.targetId===w.id&&o.estimate.damage>=w.hp))&&
+    legal('fist')&&legal('blue')){
+  const w=foes.find(v=>v.known&&!v.concealed&&v.sk==='agito'&&it(u,v)<=1&&!publicSplit(u,v));
+  const target=w&&byId.get(w.id),top=result[0];
+  const fist=w&&result.find(o=>o.k==='fist'&&o.b?.id===w.id),ordinary=opts.find(o=>o.k==='fist'&&o.b===fist?.b);
+  const active=mem.gojoFinisherGoal&&!['abandoned','complete'].includes(mem.gojoFinisherGoal.stage);
+  const topBlue=top?.k==='blue'&&!top.b?.orbTarget&&(top.b?.id===w?.id||
+    top.b?.blueGroup&&top.b.points.every(p=>!foes.some(v=>!v.concealed&&cellsOf(v).some(c=>dist(c,p)<.01))&&
+     !rubbleOccupants(p.c,p.r).some(v=>X(u.f,v)||['wall','wb','bw','res'].includes(v.type)&&World.canHit(u.f,v))));
+  if(w&&target&&fist&&ordinary&&topBlue&&!active&&targetable(u,target,'blue')&&
+     orbCost('blue',100)<=outputCap(u)&&values.blueFistCost<=outputCap(u)&&
+     !beliefProbe(u,w,'fist').misses&&!beliefProbe(u,w,'blue').misses){
+   const fistDmg=Math.round(u.dmg)+Math.round(values.blueFistBonus),fistPrice=cost(u,'fist')+cePrice(u,values.blueFistCost);
+   const remaining=w.hp-fistDmg;
+   if(fistDmg>0&&values.blueFistBonus>0&&ordinary.estimate.damage>=fistDmg&&remaining>0&&
+     (top.b?.blueGroup||orbDmg('blue',top.out??50)+fistDmg<w.hp)&&
+     w.hp>orbDmg('blue',maxAffordableOut(u,'blue'))&&
+     w.hp<=fistDmg+orbDmg('blue',100)){
+    let enough=false;
+    for(let out=1;out<=100;out++)if(blueAllowed(u,out)&&orbDmg('blue',out)>=remaining&&
+      orbCost('blue',out)<=outputCap(u)&&u.mana>=fistPrice+cePrice(u,orbCost('blue',out))){enough=true;break}
+    if(enough){const i=result.indexOf(fist),rank=top.s;top.s=fist.s;fist.s=rank;result[0]=fist;result[i]=top}
    }
   }
  }
@@ -19961,7 +20004,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.60',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.61',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
