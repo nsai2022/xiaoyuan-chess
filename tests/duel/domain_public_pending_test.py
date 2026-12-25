@@ -27,11 +27,19 @@ with sync_playwright() as pw:
    ok(Va.duelCast(g,'void',null,null,null),'public declaration failed');ok(Va.duelCast(g,'fist',s,null,null),'post-declaration physical action failed');
    const rec=D.getBeliefState(s).opponents[String(g.id)];
    ok(rec.skills.void?.seen>=1&&rec.skills.fist?.seen>=1,'separate action history missing '+JSON.stringify(rec.skills));
-   ok(rec.visible.action.kind==='void'&&Object.keys(rec.visible.action).sort().join(',')==='aim,kind,rnd','visible pending overwritten or leaked hidden readiness');
+   // A currently visible domain declaration has a public pending marker.
+   // Require the exact public schema, including nested aim, so private
+   // readiness/output/CE/reservations cannot silently enter this record.
+   const visiblePending=rec.visible.action;
+   ok(visiblePending?.kind==='void'&&visiblePending.pending===true&&visiblePending.rnd===P.rnd&&
+      Object.keys(visiblePending).sort().join(',')==='aim,kind,pending,rnd'&&
+      Object.keys(visiblePending.aim).sort().join(',')==='c,r'&&
+      visiblePending.aim.c===g.j.pending.c&&visiblePending.aim.r===g.j.pending.r,
+      'visible pending overwritten or leaked hidden readiness '+JSON.stringify(visiblePending));
    P.turn='red';s.acts=0;P.pl.red.ap=2;
    const choices=D.plan(s,true).map(x=>x.k);ok(choices.some(x=>['shrine','shrineCompact','shrineClosed'].includes(x)),'S failed to offer legal response to public pending');
    const pending=JSON.parse(JSON.stringify(rec.visible.action));
-   P.ad.red='normal';ok(D.getBeliefState(s).opponents[String(g.id)].visible.action?.kind==='void','normal lost public pending');
+   P.ad.red='normal';ok(JSON.stringify(D.getBeliefState(s).opponents[String(g.id)].visible.action)===JSON.stringify(pending),'normal lost exact public pending or leaked readiness');
    const legacy=rec.lastAction&&P.rnd-rec.lastAction.rnd<=1?rec.lastAction:null;
    P.ad.red='easy';ok(JSON.stringify(D.getBeliefState(s).opponents[String(g.id)].visible.action)===JSON.stringify(legacy),'easy observation behavior changed');
    P.ad.red='hard';P.shinjuku=false;ok(JSON.stringify(D.getBeliefState(s).opponents[String(g.id)].visible.action)===JSON.stringify(legacy),'free observation behavior changed');

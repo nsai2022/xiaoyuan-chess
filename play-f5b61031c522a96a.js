@@ -4445,7 +4445,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.78</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.79</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -11495,7 +11495,25 @@ function beliefPlan(u,all=false){
  }
  moveCandidates.sort((a,b)=>b.s-a.s);opts.push(...moveCandidates.slice(0,4).filter(o=>o.s>0));
  if(P.shinjuku&&!G&&skillKeys.has('shadowStep')&&typeof shadowRoutes==='function'){
-  const step=shadowRoutes(u).map(b=>({b,s:45+(mainDistance-it(b,main))*28+(danger-obsThreat(b))*.55})).sort((a,b)=>b.s-a.s)[0];
+  const shadowOptions=shadowRoutes(u).map(b=>({b,s:45+(mainDistance-it(b,main))*28+(danger-obsThreat(b))*.55})).sort((a,b)=>b.s-a.s);
+  let step=shadowOptions[0];
+  // Do not lose a live sure-hit on a tied stair entrance when the actual
+  // landing is upstairs. Preserve real escape options and all other ranks.
+  const q=j.zone,landing=step?.b?.land;
+  if(Layer.active()&&diff==='hard'&&landing&&!layerSame(landing,u)&&q?.batched&&q.ttl>0&&q.sureInner!==false&&
+     values.domainUpkeep<=outputCap(u)&&u.mana>=cost(u,'shadowStep')+cePrice(u,values.domainUpkeep)&&
+     inside(q,u)&&foes.length===1&&main.ut==='gojo'&&main.known===true&&!main.concealed&&inside(q,main)&&
+     !castThreat&&!fusionDanger&&!meleeCritical&&!healUrgent&&!j.pending&&!j.charge&&!j.stun&&!j.stagger&&!u.jStun&&
+     !(main.orbs||[]).length&&!['prep','purple','chant','vow','burst','world','fire'].includes(main.action?.kind)&&
+     u.hp>Math.max(rawMeleeNow*1.7,observedBurst*1.22)&&
+     !hazards().some(h=>h.f!==u.f&&dist(u,h)<=h.maxRad)){
+   const keep=shadowOptions.find(o=>{
+    const p=o.b.land||o.b;
+    return o.s===step.s&&!o.b.unknown&&layerSame(p,u)&&inside(q,p)&&obsThreat(p)<=danger&&
+     sukunaMeleeRisk(u,main,p)<=rawMeleeNow&&!hazards().some(h=>h.f!==u.f&&dist(p,h)<=h.maxRad);
+   });
+   if(keep)step=keep;
+  }
   if(step&&step.s>(moveCandidates[0]?.s||0)+35)attempt('shadowStep',step.b,step.s);
  }
  if(gojoDomainFight&&!j.zone&&!j.pending&&j.brain+1<brainLimit()&&!low&&u.mana<cost(u,gojoDomainMode)+(j.burn?cost(u,'repair'):0)+12&&u.mana<u.mmana-45)attempt('rest',null,main.zone?275:300);
@@ -20921,7 +20939,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.78',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.79',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
