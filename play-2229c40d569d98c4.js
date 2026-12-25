@@ -4321,7 +4321,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.54</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.55</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -9350,6 +9350,7 @@ function rangedDamage(base,d,range){
 return Math.round(base*(1-.3*Math.max(0,Math.min(1,(d-1)/Math.max(1,range-1)))));
 }
 const Duel=(()=>{
+const mahoSpatialAttackDamage=195;
 const defaults={gojoHp:2500,gojoMana:250,gojoDmg:85,gojoMove:4,sukunaHp:2850,sukunaMana:500,sukunaDmg:90,sukunaMove:4,domainHp:600,domainTtl:5,hurtCollapse:420,fistCritPct:15,parryPct:40,counterPct:35,mahoHp:950,agitoHp:460,burstDmg1:320,burstDmg2:720,burstRad1:4.2,burstRad2:9.5,vowTurns:2,fireTurns:2,purpleTurns:0,breakWorld:320,breakFire:420,breakVow:520,blueBaseCost:15,blueBaseDmg:120,blueBasePull:2,redBaseCost:28,redBaseDmg:200,redBasePush:3,redSlamDmg:80,redLoopBaseDmg:145,orbHoldCost:6,redLoopCost:8,orbBaseRad:3,orbBaseSteps:1,chantRctPct:80,chantRctCost:36,armBreakDmg:380,armRegenRctMin:75,armRegenCost:20,braceCost:8,braceReducePct:45,braceLatePct:18,perceptionDist:10,veilPerceptionDist:4,healRctRatio:80,prepCost:18,prepBoostPct:35,blueFistBonus:25,blueFistCost:6,rubbleDmg:75,bridgeHp:90,buildingHp:160,bluePullLowRange:1,bluePullMidRange:2,bluePullMaxRange:3,blueProjRadBase:1,blueProjRadChant:2.3,blueProjGravBase:4,blueProjGravChant:26,maxBlueOrbs:8,blueGroupMax:4,blueSharedOutput:100,blueVectorMax:3,redFlightEnds:2,fusionUnchantedPct:70,fusionFalloffPct:35,fusionSelfPct:22,fusionChantCost:76,blueChantCost:18,dodgeReserveCost:0,gojoOutputCap:200,sukunaOutputCap:220,gojoEfficiency:100,sixEyesEfficiency:140,sukunaEfficiency:100,reinforceCost:8,reinforceDmg:35,reinforcePush:1,blackFlashRctGain:25,ampTechniquePct:45,domainBrainLimit:5,domainInjuryCollapse:420,domainShinjukuTtl:12,domainUpkeep:6,domainMiniOuterRad:1.25,domainReverseOuterHp:950,domainMiniOuterHp:1600,domainInnerHp:600,domainReverseInnerHp:220,domainOuterPressure:720,domainSacrificeMul:1.65,domainShrineDmg:170,domainVoidDmg:125,domainCompactRad:5,domainSimpleHp:220,domainBasketHp:300,domainFlowerHp:170,domainFlowerPct:75,domainDelayInfo:2,domainDelayPower:300,hiddenAdaptCost:18,hiddenVoidExposureThreshold:2,mahoRescueCost:75,rctStreamHealPct:25,rctStreamDrain:4,adaptBeatGain:.5,redAdaptHitGain:.5,redAdaptBeatGain:.05,mahoManifestCost:25,mahoShadowRescueCost:75,mahoArmDamage:420,mahoArmRange:8,mahoNeutralRange:2,mahoBreakRange:2,mahoSpaceHits:2,agitoRegenPool:120,agitoRegenHp:220,agitoRegenCostPer100:14,rabbitHp:35,rabbitCost:25,rabbitTurns:2,rabbitSightScale:50,waterCost:26,waterDmg:140,waterSpeed:5,waterUnitRadius:.30,duelThrowWallDmg:120,blueGroupTtl:2,duelThrowDmg:65,duelThrowCost:8,shadowStepCost:12,shadowStepRange:4,duelThrowSteps:2,loopBlackFlashBonus:15};
 
 
@@ -11024,7 +11025,7 @@ if(G&&endgameMode&&currentlyKnown&&j.brain>=brainLimit()&&ap===1&&main.stunned&&
     const {w,rec}=dangerMaho[0];
     // An already lost arm cannot be severed again; ordinary spatial attack
     // is 195 at most. Never reuse a previously observed 420 arm-cut injury.
-    const spatial=Math.min(195,rec.lastReceived.lost),combined=threat+spatial;
+    const spatial=Math.min(mahoSpatialAttackDamage,rec.lastReceived.lost),combined=threat+spatial;
     const escape=routes.some(p=>!p.unknown&&(it(p,w)>8||publicSplit(p,w)));
     if(combined>=u.hp&&!escape&&!hazards().some(h=>dist(h,u)<=h.maxRad||dist(h,w)<=h.maxRad)){
      const pct=Math.max(0,Math.min(90,j.brace?.pct??values.braceReducePct));
@@ -12121,7 +12122,7 @@ function advanceAdapt2(owner,maho,foe=null){
   j.worldReady=true;
   Qt((owner.c+.5)*v,(owner.r+.1)*v,'空间适应完成 · 解锁世界斩!','#ef4444',true,0,'boom');
   if(foe&&foe.hp>0&&!split(maho,foe)&&it(maho,foe)<=8){
-   hit(maho,foe,195,'adapted');
+   hit(maho,foe,mahoSpatialAttackDamage,'adapted');
    fx(maho,'adapted',foe,680);
   }
  }
@@ -13893,7 +13894,7 @@ function shikigamiAction(owner,id,action,target){
   m.actLeft--;
   const spatial=m.sk==='mahoraga'&&m.adaptStage>=2,armAim=action==='spaceArm',wasInfinity=infinity(tgt),armBefore=!!tgt.j?.armLost;
   const skill=m.sk==='mahoraga'?(spatial?'adapted':'mahoSlash'):'agito';
-  const landed=hit(m,tgt,armAim?values.mahoArmDamage:spatial?195:m.dmg,skill,tgt.ut==='devourer'||at(tgt)>1?a:null);
+  const landed=hit(m,tgt,armAim?values.mahoArmDamage:spatial?mahoSpatialAttackDamage:m.dmg,skill,tgt.ut==='devourer'||at(tgt)>1?a:null);
   if(armAim)m.lastArmStrike={targetId:tgt.id,landed,threshold:values.armBreakDmg,severed:!armBefore&&!!tgt.j?.armLost,rnd:P.rnd};
   fx(m,skill,a,540);
   if(m.sk==='mahoraga'&&tgt.ut==='gojo'){
@@ -13988,12 +13989,12 @@ function tickShikigami(f){
    const d=it(m,tgt);
    const tCell=tgt.ut==='devourer'||at(tgt)>1?closestCell(m,tgt):null;
    if(d<=2&&!split(m,tgt)){
-    hit(m,tgt,m.adaptStage>=2?195:m.dmg,'mahoSlash',tCell);
+    hit(m,tgt,m.adaptStage>=2?mahoSpatialAttackDamage:m.dmg,'mahoSlash',tCell);
     fx(m,'mahoSlash',tCell||tgt,580);
     if(tgt.j?.charge)interruptCharge(tgt,'魔虚罗打断!');
     if(tgt.ut==='gojo'&&!ow.j.worldReady)advanceAdapt2(ow,m,tgt);
    }else if(m.adaptStage>=2&&d<=8&&!split(m,tgt)){
-    hit(m,tgt,195,'adapted',tCell);fx(m,'adapted',tCell||tgt,640);
+    hit(m,tgt,mahoSpatialAttackDamage,'adapted',tCell);fx(m,'adapted',tCell||tgt,640);
    }
   }
  }
@@ -14796,7 +14797,9 @@ function beliefFreeAI(u,offer){
     sukunaReadyPurpleRisk(u,m,rival)>=m.hp&&!hazards().some(h=>h.f!==m.f&&dist(m,h)<=h.maxRad)){
    const retained=(rival.orbs||[]).filter(o=>o.retainedCue===true&&!o.moving),
     uniqueRed=retained.find(o=>o.kind==='red'&&o.returning===null);
-   const lethalAttack=shikiTargets(u,m,'attack').a.some(q=>q.id===rival.id&&rival.hp<=Math.max(m.dmg||0,values.mahoArmDamage));
+   // The ordinary adapted strike and arm-sever are distinct legal actions.
+   const lethalAttack=rival.hp<=mahoSpatialAttackDamage&&shikiTargets(u,m,'attack').a.some(q=>q.id===rival.id)||
+    !rival.injuredArm&&rival.hp<=values.mahoArmDamage&&shikiTargets(u,m,'spaceArm').a.some(q=>q.id===rival.id);
    if(uniqueRed&&!lethalAttack&&retained.filter(o=>o.kind==='orb').length>1){
     const breaker=shikiTargets(u,m,'breakOrb').a.find(o=>o.id===rival.id&&o.kind==='red'&&o.orbId===uniqueRed.id);
     if(breaker)action=['breakOrb',breaker];
@@ -19832,7 +19835,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.54',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.55',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
