@@ -4445,7 +4445,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.77</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.78</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -10480,6 +10480,38 @@ function sukunaRescueAlternativeSafe(u,o){
  if(o.k==='shrink')return inside({...q,rad:q.closed?Math.max(3,q.rad-1):3},u);
  return ['brace','reserveBrace','rest','heal','expand','amp'].includes(o.k);
 }
+// The active inner radius, outer shell and enabled slashes are public board
+// effects (and inspector rows). A current received hit is stronger evidence
+// than forecasting hidden enemy resources or assuming the domain persists.
+function emergencyShrineStair(u,foes,byId,opts){
+ const j=u.j;
+ if(!Layer.active()||!P.shinjuku||u.ut!=='gojo'||(P.ad[u.f]||'hard')!=='hard'||Lt(u)!==1||Layer.floorOf(u)!==0||
+    foes.length!==1||!opts.length||opts.some(o=>o.k!=='move'&&o.k!=='rest')||
+    j.zone||j.pending||j.charge||j.burn||j.loan||j.amp||j.def||j.brace||j.reactArmed||j.reactDodge||
+    j.rctStream||j.chantBoost||j.stun||j.stagger||u.jStun||u.reserveGuard||u.guard||j.red||blueOrbs(u).length||j.fusionReserve)return null;
+ const foe=foes[0],target=byId.get(foe.id);
+ if(foe.ut!=='sukuna'||foe.known!==true||foe.concealed||!foe.zone||!target||!layerSame(u,foe))return null;
+ // Only read the same live public geometry that front/inspectRows display.
+ const shown=target.j?.zone;
+ if(!shown||!(shown.ttl>0)||shown.closed||shown.sureInner===false||!layerSame(shown,u))return null;
+ const area={...foe.zone,rad:shown.rad};
+ if(!inside(area,u)||!inside(area,foe))return null;
+ const received=beliefMemory(u).observations.filter(e=>e.other===foe.id&&e.kind==='received'&&e.skill==='shrine'&&e.rnd===P.rnd&&e.lost>0).at(-1);
+ const nominal=Math.round(values.domainShrineDmg*Math.pow(7/Math.max(3,area.rad),.8));
+ if(!received||Math.min(received.lost,nominal)<u.hp)return null;
+ if(['heal','simple','flower','brace','reserveBrace','void','voidMini','voidReverse','repair'].some(k=>keys(u).includes(k)&&valid(u,k)))return null;
+ // Never substitute a climb for an available useful attack merely because the
+ // old scorer ranked it low. A reserved projectile dodge doesn't stop sure-hit.
+ if(['fist','reinforce','heavy','throw','blue','red','purple','chant','warp','burst'].some(k=>keys(u).includes(k)&&valid(u,k)&&targetable(u,target,k)))return null;
+ const route=World.routes(u);
+ if(route.some(p=>layerSame(area,p.land||p)&&!inside(area,p.land||p)))return null;
+ if(hazards().some(h=>h.f!==u.f&&dist(u,h)<=h.maxRad))return null;
+ const stairs=route.filter(p=>p.land&&Layer.floorOf(p.land)>0&&!layerSame(area,p.land)&&
+  !p.unknown&&World.cost(u,p.c,p.r)===1&&Layer.buildingAt(p.land.c,p.land.r)?.hp>0&&
+  !hazards().some(h=>h.f!==u.f&&dist(p.land,h)<=h.maxRad));
+ const b=stairs.sort((a,b)=>dist(u,a)-dist(u,b))[0];
+ return b?{k:'move',b,s:Math.max(...opts.map(o=>o.s))+1}:null;
+}
 function beliefPlan(u,all=false){
  if(!Tt(u)||u.j.charge)return all?[]:undefined;
  if(layerNeedsRoute(u))return layerMoves(u,all);
@@ -11604,6 +11636,8 @@ if(G&&endgameMode&&currentlyKnown&&j.brain>=brainLimit()&&ap===1&&main.stunned&&
   const {anchor}=waterAssessment.terrainDefense;
   attempt('blueChantBoost',{c:anchor.c,r:anchor.r,orbId:anchor.id},740);
  }
+ const emergencyStair=emergencyShrineStair(u,foes,byId,opts);
+ if(emergencyStair)return all?[emergencyStair]:emergencyStair;
  opts.sort((a,b)=>b.s-a.s);
  const shortlist=opts.slice(0,6);
  function follow(o){
@@ -20887,7 +20921,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.77',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.78',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
