@@ -4321,7 +4321,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.59</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.60</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -12456,6 +12456,14 @@ function blueTotal(u){return blueOrbs(u).reduce((sum,orb)=>sum+(orb.out??50),0)}
 function blueRoom(u,orb=null){return P.shinjuku?Math.max(0,Math.min(values.blueSharedOutput,100)-blueTotal(u)+(orb?(orb.out??50):0)):100}
 function blueAllowed(u,out,count=1){return !P.shinjuku||blueOrbs(u).length+count<=Math.min(8,values.maxBlueOrbs)&&out*count<=blueRoom(u)}
 function blueGroundOK(u,p,skill='blue'){return !!(p&&Number.isInteger(p.c)&&Number.isInteger(p.r)&&z(p.c,p.r)&&World.here(u.f,p.c,p.r)&&!split(u,p)&&it(u,p)<=skills[skill][3])}
+// Ordinary Blue/Red may be aimed at an empty board cell. Existing field
+// orbs do not occupy a chess square; entities use the same public visibility
+// as the ordinary target picker rather than introducing a hidden-unit probe.
+function groundOrbOK(u,p,k){
+ return !!(u&&blue(u)&&['blue','red'].includes(k)&&blueGroundOK(u,p,k)&&
+  (p.c!==u.c||p.r!==u.r)&&
+  !rubbleOccupants(p.c,p.r).some(w=>w===u||X(u.f,w)||World.canHit(u.f,w)));
+}
 function currentBlueOrb(u,ref=null){
  if(!u?.j||!P.pcs.includes(u))return null;
  const orb=ref==null?u.j.orb:blueOrbs(u).find(o=>o===ref||typeof ref==='number'&&o.id===ref);
@@ -13209,6 +13217,11 @@ function cast(u,k,b,cell=null,out=null){
  if(busy()||acting()||P.anim||P.inMenu||P.over||!P.pcs.includes(u)||!keys(u).includes(k)||!valid(u,k))return false;
  const j=u.j,q=j.zone;
  if(['rabbit','manifestMaho','agito'].includes(k)&&!summonLandingAvailable(u))return false;
+ const ground=!!b?.groundOrb;
+ if(ground){
+  if(b.orbTarget||b.blueGroup||b.delayedRed||b.loopRed||!groundOrbOK(u,{c:b.c,r:b.r},k))return false;
+  b={c:b.c,r:b.r,groundOrb:true};cell=null;
+ }
  let isOrbTgt=!!(b?.orbTarget&&['cut','cleave','water'].includes(k)),orbIntercept=false;
  const loopLaunch=!!(P.shinjuku&&k==='red'&&b?.loopRed),loopTarget=loopLaunch?attackables(u).find(w=>w.id===b.targetId&&w.hp>0&&!w.away):null;
  const loopPath=loopTarget&&targetable(u,loopTarget,'red')?loopFlightPath(u,point(u),loopTarget):null;
@@ -13247,10 +13260,10 @@ function cast(u,k,b,cell=null,out=null){
   const block=movingOrbSlashBlocker(u,b,k);
   if(block){if(!attackables(u).includes(block.entity))return false;b=block.entity;cell=block.cell;isOrbTgt=false;orbIntercept=true}
  }
- else if(group||delayed){}
+ else if(group||delayed||ground){}
  else if(isAimRay(k)){if(!targetable(u,b,k))return false}
  else if(k!=='shell'&&skills[k][3]&&(!attackables(u).includes(b)||!targetable(u,b,k)))return false;
- if(P.shinjuku&&!group&&!delayed&&!isOrbTgt&&!orbIntercept&&['blue','red','cut'].includes(k)&&b?.j)b=guardRedirect(u,b);
+ if(P.shinjuku&&!group&&!delayed&&!ground&&!isOrbTgt&&!orbIntercept&&['blue','red','cut'].includes(k)&&b?.j)b=guardRedirect(u,b);
  const shadowQuote=k==='reserveShadowRescue'?shadowRescueQuote(u):null;
  if(k==='reserveShadowRescue'&&!shadowQuote)return false;
  const isFreeAmp=k==='amp'&&j.amp||isFreeDomainAction(u,k)||isFreeSupportAction(u,k);
@@ -13479,8 +13492,8 @@ function cast(u,k,b,cell=null,out=null){
     fresh.push(addBlueOrb(u,p,{ttl:P.shinjuku?Math.max(1,values.blueGroupTtl):1,out:curOut,chanted:hadPrep,hold:false,holdPaid:false,paid,pulsedRound:P.rnd,freshTurn:P.rnd}));
    }
   }else{
-   hit(u,b,dmg,k,hitCell);
-   const p=steps>0&&movable(u,b,'blue')?dragIn(u,b,steps):loc;
+   if(!ground)hit(u,b,dmg,k,hitCell);
+   const p=!ground&&steps>0&&movable(u,b,'blue')?dragIn(u,b,steps):loc;
    fresh.push(addBlueOrb(u,p,{ttl:1,out:curOut,chanted:hadPrep,hold:false,holdPaid:false,paid,pulsedRound:P.rnd,freshTurn:P.rnd}));
   }
   suction(u);
@@ -13500,10 +13513,10 @@ function cast(u,k,b,cell=null,out=null){
     flight:{kind:'delayed',path:redPath??gridCrossings(u,loc).map(point),index:0,ends:Math.max(1,values.redFlightEnds),damage:dmg,steps,slam,origin:point(u),trail:[point(u)],...(anchorId!=null?{anchorId}:{})}}));
    advanceRedFlight(u,1);return true;
   }
-  hit(u,b,dmg,k,hitCell);
+  if(!ground)hit(u,b,dmg,k,hitCell);
   const e=fx(u,k,loc);e.out=curOut;
-  if(steps>0&&movable(u,b,'red'))knockback(u,b,steps,260,'red',slam);
-  replaceRedOrb(u,makeBlueOrb(loc,{ttl:1,out:curOut,chanted:hadPrep,hold:false,holdPaid:false,loop:false,targetId:b.id,paid,pulsedRound:P.rnd,freshTurn:P.rnd}));
+  if(!ground&&steps>0&&movable(u,b,'red'))knockback(u,b,steps,260,'red',slam);
+  replaceRedOrb(u,makeBlueOrb(loc,{ttl:1,out:curOut,chanted:hadPrep,hold:false,holdPaid:false,loop:false,targetId:ground?null:b.id,paid,pulsedRound:P.rnd,freshTurn:P.rnd}));
   Sh.add(3+curOut/25,200,1);if(P.snd)he(210,60,.22,'sawtooth');return true;
  }
  case 'purple':{
@@ -15161,6 +15174,10 @@ function preview(u){
    }
    if(!pushed&&z(w.c,w.r))a.push({...point(w),id:w.id,t:w.type});
   }
+  if(blue(u)&&['blue','red'].includes(k)&&!blueGroupAim&&!redDelayAim&&valid(u,k)&&
+     (k!=='blue'||blueAllowed(u,castPower.blue))){
+   for(let c=0;c<n;c++)for(let r=0;r<rows();r++)if(groundOrbOK(u,{c,r},k))m.push({c,r,groundOrb:true});
+  }
   if(!blue(u)&&['cut','cleave','water'].includes(k)){
    for(const w of enemies(u)){
     if(w.ut!=='gojo'||!w.j)continue;
@@ -15207,6 +15224,7 @@ function hint(){
  }
  const q=liveFreeIntent();
  if(q)return '⚡ '+(q.active?'确认或取消':'末行动后打开')+'「'+intentTitle(q)+'」 · 不会自动施术';
+ if(['blue','red'].includes(chosen)&&!blueGroupAim&&!redDelayAim)return '🎯 点击高亮敌人攻击，或点击高亮空格释放「'+label(chosen)+'」';
  if(!Y()&&!P.over&&P.pl[P.turn]?.ap<=0&&canFreeTurn(P.turn))return '⚡ 独立式神仍可行动 · 用完自动结束回合';
  return '';
 }
@@ -15689,6 +15707,10 @@ function click(c,r,px,py){
    return true;
   }
   if(targets.length){strike(targets[0],chosen||'fist');return true}
+  if(['blue','red'].includes(chosen)&&!blueGroupAim&&!redDelayAim){
+   const p=P.moves.find(p=>p.groundOrb&&p.c===c&&p.r===r);
+   if(p){use(u,chosen,p);return true}
+  }
  }else if(!P.tool){
   const hitO=findOwnOrbAt(c,r);
   if(hitO){
@@ -19939,7 +19961,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.59',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.60',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
