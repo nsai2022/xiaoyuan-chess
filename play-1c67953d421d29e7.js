@@ -4445,7 +4445,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.72</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.73</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -11690,11 +11690,11 @@ if(G&&endgameMode&&currentlyKnown&&j.brain>=brainLimit()&&ap===1&&main.stunned&&
    p.path.every(x=>World.here(u.f,x.c,x.r)&&!publicSplit(x,main)&&!hazards().some(h=>h.f!==u.f&&dist(x,h)<=h.maxRad));
   const riskAt=p=>{const raw=sukunaMeleeRisk(u,main,p);return netLoop?Math.min(raw,Math.max(110,observedBurst)):raw};
   const visibleOrbs=retreatOrbs.map(o=>({id:o.id,c:o.c,r:o.r,kind:o.kind,moving:o.moving,retainedCue:o.retainedCue}));
-  if(ap===2&&meleeCritical&&mainDistance<=1&&(
+  if(ap===2&&meleeCritical&&(mainDistance<=1||escapeTactic?.kind==='signedBlockedWorld')&&(
     escapeContext&&opts.some(o=>o.k==='fist'&&o.estimate?.targetId===main.id&&o.estimate.damage===0)&&
      opts.every(o=>o.k==='move'||o.k==='rest'||o.k==='fist'&&o.estimate?.targetId===main.id&&o.estimate.damage===0)||
     escapeTactic&&opts.every(o=>['move','rest','heal','amp','brace','reserveBrace'].includes(o.k)))){
-   for(const o of result)if(o.k==='move'&&it(o.b,main)>1&&pathSafe(o.b)&&escapeEquivalent(o.b)){
+   for(const o of result)if(o.k==='move'&&(it(o.b,main)>1||escapeTactic?.kind==='signedBlockedWorld')&&pathSafe(o.b)&&escapeEquivalent(o.b)){
     const after=riskAt(o.b),threatAfter=obsThreat(o.b);
     if(after<meleeNow&&!sukunaCriticalMelee(u,after,netLoop)&&threatAfter<=danger)
      o.criticalEscape={targetId:main.id,target:point(main),targetHp:main.hp,orbs:visibleOrbs,ownerHp:u.hp,ownerCe:u.mana,
@@ -11707,7 +11707,7 @@ if(G&&endgameMode&&currentlyKnown&&j.brain>=brainLimit()&&ap===1&&main.stunned&&
     prior.target?.c===main.c&&prior.target?.r===main.r&&JSON.stringify(prior.orbs)===JSON.stringify(visibleOrbs)&&
     prior.riskAfter===meleeNow&&prior.dangerAfter===danger&&lead?.k==='move'&&lead.b.c===ownMove.from?.c&&lead.b.r===ownMove.from?.r&&
     riskAt(lead.b)===prior.riskBefore&&obsThreat(lead.b)===prior.dangerBefore&&pathSafe(lead.b)&&escapeEquivalent(lead.b)&&
-    opts.every(o=>o.k==='rest'||o.k==='move'&&it(o.b,main)<=1&&riskAt(o.b)>meleeNow&&obsThreat(o.b)>=danger&&
+    opts.every(o=>o.k==='rest'||o.k==='move'&&(it(o.b,main)<=1||escapeTactic?.kind==='signedBlockedWorld')&&riskAt(o.b)>meleeNow&&obsThreat(o.b)>=danger&&
       sukunaCriticalMelee(u,riskAt(o.b),netLoop)&&(escapeTactic?.kind!=='signedBlockedWorld'||pathSafe(o.b)&&escapeEquivalent(o.b)))){
    const recovery=result.find(o=>o.k==='rest'&&legal('rest')&&u.mmana-u.mana>=50);
    if(recovery){const index=result.indexOf(recovery),score=lead.s;lead.s=recovery.s;recovery.s=score;result[0]=recovery;result[index]=lead;}
@@ -20729,7 +20729,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.72',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.73',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
