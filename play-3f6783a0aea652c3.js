@@ -4441,7 +4441,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.65</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.66</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -17963,19 +17963,17 @@ function action(e,p,t){
   if(!blocked&&p>=hitP){
    const p2=Math.min(1,(p-hitP)/(1-hitP));
    M.save();M.translate(targetX,0);
-   if(p2<.36){
-    const fa=1-p2/.36,len=1.68*(.82+.32*ease(p2/.36));
-    glow(0,0,1.08*fa,'#ff1838aa');
-    for(const [ang0,mul] of [[e.tilt||-.24,1],[(e.tilt||-.24)+.92,.72]]){
-     M.save();M.rotate(ang0);
-     line(-len*mul,0,len*mul,0,'#06020a',.15*fa);
-     line(-len*mul*.95,0,len*mul*.95,0,'#ff1838',.09*fa);
-     line(-len*mul*.88,0,len*mul*.88,0,'#ffffff',.038*fa);
-     M.restore();
-    }
-    sparks(p2/.36,'#ff1838',16);
+   if(p2<.34){
+    const fa=1-p2/.34,len=1.75*(.85+.3*ease(p2/.34));
+    glow(0,0,1.15*fa,'#ff1838bb');
+    M.save();M.rotate(e.tilt||-.22);
+    line(-len,0,len,0,'#06020a',.14*fa);
+    line(-len*.96,0,len*.96,0,'#ff1838',.085*fa);
+    line(-len*.9,0,len*.9,0,'#ffffff',.036*fa);
+    M.restore();
+    sparks(p2/.34,'#ff1838',16);
    }
-   if(p2<.44)groundWave(p2/.44,'#ff1838',1.8);
+   if(p2<.44)groundWave(p2/.44,'#ff1838',1.85);
    M.restore();
   }
  }else if(['cleave','web','agito','mahoSlash','adapted'].includes(k)&&d>.05){
@@ -18767,12 +18765,14 @@ function blackFlashFrame(t){
    return;
   }
  }
- const ct=effects.find(e=>e.xid===x&&e.k==='cut'&&e.landed>0&&!e.jolted&&t-e.start>=e.ms*(e.hitP||.14));
+ const ct=effects.find(e=>{if(e.xid!==x||e.k!=='cut'||!(e.landed>0))return false;const st0=e.ms*(e.hitP||.14);return t-e.start>=st0&&t-e.start<Math.min(e.ms,st0+56/J())});
  if(ct&&visiblePt(ct.b)){
-  ct.jolted=true;
-  const ang=Math.atan2(ct.b.r-ct.a.r,ct.b.c-ct.a.c);
-  let sd=ct.seed||11;Sh.add(3.2,115,0,ang,()=>rand(++sd));
-  triggerJolt(2.8,110,ang);
+  const ang=Math.atan2(ct.b.r-ct.a.r,ct.b.c-ct.a.c)+(ct.tilt||-.22);
+  if(!ct.froze){ct.froze=true;startFreeze(t,56,4.8,145,ang)}
+  const dt=(t-ct.start-ct.ms*(ct.hitP||.14))*J(),cx=(ct.b.c+.5)*v,cy=(ct.b.r+.5)*v;
+  if(dt<28)impactBW(cx,cy,ang,dt/28,11,W,H,L,'slash');
+  else impactCrimson(cx,cy,ang,(dt-28)/28,17,W,H,L,'slash');
+  return;
  }
  const cl=effects.find(e=>e.xid===x&&e.k==='cleave'&&e.landed>0&&t>=e.start&&t<e.start+e.ms);
  if(cl&&visiblePt(cl.b)){
