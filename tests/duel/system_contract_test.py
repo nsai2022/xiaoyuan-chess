@@ -64,11 +64,41 @@ async candidate=>{const{P,D,World,ok,boot,fixture,idle,finish}=qa;await boot();
  const out={};
  async function punch(a){const hp=a.t.hp,ce=a.g.mana,ap=P.pl.black.ap;ok(api.Va.duelCast(a.g,'fist',a.t),'actual fist accepted');await idle();
  return {lost:hp-a.t.hp,ce:ce-a.g.mana,ap:ap-P.pl.black.ap,position:[a.t.c,a.t.r],progress:a.s.j.phenomena.blue.progress,hidden:a.s.j.hiddenAdapt?.progress?.blue??null,red:a.s.j.phenomena.red.progress,strike:a.g.j.lastStrike,bf:a.g.j.bfCount,adapted:a.s.j.adapts.blue}}
- out.visible=await punch(make());ok(out.visible.lost===208&&out.visible.strike.tech===38&&out.visible.progress===(candidate?1:0)&&out.visible.ap===1,'positive actual blue BF');
- out.wall=await punch(make({wall:true}));ok(out.wall.lost===288&&out.wall.progress===(candidate?1:0),'derived BF collision must not increment again');
+ out.visible=await punch(make());ok(out.visible.lost===298&&out.visible.strike.phys===170&&out.visible.strike.tech===128&&out.visible.strike.manaCost===22&&out.visible.ce===-8&&out.visible.bf===1&&out.visible.progress===(candidate?1:0)&&out.visible.ap===1,'positive actual blue BF');
+ out.wall=await punch(make({wall:true}));ok(out.wall.lost===378&&out.wall.strike.phys===170&&out.wall.strike.tech===128&&out.wall.strike.manaCost===22&&out.wall.ce===-8&&out.wall.ap===1&&out.wall.progress===(candidate?1:0),'derived BF collision must not increment again');
 
- out.amp=await punch(make({amp:true}));ok(out.amp.lost===170&&out.amp.strike.tech===0&&out.amp.progress===0,'neutralized technique erroneously counted');
- out.partialMaho=await punch(make({maho:true,progress:1}));ok(out.partialMaho.lost===191&&out.partialMaho.strike.tech===21&&out.partialMaho.progress===2,'genuine partial Maho contact');
+ out.amp=await punch(make({amp:true}));ok(out.amp.lost===170&&out.amp.strike.phys===170&&out.amp.strike.tech===0&&out.amp.strike.manaCost===22&&out.amp.ce===-8&&out.amp.ap===1&&out.amp.progress===0,'neutralized technique erroneously counted');
+ out.partialMaho=await punch(make({maho:true,progress:1}));ok(out.partialMaho.lost===240&&out.partialMaho.strike.phys===170&&out.partialMaho.strike.tech===70&&out.partialMaho.strike.manaCost===22&&out.partialMaho.ce===-8&&out.partialMaho.ap===1&&out.partialMaho.progress===2,'genuine partial Maho contact');
+ return out;
+}
+""",
+    'blue_fist_pull': r"""
+async()=>{const{P,D,World,ok,boot,fixture,idle,until}=qa;await boot();
+ const out={};
+ function make({adj=false,ce=100,wall=false,bf=false,maho=false}={}){
+  const [g,s]=fixture(4,4,adj?5:6,4);
+  P.rnd=20;P.shinjuku=true;g.j.openingVeil=false;g.mana=ce;D.values.fistCritPct=bf?100:0;D.values.parryPct=0;
+  let t=s;
+  if(maho){s.c=s.rx=10;s.r=s.ry=9;World.arrive(s);t=D.makeShikigami('mahoraga','red',6,4,s);P.mobs.push(t);World.arrive(t);s.j.adapts.blue=1;const ph=s.j.phenomena.blue;ph.progress=1;ph.seen=true;ph.done=false;s.j.wheelOn=true;}
+  if(wall)ok(D.spawnTerrain('building',5,4),'public wall creation');
+  return {g,s,t};
+ }
+ async function actual(a){
+  const hp=a.t.hp,ce=a.g.mana,ap=P.pl.black.ap,acts=a.g.acts;
+  const accepted=api.Va.duelCast(a.g,'fist',a.t);
+  await idle();await until(()=>!D.sliding(),'real pull did not settle');
+  return {accepted:!!accepted,lost:hp-a.t.hp,ce:ce-a.g.mana,ap:ap-P.pl.black.ap,acts:a.g.acts-acts,pos:[a.t.c,a.t.r],render:[a.t.rx,a.t.ry],strike:a.g.j.lastStrike??null,adapt:a.s.j.phenomena.blue.progress,bf:a.g.j.bfCount};
+ }
+ out.remote=await actual(make());
+ ok(out.remote.accepted&&out.remote.lost===170&&out.remote.ce===22&&out.remote.ap===1&&out.remote.acts===1&&out.remote.pos.join()==='5,4'&&out.remote.render.join()==='5,4'&&out.remote.strike.remote===true&&out.remote.strike.phys===85&&out.remote.strike.tech===85&&out.remote.strike.pulled.from.c===6&&out.remote.strike.pulled.to.c===5,'actual paid remote Blue Fist '+JSON.stringify(out.remote));
+ for(const [name,o] of [['wall',{wall:true}],['lowCE',{ce:21}]]){
+  const r=out[name]=await actual(make(o));
+  ok(!r.accepted&&r.lost===0&&r.ce===0&&r.ap===0&&r.acts===0&&r.pos.join()==='6,4'&&r.render.join()==='6,4'&&!r.strike,'unaffordable or publicly blocked remote changed state '+JSON.stringify(r));
+ }
+ out.adjNoCE=await actual(make({adj:true,ce:0}));
+ ok(out.adjNoCE.accepted&&out.adjNoCE.lost===85&&out.adjNoCE.ce===0&&out.adjNoCE.ap===1&&out.adjNoCE.acts===1&&out.adjNoCE.pos.join()==='5,4'&&out.adjNoCE.strike.phys===85&&out.adjNoCE.strike.tech===0&&!out.adjNoCE.strike.blueUsed,'physical-only fallback '+JSON.stringify(out.adjNoCE));
+ out.partialBF=await actual(make({bf:true,maho:true}));
+ ok(out.partialBF.accepted&&out.partialBF.lost===240&&out.partialBF.ce===-8&&out.partialBF.ap===1&&out.partialBF.acts===1&&out.partialBF.bf===1&&out.partialBF.strike.isBF&&out.partialBF.strike.manaCost===22&&out.partialBF.strike.phys===170&&out.partialBF.strike.tech===70&&out.partialBF.strike.remote===true&&out.partialBF.strike.pulled.from.c===6&&out.partialBF.strike.pulled.to.c===5&&out.partialBF.pos.join()==='6,4'&&out.partialBF.render.join()==='6,4'&&out.partialBF.adapt===2,'actual partial adaptation remote BF '+JSON.stringify(out.partialBF));
  return out;
 }
 """,
