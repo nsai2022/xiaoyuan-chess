@@ -4445,7 +4445,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.74</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.75</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -11488,6 +11488,28 @@ if(G&&endgameMode&&currentlyKnown&&j.brain>=brainLimit()&&ap===1&&main.stunned&&
   const gain=sukunaOpenShrineCoverageGain(u,main);
   if(gain>0)attempt('expand',null,95+Math.min(100,gain*.22));
  }
+ // When all available paid offers merely reposition or recover a tiny
+ // amount of CE, an affordable same-turn prepared ray is a real alternative.
+ // Do not treat held Blue/Red as a prerequisite or discount an actual
+ // possible defensive reaction. The second action is independently planned.
+ if(endgameMode&&G&&ap===2&&currentlyKnown&&foes.length===1&&j.brain>=brainLimit()&&
+    !j.zone&&!main.zone&&!j.pending&&!declarationThreat&&!preservingCombo&&!j.fusionReserve&&!ownRed?.flight&&
+    !j.armLost&&!j.burn&&!j.loan&&!j.amp&&!j.charge&&!j.stagger&&!j.stun&&!u.jStun&&!j.chantBoost&&!j.openingVeil&&
+    main.amp&&main.injuredArm&&!main.stunned&&!publicSplit(u,main)&&mainDistance>1&&
+    !(mem.gojoFinisherGoal&&!['abandoned','complete'].includes(mem.gojoFinisherGoal.stage))&&
+    !hazards().some(h=>h.f!==u.f&&dist(u,h)<=h.maxRad)&&
+    !foes.some(w=>w.action&&['world','fire','purple','chant','vow','brace','reserveBrace','reserveDodge'].includes(w.action.kind))&&
+    !mem.observations.some(e=>e.other===main.id&&e.kind==='action'&&['brace','reserveBrace','reserveDodge'].includes(e.skill)&&P.rnd-e.rnd<=1)&&
+    u.hp>Math.max(u.mhp*.39,observedBurst*1.25,danger*2)&&
+    opts.length&&opts.every(o=>o.k==='move'||o.k==='rest')&&opts.some(o=>o.k==='rest')&&
+    u.mmana-u.mana<=cost(u,'prep')&&legal('prep')&&prepSkill(u,'chant')==='chant'&&
+    !j.cd.chant&&nominalCost(u,'chant')<=outputCap(u)&&u.mana>=cost(u,'prep')+cost(u,'chant')&&
+    targetable(u,byId.get(main.id),'chant')&&rayHits(u,main,'chant',[main]).length){
+  const quote=expected(main,'chant',Math.round(1140*(1+values.prepBoostPct/100)));
+  const guarded=Math.round(quote*(1-Math.max(0,Math.min(90,values.braceReducePct,100))/100));
+  if(quote>=main.hp&&guarded>=main.hp*.5&&!beliefProbe(u,main,'chant').misses)
+   attempt('prep',null,Math.max(...opts.map(o=>o.s))+Math.min(100,guarded*.12),0,'chant');
+ }
  opts.sort((a,b)=>b.s-a.s);
  const shortlist=opts.slice(0,6);
  function follow(o){
@@ -15642,6 +15664,19 @@ function beliefFreeAI(u,offer){
    }
   }
   if(!action&&Layer.active()){const p=layerMoves(m)?.b;if(p)action=['move',p]}
+  // Learning the spatial solution does not remove Mahoraga's independent
+  // arm strike. If the existing planner has already chosen an ordinary
+  // spatial attack, upgrade only the exact same publicly known target when
+  // the actual arm strike is legal and meaningfully stronger. Preserve
+  // existing lethal attacks, observed defenses, orb protection and movement.
+  if(action?.[0]==='attack'&&P.shinjuku&&u.ut==='sukuna'&&(P.ad[u.f]||'hard')==='hard'&&
+    m.sk==='mahoraga'&&m.adaptStage>=2&&u.j.worldReady&&rival?.known&&!rival.concealed&&
+    rival.ut==='gojo'&&rival.injuredArm===false&&rival.hp>mahoSpatialAttackDamage&&action[1]?.id===rival.id&&
+    values.mahoArmDamage>mahoSpatialAttackDamage&&values.mahoArmDamage>=values.armBreakDmg&&
+    rival.action?.kind!=='brace'&&!beliefMemory(u).observations.some(e=>e.other===rival.id&&e.kind==='action'&&e.skill==='brace'&&e.rnd===P.rnd&&e.turn!==u.f)){
+   const target=shikiTargets(u,m,'spaceArm').a.find(q=>q.id===action[1].id&&q.t===action[1].t&&q.c===action[1].c&&q.r===action[1].r&&layerSame(q,action[1]));
+   if(target)action=['spaceArm',target];
+  }
   if(!action)continue;
   offer(action[0]==='move'?1700:2050,'duelShikigami',u,[m.id,...action],done=>{if(Va.duelShikigami(u,m.id,...action)){zn();setTimeout(done,Math.max(70,settle()))}else done()});
  }
@@ -20757,7 +20792,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.74',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.75',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
