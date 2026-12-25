@@ -4321,7 +4321,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.56</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.57</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -11426,6 +11426,33 @@ if(G&&endgameMode&&currentlyKnown&&j.brain>=brainLimit()&&ap===1&&main.stunned&&
       !hazards().some(h=>dist(h,lane)<=h.maxRad);
    });
    if(flank){const i=result.indexOf(flank),lead=result[0],score=lead.s;lead.s=flank.s;flank.s=score;result[0]=flank;result[i]=lead}
+  }
+ }
+ // A live held anchor previously lost a real Red to this observed
+ // opponent's Water. Only a new public exact trace that remains
+ // uncatchable even with boost may prefer an already-ranked effective
+ // direct Red over another exposed setup. The opponent's future choice,
+ // private resources, and any successful alternate trajectory are unknown.
+ if(endgameMode&&G&&currentlyKnown&&publicShadows&&ap>=1&&!ownRed&&!j.zone&&!j.pending&&!j.charge&&!j.fusionReserve&&!main.stunned&&!main.burn&&!main.zone&&
+    lead?.k==='red'&&lead.b?.delayedRed&&(!lead.terminalGoal||lead.terminalGoal.stage==='flight')){
+  const anchors=ownBlue.filter(o=>o.hold&&(o.out??50)>=65&&o.c===lead.b.c&&o.r===lead.b.r);
+  const anchor=anchors.length===1?anchors[0]:null;
+  const history=anchor&&(mem.waterOutcomes||[]).filter(e=>e.shot?.ownerId===main.id&&e.red?.anchorId===anchor.id&&
+    e.red?.flightKind==='delayed'&&e.red?.endpoint?.c===anchor.c&&e.red?.endpoint?.r===anchor.r&&
+    e.shot?.targetOrbId===e.red?.id&&P.rnd-e.rnd>=0&&P.rnd-e.rnd<=4).at(-1);
+  const first=anchor&&gridCrossings(u,anchor)[0];
+  if(history?.outcome==='redDestroyed'&&history.actualOrbId===history.red.id&&first&&World.here(u.f,first.c,first.r)&&!publicSplit(u,main)&&!publicSplit(u,anchor)&&
+      it(main,first)<=skills.water[3]&&!hazards().some(h=>dist(h,u)<=h.maxRad)){
+   const normal=quoteWater(u,first,anchor,anchor.out??50),boosted=quoteWater(u,first,anchor,anchor.out??50,[],true);
+   if(normal?.exact&&normal.hitTarget&&!normal.intercepted&&boosted?.exact&&boosted.hitTarget&&!boosted.intercepted){
+    const original=opts.find(o=>o.k==='red'&&o.b===lead.b&&o.out===lead.out);
+    const replacement=result.find(r=>{
+     if(r.k!=='red'||r.b?.id!==main.id||r.b.delayedRed||r.b.loopRed||r.b.orbTarget)return false;
+     const o=opts.find(o=>o.k==='red'&&o.b===r.b&&o.out===r.out);
+     return !!o&&o.estimate?.targetId===main.id&&o.estimate.damage>=120&&o.estimate.price<=original?.estimate?.price;
+    });
+    if(replacement){const index=result.indexOf(replacement),score=lead.s;lead.s=replacement.s;replacement.s=score;result[0]=replacement;result[index]=lead}
+   }
   }
  }
  return all?result:result[0];
@@ -19880,7 +19907,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.56',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.57',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
