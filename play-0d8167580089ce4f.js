@@ -4445,7 +4445,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.69</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.70</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -19111,10 +19111,12 @@ function front(t){
  const revealBreaks=new Set([...(scene?.sid===x?scene.shellBreaks||[]:[]),...effects.filter(e=>e.shellReveal)]);
  for(const e of revealBreaks)if(e.xid===x)paintSameBeatShell(e,t);
  for(const e of effects){
-  if(e.shellReveal||t<e.start||Layer.active()&&typeof LayerView!=='undefined'&&!LayerView.shows(e.k==='spray'?e.b:e.a))continue;
+  // Radial bursts are centered on the actual field contact, not the caster.
+  const anchor=e.k==='spray'||e.k==='burst1'||e.k==='burst2'?e.b:e.a;
+  if(e.shellReveal||t<e.start||Layer.active()&&typeof LayerView!=='undefined'&&!LayerView.shows(anchor))continue;
   const p=(t-e.start)/e.ms;
   if(e.k==='break'||e.k==='shrineBreak')action(e,p,t);
-  else drawInZone(e.k==='spray'?e.b:e.a,t,()=>action(e,p,t));
+  else drawInZone(anchor,t,()=>action(e,p,t));
  }
  for(const s of scars){
   if(s.k!=='bfShards'||t<s.start)continue;
@@ -20681,7 +20683,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.69',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.70',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
