@@ -1759,7 +1759,9 @@ const w=(u?.type==="piece"||u?.type==="wb")&&!u.away?dt(u.c,u.r):null;
 return w&&at(w)>1&&w.hp>0&&!Layer.isTower(w)?w:null;
 }
 function tn(t,e,n,o,a,r,i,l,c,weapon,mode={}){
-if(Layer.active()&&t&&n&&!Layer.same(mode.duelSource??t,n))return false;
+const rayGeometry=Layer.active()&&mode.duelRaySnapshot?Duel.frozenRayGeometry(mode.duelRaySnapshot,t,n):null;
+if(Layer.active()&&mode.duelRaySnapshot&&!rayGeometry)return false;
+if(Layer.active()&&t&&n&&!Layer.same(rayGeometry?.origin??mode.duelSource??t,rayGeometry?.targetGeometry??n))return false;
 if(!n||!t||mode?.area||!Number.isFinite(o)||o<=0||X(t.f,n))return damageEntity(t,e,n,o,a,r,i,l,c,weapon,false,false,mode);
 const target=containingBuilding(n), shell=target || (e==="wall"&&at(n)>1&&!Layer.isTower(n)?n:null);
 const source=Number.isFinite(r)?dt(r,i):containingBuilding(t)||dt(t.c,t.r);
@@ -1784,7 +1786,9 @@ if(destroyed&&left>0){
 return n===shell?destroyed:n.hp<=0;
 }
 function damageEntity(t, e, n, o, a, r, i, l, c,weapon,environment=false,covered=false,mode={}) {
-if(Layer.active()&&!environment&&t&&n&&!Layer.same(mode.duelSource??t,n))return false;
+const rayGeometry=Layer.active()&&mode.duelRaySnapshot?Duel.frozenRayGeometry(mode.duelRaySnapshot,t,n):null;
+if(Layer.active()&&mode.duelRaySnapshot&&!rayGeometry)return false;
+if(Layer.active()&&!environment&&t&&n&&!Layer.same(rayGeometry?.origin??mode.duelSource??t,rayGeometry?.targetGeometry??n))return false;
 if(n&&!World.canHit(t?.f,n))return false;
 if(!environment&&(e==='wall'||e==='wb')&&weapon!=='tankCrush'){o=Math.round(o*World.armor(t,e,weapon)*100)/100;if(o<=0)return false;}
 if(Tank.is(n)){o=Math.round(o*Tank.damageScale(t,n,r,i,weapon,mode)*100)/100;if(o<=0)return false;}
@@ -4441,7 +4445,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.68</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.69</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -12487,7 +12491,9 @@ function damagePacket(d,k){
  return {kind:k,parts:[{kind:physicalWeapons.has(k)?'physical':phenomenaWeapons.has(k)?'phenomenon':'technique',phenomenon:k,amount:Math.max(0,Number(d)||0)}]};
 }
 function guard(a,b,d,k,mode={}){
- if(split(a,b)&&k!=='shrine'&&k!=='burst1'&&k!=='burst2')return 0;
+ const geometry=mode.duelRaySnapshot?frozenRayGeometry(mode.duelRaySnapshot,a,b):null;
+ if(mode.duelRaySnapshot&&!geometry)return 0;
+ if(split(geometry?.origin??a,geometry?.targetGeometry??b)&&k!=='shrine'&&k!=='burst1'&&k!=='burst2')return 0;
  const packet=mode.duelPacket??damagePacket(d,k),nominal=packet.parts.reduce((sum,p)=>sum+p.amount,0),scale=nominal>0?d/nominal:0;
  const maho=b.mk==='shikigami'&&b.sk==='mahoraga';
  const ad=maho&&ownerOf(b)?.j?ensureAdapts(ownerOf(b).j):null;
@@ -12714,14 +12720,28 @@ function fx(u,k,b=u,ms=520){
 // set after its source dies. Nested fresh attacks retain their alive guard.
 let emissionPoint=null;
 function fromEmission(source,fn){const prev=emissionPoint;emissionPoint=source;try{return fn()}finally{emissionPoint=prev}}
-function hit(u,b,d,k,cell=null,derivedImpact=false,emitted=false,completedAction=null){
+// Only a real target in the precomputed launch ray may use its frozen
+// geometry. The opaque per-impact identity is never stored in game state.
+const emittedRayGeometry=new WeakSet();
+function captureRayGeometry(u,b,cell,origin){
+ if(!Layer.active()||!u||!b||u.hp<=0||b.hp<=0||!layerSame(u,b)||split(u,b))return null;
+ const targetGeometry=Layer.isTower(b)?b:Object.freeze({...point(b),id:b.id,type:b.type,ut:b.ut,size:at(b),...(b.ut==='devourer'?{trail:b.trail.map(p=>({...p}))}:{})});
+ const snapshot=Object.freeze({source:u,sourceId:u.id,target:b,targetId:b.id,origin:Object.freeze({...origin}),targetGeometry,cell:Object.freeze({...point(cell)})});
+ emittedRayGeometry.add(snapshot);return snapshot;
+}
+function frozenRayGeometry(snapshot,u,b){
+ return Layer.active()&&snapshot&&emittedRayGeometry.has(snapshot)&&snapshot.source===u&&snapshot.sourceId===u?.id&&snapshot.target===b&&snapshot.targetId===b?.id&&b.hp>0&&!b.away&&bt(b.type,b.id)===b?snapshot:null;
+}
+function hit(u,b,d,k,cell=null,derivedImpact=false,emitted=false,completedAction=null,raySnapshot=null){
  if(!(b.hp>0&&(u.hp>0||domainApplying||emitted)))return 0;
- if(!layerSame(emissionPoint||u,b))return 0;
- const before=b.hp,atHit=cell?point(cell):point(b),wheelEvidence=witnessedWheelContact(u,b,derivedImpact);
- const packet=damagePacket(d,k),mode={duelPacket:packet,duelDerivedImpact:derivedImpact,...(Layer.active()?{duelSource:emissionPoint||u,area:!!emissionPoint}: {})};
+ const geometry=frozenRayGeometry(raySnapshot,u,b);
+ if(raySnapshot&&!geometry)return 0;
+ if(!layerSame(geometry?.origin??emissionPoint??u,geometry?.targetGeometry??b))return 0;
+ const before=b.hp,atHit=geometry?.cell??(cell?point(cell):point(b)),wheelEvidence=witnessedWheelContact(u,b,derivedImpact);
+ const packet=damagePacket(d,k),mode={duelPacket:packet,duelDerivedImpact:derivedImpact,...(Layer.active()?{duelSource:geometry?.origin??emissionPoint??u,area:!!emissionPoint&&!geometry,...(geometry?{duelRaySnapshot:geometry}:{})}: {})};
  const total=packet.parts.reduce((sum,p)=>sum+p.amount,0);
  if(total<=0)return 0;
- tn(u,b.type,b,total,false,u.c,u.r,false,cell,k,mode);
+ tn(u,b.type,b,total,false,geometry?.origin.c??u.c,geometry?.origin.r??u.r,false,cell,k,mode);
  if(u.j?.lastStrike&&typeof d==='object'&&physicalWeapons.has(k))u.j.lastStrike.resolved=mode.duelResolved?.parts??[];
  const lost=before-Math.max(0,b.hp);
  observeDuelHit(u,b,k,lost,total,completedAction);
@@ -13268,6 +13288,9 @@ function triggerContactFusion(u,red,bOrb,actualRedPath=null,waterVisuals=null){
   caught.blueCenter=point(center);caught.blueOut=bOrb.out??50;caught.redStart=point(redTrail[0]);caught.redOut=red.out??50;caught.chain=true;caught.ms=1150/J();
  }else fuse(u,bOrb,red,center);
  const report={redId,blueId,center,chanted,radius,nominal,hits:[],rnd:P.rnd};
+ // The self recoil belongs to this actual collision, not to the later
+ // landing position produced by a tower destroyed during the same blast.
+ const selfDistanceAtImpact=Layer.active()?dist(center,u):null;
  const victims=[...P.pcs,...P.mobs,...P.walls,...P.wbs,...P.bws].filter(w=>w!==u&&w.hp>0&&!w.away&&!X(u.f,w)&&World.canHit(u.f,w));
  const unique=new Set(),priorBatch=domainApplying;domainApplying=true;
  try{
@@ -13280,10 +13303,13 @@ function triggerContactFusion(u,red,bOrb,actualRedPath=null,waterVisuals=null){
    const lost=fromEmission(center,()=>hit(u,w,amount,'burst2',w.ut==='devourer'||at(w)>1?cell:null));
    report.hits.push({id:w.id,amount,lost,distance:d});
   }
-  if(u.hp>0&&dist(center,u)<=radius){const d=dist(center,u),amount=Math.round(nominal*(1-values.fusionFalloffPct/100*d/radius)*values.fusionSelfPct/100);report.self=selfHit(u,amount,'self')}
+  const selfDistance=Layer.active()?selfDistanceAtImpact:dist(center,u);
+  if(u.hp>0&&(!Layer.active()||P.pcs.includes(u))&&selfDistance<=radius){
+   const amount=Math.round(nominal*(1-values.fusionFalloffPct/100*selfDistance/radius)*values.fusionSelfPct/100);report.self=selfHit(u,amount,'self')
+  }
  }finally{domainApplying=priorBatch}
  j.lastFusion=report;P.lastFusion=JSON.parse(JSON.stringify(report));
- const burstFx=fx(u,'burst2',center,980);burstFx.rad=radius;burstFx.focus=point(center);
+ const burstFx=Layer.active()?fromEmission(center,()=>fx(u,'burst2',center,980)):fx(u,'burst2',center,980);burstFx.rad=radius;burstFx.focus=point(center);
  // Delay only presentation records, not damage, RNG draws, commands, turn state or event logs.
  if(showChain){
   for(const e of effects)if(!beforeImpactFx.has(e)&&e.k!=='waterRedContact')e.start+=travelMs;
@@ -13604,17 +13630,22 @@ function worldHitProgress(a,b,hit){
 }
 function rayImpact(u,p,d,k){
  if(u.hp<=0)return;
- const hits=[],before=effects.length,seen=new Set();
- const impacts=rayHits(u,p,k).sort((a,b)=>a.proj-b.proj||a.b.id-b.b.id);
+ const hits=[],before=effects.length,seen=new Set(),origin=point(u),aim=layerTag(point(p),origin);
+ const impacts=rayHits(u,p,k).sort((a,b)=>a.proj-b.proj||a.b.id-b.b.id).map(row=>({...row,snapshot:Layer.active()?captureRayGeometry(u,row.b,row.cell,origin):null}));
  emittedImpactBatch(()=>{
-  for(const {b,cell,proj} of impacts){
+  for(const {b,cell,proj,snapshot} of impacts){
    if(seen.has(b.id))continue;
    seen.add(b.id);
-   const lost=hit(u,b,d,k,b.ut==='devourer'||at(b)>1?cell:null,false,true);
-   if(k==='world'&&lost>0)hits.push({c:cell.c,r:cell.r,id:b.id,lost,proj});
+   const impactCell=b.ut==='devourer'||at(b)>1?cell:null;
+   let lost=0;
+   if(snapshot){
+    try{lost=fromEmission(origin,()=>hit(u,b,d,k,impactCell,false,true,null,snapshot))}finally{emittedRayGeometry.delete(snapshot)}
+   }else if(!Layer.active())lost=hit(u,b,d,k,impactCell,false,true);
+   if(k==='world'&&lost>0)hits.push({c:cell.c,r:cell.r,...(snapshot?{floor:Layer.floorOf(snapshot.cell)}:{}),id:b.id,lost,proj});
   }
  });
- const e=fx(u,k,rayEnd(u,p,1.8),k==='world'?760:920);e.focus=point(p);
+ const e=fx(u,k,rayEnd(Layer.active()?origin:u,Layer.active()?aim:p,1.8),k==='world'?760:920);e.focus=Layer.active()?aim:point(p);
+ if(Layer.active())e.a=origin;
  if(k==='world'){
   e.landed=hits.reduce((sum,h)=>sum+h.lost,0);
   e.impacts=hits.map(h=>({...h,hitP:worldHitProgress(e.a,e.b,h)}));
@@ -13665,6 +13696,7 @@ function triggerBurstStage1(u,mult=1){
 function triggerBurstStage2(hObj){
  const owner=P.pcs.find(p=>p.id===hObj.ownerId&&p.hp>0);
  const src=owner||{id:hObj.ownerId,f:hObj.f,c:hObj.c,r:hObj.r,hp:1,ut:'gojo',j:{}};
+ const selfDistanceAtImpact=Layer.active()&&owner?dist(hObj,owner):null;
  const impacts=[...P.pcs,...P.mobs,...P.walls,...P.wbs,...P.bws].filter(w=>w.hp>0&&!w.away&&!X(hObj.f,w)&&World.canHit(hObj.f,w))
   .map(w=>({w,tCell:closestCell(hObj,w)})).filter(q=>q.tCell&&dist(hObj,q.tCell)<=hObj.maxRad),seen=new Set();
  emittedImpactBatch(()=>{
@@ -13673,7 +13705,7 @@ function triggerBurstStage2(hObj){
    const mult=w.mk==='shikigami'?2.6:1;
    fromEmission(hObj,()=>hit(src,w,Math.round(hObj.dmg2*mult),'burst2',w.ut==='devourer'||at(w)>1?tCell:null,false,true));
   }
-  if(owner&&owner.hp>0&&dist(hObj,owner)<=hObj.maxRad)selfHit(owner,Math.round(hObj.dmg2*.22),'self');
+  if(owner&&owner.hp>0&&(!Layer.active()||P.pcs.includes(owner))&&(Layer.active()?selfDistanceAtImpact:dist(hObj,owner))<=hObj.maxRad)selfHit(owner,Math.round(hObj.dmg2*.22),'self');
  });
  fromEmission(hObj,()=>fx(src,'burst2',hObj,980)).rad=hObj.maxRad;
  Sh.add(12,560,1);
@@ -19125,7 +19157,7 @@ function front(t){
   }
  }
 }
-return {stage,sliding,settling,advanceFreeIntent,cancelFreeIntent,sukunaFinalGoal,sukunaWorldQuote,tenShadowsActive,resolveDomainBeat,domainReadyPreview,domainShellRad,initialDomainGeometry,aiGojoCanDeclare,inDomainBatch,refreshDomainContacts,brainLimit,busy,acting,lockEnd,aiming,hint,blackFlashFrame,arrival,gridSample,reset,pause,sound,inspect,make,makeShikigami,makeTerrain,spawnTerrain,setupShinjukuTerrain,onTerrainDestroyed,drawTerrain,cast,orbAct,blueMove,bluePullRange,blueValidTargets,blueOrbs,blueTotal,blueRoom,currentFieldOrb,removeFieldOrb,clearBlueOrbs,combinedBluePath,advanceRedFlight,orbContact,triggerContactFusion,resolvePiercingWaterTrace,resolvePhase4Water,tryReservedDodge,simulateProjectileGravity,pullRubble,reactBrace,applyStagger,exposePhenomenon,scheduleEvent,resolveEvents,endTurn,perceptionWindow,triggerReservedBrace,advanceExposureBeat,tryReservedShadowRescue,shadowRescueQuote,rabbitBlocksLine,mahoNeutralized,shikigamiAction,shikiTargets,throwable,shadowRoutes,guardRedirect,launchWaterProjectile,resolveWaterProjectiles,hiddenAdaptExposure,tryReservedRescue,tickSupport,voidRescueReady,isFreeSupportAction,canFreeUnit,canFreeTurn,damagePacket,cePrice,recordCE,outputCap,healingQuote,guard,onDamage,onShikigamiDeath,onFighterDeath,tick,plan,move,speed,offerAI,offerFreeAI,click,panel,clear,preview,split,draw,drawFieldOrbs,drawShikigami,back,front,drawInZone,hiddenInClosedDomain,inspectRows,inspectShikigami,developerPanel,editGlobal,resetRules,reloadAssets,setBeliefAIEnabled,getBeliefState,observeDuelAction,observeDuelHit,beliefPlan,values,pullGhosts,rasterIdle:()=>!effects.length&&!scars.length&&!slides.length&&!callout&&!freeze&&!joltState&&!busy()&&!acting()&&!aiming()};
+return {stage,sliding,settling,frozenRayGeometry,advanceFreeIntent,cancelFreeIntent,sukunaFinalGoal,sukunaWorldQuote,tenShadowsActive,resolveDomainBeat,domainReadyPreview,domainShellRad,initialDomainGeometry,aiGojoCanDeclare,inDomainBatch,refreshDomainContacts,brainLimit,busy,acting,lockEnd,aiming,hint,blackFlashFrame,arrival,gridSample,reset,pause,sound,inspect,make,makeShikigami,makeTerrain,spawnTerrain,setupShinjukuTerrain,onTerrainDestroyed,drawTerrain,cast,orbAct,blueMove,bluePullRange,blueValidTargets,blueOrbs,blueTotal,blueRoom,currentFieldOrb,removeFieldOrb,clearBlueOrbs,combinedBluePath,advanceRedFlight,orbContact,triggerContactFusion,resolvePiercingWaterTrace,resolvePhase4Water,tryReservedDodge,simulateProjectileGravity,pullRubble,reactBrace,applyStagger,exposePhenomenon,scheduleEvent,resolveEvents,endTurn,perceptionWindow,triggerReservedBrace,advanceExposureBeat,tryReservedShadowRescue,shadowRescueQuote,rabbitBlocksLine,mahoNeutralized,shikigamiAction,shikiTargets,throwable,shadowRoutes,guardRedirect,launchWaterProjectile,resolveWaterProjectiles,hiddenAdaptExposure,tryReservedRescue,tickSupport,voidRescueReady,isFreeSupportAction,canFreeUnit,canFreeTurn,damagePacket,cePrice,recordCE,outputCap,healingQuote,guard,onDamage,onShikigamiDeath,onFighterDeath,tick,plan,move,speed,offerAI,offerFreeAI,click,panel,clear,preview,split,draw,drawFieldOrbs,drawShikigami,back,front,drawInZone,hiddenInClosedDomain,inspectRows,inspectShikigami,developerPanel,editGlobal,resetRules,reloadAssets,setBeliefAIEnabled,getBeliefState,observeDuelAction,observeDuelHit,beliefPlan,values,pullGhosts,rasterIdle:()=>!effects.length&&!scars.length&&!slides.length&&!callout&&!freeze&&!joltState&&!busy()&&!acting()&&!aiming()};
 })();
 const recruits = {
 sukuna:{price:260,age:5,make:(...a)=>Duel.make("sukuna",...a),card:"csukuna",cost:"sukunaCost",limit:"sukunaLim",name:"两面宿傩",ut:"sukuna"},
@@ -20649,7 +20681,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.68',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.69',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
