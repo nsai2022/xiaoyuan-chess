@@ -4445,7 +4445,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.73</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.74</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -15490,6 +15490,34 @@ function expiringBoundFusionHold(u){
    (booked||Lt(u)>=1&&valid(u,'reservePurpleChant'))&&u.mana>=hold+reserve+safety;
  return {anchor,hold,reserve,safety,ready:!!ready};
 }
+// Keep a newly recovered RCT limb-regeneration window available for a
+// real paid heal next turn. The held stream does not prevent damage before
+// its own next tick; nevertheless only a guarded, solvent and publicly
+// favorable exchange warrants foregoing its automatic body recovery.
+function sukunaPreserveArmRegenWindow(u,main,ap,fusionDanger){
+ const j=u.j,minimum=values.armRegenRctMin,rct=j.rct??100;
+ if(!P.shinjuku||u.ut!=='sukuna'||(P.ad[u.f]||'hard')!=='hard'||ap!==0||!j.armLost||!j.rctStream||
+    rct<minimum||Math.max(35,rct-values.rctStreamDrain)>=minimum||
+    values.rctStreamHealPct<=0||(j.cd.heal||0)>1||j.burn||j.loan||j.zone||j.pending||j.charge||j.stagger||j.stun||u.jStun||
+    !j.brace||j.brace.late||j.brace.reserved||j.brace.setRnd!==P.rnd||j.brace.pct<=0||
+    u.hp<u.mhp*.39||u.hp>=u.mhp||!main?.known||main.concealed||
+    main.zone||main.action?.pending||['prep','chant','vow','burst','world'].includes(main.action?.kind)||
+    main.orbs?.some(o=>o.kind==='red'&&o.moving)||fusionDanger||split(u,main)||
+    hazards().some(h=>h.f!==u.f&&dist(u,h)<=h.maxRad))return false;
+ const observed=beliefMemory(u).observations;
+ if(!observed.some(e=>e.other===main.id&&e.kind==='probe'&&e.skill==='黑闪'&&e.lost>0&&e.rnd===P.rnd&&e.turn===u.f))return false;
+ const pl=P.pl[u.f],budget=St(u.f);
+ if(budget.base<=(pl.reactDebt||0)||Ct(u)<=(j.reactActs||0))return false;
+ // No guessed future income or enemy mana/CD. Preserve a paid arm option
+ // even after a conservative observed/direct public threat allowance.
+ const recent=observed.filter(e=>e.other===main.id&&e.kind==='received'&&e.lost>0&&P.rnd-e.rnd<=2)
+  .map(e=>e.lost).sort((a,b)=>b-a);
+ const risk=Math.max(sukunaMeleeRisk(u,main),sukunaReadyPurpleRisk(u,u,main), (recent[0]||0)+(recent[1]||0));
+ const hp=u.hp-risk;
+ if(hp<=0||sukunaCriticalMelee(u,risk,false))return false;
+ const q=healingQuote({...u,hp});
+ return q.canArm&&q.amount>0;
+}
 function beliefFreeAI(u,offer){
  if(P.shinjuku&&typeof readyShikigami==='function')for(const m of readyShikigami(u)){
   const seen=enemies(u).map(w=>beliefObservation(u,w)).filter(Boolean),visible=seen.filter(w=>!w.concealed),rival=seen.find(w=>w.ut==='gojo'),visIds=new Set(visible.map(w=>w.id));
@@ -15623,7 +15651,7 @@ function beliefFreeAI(u,offer){
  const fusionDanger=sukunaFusionThreat(u,main);
  const fusionCanStop=fusionDanger&&(fusionDanger.now||fusionDanger.recallCut||(ap>=2&&World.routes(u).some(p=>!p.unknown&&fusionDanger.optionsAt(p))));
  const free=(k,score)=>{if(skillKeys.has(k)&&valid(u,k)&&(P.shinjuku||k==='amp'))offer(score,'duelCast',u,[k,null,null,null],done=>{Va.duelCast(u,k,null,null,null);zn();done()})};
- if(j.rctStream&&(j.burn&&(j.brain<3||P.shinjuku&&(!G||main&&!main.concealed&&(j.brain<brainLimit()-1&&main.zone||j.brain===brainLimit()-1&&j.burn>=2&&u.hp>u.mhp*.35&&foes.some(w=>!w.concealed&&it(u,w)<=3))))&&u.mana>=cost(u,'repair')||u.hp>=u.mhp*.92||u.mana<35))free('rctStream',1998);
+ if(j.rctStream&&(j.burn&&(j.brain<3||P.shinjuku&&(!G||main&&!main.concealed&&(j.brain<brainLimit()-1&&main.zone||j.brain===brainLimit()-1&&j.burn>=2&&u.hp>u.mhp*.35&&foes.some(w=>!w.concealed&&it(u,w)<=3))))&&u.mana>=cost(u,'repair')||u.hp>=u.mhp*.92||u.mana<35||sukunaPreserveArmRegenWindow(u,main,ap,fusionDanger)))free('rctStream',1998);
  else if(!j.rctStream&&!j.burn&&u.hp<u.mhp*.39&&u.mana>110)free('rctStream',1975);
  if(!G&&main){
   const shadowThreat=main.action&&['purple','chant','red','burst'].includes(main.action.kind);
@@ -20729,7 +20757,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.73',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.74',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
