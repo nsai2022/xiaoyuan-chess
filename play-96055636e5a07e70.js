@@ -4321,7 +4321,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.58</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.59</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -6053,7 +6053,7 @@ Ta = Pa = null;
 function Za(t, e, n) {
 if ("duelCast" === t) {
 const b = n[1];
-return JSON.stringify([ t, e.id, n[0], b?.orbTarget ? [b.ownerId,b.kind,b.orbId??null,b.c,b.r] : b?.blueGroup ? ["blueGroup",...(Array.isArray(b.points)?b.points.map(p=>[p?.c,p?.r]):[])]:b?.delayedRed?["delayedRed",b.c,b.r]:b?.id ?? (b && Number.isFinite(b.c) ? b.c + "," + b.r : null), n[3] ?? null ]);
+return JSON.stringify([ t, e.id, n[0], b?.orbTarget ? [b.ownerId,b.kind,b.orbId??null,b.c,b.r] : b?.blueGroup ? ["blueGroup",...(Array.isArray(b.points)?b.points.map(p=>[p?.c,p?.r]):[])]:b?.delayedRed?["delayedRed",b.c,b.r,...(b.anchorId!=null?[b.anchorId]:[])]:b?.id ?? (b && Number.isFinite(b.c) ? b.c + "," + b.r : null), n[3] ?? null ]);
 }
 if ("duelOrb" === t) {
 return JSON.stringify([ t, e.id, n[0], n[1], n[2] ?? null,n[3]??null ]);
@@ -10557,7 +10557,7 @@ function beliefPlan(u,all=false){
    if(u.mana<held.ce&&u.mana+50>=held.ce&&u.hp>u.mhp*.35)attempt('rest',null,support+30);
    else if(held.move&&ap>=1&&u.mana+32>=held.ce)opts.push({k:'move',b:held.origin,s:support,estimate:{price:0,damage:0,meta:null,targetId:null},
     ...(endgameMode&&G&&ap>=2&&j.cd.red===1&&held.o.id!=null&&held.o.hold?{fusionPosition:{kind:'legacy',anchorId:held.o.id,targetId:main.id}}:{})});
-   else if(!held.move&&u.mana>=held.ce&&ap>=1&&!j.cd.red)attempt('red',{c:held.o.c,r:held.o.r,delayedRed:true},support+105,0,held.redOut);
+   else if(!held.move&&u.mana>=held.ce&&ap>=1&&!j.cd.red)attempt('red',{c:held.o.c,r:held.o.r,delayedRed:true,...(endgameMode?{anchorId:held.o.id}:{})},support+105,0,held.redOut);
    if(!held.move)quoteFusionWait('legacy',held,held.redOut);
   }else{
    delete mem.fusionGoal;
@@ -10649,7 +10649,7 @@ function beliefPlan(u,all=false){
    const waterQuote=publicShadows&&!main.burn&&!main.stunned&&it(main,first)<=skills.water[3]?quoteWater(u,first,target,target.out??50):null;
    const waterThreat=waterQuote&&!waterQuote.intercepted&&(!waterQuote.exact||waterQuote.hitTarget);
    const feintValue=cutLikely&&setup.cluster.length>=2?65+(main.amp&&it(main,u)<=2?35:0)+(main.hp<main.mhp*.48?25:0):0;
-   if(out>=50&&useful&&!setup.exposed&&u.hp>nominal*values.fusionSelfPct/100+140)attempt('red',{c:target.c,r:target.r,delayedRed:true},390+Math.min(95,setup.cluster.length*35)-(cutLikely?(publicShadows?45:140):0)-(waterThreat?45:0)+feintValue,0,out);
+   if(out>=50&&useful&&!setup.exposed&&u.hp>nominal*values.fusionSelfPct/100+140)attempt('red',{c:target.c,r:target.r,delayedRed:true,...(endgameMode?{anchorId:target.id}:{})},390+Math.min(95,setup.cluster.length*35)-(cutLikely?(publicShadows?45:140):0)-(waterThreat?45:0)+feintValue,0,out);
    else if(out<50&&setup.cluster.length>=2&&danger<180&&u.mana<u.mmana-40)attempt('rest',null,325);
   }
   if(!target&&!ownRed&&ap>=2&&!j.cd.red&&!main.concealed&&u.mana>=cePrice(u,values.redBaseCost*1.7+values.fusionChantCost)+18&&u.hp>500){
@@ -10845,7 +10845,7 @@ function beliefPlan(u,all=false){
     }
     else if(!q.placed)proposal({...q,stage:'anchor'},'blue',{blueGroup:true,points:[point(q.o)]},score,q.out);
     else if(q.move)proposal({...q,stage:'position'},'move',q.origin,score);
-    else if(legal('red'))proposal({...q,stage:'flight'},'red',{c:q.o.c,r:q.o.r,delayedRed:true},score+80,outRed);
+    else if(legal('red'))proposal({...q,stage:'flight'},'red',{c:q.o.c,r:q.o.r,delayedRed:true,anchorId:q.o.id},score+80,outRed);
     if(!q.move&&q.placed)quoteFusionWait('terminal',q,outRed);
    }else stateLost('no affordable viable anchor or trajectory');
   }else if(active&&!ownRed?.flight)stateLost('red unavailable');
@@ -12479,6 +12479,7 @@ function clearOrbRelations(u,orb){
  if(!u?.j||!orb)return;
  if(u.j.orbContact&&(u.j.orbContact.blueId===orb.id||u.j.orbContact.redId===orb.id))u.j.orbContact=null;
  if(u.j.fusionReserve&&(u.j.fusionReserve.blueId===orb.id||u.j.fusionReserve.redId===orb.id))u.j.fusionReserve=null;
+ if(u.j.red?.flight?.anchorId===orb.id)delete u.j.red.flight.anchorId;
 }
 function removeFieldOrb(u,kind,orb){
  if(!u?.j||!orb||!['orb','red'].includes(kind))return false;
@@ -12698,13 +12699,17 @@ function blueContactAt(u,red,p,ref=null){
  if(ref!=null){const id=typeof ref==='object'?ref.orbId??ref.id:ref;return live.find(o=>o.id===id)||null}
  const booked=u.j.fusionReserve;
  const preferred=booked?.redId===red.id&&booked.ownEnds>0?live.find(o=>o.id===booked.blueId):null;
- return preferred||live[0]||null;
+ const aimed=red.flight?.kind==='delayed'&&red.flight.anchorId!=null?live.find(o=>o.id===red.flight.anchorId):null;
+ return preferred||aimed||live[0]||null;
 }
 function fusionTarget(u,ref=null){
  const r=u?.j?.red;if(r?.flight?.kind!=='delayed'||!Array.isArray(r.flight.path)||r.flight.index>=r.flight.path.length)return null;
- for(let i=r.flight.index;i<r.flight.path.length;i++){
-  const p=r.flight.path[i],first=blueContactAt(u,r,p);
-  if(first)return ref==null?first:blueContactAt(u,r,p,ref);
+ return firstBlueContact(u,r,r.flight.path,r.flight.index,ref);
+}
+function firstBlueContact(u,red,path,index=0,ref=null){
+ for(let i=index;i<path.length;i++){
+  const p=path[i],first=blueContactAt(u,red,p);
+  if(first)return ref==null?first:blueContactAt(u,red,p,ref);
  }
  return null;
 }
@@ -13213,6 +13218,14 @@ function cast(u,k,b,cell=null,out=null){
  const gp=group?b.points:null,gout=castOutOverride??50;
  if(group&&(!Array.isArray(gp)||!gp.length||gp.length>Math.min(8,values.blueGroupMax)||new Set(gp.map(p=>p?.c+','+p?.r)).size!==gp.length||!gp.every(p=>blueGroundOK(u,p,'blue'))||!blueAllowed(u,gout,gp.length)))return false;
  if(delayed&&(!blueGroundOK(u,b,'red')||b.c===u.c&&b.r===u.r||j.red?.flight))return false;
+ const anchorId=delayed?b.anchorId:null,redPath=anchorId!=null?gridCrossings(u,b).map(point):null;
+ if(anchorId!=null){
+  const anchor=currentBlueOrb(u,anchorId);
+  // Explicit AI target must be a live own component on the declared endpoint,
+  // at the first possible contact cell. Body/terrain still settle in flight.
+  if(!Number.isInteger(anchorId)||!anchor||dist(anchor,b)>.01||
+     firstBlueContact(u,{id:null},redPath,0,anchorId)!==anchor)return false;
+ }
  const groupNominal=group?orbCost('blue',gout)*gp.length:null;
  if(group&&(groupNominal>outputCap(u)||cePrice(u,groupNominal)>u.mana))return false;
  const orbOwner=isOrbTgt&&['orb','red'].includes(b.kind)?P.pcs.find(p=>p.id===b.ownerId&&p.ut==='gojo'&&p.hp>0&&!p.away&&!X(u.f,p)&&currentFieldOrb(p,b.kind,b.orbId??null)&&World.canHit(u.f,p)):null;
@@ -13484,7 +13497,7 @@ function cast(u,k,b,cell=null,out=null){
   }
   if(delayed){
    replaceRedOrb(u,makeBlueOrb(point(u),{ttl:1,out:curOut,chanted:hadPrep,hold:false,holdPaid:false,loop:false,targetId:null,paid,pulsedRound:P.rnd,freshTurn:P.rnd,
-    flight:{kind:'delayed',path:gridCrossings(u,loc).map(point),index:0,ends:Math.max(1,values.redFlightEnds),damage:dmg,steps,slam,origin:point(u),trail:[point(u)]}}));
+    flight:{kind:'delayed',path:redPath??gridCrossings(u,loc).map(point),index:0,ends:Math.max(1,values.redFlightEnds),damage:dmg,steps,slam,origin:point(u),trail:[point(u)],...(anchorId!=null?{anchorId}:{})}}));
    advanceRedFlight(u,1);return true;
   }
   hit(u,b,dmg,k,hitCell);
@@ -19926,7 +19939,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.58',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.59',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
