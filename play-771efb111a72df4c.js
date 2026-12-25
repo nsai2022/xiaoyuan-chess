@@ -4445,7 +4445,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.75</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.76</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -10505,10 +10505,17 @@ function beliefPlan(u,all=false){
  };
  const legal=k=>skillKeys.has(k)&&valid(u,k)&& (P.shinjuku||!['hiddenWheel','reserveRescue','revealWheel','rctStream','ampContact','dropInnerSureHit','restoreInnerSureHit','reinforce','reserveBrace','brace','prep','voidReverse','voidMini','shrineCompact','shrineClosed'].includes(k));
  const nominalPrice=(k,out)=>k==='blue'||k==='red'?cePrice(u,orbCost(k,out??50)):k==='fist'?cost(u,k)+blueFistPrice(u):cost(u,k);
+ const preparedStunnedChant=(w,k)=>endgameMode&&G&&k==='chant'&&preparedFor(u,k)&&!j.chantBoost.veil&&!j.openingVeil&&
+    w?.id===main.id&&w.ut==='sukuna'&&w.known===true&&!w.concealed&&w.stunned&&!w.zone&&!j.zone&&
+    layerSame(u,w)&&!publicSplit(u,w)&&rayHits(u,w,k,[w]).length>0;
  function expected(w,k,dmg){
   if(!w||dmg<=0||observedMahoImmunity(u,w,k))return 0;
   const bluePartImmune=k==='fist'&&(w.amp||observedMahoImmunity(u,w,'blue')||w.sk==='mahoraga'&&beliefMemory(u).opponents[String(w.id)]?.publicPullImmune)&&blueFistExtra(u)>0;
   if(beliefInfinity(w)&&!['world','worldVow','shrine','void','burst1','burst2','burst'].includes(k)&&!(j.amp&&['fist','reinforce','heavy'].includes(k)))return 0;
+  // A visible hard stun disables the target's timed brace/dodge responses.
+  // Historical reduced hits do not model that immediate, publicly seen
+  // prepared-ray window. Do not infer anything about private reservations.
+  if(preparedStunnedChant(w,k))return dmg;
   const p=beliefProbe(u,w,k);
   let q=p.n?Math.max(.04,Math.min(1.25,p.mean)):1;
   if(w.amp&&['blue','red'].includes(k)&&!p.n)q*=.55;
@@ -10770,7 +10777,10 @@ function beliefPlan(u,all=false){
   }
  }
  if(G&&!j.zone&&!publicSplit(u,main)){
-  if(P.shinjuku&&preparedFor(u,'chant'))attempt('chant',main,j.openingVeil?455:netLoop?490:240,1140);
+  if(P.shinjuku&&preparedFor(u,'chant')){
+   const nominal=preparedStunnedChant(main,'chant')?chantRayNominal(1+(j.chantBoost.pct??values.prepBoostPct)/100,!!(j.chantBoost.veil||j.openingVeil)):1140;
+   attempt('chant',main,j.openingVeil?455:netLoop?490:240,nominal);
+  }
   if(netLoop&&G&&!openedByFlash&&ap>=2&&!j.chantBoost&&!j.armLost&&!visibleOrbThreat&&!ownRed?.flight&&!j.fusionReserve&&u.hp>Math.max(550,observedBurst*1.18)){
    const seen=beliefProbe(u,main,'purple'),quoted=700*(seen.n?Math.max(.25,seen.mean):.68)*(1+values.prepBoostPct/100);
    if(hasOrbs&&!j.cd.purple&&u.mana>=cePrice(u,skills.purple[1])+cePrice(u,values.prepCost)&&main.hp<=quoted+250)
@@ -12072,6 +12082,7 @@ const tabMeta=[['atk','进攻'],['dom','领域'],['sup','辅助']];
 const prepSkills=u=>blue(u)?['chant','blue','red','purple','burst']:tenShadowsActive(u)?[]:['world','cut','cleave','web','fire'];
 const prepSkill=(u,key)=>prepSkills(u).includes(key)?key:key==null?prepSkills(u)[0]:null;
 const preparedFor=(u,key)=>!!u.j.chantBoost&&(u.j.chantBoost.skill||prepSkills(u)[0])===key;
+const chantRayNominal=(mult,veiled)=>Math.round(1140*(veiled?1:mult));
 const tech=new Set('blue red purple burst warp chant vow void shrine voidReverse voidMini shrineCompact shrineClosed cut cleave web fire world worldVow wheel agito manifestMaho rabbit water reservePurpleChant blueChantBoost'.split(' '));
 const effectLabels={'黑闪':'黑闪',redLoop:'回旋赫',burst1:'茈·融合',burst2:'茈·爆发',mahoSlash:'退魔之剑',adapted:'空间斩'};
 const label=k=>skills[k]?.[0]||effectLabels[k]||'术式';
@@ -14176,7 +14187,7 @@ function cast(u,k,b,cell=null,out=null){
   const veiled=!!(prepVeiled||j.openingVeil);
   j.openingVeil=false;
   if(hadPrep){
-   const cDmg=Math.round(1140*(veiled?1:prepMult));
+   const cDmg=chantRayNominal(prepMult,veiled);
    ray(u,loc,cDmg,'chant',{veiled});
    Sh.add(9,360,1);
    if(P.snd)he(180,32,.42,'sawtooth');
@@ -20792,7 +20803,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.75',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.76',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
