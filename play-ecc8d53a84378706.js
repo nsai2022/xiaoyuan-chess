@@ -4445,7 +4445,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.70</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.71</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -11628,9 +11628,19 @@ if(G&&endgameMode&&currentlyKnown&&j.brain>=brainLimit()&&ap===1&&main.stunned&&
  const worldQuoteNow=extendedEscapeBase&&ownedShiki.length===0&&sukunaGoal?.stage==='vow'&&j.worldReady&&!j.signed&&legal('worldVow')?sukunaWorldQuote(u,main):null;
  const worldReserveContext=worldQuoteNow&&worldQuoteNow.urgent&&!worldQuoteNow.lethal&&worldQuoteNow.projected<main.hp*.65&&
    u.mana<sukunaGoal.budget.reserve&&Math.min(u.mmana,u.mana+50)>=sukunaGoal.budget.reserve;
- const escapeTactic=worldReserveContext?{kind:'worldReserve',quote:worldKey(worldQuoteNow),reserve:sukunaGoal.budget.reserve}:null;
+ const signedBlockedWorld=extendedEscapeBase&&!Layer.active()&&!ownedShiki.length&&sukunaGoal?.stage==='charge'&&
+   j.brain>=brainLimit()&&j.armLost&&j.signed&&j.worldReady&&j.cd.heal>0&&!legal('world')&&!legal('worldVow');
+ // A learned but impossible-to-cast signed slash is a different tactical
+ // context from an affordable imminent first vow. Record only an accepted
+ // escape under unchanged own state and actual public observation.
+ const escapeTactic=worldReserveContext?{kind:'worldReserve',quote:worldKey(worldQuoteNow),reserve:sukunaGoal.budget.reserve}:
+   signedBlockedWorld?{kind:'signedBlockedWorld',own:JSON.stringify([u.hp,u.mana,j.brain,j.armLost,j.rct,j.rctStream,j.focus,j.signed,j.worldReady,j.spaceObserved,j.cd,j.brace,j.reactArmed,j.reactDodge]),known:JSON.stringify(main)}:null;
  const escapeEquivalent=p=>{
   if(!escapeTactic)return true;
+  if(escapeTactic.kind==='signedBlockedWorld'){
+   const original=opts.find(o=>o.k==='move'&&o.b===p);
+   return !!original&&!p.land&&!p.unknown&&layerSame(u,p)&&follow(original)===0;
+  }
   const reach=(q,o,k)=>legal(k)&&World.here(u.f,o.c,o.r)&&!publicSplit(q,o)&&it(q,o)<=skills[k][3];
   // Public target ray and known static field; only equal world geometry.
   const projected=worldKey(sukunaWorldQuote(u,main,p)),direct=(q,o)=>['cut','cleave'].some(k=>reach(q,o,k));
@@ -11662,7 +11672,7 @@ if(G&&endgameMode&&currentlyKnown&&j.brain>=brainLimit()&&ap===1&&main.stunned&&
     prior.riskAfter===meleeNow&&prior.dangerAfter===danger&&lead?.k==='move'&&lead.b.c===ownMove.from?.c&&lead.b.r===ownMove.from?.r&&
     riskAt(lead.b)===prior.riskBefore&&obsThreat(lead.b)===prior.dangerBefore&&pathSafe(lead.b)&&escapeEquivalent(lead.b)&&
     opts.every(o=>o.k==='rest'||o.k==='move'&&it(o.b,main)<=1&&riskAt(o.b)>meleeNow&&obsThreat(o.b)>=danger&&
-      sukunaCriticalMelee(u,riskAt(o.b),netLoop))){
+      sukunaCriticalMelee(u,riskAt(o.b),netLoop)&&(escapeTactic?.kind!=='signedBlockedWorld'||pathSafe(o.b)&&escapeEquivalent(o.b)))){
    const recovery=result.find(o=>o.k==='rest'&&legal('rest')&&u.mmana-u.mana>=50);
    if(recovery){const index=result.indexOf(recovery),score=lead.s;lead.s=recovery.s;recovery.s=score;result[0]=recovery;result[index]=lead;}
   }
@@ -20683,7 +20693,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.70',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.71',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
