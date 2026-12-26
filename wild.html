@@ -55,11 +55,45 @@ dialog.council{padding:10px;background:linear-gradient(140deg,#454f42,#303b34);b
 button canvas.cmdArt{width:26px;height:26px;display:block;margin:0 auto 2px;pointer-events:none;box-shadow:none;border:none;border-radius:0;background:transparent}nav button::first-line{font-size:inherit}#actions button:has(.cmdArt){padding:4px 6px}#actions .cmdArt{width:23px;height:23px;margin-bottom:1px} 
 html,body,body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 body input:not([type=range]),body textarea,body [contenteditable=true]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+/* Keep a fixed board and one row of controls in normal document flow.
+   Only the viewport over the board shrinks when more actions appear. */
+@media(max-width:750px){
+ main{container-type:inline-size}
+ section{
+  --board:min(100vw - 14px,55vh);
+  --controls:260px;
+  display:flex;flex-direction:column;gap:6px;
+  height:calc(var(--board) * 920 / 792 + 4px + 6px + var(--controls));
+  overflow-anchor:none
+ }
+ @supports (width:1cqw) and (height:1svh){section{--board:min(100cqw,55svh)}}
+ #mapWindow{
+  flex:1 1 0;min-height:0;overflow-x:hidden;overflow-y:auto;
+  scrollbar-width:none;overflow-anchor:none
+ }
+ #mapWindow::-webkit-scrollbar{display:none}
+ #mapWindow.clipped{overscroll-behavior-y:none}
+ #mapWindow>div{width:var(--board);margin:auto}
+ #world,#sky{max-width:none;width:100%;height:auto}
+ aside{
+  flex:none;align-self:stretch;margin:0;min-height:var(--controls);
+  max-height:calc(100% - 100px);overflow-y:auto;overflow-wrap:anywhere
+ }
+}
 </style>
 <body><main><header><strong>荒野求生</strong><b id="clock" class="flex"></b><button id="settings">设置</button><a href="./">主菜单</a><button id="sound">🔊 音乐</button><button id="civil">🌎 科研</button><div id="stats"></div></header>
-<section><div style="position:relative"><div role="status" id="news"></div><canvas id="sky" aria-hidden="true" width="792" height="128" style="aspect-ratio:792/128;border:0;cursor:default;margin-bottom:4px"></canvas><canvas id="world" width="792" height="792" aria-label="点击格子移动或交互"></canvas></div>
+<section><div id="mapWindow"><div style="position:relative"><div role="status" id="news"></div><canvas id="sky" aria-hidden="true" width="792" height="128" style="aspect-ratio:792/128;border:0;cursor:default;margin-bottom:4px"></canvas><canvas id="world" width="792" height="792" aria-label="点击格子移动或交互"></canvas></div></div>
 <aside><div id="coords"></div><div id="info">正在准备地图…</div><div class="line" id="actions"></div><nav id="nav"></nav><div id="log"></div><div id="status"></div></aside></section>
-<dialog id="panel"><div id="top" class="line"><strong class="flex" id="title"></strong><button id="close">返回</button></div><div id="box"></div></dialog><small>nsai2022 · 荒野求生 0.11.5 · 免费游玩，禁止商用及倒卖</small></main>
+<dialog id="panel"><div id="top" class="line"><strong class="flex" id="title"></strong><button id="close">返回</button></div><div id="box"></div></dialog><small>nsai2022 · 荒野求生 0.11.6 · 免费游玩，禁止商用及倒卖</small></main>
 <script>
+// Stop a swipe at the last hidden pixel without trapping ordinary page scrolling.
+if('ResizeObserver' in window){
+ const viewport=document.getElementById('mapWindow');
+ const syncMap=()=>viewport.classList.toggle('clipped',viewport.scrollHeight>viewport.clientHeight);
+ const observer=new ResizeObserver(syncMap);
+ observer.observe(viewport);
+ observer.observe(viewport.firstElementChild);
+ syncMap()
+}
 if('serviceWorker' in navigator)navigator.serviceWorker.getRegistration().then(reg=>reg?.update()).catch(()=>{});
 </script><script src="wild-5378e8e7e9c84581.js" integrity="sha384-CPIt2BqooSZwXkgLOABQUfdKbz2+piuRKAXWTw4u00SgP9ocuBVoKcEMT+NKW9Jr" onerror="document.getElementById('info').textContent='游戏版本加载失败，请联网刷新重试'"></script></body></html>
