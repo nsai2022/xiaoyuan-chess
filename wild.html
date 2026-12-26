@@ -6,11 +6,26 @@
 body{background:radial-gradient(#fff9 1px,transparent 1.5px) 0 0/17px 17px,linear-gradient(#aad6ff,#e3f6ff) fixed}
 header,aside{background:#fffdf5;border-radius:16px;padding:9px}header{border:2px solid #232337}header button,header a,#stats,#clock{border:2px solid #232337;border-radius:22px;background:#fff;box-shadow:0 2px #232337;padding:5px 9px;font-size:13px;font-weight:750}#clock{background:#a5dbff;text-align:center;white-space:nowrap}#civil{background:#d2edff;color:#155ca2}#stats{display:flex;flex:1;margin:0;justify-content:space-evenly;white-space:nowrap;gap:3px}#stats span{padding:0 3px;background:none}#stats span+span{border-left:1px solid #ddd;border-radius:0}nav{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}nav button{padding:5px 2px;line-height:1.4;font-size:13px}nav button::first-line{font-size:20px}.slots{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding-top:10px}.slots button{padding:3px;font-size:12px}.equipped{background:#def3ff;border-color:#3778ba}.art{background:none;border:none;margin:auto;width:46px;height:46px}.recipe{display:grid;grid-template-columns:50px 1fr auto;gap:6px;align-items:center}.recipe button{max-width:106px;font-size:13px}article input{vertical-align:middle;width:56%}#box article{font-weight:600}#box small{font-weight:400}#info{font-weight:600;color:#175ca1}#sound{color:#234f92}
 @media(max-width:750px){header{gap:5px;padding:5px;border:0}header strong{display:none}#stats{order:5;font-size:12px}#clock{font-size:12px}#world,#sky{max-width:min(55dvh,100%)}#actions button{padding:5px 8px}#log div:not(:first-child){display:none}#nav{margin-top:8px}}
-.recipe button,dialog button.go{touch-action:none;user-select:none;-webkit-touch-callout:none}#nav button{display:flex;flex-direction:column;align-items:center;white-space:pre-line}.slots{grid-template-columns:repeat(5,minmax(0,1fr))}.slots button{overflow-wrap:anywhere}.slots .empty{border:1px solid #cfcebf;border-radius:9px;background:#f3f1e8;aspect-ratio:1}.slots .art{max-width:100%;height:auto}article input.amount{width:58px;font:inherit;border-radius:7px;padding:6px;margin-right:5px}</style>
+.recipe button,dialog button.go{touch-action:none;user-select:none;-webkit-touch-callout:none}#nav button{display:flex;flex-direction:column;align-items:center;white-space:pre-line}.slots{grid-template-columns:repeat(5,minmax(0,1fr))}.slots button{overflow-wrap:anywhere}.slots .empty{border:1px solid #cfcebf;border-radius:9px;background:#f3f1e8;aspect-ratio:1}.slots .art{max-width:100%;height:auto}article input.amount{width:58px;font:inherit;border-radius:7px;padding:6px;margin-right:5px}.worldField{display:block;margin:7px 0;width:100%;font:inherit;padding:11px;border:2px solid #414e4a;border-radius:10px;background:white;color:#243230}
+.worldItem{padding:14px;margin:12px 0;border:2px solid #475948;border-radius:12px;background:linear-gradient(115deg,#ecf2da,#fff9eb);overflow-wrap:anywhere;font-weight:bold}
+.worldItem small,.realm small{display:block;margin:5px 0 10px;font-weight:400}
+.worldItem small{color:#415555}
+.dangerBtn{background:#ffd6c7;color:#912b21}
+dialog.council{background:#353f39;color:#fff3ce;border:4px ridge #a09676;box-shadow:0 8px 0 #18211e}
+.council #top{background:#353f39;color:#ffd270}
+.council article{background:#242d29;padding:10px;border:1px solid #596254;border-radius:9px;margin:7px 0;overflow:auto;line-height:1.65}
+.council button{background:#4b5b50;color:#fff4d7;border:2px solid #1a211f;box-shadow:inset 0 2px #ffffff28,0 2px #131a17}
+.council button.go{background:#ffc964;color:#332808}
+.council strong{color:#ffcf71}
+.council small{color:#d4e5d6}
+.council canvas.crest{float:left;width:43px;height:56px;border:0;margin:3px 14px 5px 0;border-radius:0;background:none;box-shadow:none}
+.council canvas.locator{width:100%;height:auto}
+#news:not(:empty){position:absolute;top:6px;left:2%;max-width:96%;padding:6px 12px;border-left:6px solid;border-radius:6px;font:bold clamp(12px,3vw,16px) system-ui;background:#1a2627e8;color:#ffe299;pointer-events:none}
+</style>
 <body><main><header><strong>荒野求生</strong><b id="clock" class="flex"></b><button id="settings">设置</button><a href="./">主菜单</a><button id="sound">🔊 音乐</button><button id="civil">🌎 科研</button><div id="stats"></div></header>
-<section><div><canvas id="sky" aria-hidden="true" width="792" height="128" style="aspect-ratio:792/128;border:0;cursor:default;margin-bottom:4px"></canvas><canvas id="world" width="792" height="792" aria-label="点击格子移动或交互"></canvas></div>
+<section><div style="position:relative"><div role="status" id="news"></div><canvas id="sky" aria-hidden="true" width="792" height="128" style="aspect-ratio:792/128;border:0;cursor:default;margin-bottom:4px"></canvas><canvas id="world" width="792" height="792" aria-label="点击格子移动或交互"></canvas></div>
 <aside><div id="coords"></div><div id="info">正在准备地图…</div><div class="line" id="actions"></div><nav id="nav"></nav><div id="log"></div><div id="status"></div></aside></section>
-<dialog id="panel"><div id="top" class="line"><strong class="flex" id="title"></strong><button id="close">返回</button></div><div id="box"></div></dialog><small>nsai2022 · 荒野求生 0.8 · 免费游玩，禁止商用及倒卖</small></main>
+<dialog id="panel"><div id="top" class="line"><strong class="flex" id="title"></strong><button id="close">返回</button></div><div id="box"></div></dialog><small>nsai2022 · 荒野求生 0.9 · 免费游玩，禁止商用及倒卖</small></main>
 <script>
 if('serviceWorker' in navigator)navigator.serviceWorker.getRegistration().then(reg=>reg?.update()).catch(()=>{});
-</script><script src="wild-be52264b20e5376b.js" integrity="sha384-gghpZ3TcmL985k7er9hGKgZdDMHJdN+zup/gsanEPGI8OGdEEz0LvYhi801Ckqh0" onerror="document.getElementById('info').textContent='游戏版本加载失败，请联网刷新重试'"></script></body></html>
+</script><script src="wild-b391961d62373635.js" integrity="sha384-jRlaXrHM9RXfZwkmWaTSDgq057mz2DpiCTFj3aEZMYk+Rcw2qSi1irLzag0IkLOR" onerror="document.getElementById('info').textContent='游戏版本加载失败，请联网刷新重试'"></script></body></html>
