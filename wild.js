@@ -1,4 +1,4 @@
-/*! nsai2022 · 荒野求生 0.7 · 免费游玩，禁止商用及倒卖 */
+/*! nsai2022 · 荒野求生 0.8 · 免费游玩，禁止商用及倒卖 */
 (()=>{"use strict";if(typeof location!=="undefined" && (location.origin!=="https://nsai2022.github.io"||location.pathname!=="/xiaoyuan-chess/wild.html"||window.top!==window.self)){document.getElementById("info").textContent="请从 nsai2022.github.io/xiaoyuan-chess/ 进入官方游戏";return}
 const Jo=new Map();
 function Yo(t, e = M) {
@@ -1247,7 +1247,42 @@ row('背包和仓库各 100 格。物品可转移或确认丢弃。铁甲、钢�
 row('建基地后研究科技。农民送浆果，医生在近处治疗；工厂自动生产军备。赤岩与苍蓝共同防御。')
 }
 function restart(){choice('重新开局','将覆盖本机荒野存档，其他模式不受影响。',()=>{try{rev=localStorage.getItem(SAVE);protectedSave=false}catch{}start(null)})}
-function settings(){popup('荒野求生设置');sound.controls();row('网格显示方式');for(let a of [true,false])btn(row(''),(always===a?'✓ ':'')+(a?'始终显示网格':'点击主角才显示网格'),()=>{always=a;try{localStorage.setItem(GRID,a?'always':'select')}catch{}selected=false;render();settings()},always===a?'on':'');btn(row(''), '重开世界',restart)}
+// 全屏与屏幕方向；方向选择与主游戏共用
+const ORIENT='xy-orient-lock',ORIENTS={'':'不锁定',portrait:'竖屏',landscape:'横屏'};
+let orient='',screenNote='';
+try{orient=localStorage.getItem(ORIENT)||''}catch{}
+if(!ORIENTS[orient])orient='';
+const fsEnter=()=>document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen;
+const isFull=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+async function enterFull(){const go=fsEnter();if(isFull()||!go)return;try{await go.call(document.documentElement,{navigationUI:'hide'})}catch{screenNote='没能进入全屏，请再点一次。'}}
+async function applyOrient(){
+ const o=screen.orientation;
+ if(!orient){try{o?.unlock?.()}catch{}screenNote=fsEnter()?'':'iPhone 可用 Safari「分享 → 添加到主屏幕」，从桌面图标打开。';return}
+ const manual='这个设备或浏览器不支持网页锁定方向，请使用系统的旋转锁定。';
+ if(!o?.lock){screenNote=manual;return}
+ try{await o.lock(orient);screenNote='已锁定'+ORIENTS[orient]+'。'}
+ catch(e){screenNote=e?.name==='NotSupportedError'||!fsEnter()?manual:'进入全屏后会锁定'+ORIENTS[orient]+'。'}
+}
+function redrawSettings(){if(panel.open&&$('title').textContent==='荒野求生设置'){const top=panel.scrollTop;settings();panel.scrollTop=top}}
+function screenRows(){
+ const full=btn(row('屏幕'),!fsEnter()?'此浏览器不支持全屏':isFull()?'⛶ 退出全屏':'⛶ 进入全屏',async()=>{
+  if(isFull()){try{await (document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch{}}
+  else{await enterFull();await applyOrient()}
+  redrawSettings();
+ });
+ full.disabled=!fsEnter();
+ const r=row('锁定屏幕方向');
+ for(const [v,name] of Object.entries(ORIENTS))btn(r,(orient===v?'✓ ':'')+name,async()=>{
+  orient=v;try{localStorage.setItem(ORIENT,v)}catch{}
+  // 多数手机浏览器只允许在全屏下锁定方向
+  if(v&&screen.orientation?.lock)await enterFull();
+  await applyOrient();redrawSettings();
+ },orient===v?'on':'');
+ if(screenNote){const note=document.createElement('small');note.style.display='block';note.textContent=screenNote;r.append(note)}
+}
+for(const name of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(name,async()=>{if(orient&&isFull())await applyOrient();redrawSettings()});
+applyOrient();
+function settings(){popup('荒野求生设置');sound.controls();screenRows();row('网格显示方式');for(let a of [true,false])btn(row(''),(always===a?'✓ ':'')+(a?'始终显示网格':'点击主角才显示网格'),()=>{always=a;try{localStorage.setItem(GRID,a?'always':'select')}catch{}selected=false;render();settings()},always===a?'on':'');btn(row(''), '重开世界',restart)}
 async function boot(){
 await Promise.all(Object.entries({terrain:'wild-ground.webp',art:'wild.webp',ind:'icons/industry.webp',...Object.fromEntries(['tank','core','steam','factory'].map(n=>[n,'icons/large/'+n+'.webp']))}).map(async([k,url])=>{let im=new Image();im.src=url;await im.decode();images[k]=im}));
 images.quantum=document.createElement('canvas');images.quantum.width=1024;images.quantum.height=512;
