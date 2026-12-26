@@ -1,4 +1,4 @@
-/*! nsai2022 · 荒野求生 0.9 · 免费游玩，禁止商用及倒卖 */
+/*! nsai2022 · 荒野求生 0.11 · 免费游玩，禁止商用及倒卖 */
 (()=>{"use strict";if(typeof location!=="undefined" && (location.origin!=="https://nsai2022.github.io"||location.pathname!=="/xiaoyuan-chess/wild.html"||window.top!==window.self)){document.getElementById("info").textContent="请从 nsai2022.github.io/xiaoyuan-chess/ 进入官方游戏";return}
 const Jo=new Map();
 function Yo(t, e = M) {
@@ -69,7 +69,7 @@ const ids=["b0","c0","c1","c2","c3","c4","c5","b4","b7","a7","a8","c6","c7","c8"
 const N=45,D=[[0,-1],[1,0],[0,1],[-1,0]],ages=['石器时代','铁器时代','工业时代','现代文明','未来文明'],land=['草地','森林','泥地','沙漠','雪地','浅水','深水','道路','焦土'];
 const eight=[...D,[1,1],[-1,1],[-1,-1],[1,-1]],reach=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y));
 const dist=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y),key=(x,y)=>y*N+x;
-const icon={导弹井:'silo',战术核弹:'nuke',步枪:'gun',外骨骼:'exo',木材:'c18',草:'c19',皮革:'c20',矿石:'a26',铁:'a28',浆果:'a32',生肉:'a33',烤肉:'c23',火把:'c28',石斧:'c24',石镐:'c25',木矛:'a42',铁矛:'a42',铁甲:'a45',钢盔:'a46',靴子:'a47',浆果丛:'c12',干草:'c13',铁矿:'a26',水晶:'a30',仙人掌:'c14',兔子:'c6',野猪:'c7',灰狼:'c8',暗影:'b15',林地巨兽:'a13',冰原巨兽:'a14',熔岩巨兽:'a15',篝火:'c30',帐篷:'c31',农田:'c34',工作台:'c33',碉堡:'tower',火炉:'oven',城墙:'a55',基地:'core',工厂:'factory',蒸汽站:'steam',雷达:'radar',防护罩:'shield',机枪塔:'turret',坦克:'tank',农民:'c0',商人:'c1',医生:'c2',卫兵:'c3',工程师:'c4',铁匠:'b7',国王:'a7',小圆:'b0'};
+const icon={导弹井:'silo',战术核弹:'nuke',步枪:'gun',外骨骼:'exo',木材:'c18',草:'c19',皮革:'c20',矿石:'a26',铁:'a28',浆果:'a32',生肉:'a33',烤肉:'c23',火把:'c28',石斧:'c24',石镐:'c25',木矛:'a42',铁矛:'a42',铁甲:'a45',钢盔:'a46',靴子:'a47',浆果丛:'c12',干草:'c13',铁矿:'a26',水晶:'a30',仙人掌:'c14',兔子:'c6',野猪:'c7',灰狼:'c8',暗影:'b15',林地巨兽:'a13',冰原巨兽:'a14',熔岩巨兽:'a15',篝火:'c30',帐篷:'c31',农田:'c34',工作台:'c33',碉堡:'tower',火炉:'oven',城墙:'a55',基地:'core',工厂:'factory',蒸汽站:'steam',雷达:'radar',防护罩:'shield',机枪塔:'turret',坦克:'tank',孩子:'child',农民:'c0',商人:'c1',医生:'c2',卫兵:'c3',工程师:'c4',铁匠:'b7',国王:'a7',小圆:'b0'};
 const recipe={
 火把:[0,{木材:1,草:1}],篝火:[0,{木材:3,草:2},1],木矛:[0,{木材:2}],石斧:[0,{木材:1,矿石:1}],石镐:[0,{木材:2,矿石:1}],工作台:[0,{木材:4,矿石:2},1],帐篷:[0,{木材:3,草:4},1],农田:[0,{草:3,木材:2},1],火炉:[0,{矿石:4},1],城墙:[0,{矿石:2},1],碉堡:[0,{木材:6,矿石:3},1],铁:[0,{矿石:2},0,'火炉'],铁矛:[0,{木材:2,铁:1},0,'工作台'],钢盔:[0,{铁:3},0,'工作台'],铁甲:[0,{皮革:1,铁:4},0,'工作台'],靴子:[0,{皮革:4},0,'工作台'],基地:[0,{木材:6,矿石:4,草:2},2],蒸汽站:[1,{木材:4,铁:2},2],工厂:[2,{铁:4,木材:4},2],机枪塔:[2,{铁:3,水晶:1},1],步枪:[2,{铁:3,水晶:1},0,'工厂'],雷达:[3,{铁:2,水晶:2},1],外骨骼:[3,{铁:5,水晶:2},0,'工厂'],防护罩:[4,{铁:4,水晶:2},1],坦克:[3,{铁:8,水晶:3},2,"工厂"],导弹井:[3,{铁:4,水晶:2},1],战术核弹:[4,{水晶:5,铁:5},0,'工厂']};
 const blastDistance=(m,x,y)=>m.small?Math.hypot(m.x-x,m.y-y):dist(m,{x,y});
@@ -83,7 +83,7 @@ Object.assign(recipe,{
 石斧:[0,{木材:1,石头:1}],石镐:[0,{木材:2,石头:1}],工作台:[0,{木材:4},1],火炉:[0,{石头:4},1],碉堡:[0,{木材:6,石头:3},1],基地:[0,{木材:6,石头:4,草:2},2],
 铁:[0,{铁矿石:2},0,'火炉'],锤子:[0,{木材:2,石头:2},0,'工作台'],铁铲:[1,{木材:2,铁:2},0,'工作台'],铁镐:[1,{木材:2,铁:2},0,'工作台'],
 木墙:[0,{木材:2},1],石墙:[0,{石头:2},1],铁墙:[1,{铁:2},1],合金墙:[3,{合金:1},1],
-蒸汽工坊:[2,{木材:4,铁:2},2],自动采矿机:[2,{木材:2,铁:2},1],精炼采矿站:[2,{木材:2,铁:2},1],机枪塔:[2,{合金:2},1],工厂:[3,{合金:4},2],雷达:[3,{合金:2},1],铀矿开采站:[3,{合金:2},1],油矿开采站:[3,{合金:2},1],导弹井:[3,{合金:3},1],量子中枢:[4,{合金:4,铀:2},2],
+蒸汽工坊:[2,{木材:4,铁:2},2],自动采矿机:[2,{木材:2,铁:2},1],精炼采矿站:[2,{木材:2,铁:2},1],机枪塔:[2,{合金:2},1],工厂:[3,{合金:4},2],雷达:[3,{合金:2},1],铀矿开采站:[3,{合金:2},1],油矿开采站:[3,{合金:2},1],导弹井:[3,{合金:3},1],量子中枢:[4,{合金:4,铀:2},1],
 步枪:[3,{军备:2},0,'工厂'],外骨骼:[3,{合金:2,军备:3},0,'工厂'],坦克:[3,{合金:4,军备:3},2,'工厂'],制导导弹:[3,{军备:2,铀:1},0,'工厂'],战术核弹:[4,{合金:6,军备:5,铀:3},0,'工厂'],防护罩:[4,{合金:4,紫水晶:2},1],
 炸药:[2,{铜:1,木材:2},0,'工作台'],EMP脉冲弹:[3,{军备:1},0,'工厂']});
 Object.assign(icon,{蒸汽工坊:'steam',量子中枢:'quantum',自动采矿机:'ind4',精炼采矿站:'ind5',铀矿开采站:'ind6',油矿开采站:'pump',合金墙:'ind15',制导导弹:'ind9',EMP脉冲弹:'ind10',军备:'ind12',合金:'ingot',铁矿石:'铁矿',铁镐:'c25',灌木丛:'c12',铀:'a30',金:'金矿',铜:'铜矿',原油:'油矿',木墙:'woodwall',石墙:'rockwall',铁墙:'metalwall',锤子:'hammer',铁铲:'spade',炸药:'blast'});
@@ -163,6 +163,14 @@ else{let name=r<24?'水晶':r<42?'铁矿':r<57?'浆果丛':r<73?'干草':t===3?'
 say('点击相邻的树和干草收集材料。天黑前准备火把或篝火。')
 }
 const p=s.p;
+for(let b of s.units)if(b.name==='量子中枢'&&b.size===2){
+ let free=cells(b).find(([x,y])=>!s.units.some(o=>o!==b&&covers(o,x,y)));
+ if(free){[b.x,b.y]=free;b.size=1}else{
+ for(let d=1;d<N&&b.size===2;d++)for(let y=b.y-d;y<=b.y+d&&b.size===2;y++)for(let x=b.x-d;x<=b.x+d;x++)if(open(x,y)&&tile(x,y)!==5){b.x=x;b.y=y;b.size=1;break}
+ }
+}
+for(let o of s.units)if(o.build&&o.hp<o.max)o.hurtAt??=s.t;
+
 s.store??={};
 const worn=k=>Number(!!p.worn?.[k]),gearKey=k=>armor[k]&&p.worn[k]!==armor[k]?k+'#'+p.worn[k]:k;
 const hand=k=>['铁镐','木矛','铁矛','步枪','石镐','石斧'].includes(k);
@@ -212,15 +220,16 @@ let station=null;
 const friendly=o=>!!o&&(o.nation==='home'||s.nations.some(n=>n.id===o.nation&&n.ally==='home'&&!n.fallen));
 const useStation=o=>station=o&&s.units.includes(o)&&o.nation==='home'&&o.hp>0&&o.build?o:null;
 const running=o=>o.hp>0&&!(o.offUntil>=s.t);
+function quantum(o,give){
+ let pool=[['木材',6],['石头',5],['铁',3],['铜',4],['金',2],['铀',1]],out=[];
+ for(let i=0;i<3;i++){let [k,v]=pool.splice(rnd(pool.length),1)[0];give(k,v);out.push(k+' ×'+v)}o.output=out.join(' · ')
+ }
 function produce(){
  const own=s.units.filter(o=>o.nation==='home'&&o.build&&running(o));
  s.energy+=3*own.filter(o=>o.name==='蒸汽工坊').length;
  for(let o of own){
  if(o.name==='工厂')give('军备');
- if(o.name==='量子中枢'){
- let pool=[['木材',6],['石头',5],['铁',3],['铜',4],['金',2],['铀',1]],out=[];
- for(let i=0;i<3;i++){let [k,v]=pool.splice(rnd(pool.length),1)[0];give(k,v);out.push(k+' ×'+v)}o.output=out.join(' · ')
- }
+ if(o.name==='量子中枢')quantum(o,give);
  if(o.deposit||o.queue?.length){
  if(s.energy<1){o.output='缺电暂停';continue}
  let task=o.queue?.[0],k=task?products[task.k]:drops[o.deposit.name][0];
@@ -268,9 +277,9 @@ if(o.name==='灰狼')o.angry=true;
 if(o===p){if(p.skills.includes(2))d=Math.max(0,d-2);if(building('防护罩')&&near(building('防护罩'))<=4)d=Math.max(0,d-3);if(p.guard)d=Math.max(0,d-5);if(p.roll)d=0;if(!d){say('格挡或翻滚成功');return}if(p.vehicle){let v=p.vehicle,loss=Math.min(d,v.hp);v.hp-=loss;d-=loss;if(!v.hp){events.push({wreck:{x:p.x,y:p.y}});delete p.vehicle;delete p.size;say('坦克被摧毁，驾驶员脱离')}if(!d)return}
  let remaining=d;for(let k of Object.keys(armor))if(worn(k)&&remaining){let loss=Math.min(remaining,p.worn[k]);p.worn[k]-=loss;remaining-=loss;if(!p.worn[k]){delete p.worn[k];say(k+'破碎');events.push({broken:k})}}
  say('受到 '+d+' 点伤害')}
-o.hp-=d;if(o.hp>0)return;
+if(o.build&&d>0)o.hurtAt=s.t;o.hp-=d;if(o.hp>0)return;if(source?.npc&&source.nation!=='home')o.nonPlayerKill=true;
 if(o.deposit)add(o.deposit.name,o.x,o.y,o.deposit.hp,{resource:true,max:o.deposit.max});
-if(o.queue)for(let t of o.queue)give(t.k,t.n);
+if(o.queue&&o.nation==='home')for(let t of o.queue)give(t.k,t.n);
 if(defer&&(o.enemy||o.npc||o===p)){(s.fatal??=[]).push({...o});return}
 finish(o)
 }
@@ -279,9 +288,9 @@ function resolve(){
  for(let o of dead)finish(o.id===p.id?p:o)
 }
 function finish(o){
-if(o.name==='国王'){let k=s.nations.find(a=>a.id===o.nation);if(k&&!k.leaderDead){k.leaderDead=true;news(k,'国王'+k.leader+'阵亡')}}
+if(o.name==='国王'){let k=s.nations.find(a=>a.id===o.nation);if(k&&!k.leaderDead){k.leaderDead=true;k.succession=s.t+12;news(k,'国王'+k.leader+'阵亡')}}
 if(o===p){p.hp=0;s.dead=true;say('本次旅途结束');return}
-if(o.enemy||o.npc){s.kills++;if(o.boss){p.power+=o.boss*4;p.skills.push(o.boss);if(p.hp>0)p.hp=healMax();give('紫水晶',3);say('击败'+o.name+'，吸收'+['','再生','冰甲','烈焰'][o.boss]+'，攻击永久提升');for(let n of s.nations)n.fear=Math.min(100,n.fear+24)}
+if((o.enemy||o.npc)&&!o.nonPlayerKill){s.kills++;if(o.boss){p.power+=o.boss*4;p.skills.push(o.boss);if(p.hp>0)p.hp=healMax();give('紫水晶',3);say('击败'+o.name+'，吸收'+['','再生','冰甲','烈焰'][o.boss]+'，攻击永久提升');for(let n of s.nations)n.fear=Math.min(100,n.fear+24)}
 else if(o.enemy){give('生肉');give('皮革');say('获得生肉和皮革')}}
 if(o.name==='基地'){let n=s.nations.find(n=>n.id===o.nation);if(!n)return;n.fallen=true;news(n,'首都陷落，国家覆灭');for(let a of s.nations)if(a.ally===n.id)a.ally=null;n.ally=null;if(n===own()){p.nation=null;for(let t of s.nations)if(t.ally==='home')t.ally=null}say(n.name+'的基地被摧毁')}
 }
@@ -302,10 +311,193 @@ if(exits.length&&exits.every(v=>a.includes(key(...v)))&&p.cd>1)a=a.filter(v=>v!=
 o.warn=a;say(o.name+'蓄力'+['十字地裂','环形冲击','落石'][k]+'，下回合结束命中红格')
 }
 const goal=n=>48+24*n.age;
+function residents(n){return s.units.filter(u=>u.npc&&u.hp>0&&u.nation===n.id&&u.name!=='坦克')}
+function post(n){
+ let a=n.age;return {农民:2,卫兵:2,商人:1+Number(a>=2),医生:1+Number(a>=3),工程师:a?1+Number(a>=3):0,铁匠:a>=2?2:0}
+}
+function rollCall(n){
+ let pop=residents(n),jobs=post(n),free=[];
+ for(let k in jobs)for(let i=pop.filter(o=>o.name===k).length;i<jobs[k];i++)free.push(k);
+ let children=pop.filter(o=>o.name==='孩子');
+ return {jobs,free,children,pop,open:Math.max(0,free.length-children.length)}
+}
+const buildingHP=k=>wallHP[k]||({工厂:48,蒸汽工坊:36,量子中枢:30,导弹井:20})[k]||15;
+const book=c=>Object.entries(c).map(([k,v])=>k+'×'+v).join(' ');
+function policy(n,pop,threat,plan){
+ const g=n.goods,units=s.units.filter(u=>u.nation===n.id&&u.hp>0),works=units.filter(o=>o.build&&running(o));
+ const count=k=>units.filter(o=>o.name===k).length,has=k=>works.some(o=>o.name===k);
+ const earn=(k,v)=>g[k]=(g[k]||0)+v;
+ const enough=c=>Object.entries(c).every(([k,v])=>(g[k]||0)>=v);
+ const pay=c=>{for(let [k,v] of Object.entries(c))earn(k,-v)};
+ n.power??=0;n.ledger??=[];
+ function log(t){n.ledger.unshift(s.t+' · '+t);n.ledger.length=Math.min(12,n.ledger.length)}
+ for(let o of works)if(o.name==='蒸汽工坊')n.power+=3;
+ for(let o of works){
+ if(o.deposit&&n.power>0){n.power--;earn(drops[o.deposit.name][0],1)}
+ if(o.name==='工厂')earn('军备',1);
+ if(o.name==='量子中枢')quantum(o,earn);
+ if(o.name==='农田'&&s.t%12===0)n.food=Math.min(60,n.food+3);
+ }
+ if(n.age<4)n.stock=Math.min(goal(n),n.stock+1+count('工程师'));
+ if(s.t%3)return;
+ const researchCost=research(n.age),ready=n.age<4&&n.stock>=goal(n);
+ const targetStock= n.age<4?researchCost.铁矿石:0;
+ const pending=ready&&!enough(researchCost);
+ const needPower=works.filter(o=>o.deposit||o.name==='精炼采矿站').length;
+ let orders=[];
+ function want(k,why,yes=true){if(yes&&recipe[k][0]<=n.age)orders.push([k,why])}
+ const ratio=pop.length;
+ want('农田','储粮不足',n.food<9&&count('农田')*4<ratio);
+ want('木墙','保卫首都',threat&&count('木墙')<Math.ceil(ratio/3));
+ want('碉堡','防御袭击',threat&&!count('碉堡'));
+ want('火炉','冶炼铁矿',!count('火炉'));
+ want('工作台','配备工具',!count('工作台'));
+ want('蒸汽工坊','电力储备不足',!count('蒸汽工坊')||needPower>3*count('蒸汽工坊')&&n.power<4);
+ const rich=s.units.filter(o=>o.resource&&o.hp>0&&dist(o,n)<=16&&dist(o,p)>3).sort((a,b)=>dist(a,n)-dist(b,n));
+ const siteFor={'自动采矿机':'铁矿','铀矿开采站':'铀矿','油矿开采站':'油矿'};
+ const vein=k=>rich.find(u=>u.name===siteFor[k]);
+ want('自动采矿机','补充铁矿石',vein('自动采矿机')&&(!count('自动采矿机')||g.铁矿石<4));
+ want('精炼采矿站','生产合金',!count('精炼采矿站'));
+ want('机枪塔','保护居民',count('机枪塔')<(threat?Math.ceil(ratio/4):1));
+ want('工厂','生产军备',!count('工厂'));
+ want('雷达','提高警戒范围',!count('雷达'));
+ want('铀矿开采站','提取铀',!count('铀矿开采站')&&vein('铀矿开采站'));
+ want('导弹井','战略防御',has('工厂')&&!count('导弹井'));
+ want('量子中枢','缓解原料短缺',!count('量子中枢'));
+ want('防护罩','保护基地',!count('防护罩'));
+ want('油矿开采站','开采原油',!count('油矿开采站')&&vein('油矿开采站'));
+ want('农田','供养居民',count('农田')*5<ratio);
+ want('帐篷','安置居民',count('帐篷')*4<ratio);
+ want('合金墙','保护工业区',count('合金墙')<count('工厂')+count('精炼采矿站'));
+ let [item,reason]=orders.find(([k])=>enough(recipe[k][1])&&(!startup.includes(k)||n.power>=3))||orders[0]||[];
+ let cost=item?recipe[item][1]:{};
+ function site(){
+ if(miners.includes(item))return vein(item);
+ for(let r=2;r<=6;r++)for(let y=n.y-r;y<=n.y+r;y++)for(let x=n.x-r;x<=n.x+r;x++){
+ let a={x,y,size:recipe[item][2]};
+ if(cells(a).every(([i,j])=>i!==n.x&&j!==n.y&&open(i,j)&&tile(i,j)!==5&&reach(p,{x:i,y:j})>2))return a
+ }
+ }
+ let built=false;
+ if(ready&&!pending){
+ pay(researchCost);n.stock=0;n.age++;news(n,'进入'+ages[n.age]);log('科研 −'+book(researchCost));plan('进入'+ages[n.age],book(researchCost));built=true
+ }else if(item&&enough(cost)&&(!startup.includes(item)||n.power>=3)){
+ let a=site();
+ if(a){
+ let extra={};if(miners.includes(item)){extra.deposit={name:a.name,hp:a.hp,max:a.max};a.hp=0}
+ pay(cost);if(startup.includes(item))n.power-=3;if(item==='蒸汽工坊')n.power+=6;
+ add(item,a.x,a.y,buildingHP(item),{build:true,nation:n.id,size:recipe[item][2],...extra});
+ log(item+' −'+book(cost));plan('修建'+item,reason+' · '+book(cost));built=true
+ }}
+ const missing=[];
+ if(ready&&!built)for(let [k,v] of Object.entries(researchCost))if((g[k]||0)<v)missing.push(k);
+ for(let [k] of orders.slice(0,4))for(let [m,v] of Object.entries(recipe[k][1]))if((g[m]||0)<v)missing.push(m);
+ let reserve=orders.some(([k])=>recipe[k][1].铁)?2:0;
+ if((g.铁||0)<reserve+3&&has('火炉')&&g.铁矿石>=targetStock+2){
+ pay(recipe.铁[1]);earn('铁',1);log('冶炼 −铁矿石×2 +铁×1')
+ }
+ for(let station of works.filter(u=>u.name==='精炼采矿站'))if(n.power>0&&g.铁>reserve&&(g.合金||0)<8){
+ n.power--;earn('铁',-1);earn('合金',1);log('精炼 −铁×1 −电×1 +合金×1')
+ }
+ if(g.铁矿石<targetStock+6)missing.push('铁矿石');
+ if(g.木材<5)missing.push('木材');
+ if(n.age>0&&n.age<4&&!g.紫水晶)missing.push('紫水晶');
+ let needs=[...new Set(missing.map(k=>['铁','合金'].includes(k)?'铁矿石':k))].filter(k=>k!=='铁矿石'||!has('自动采矿机')||n.power<1);
+ let workforce=pop.filter(u=>['农民','工程师','铁匠'].includes(u.name));
+ let guard=pop.find(o=>o.name==='卫兵'),claimed=new Set(s.units.map(u=>u.mine).filter(Boolean));
+ let tasks=[];
+ for(let k of needs){
+ let worker=workforce.find(u=>!u.mine);
+ let mine=rich.find(a=>a.hp>0&&drops[a.name]?.[0]===k&&!claimed.has(a.id));
+ if(worker&&mine){worker.mine=mine.id;worker.due=s.t+40;claimed.add(mine.id);if(guard&&!guard.escort)guard.escort=worker.id;tasks.push('采集'+k);continue}
+ if(mine||workforce.some(u=>u.mine&&rich.some(a=>a.id===u.mine&&drops[a.name]?.[0]===k)))continue;
+ let seller=s.nations.find(a=>a.id!=='home'&&a!==n&&!a.fallen&&a.goods[k]>=6&&(a.id===n.ally||count('商人')));
+ if(!seller)continue;
+ let currency=['石头','木材','铁矿石'].find(m=>m!==k&&g[m]>=5);
+ if(!currency&&seller.id!==n.ally)continue;
+ if(currency){earn(currency,-2);seller.goods[currency]+=2}
+ seller.goods[k]-=2;earn(k,2);let note=seller.name+(currency?'贸易 −'+currency+'×2':'援助')+' +'+k+'×2';tasks.push(note);log(note)
+ }
+ if(!built)plan(tasks.join('，')||(workforce.some(u=>u.mine)?'采集途中':item?'筹备'+item:'储备物资'),missing.length?'需求 · '+[...new Set(missing)].join('、'):'科研与生产')
+}
+function work(o,n){
+ let a=s.units.find(t=>t.id===o.mine&&t.hp>0&&t.resource);
+ if(!a||s.t>=(o.due||0)||reach(a,p)<=2){delete o.mine;return false}
+ if(reach(o,a)<=1){
+ if(bush(a)&&ripe(a)){a.fruitAt=s.t+20;a.hp=1;n.food=Math.min(60,n.food+4);return true}
+ if(--a.hp<=0){let [k,v]=drops[a.name];n.goods[k]=(n.goods[k]||0)+v;delete o.mine;n.ledger.unshift(s.t+' · '+o.name+'采集 +'+k+'×'+v);n.ledger.length=Math.min(n.ledger.length,12)}
+ return true
+ }
+ let blocked=new Set(s.units.filter(u=>u.hp>0).flatMap(u=>cells(u).map(([x,y])=>key(x,y))));
+ let queue=[o];
+ for(let i=0;i<queue.length;i++){
+ let u=queue[i];
+ for(let [dx,dy] of eight){
+ let x=u.x+dx,y=u.y+dy,k=key(x,y);
+ if(tile(x,y)==null||[5,6].includes(tile(x,y))||blocked.has(k))continue;
+ let first=u.first||{x,y};
+ if(reach({x,y},a)<=1){Object.assign(o,first);return true}
+ blocked.add(k);queue.push({x,y,first})
+ }}
+ delete o.mine;return false
+}
+function village(n){
+ let {pop,children}=rollCall(n),g=n.goods,home=n.id==='home',countJob=k=>pop.filter(o=>o.name===k).length;
+ let named=u=>u.nick??=(u.name==='国王'?n.leader:'安北冬禾晴林川舟'[u.id%8]+'月生宁风和石岚白'[Math.floor(u.id/8)%8]+u.id);
+ pop.forEach(named);
+ function spot(){
+ for(let r=1;r<=4;r++)for(let y=n.y-r;y<=n.y+1+r;y++)for(let x=n.x-r;x<=n.x+1+r;x++)if(open(x,y)&&tile(x,y)!==5)return [x,y]
+ }
+ if(home&&!n.settled){
+ while(pop.filter(u=>u.name!=='孩子').length<2){
+ let at=spot();if(!at)return;
+ let u=recruit(n,countJob('农民')?'医生':'农民',...at);named(u);pop.push(u)
+ }n.settled=true
+ }
+ n.food??=8;
+ let threat=n.rep<0||s.units.some(o=>o.enemy&&o.name!=='兔子'&&(o.name!=='灰狼'||o.angry)&&dist(o,n)<6);
+ for(let u of children)if(s.t>=u.adult){
+ let vacancies=rollCall(n).free;
+ let needs=[!countJob('农民')&&'农民',threat&&'卫兵',!countJob('工程师')&&'工程师',!countJob('商人')&&'商人',!countJob('医生')&&'医生',u.talent];
+ let job=needs.find(k=>vacancies.includes(k))||vacancies[rnd(vacancies.length)];
+ if(!job)continue;
+ u.name=job;u.hp=u.max=job==='卫兵'?12:6;u.cool=s.t+12;news(n,u.nick+'成年，成为'+job)
+ }
+ if(n.leaderDead&&!home&&s.t>=(n.succession??0)){
+ let heir=pop.find(o=>o.name==='卫兵')||pop.find(o=>o.name!=='孩子');
+ if(heir){heir.name='国王';n.leader=heir.nick;n.leaderDead=false;news(n,n.leader+'继位')}
+ }
+ let {open:vacancies,free}=rollCall(n);
+ if(s.t%6===0){
+ n.food=Math.min(40,n.food+3*countJob('农民'));
+}
+ let parents=pop.filter(o=>o.name!=='孩子'&&(o.cool||0)<=s.t);
+ let pairs=[];for(let a of parents)for(let b of parents)if(a.id<b.id&&!a.parents?.includes(b.id)&&!b.parents?.includes(a.id)&&!a.parents?.some(id=>b.parents?.includes(id)))pairs.push([a,b]);
+ n.birth=!vacancies?'岗位已满':n.food<3?'粮食不足':!pairs.length?'等待适龄家庭':'可迎接孩子';
+ if(vacancies&&pairs.length&&n.food>=3&&s.t%6===0&&rnd(100)<65){
+ let pos=spot();
+ if(pos){
+ let pair=pairs[rnd(pairs.length)],kid=recruit(n,'孩子',...pos);named(kid);
+ kid.hp=kid.max=3;kid.parents=pair.map(a=>a.id);kid.family=pair.map(a=>a.nick);kid.born=s.t;kid.adult=s.t+24;kid.talent=pair[rnd(2)].name;
+ n.food-=3;for(let a of pair)a.cool=s.t+18;
+ n.birth=vacancies===1?'岗位已满':'等待下一轮';news(n,kid.nick+'出生')
+ }else n.birth='基地周围缺少空地'
+ }
+ if(!home){policy(n,pop,threat,plan);return}
+ if(s.t%6!==0)return;
+ function plan(goal,why){n.plan={goal,why,t:s.t};n.records??=[];n.records.unshift(n.plan);n.records.length=Math.min(6,n.records.length)}
+ let guard=pop.find(o=>o.name==='卫兵'),worker=pop.find(o=>o.name==='工程师'),merchant=pop.find(o=>o.name==='商人');
+ let base=s.units.find(o=>o.nation===n.id&&o.name==='基地'&&o.hp>0);
+ if(!base)return;
+ if(threat&&guard){plan('卫兵巡防','附近有威胁');return}
+ plan(n.age===4?'维护国库':'发展文明',countJob('工程师')+' 位工程师参与生产')
+}
+
 function advance(){
 events.length=0;paths=null;source=null;
 if(s.phase===1){
 s.t++;produce();
+for(let b of s.units)if(b.build&&b.hp>0&&b.hp<b.max&&s.t-b.hurtAt>=5)b.hp=Math.min(b.max,b.hp+Math.ceil(b.max*.1));
 for(let o of s.units)if(bush(o)&&o.hp>0&&ripe(o)){o.name='灌木丛';o.hp=o.max=2;delete o.fruitAt}
 if(s.t%60===0){
 for(let i=0;i<38;i++){let x=1+rnd(N-2),y=1+rnd(N-2);
@@ -320,23 +512,12 @@ if(p.torch)p.torch--;if(p.cd)p.cd--;
 if(p.mind<35&&s.t%5===0&&open(p.x+2,p.y))add('暗影',p.x+2,p.y,6,{enemy:true,damage:2})
 if(!s.dead&&p.hp>0&&p.skills.includes(1)&&p.food>0)p.hp=Math.min(healMax(),p.hp+1);
 for(let n of s.nations)if(!n.fallen){
-if(n.id!=='home'&&s.t%6===0){n.goods.铁矿石+=1+Math.floor(n.age/2);n.goods.木材+=2;n.goods.石头++}
-if(n.id!=='home'&&n.age<4){
- n.stock=Math.min(goal(n),n.stock+1+Number(s.units.some(o=>o.nation===n.id&&o.name==='工程师'&&o.hp>0)));
- if(n.stock>=goal(n)){
- n.stock=0;n.age++;news(n,'进入'+ages[n.age]);say(n.name+'进入'+ages[n.age]);
- const free=()=>{for(let r=2;r<=5;r++)for(let y=n.y-r;y<=n.y+r;y++)for(let x=n.x-r;x<=n.x+r;x++)if(open(x,y)&&tile(x,y)!==5)return [x,y]};
- const pos=free();if(pos)add(['','火炉','机枪塔','雷达','防护罩'][n.age],...pos,16,{build:true,nation:n.id});
- const role=['','商人','卫兵','医生','工程师'][n.age],spot=free();
- if(spot&&!s.units.some(o=>o.nation===n.id&&o.name===role))recruit(n,role,...spot);
- const base=s.units.find(o=>o.nation===n.id&&o.name==='基地');if(base){base.hp+=15;base.max+=15}
- }
-}
+village(n);
 if(n.state<0&&own()&&n.fear<70&&s.t%24===0){
 let guard=s.units.find(o=>o.name==='卫兵'&&o.nation===n.id);
 if(guard&&!guard.raid){guard.raid=true;say(n.name+'派出卫兵进攻你的基地')}
 }
-if(n===own()&&s.t%15===0){let spots=cells({...n,size:2}).flatMap(([a,b])=>D.map(([x,y])=>[a+x,b+y])).filter(a=>open(...a));let roles=['农民','医生','卫兵','商人','工程师','铁匠'],r=roles.find((k,i)=>i<=n.age+1&&!s.units.some(o=>o.nation===n.id&&o.name===k));if(r&&spots.length){recruit(n,r,...spots[0]);say(r+'已入住')}}
+
 }
 for(let m of s.strikes.filter(m=>m.time===s.t)){
 if(m.silo&&!s.units.some(o=>o.id===m.silo&&o.hp>0)){say('导弹井已毁，发射取消');continue}
@@ -364,6 +545,26 @@ if(d<=1)hit(p,o.damage);else if(prey&&o.name!=='野猪')hit(prey,o.damage);else 
 }
 if(o.npc&&n&&!n.fallen){
 let armed=['卫兵','国王','坦克'].includes(o.name);
+if(o.name==='医生'){
+ let patient=residents(n).find(a=>a.hp<a.max&&dist(o,a)<=3);
+ if(patient)patient.hp++
+}
+if(o.name==='孩子'){
+ if(hostile&&d<4)step(o,p,true);
+ else if(dist(o,n)>3)step(o,n);
+ else if(s.t%3===0){let [a,b]=D[rnd(4)];if(open(o.x+a,o.y+b)){o.x+=a;o.y+=b}}
+ continue
+}
+if(o.mine&&(!hostile||d>6)&&work(o,n))continue;
+if(o.escort&&!hostile){
+ let worker=s.units.find(a=>a.id===o.escort&&a.hp>0&&a.mine);
+ if(!worker)delete o.escort;
+ else if(dist(o,worker)>1){step(o,worker);continue}
+}
+if(o.name==='卫兵'&&!hostile){
+ let beast=s.units.find(a=>a.enemy&&a.hp>0&&!a.boss&&a.name!=='兔子'&&(a.name!=='灰狼'||a.angry)&&dist(o,a)<=4);
+ if(beast){if(reach(o,beast)<=rangeOf(o))hit(beast,3);else step(o,beast);continue}
+}
 if(o.raid&&hostile&&d>3&&own()){
 let base=building('基地');if(base){if(cells(base).some(([x,y])=>dist(o,{x,y})<=1))hit(base,n.age+1);else step(o,base)}
 }else if(hostile&&d<=6){
@@ -428,6 +629,13 @@ if(size&&x!==undefined){
  }
 }
 }
+function changed(fn){
+ return function(...args){
+ let old=new Map(s.units.map(o=>[o,o.hp])),result=fn(...args);
+ for(let o of s.units)if(old.has(o)&&old.get(o)!==o.hp)o.barTurn=s.t;
+ return result
+ }
+}
 function act(type,x,y,item){
 if(s.fatal?.length)return '等待攻击结束';if(s.dead)return '旅途已结束';if(s.phase)return '其他角色正在行动';events.length=0;paths=null;
 let o=type==='demolish'&&item?s.units.find(u=>u.id===item&&covers(u,x,y)):at(x,y),d=o?near(o):dist(p,{x,y}),ap=1,n=s.nations.find(v=>v.id===item),me=own(),err;
@@ -443,7 +651,7 @@ if(type==='refine'){
  let k='移植·'+o.name+(bush(o)&&!ripe(o)?'#'+o.fruitAt:'');if(!room(s.bag,k))return '背包已满';give(k);o.hp=0;say('已收起'+o.name)
 }else if(type==='plant'){
  if(!item?.startsWith('移植·')||!count(item)||!open(x,y)||tile(x,y)===5||reach(p,{x,y})>2)return '请选择两格内空地';
- give(item,-1);let [k,when]=item.slice(3).split('#');let u=add(k,x,y,2,{resource:true});if(when>s.t){u.fruitAt=Number(when);u.hp=1}
+ ap=0;give(item,-1);let [k,when]=item.slice(3).split('#');let u=add(k,x,y,2,{resource:true});if(when>s.t){u.fruitAt=Number(when);u.hp=1}
 }else if(type==='use'){
  if(!['炸药','EMP脉冲弹'].includes(item)||!count(item)||reach(p,{x,y})>(item==='炸药'?2:6))return '目标太远或道具不足';
  if(item==='炸药'&&(!o||o===p||friendly(o)))return '请选择非友方目标';
@@ -480,13 +688,13 @@ if(!stats().weapon&&(o.enemy||o.npc)&&!o.size&&!o.boss&&o.hp>0&&stats().atk>=4){
 }
 if(p.skills.includes(3))for(let t of s.units)if(t.enemy&&t!==o&&dist(t,o)===1)hit(t,4);ap=2
 }else if(type==='craft'){
-if(!recipe[item])return '配方无效';err=validateBuild(item,x,y);if(err)return err;let [,cost,size]=recipe[item];if(!size)ap=0;if(size&&x==null)return '请选择位置';pay(cost);
+if(!recipe[item])return '配方无效';err=validateBuild(item,x,y);if(err)return err;let [,cost,size]=recipe[item];if(item!=='坦克')ap=0;if(size&&x==null)return '请选择位置';pay(cost);
 if(item==='基地'){s.nations=s.nations.filter(n=>n.id!=='home');nation('home','小圆王国',x,y,0);p.nation='home';for(let t of s.nations)if(t.rep<0)t.state=t.rep;say('建国成功，居民会陆续入住')}
 else if(item==='坦克')add(item,x,y,90,{nation:'home',size:2});
 else if(size){
  if(item==='蒸汽工坊')s.energy+=6;if(startup.includes(item))s.energy-=3;
  let extra={};if(miners.includes(item)){extra.deposit={name:o.name,hp:o.hp,max:o.max};o.hp=0}
- add(item,x,y,wallHP[item]||({工厂:48,蒸汽工坊:36,量子中枢:30,导弹井:20})[item]||15,{build:true,nation:'home',size,...extra,...(item==='篝火'?{fuel:26}:{})})
+ add(item,x,y,buildingHP(item),{build:true,nation:'home',size,...extra,...(item==='篝火'?{fuel:26}:{})})
 }
 else if(item==='火把')p.torch+=22;
 else if(equipment.includes(item)&&fits(item)){p.worn[item]=armor[item]||-1;p.hp+=armor[item]||0}
@@ -518,8 +726,8 @@ give(ammo,-1);s.strikes.push({x,y,small,radius:small?2:4,time:s.t+delay,silo:id,
 }else return '无效行动';
 s.units=s.units.filter(o=>o.hp>0||o===p);s.ap-=ap;paths=null;if(s.ap===0){s.phase=1;if(!defer)while(s.phase)advance()}reveal();return ''
 }
-function research(){let a=age();return {木材:2+a,铁矿石:2+a,...(a?{紫水晶:a}:{})}}
-resolve();reveal();return {s,p,covers,resolve,bush,ripe,rangeOf,hostile,friendly,obstacle,useStation,harvest,worn,inventory,act,advance,events,goal,speed,at,open,walkable,interior,inside,own,age,stats,lit,radius,night,route,near,count,validateBuild,research}
+function research(a=age()){return {木材:2+a,铁矿石:2+a,...(a?{紫水晶:a}:{})}}
+resolve();reveal();return {s,p,rollCall,covers,resolve,bush,ripe,rangeOf,hostile,friendly,obstacle,useStation,harvest,worn,inventory:changed(inventory),act:changed(act),advance:changed(advance),events,goal,speed,at,open,walkable,interior,inside,own,age,stats,lit,radius,night,route,near,count,validateBuild,research}
 }
 const $=id=>document.getElementById(id),canvas=$('world'),c=canvas.getContext('2d'),panel=$('panel'),box=$('box'),SAVE='xy.wild.v1',GRID='xy.wild.grid';
 let G,s,p,selected=false,always=false,target=null,mode='',hint='',images={},ground,protectedSave=false,rev=null;
@@ -693,9 +901,25 @@ function industrial(q,name,x,y,w){
  poly(col,[a-9,b-3],[a-10,b-h+10],[a,b-h],[a+10,b-h+10],[a+9,b-3],[a,b]);q.fillStyle='#ffffff88';q.beginPath();q.moveTo(a,b-h+3);q.lineTo(a,b-6);q.lineTo(a-7,b-h+11);q.fill()}
  }else if(col){gem(23,45,7,col);gem(39,31,10,col);gem(51,48,6,col)}
  }else if(name==='spade'||name==='hammer'){
- q.translate(36,36);q.rotate(.72);rect('#b37b48',-4,-16,8,51);
- if(name==='spade'){poly('#b6c9d5',[-14,-23],[0,-36],[14,-23],[12,-9],[-12,-9]);rect('#ffcb64',-9,24,18,9)}
- else{rect('#889db6',-24,-28,48,18);rect('#d8e5ee',-25,-30,10,22)}
+const wide=name==='spade';
+ q.translate(35,36);q.rotate(.54);
+ function grad(a,b,...colors){let g=q.createLinearGradient(a,0,b,0);colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));return g}
+ function shape(d,color,line=3.6){let p=new Path2D(d);q.fillStyle=color;q.fill(p,'evenodd');if(line){q.strokeStyle='#171d29';q.lineWidth=line;q.stroke(p)}}
+ const steel=grad(-21,20,'#8095b2','#d6e3f2','#a1b2cd','#7385a2'),gold=grad(-7,7,'#ffdf63','#ffc62d','#ee9b24');
+ shape('M-5 32V-31Q-5-36 0-36Q6-36 6-31V32Q6 37 0 37Q-5 37-5 32Z',grad(-5,6,'#ab5d38','#f3a65a','#bc6e43','#9b5033'));
+ if(name==='hammer'){
+ shape('M-18-29Q-22-29-22-25V-12Q-22-8-18-8L-6-10H8L18-8Q22-8 22-12V-25Q22-29 18-29L7-27H-6Z',steel);
+ shape('M-19-26L-16-26V-12L-19-11Z M-14-25L16-24L18-26L-14-27Z','#ffffffbf',0);
+ shape('M18-27V-11M-14-27V-11','#0000',2);
+ shape('M-6-27H7V-9H-6Z',gold,3);
+ }else{
+ shape('M-17-14Q-17-29 0-38Q17-30 17-14V-8Q17-5 13-5H-13Q-17-5-17-8Z',steel);
+ shape('M-14-10Q-15-25 0-35L-4-25Q-11-19-11-10Z','#fffefa',0);
+ shape('M0-32L9-10L0-7Z','#687e9c',0);
+ shape('M-7-8H8V0Q1 3-7 0Z',gold,3);
+ if(wide)shape('M-3 24L-10 31Q-13 38-8 38H9Q14 38 11 31L4 24ZM-3 33L1 29L5 33Z',gold,3);
+ }
+ if(wide&&name==='hammer'){shape('M-6 24H7V32Q7 37 0 37Q-6 37-6 32Z',gold,3);shape('M-2-18L1-21L4-18L1-15Z','#fffbc0',0)}
  }else if(name.endsWith('wall')){
  let col={woodwall:'#c9975a',metalwall:'#8aa5c0',rockwall:'#b1a99b'}[name];
  for(let i=0;i<3;i++){let h=i%2?40:24;rect(col,4,8+i*19,h,19);rect(col,4+h,8+i*19,64-h,19);q.fillStyle='#ffffff66';q.fillRect(7,11+i*19,56,3)}
@@ -745,6 +969,16 @@ function attackFx(e,x,y,ox,oy,ms){
 }
 
 function sprite(q,name,x,y,w){
+ if(name==='child'){
+ q.save();q.translate(x,y);q.scale(w/72,w/72);
+ sprite(q,'b0',7,11,58);
+ function oval(x,y,a,b,col,line=2){q.beginPath();q.ellipse(x,y,a,b,0,0,Math.PI*2);q.fillStyle=col;q.fill();if(line){q.lineWidth=line;q.strokeStyle='#242237';q.stroke()}}
+ oval(36,44,12,6.5,'#ff8e86',2.5);
+ oval(36,50,6,6,'#ffdf8b',2.5);oval(36,50,2.6,2.6,'#884052',0);
+ oval(36,43,5.5,4.8,'#64d8e4');oval(34,41,2,1.3,'#fff',0);
+ q.restore();return
+ }
+
  if(industrial(q,name,x,y,w))return;
 if(['nuke','gun','exo','silo'].includes(name)){
  q.drawImage(images.ind,...({nuke:[334,599,236,251],gun:[1194,614,274,213],exo:[1495,354,263,197],silo:[890,310,288,255]})[name],x,y,w,w);return}
@@ -1016,12 +1250,12 @@ function paint(){
  }
  else if(o===p&&G.worn('外骨骼'))suit(q,x,y);
  else {
- sprite(q,icon[o.name],x+3,y+3,w-6);
+ if(o.name==='孩子')sprite(q,'child',x+8,y+11,56);else sprite(q,icon[o.name],x+3,y+3,w-6);
  if(o===p&&!p.vehicle&&G.worn('钢盔'))sprite(q,'a46',x+16,y-3,40);
  if(o===p&&!p.vehicle&&G.worn('铁甲'))sprite(q,'a45',x+16,y+30,40);
  }
  stamps.push([sx-.26*w*Math.sin(angle),sy-(tall?1.35*z:.34*w)-.26*w*Math.cos(angle),w*(tall?.55:.39)]);
- if(o.enemy||o.hp<o.max||o.nation)bars.push({o,x,y:o===p&&!p.vehicle&&G.worn('外骨骼')?y-(G.worn('钢盔')?28:16):y,w})
+ if(o.barTurn===s.t)bars.push({o,x,y:o===p&&!p.vehicle&&G.worn('外骨骼')?y-(G.worn('钢盔')?28:16):y,w})
  }
  q.globalAlpha=1;q.save();q.globalCompositeOperation='source-atop';
  if(dark){q.globalAlpha=dark*.28*light.power;q.fillStyle='#0c1a33';q.fillRect(0,0,792,792)}
@@ -1030,7 +1264,7 @@ function paint(){
  q.restore();c.drawImage(actors,0,0);
  for(let o of big){let k=roofs.get(o.id).last;if(k){let x=(o.x-X)*72,y=(o.y-Y)*72;c.save();c.globalAlpha=.58*k;c.drawImage(images[icon[o.name]],512,410,512,102,x,y+115.31,144,28.69);c.globalAlpha=.12*k;c.drawImage(images[icon[o.name]],0,0,512,512,x,y,144,144);c.restore()}bars.push({o,x:(o.x-X)*72,y:(o.y-Y)*72,w:144})}
  feedback(t,X,Y);
- for(let {o,x,y,w} of bars){c.fillStyle='#283636';c.fillRect(x+5,y+2,w-10,7);c.fillStyle=o.enemy?'#f26255':s.nations.find(a=>a.id===o.nation)?.color||'#54d99a';c.fillRect(x+6,y+3,(w-12)*Math.max(0,o.hp/o.max),5)}
+ for(let {o,x,y,w} of bars){if(o.barTurn!==s.t)continue;c.fillStyle='#283636';c.fillRect(x+5,y+2,w-10,7);c.fillStyle=o.enemy?'#f26255':s.nations.find(a=>a.id===o.nation)?.color||'#54d99a';c.fillRect(x+6,y+3,(w-12)*Math.max(0,o.hp/o.max),5)}
  for(let {o,x,y} of bars)if(o.name==='基地')sign(o,x,y);
  c.translate(-mx,-my);if(dark){c.save();c.globalAlpha=dark;darkness(L);c.restore()}
  if(flight)missile(t);
@@ -1109,7 +1343,7 @@ for(let o of before){
 }
 if(s.fatal?.length){
  stage='攻击结算中';timer=setTimeout(()=>{G.resolve();stage='';if(s.phase&&!s.dead)sequence();save();render()},960)
-}else if(s.phase)sequence(type==="move" ?steps.length*125:victim?.hp<=0?950:p.vehicle?730:350);selected=!s.dead&&!s.phase&&s.t===turn&&(selected||['gather','attack','move'].includes(type));target=null;mode='';if(impact&&!live&&s.t!==turn)makeMap();save()}
+}else if(s.phase)sequence(type==="move" ?steps.length*125:victim?.hp<=0?950:p.vehicle?730:350);selected=!s.dead&&!s.phase&&s.t===turn&&(selected||['gather','attack','move'].includes(type));target=null;mode=type==='lift'?'铁铲':'';if(impact&&!live&&s.t!==turn)makeMap();save()}
 render()
 }
 function refinery(o){
@@ -1238,8 +1472,8 @@ if(n){msg+=' · '+n.name;btn(a,'外交',diplomacy)}
 if(!(o.build&&G.friendly(o)))btn(a,'攻击 2',()=>n&&n.rep>=0?choice('宣战','攻击将引发该国和军事盟友共同敌对。',()=>doIt('attack',x,y)):doIt('attack',x,y),'go')}
 }else if(G.walkable(x,y))btn(a,'移动',()=>doIt('move',x,y),'go')
 }
-if(!p.vehicle)for(let k of handTools)if(G.count(k))btn(a,k,()=>chooseTool(k));
-btn(a,'格挡',()=>doIt('guard'));if(p.vehicle)btn(a,'下车',()=>{mode='下车';hint='';render()});else btn(a,'翻滚',()=>{mode='翻滚';hint='';render()}).disabled=p.cd>0||s.ap<2;btn(a,'结束回合',()=>doIt('end'),'go')
+if(!p.vehicle)for(let k of handTools)if(G.count(k))uiButton(a,k,()=>chooseTool(k));
+uiButton(a,'格挡',()=>doIt('guard'));if(p.vehicle)btn(a,'下车',()=>{mode='下车';hint='';render()});else uiButton(a,'翻滚',()=>{mode='翻滚';hint='';render()}).disabled=p.cd>0||s.ap<2;btn(a,'结束回合',()=>doIt('end'),'go')
 }
 info.textContent=(p.vehicle?'坦克 ♥'+p.vehicle.hp+'/90 · ':'')+(hint||msg)+(p.torch?' · 🔥'+p.torch:'')+(s.strikes.length?' · 冲击倒计时 '+(s.strikes[0].time-s.t):'');
 $('log').innerHTML='';for(let t of s.log.slice(0,3)){let line=document.createElement('div');line.textContent=t;$('log').append(line)}
@@ -1256,11 +1490,13 @@ function inspect(x,y){
  if(!o)return;
  let r=row('❤️ '+o.hp+'/'+o.max);tileIcon(r,o.name);
  if(o===p){row('移动 '+G.speed()+' 格　攻击 '+G.stats().atk+'　射程 '+G.stats().range);btn(box,'背包与装备',()=>bag())}
+ if(o.nick)row(o.nick+' · '+(o.family?'父母 '+o.family.join('、'):'初代居民'));
+ if(o.name==='孩子')row('还有 '+(o.adult-s.t)+' 回合成年 · 家庭专长 '+o.talent);
  if(o.damage)row('攻击 '+o.damage+(o.warn?' · 正在蓄力':''));
  if(o.nation){let n=s.nations.find(n=>n.id===o.nation);row((n?.name||'己方')+' · '+ages[n?.age||0])}
  if(G.bush(o))row(G.ripe(o)?'已结果，采摘后 20 回合再生':'还有 '+(o.fruitAt-s.t)+' 回合结果，再采会破坏');
  if(o.resource)row('采集伤害 '+G.harvest(o)+' · 选中主角，点相邻资源即可采集');
- roomActions(o);if(o.build)row(G.interior(o)?'2×2 · 选中小圆后点蓝格进入':'占地 1 格'+(o.fuel?' · 燃料 '+o.fuel:''));
+ roomActions(o);if(o.build&&o.hp<o.max)row('自修复 · '+(s.t-o.hurtAt>=5?'每回合恢复 10%':'再过 '+(5-s.t+o.hurtAt)+' 回合开始'));if(o.build)row(G.interior(o)?'2×2 · 选中小圆后点蓝格进入':'占地 1 格'+(o.fuel?' · 燃料 '+o.fuel:''));
  if(o!==p)btn(box,'选择此格',()=>{panel.close();target={x,y};render()},'go')
 }
 function bag(store=false){
@@ -1303,7 +1539,7 @@ function craft(filter='随身',station=null){
  if(station){roomActions(station);demolition(station);if(station.name==='火炉')btn(box,'烤肉',()=>kitchen(station));if(station.name==='工厂')btn(box,'进入工厂',()=>{panel.close();selected=true;render()})}
 else G.useStation(null);
 let tabs=row('');for(let k of station?[]:['随身','建筑'])btn(tabs,k,()=>craft(k),filter===k?'go':'');
- let note=row(filter==='工厂'?'主角制作免费 · 坦克部署消耗 1 行动点':filter==='建筑'?'点地图放置 · 1 行动点':'主角制作不消耗行动点 · 长按加速');let updates=[];
+ let note=row(filter==='工厂'?'主角制作免费 · 坦克部署消耗 1 行动点':filter==='建筑'?'点地图放置 · 不耗行动点':'主角制作不消耗行动点 · 长按加速');let updates=[];
  for(let [k,[min,cost,size,need]] of Object.entries(recipe).sort(([a],[b])=>Number(handTools.includes(b))-Number(handTools.includes(a)))){
  if((need||(size?'建筑':'随身'))!==filter)continue;
  let err=G.validateBuild(k),r=row('');r.className='recipe';tileIcon(r,k);
@@ -1376,8 +1612,13 @@ function politics(){
  for(let [n,total] of areas){let r=row('');r.append(badge(n));btn(r,n.name+' · '+total+' 格',()=>details(n))}
 }
 function crest(q,n,x,y,w){
- q.save();q.translate(x,y);q.scale(w/32,w/32);q.beginPath();q.moveTo(0,0);q.lineTo(32,0);q.lineTo(32,32);q.lineTo(16,42);q.lineTo(0,32);q.closePath();q.fillStyle=n.color;q.fill();q.strokeStyle='#ffdc89';q.lineWidth=2;q.stroke();
- q.textAlign='center';q.fillStyle='#fff8d9';q.font='bold 23px sans-serif';q.fillText(n.mark,16,26);q.restore()
+ q.save();q.translate(x,y);q.scale(w/32,w/32);
+ let path=new Path2D('M1 1H31V31L26 36L16 42L6 36L1 31Z');
+ q.fillStyle=n.color;q.fill(path);q.strokeStyle='#182526';q.lineWidth=3;q.stroke(path);q.clip(path);
+ q.fillStyle='#ffffff26';q.fillRect(0,0,16,42);q.fillStyle='#0002';q.fillRect(0,30,32,12);
+ q.strokeStyle='#fff4c879';q.lineWidth=3;q.stroke(path);
+ let arms=['M5 9L10 9V13H14V9H18V13H22V9H27V16L24 19V29H19V23H13V29H8V19L5 16Z','M16 6L22 16H19L26 25H19V30H13V25H6L13 16H10Z','M16 7L21 13L28 10L24 20L18 22V29H14V22L8 20L4 10L11 13Z','M16 6L20 14L28 18L20 22L16 30L12 22L4 18L12 14Z','M6 13L12 17L16 8L20 17L26 13L24 24H8ZM8 26H24V29H8Z','M16 6L23 13L20 17L16 13L12 17L9 13ZM6 23L11 18L16 23L21 18L26 23L21 28L16 25L11 28Z'];
+ q.fillStyle='#fff6cf';q.fill(new Path2D(arms[Math.max(0,['◆','✦','▲','✚','☾','♜'].indexOf(n.mark))]));q.restore()
 }
 function badge(n){
  let b=document.createElement('canvas');b.width=76;b.height=98;b.className='crest';crest(b.getContext('2d'),n,4,4,68);return b
@@ -1401,23 +1642,54 @@ function report(){
  if(n&&insideId!==base.id)queueNews.unshift({text:'进入 '+n.name+' · 首都',color:n.color});
  insideId=n?base.id:null;nextNews()
 }
+function el(parent,tag,cls,txt=''){let a=document.createElement(tag);a.className=cls;a.textContent=txt;parent.append(a);return a}
+function artOf(k){
+ let a=document.createElement('canvas');a.width=a.height=72;a.className='stamp';let q=a.getContext('2d');
+ let paths={
+ 电力:['#ffce43','M40 4L10 43H31L26 68L62 23H42L49 4Z'],
+ 领土:['#80ce8c','M5 21L27 10L44 19L67 11V52L45 63L27 54L5 63Z M27 10V54M44 19V63'],
+ 大事记:['#ffdf99','M10 8H58Q68 8 65 22H56V58Q56 67 45 65H13Q3 65 5 51H15V20H6Q4 9 10 8ZM23 23H47M23 34H48M23 45H38'],
+ 目标:['#ff7970','M37 6A30 30 0 1 1 36 6ZM37 18A18 18 0 1 0 38 18ZM37 29A7 7 0 1 1 36 29Z'],
+ 位置:['#ff8060','M36 68Q7 39 10 26A26 24 0 0 1 62 26Q62 43 36 68ZM36 17A10 10 0 1 0 37 17Z'],
+ 贸易:['#72e2bf','M6 19H43V8L66 26L43 41V31H6ZM66 43H30V33L6 49L30 65V55H66Z'],
+ 盟约:['#ffd66a','M6 12L27 8L35 15L46 8L66 12V33L58 49L46 58L36 51L26 59L14 49L6 33ZM35 15V51'],
+ 铜线:['#e68b50','M12 21L24 10H47L62 22V48L47 61H24L12 48ZM24 26V44L30 50H43L50 42V27L43 21H30ZM50 50L64 63'],
+ 燃油:['#de674f','M11 20L25 7H51V16L61 25V63H11ZM23 27L50 53M50 27L23 53'],
+ 金箔:['#ffd35b','M6 37L34 11L66 29L36 58ZM7 47L36 65L65 39']
+ };
+ if(paths[k]){
+ let [color,d]=paths[k],z=new Path2D(d);q.fillStyle=color;q.strokeStyle='#20282e';q.lineWidth=4;q.lineJoin='round';q.fill(z,'evenodd');q.stroke(z);
+
+ }else if(k==='碉堡')sprite(q,'tower',20,36,32);
+ else sprite(q,icon[k]||'c33',2,2,68);
+ return a
+}
+function pict(parent,k,txt,fn,cls=''){
+ let a=fn?btn(parent,'',fn,cls):el(parent,'span',cls);a.append(artOf(k),txt);return a
+}
+function led(parent,n){
+ let a=el(parent,'span','portrait');a.append(artOf(n.id==='home'?'小圆':n.leaderDead?'大事记':'国王'));return a
+}
 function council(title){
  popup(title);panel.classList.add('council');
- let r=row('');btn(r,'国家列表',diplomacy);btn(r,'疆域',politics);btn(r,'大事记',()=>{
+ let r=el(box,'div','atlasNav');pict(r,'基地','诸国',diplomacy);pict(r,'领土','疆域',politics);pict(r,'大事记','大事记',()=>{
  council('世界大事记');if(!s.history.length)row('暂无事件');
- for(let a of s.history){let line=row('第 '+(1+Math.floor(a.t/60))+' 天 · '+a.text);line.style.borderLeft='5px solid '+a.color}
+ for(let a of s.history){let line=row('');pict(line,a.text.includes('出生')?'孩子':a.text.includes('结盟')?'盟约':'大事记','第 '+(1+Math.floor(a.t/60))+' 天 · '+a.text);line.style.borderLeft='5px solid '+a.color}
  })
 }
 function citizens(n){return s.units.filter(o=>o.hp>0&&o.nation===n.id&&o.npc&&o.name!=='坦克')}
 function diplomacy(){
  council('诸国志 · '+s.nations.filter(n=>!n.fallen).length+' 国');
- if(!G.own())row('建造基地后可建国和缔结盟约。');
+ let {areas}=borders();
  for(let n of s.nations){
- let r=row('');r.className='realm';r.append(badge(n));
- let title=document.createElement('strong');title.textContent=n.name+' · '+(n.fallen?'已覆灭':n.id==='home'?'本国':n.rep<0?'敌对':n.ally==='home'?'盟友':'和平');r.append(title);
- let d=document.createElement('small');d.textContent=ages[n.age]+'　居民 '+citizens(n).length+'　'+(n.leaderDead?'王位空缺':n.leader);r.append(d);
- btn(r,'详情',()=>details(n),'go');btn(r,'定位',()=>locate(n))
+ let r=btn(box,'',()=>details(n),'nationRow');r.append(badge(n));let mid=el(r,'span','nationData');
+ let title=el(mid,'strong','',n.name);el(title,'small','state',n.fallen?'覆灭':n.id==='home'?'本国':n.rep<0?'敌对':n.ally==='home'?'盟友':'和平');
+ let d=el(mid,'span','miniStats');
+ for(let [k,v] of [['农民',citizens(n).length],['卫兵',citizens(n).filter(u=>u.name==='卫兵').length],['基地',s.units.filter(u=>u.build&&u.nation===n.id).length],['领土',areas.get(n)||0]])pict(d,k,String(v));
+ let portrait=led(r,n);el(portrait,'small','',ages[n.age].slice(0,2))
  }
+ el(box,'div','footnote','居民 · 卫兵 · 建筑 · 领土　点国名查看详情');
+ if(!G.own())el(box,'div','footnote','建造基地可成立自己的国家。')
 }
 function locate(n){
  council(n.name+' · '+(n.fallen?'遗址':'首都'));
@@ -1428,14 +1700,39 @@ function locate(n){
  q.fillStyle='#67d5ff';q.beginPath();q.arc(p.x*10+5,p.y*10+5,7,0,7);q.fill();box.append(m);row('蓝点是你，旗帜是目的地。金线只表示方向。');btn(box,'国家详情',()=>details(n))
 }
 function details(n){
- council(n.name);let r0=row('');r0.append(badge(n));btn(r0,'定位首都',()=>locate(n));
- row('领土 '+(borders().areas.get(n)||0)+' 格');let people=citizens(n),base=s.units.find(o=>o.name==='基地'&&o.nation===n.id);
- row((n.fallen?'已覆灭':ages[n.age])+' · 首领 '+n.leader+(n.leaderDead?'（已故）':'')+' · 基地 '+(base?base.hp+'/'+base.max:'已毁'));
- row('居民 '+people.length+' · '+people.map(o=>o.name).join('、'));
- let goods=n.id==='home'?s.store:n.goods;
- row((n.id==='home'?'仓库':'国库')+' · '+(Object.entries(goods).filter(([,v])=>v>0).map(([k,v])=>k+' ×'+v).join('　')||'空'));
+ council(n.name);
+ let home=n.id==='home',people=citizens(n),base=s.units.find(o=>o.name==='基地'&&o.nation===n.id),census=G.rollCall(n);
+ let hero=el(box,'div','nationRow');hero.append(badge(n));
+ let intro=el(hero,'div','nationData');el(intro,'strong','',n.fallen?'已覆灭':ages[n.age]);el(intro,'small','', '首领 · '+n.leader+(n.leaderDead?'（已故）':''));
+ led(hero,n);
+ let summary=el(box,'div','miniStats summary');
+ pict(summary,'基地',base?base.hp+'/'+base.max:'已毁');pict(summary,'领土',(borders().areas.get(n)||0)+' 格');pict(summary,'位置','定位',()=>locate(n));
+ let tabs=el(box,'div','miniStats links');
+ function back(){pict(box,'位置','返回详情',()=>details(n))}
+ pict(tabs,'农民','居民',()=>{
+ council(n.name+' · 居民名册');back();row((n.fallen?'已停止发展':n.birth||'等待首个回合')+' · 孩子 24 回合成年');
+ for(let u of people){let r=row('');pict(r,u.name,(u.nick||u.name)+' · '+u.name+'　♥ '+u.hp+'/'+u.max+'　('+u.x+', '+u.y+')');if(u.family)el(r,'small','', '父母 '+u.family.join('、')+(u.name==='孩子'?' · '+(u.adult-s.t)+' 回合后成年':''))}
+ });
+ if(!home)pict(tabs,'金','收支',()=>{council(n.name+' · 近期收支');back();for(let m of n.ledger||[])pict(row(''),'金','回合 '+m);if(!n.ledger?.length)row('暂无记录')});
+ pict(tabs,'目标','决策',()=>{council(n.name+' · 决策记录');back();for(let a of n.records||[])pict(row(''),'目标','第 '+a.t+' 回合 · '+a.goal+' · '+a.why);if(!n.records?.length)row('暂无记录')});
+ if(n.plan&&!n.fallen)pict(box,'目标',n.plan.goal+' · '+n.plan.why,null,'focusPlan');
+ function section(title,items){
+ el(box,'strong','stripTitle',title);
+ let grid=el(box,'div','holdings');
+ for(let [k,v] of items){
+ let cell=el(grid,'div','unitTile');cell.append(artOf(k));let text=el(cell,'span','');el(text,'small','',k);el(text,'b','',v)
+ }
+ }
+ section('居民 '+people.length+'　·　空岗 '+census.open+'　·　口粮 '+(n.food??8),[['孩子',census.children.length],...Object.entries(census.jobs).filter(([,v])=>v).map(([k,v])=>[k,people.filter(u=>u.name===k).length+'/'+v])]);
+ let goods=home?s.store:n.goods;
+ section(home?'仓库':'国库',[['电力',home?s.energy:n.power||0],...Object.entries(goods).filter(([,v])=>v>0).map(([k,v])=>[baseKey(k).replace(/^移植·/,''),v])]);
+ let buildings=s.units.filter(o=>o.build&&o.nation===n.id),tally={};
+ for(let b of buildings)tally[b.name]=(tally[b.name]||0)+1;
+ section('建筑 · '+buildings.length,Object.entries(tally));
  if(n.fallen)return;
- let allies=s.nations.filter(a=>!a.fallen&&(a.ally===n.id||a.id===n.ally));row('盟友 · '+(allies.map(a=>a.name).join('、')||'无'));
+ let allies=s.nations.filter(a=>!a.fallen&&(a.ally===n.id||a.id===n.ally));
+ let line=el(box,'div','miniStats summary');pict(line,'盟约','盟友');if(!allies.length)line.append('暂无');
+ for(let a of allies){let b=btn(line,'',()=>details(a));b.append(badge(a),a.name)}
  let r=row('');
 if(n.id!=='home')r.append(document.createElement('br'),n.age>=4?'科技已满级':'研究 '+ages[n.age+1]+' · '+n.stock+'/'+G.goal(n),document.createElement('br'));
 if(n.id==='home'){if(n.age<4)btn(r,'研究 '+ages[n.age+1]+' · '+costText(G.research()),()=>{panel.close();doIt('research')});return}
@@ -1450,7 +1747,7 @@ btn(box,'显示国家疆域',politics,'go');row('蓝色是你 ('+p.x+', '+p.y+')
 for(let o of s.units.filter(o=>o.boss))row(o.name+'　'+o.x+', '+o.y+'　生命 '+o.hp);
 row('点建筑本身使用。选中小圆再点工厂蓝格可进入。点工作台制作锤子或铁铲。点行动栏锤子拆己方或盟友建筑，点铁铲收起资源，在背包点移植物再放置。红框表示射程。')
 row('蒸汽工坊放置供电 6，每回合发电 3。采矿机与精炼站工作时每回合消耗 1 电，停电会暂停。')
-row('每回合 3 行动点。点主角后连续点蓝格移动、点资源采集、点敌人攻击。基地、工厂、量子中枢和蒸汽工坊可进入，取消选中可查看建筑。每次移动消耗 1 点，可斜走。靴子和外骨骼各增加一格距离，深水不可通行。方向键也可移动。')
+row('每回合 3 行动点。点主角后连续点蓝格移动、点资源采集、点敌人攻击。基地、工厂和蒸汽工坊可进入，取消选中可查看建筑。每次移动消耗 1 点，可斜走。靴子和外骨骼各增加一格距离，深水不可通行。方向键也可移动。')
 row('先做木矛。收集木材和草，在第 46 回合前点火把或在篝火 3 格内过夜。饥饿归零会扣血。帐篷恢复理智和生命。')
 row('攻击消耗 2 点。红格在回合结束时结算，格挡减伤 5，翻滚免伤并结束回合。优先挑战林地巨兽。')
 row('背包和仓库各 100 格。物品可转移或确认丢弃。铁甲、钢盔、外骨骼依次抵挡伤害，耐久耗尽会破碎。空手位可自动装备新工具。现代文明在工厂制造坦克，室外卸下外骨骼后靠近空车驾驶。')
@@ -1493,13 +1790,36 @@ function screenRows(){
 for(const name of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(name,async()=>{if(orient&&isFull())await applyOrient();redrawSettings()});
 applyOrient();
 function settings(){popup('荒野求生设置');btn(box,'存档管理',worlds,'go');sound.controls();screenRows();row('网格显示方式');for(let a of [true,false])btn(row(''),(always===a?'✓ ':'')+(a?'始终显示网格':'点击主角才显示网格'),()=>{always=a;try{localStorage.setItem(GRID,a?'always':'select')}catch{}selected=false;render();settings()},always===a?'on':'');btn(row(''), '保存并选择世界',restart)}
+function uiButton(el,k,fn,cls=''){
+ let b=btn(el,'',fn,cls),art=document.createElement('canvas');art.width=art.height=72;art.className='cmdArt';let q=art.getContext('2d');
+ q.lineWidth=4;q.strokeStyle='#252431';q.lineJoin='round';q.lineCap='round';
+ function rect(x,y,w,h,r,color){q.beginPath();q.roundRect(x,y,w,h,r);q.fillStyle=color;q.fill();q.stroke()}
+ function path(color,...a){q.beginPath();q.moveTo(a[0],a[1]);for(let i=2;i<a.length;i+=2)q.lineTo(a[i],a[i+1]);if(color){q.closePath();q.fillStyle=color;q.fill()}q.stroke()}
+ function ring(x,y,r,color){q.beginPath();q.arc(x,y,r,0,7);q.fillStyle=color;q.fill();q.stroke()}
+ if(k==='背包'){
+ rect(25,5,22,18,7,'#e4ad62');rect(6,36,60,23,7,'#ad573e');rect(12,13,48,51,12,'#dc7153');rect(13,14,46,22,9,'#ffac61');rect(20,42,32,17,4,'#ffce81');rect(30,29,12,12,3,'#ffe99f');
+ }else if(k==='查看'){
+ q.save();q.translate(44,44);q.rotate(-.78);rect(-6,-4,12,31,5,'#b57349');q.restore();ring(29,29,23,'#f5c874');ring(29,29,17,'#89dbf4');q.strokeStyle='white';path(null,18,28,21,22,26,19)
+ }else if(k==='地图'){
+ path('#ffe5a1',6,13,26,7,46,15,66,8,66,57,46,64,26,56,6,63);path('#95ca87',8,17,25,11,25,32,8,42);path('#84cfe3',29,11,43,17,43,59,29,54);path(null,48,30,59,42);path(null,48,42,59,30)
+ }else if(k==='国家'){
+ rect(14,6,6,60,3,'#c89354');path('#4d97df',20,11,41,8,64,14,55,29,63,44,42,39,20,43);path('#ffe090',38,16,46,25,38,34,30,25);ring(17,8,5,'#ffc959')
+ }else if(k==='格挡'){
+ path('#8dc6eb',7,14,36,5,65,14,60,43,49,57,36,66,22,57,12,43);path('#508bd0',36,13,56,20,52,41,36,56);path('#ffe394',36,20,46,32,36,44,26,32)
+ }else if(k==='翻滚'){
+ ring(34,35,17,'#fffdf5');path('#71c498',6,28,16,12,37,6,56,14,64,31,68,30,61,48,46,35,53,34,48,22,34,17,20,21);path(null,8,52,25,62,47,60)
+ }else if(k==='建造'){
+ rect(5,38,31,20,3,'#cd714d');rect(36,38,30,20,3,'#eb9563');rect(20,18,32,20,3,'#ffb87c');q.translate(45,22);q.rotate(.65);rect(-4,0,9,43,3,'#ecbd74');rect(-20,-9,37,16,4,'#bad0df')
+ }else sprite(q,k==='制作'?icon.工作台:icon[k],2,2,68);
+ b.append(art,k);return b
+}
 async function boot(){
 await Promise.all(Object.entries({terrain:'wild-ground.webp',art:'wild.webp',ind:'icons/industry.webp',...Object.fromEntries(['tank','core','steam','factory'].map(n=>[n,'icons/large/'+n+'.webp']))}).map(async([k,url])=>{let im=new Image();im.src=url;await im.decode();images[k]=im}));
 images.quantum=document.createElement('canvas');images.quantum.width=1024;images.quantum.height=512;
  let cq=images.quantum.getContext('2d');sprite(cq,'ind2',0,0,512);cq.drawImage(images.factory,512,0,512,512,512,0,512,512);
  sound.init();loadGame();$('civil').onclick=science;
 $('close').onclick=()=>browsing?closeAction():panel.close();$('settings').onclick=settings;
-for(let [label,fn] of [['📦 背包',()=>bag()],['🔨 建造',()=>craft('建筑')],['🔍 查看',()=>{mode='查看';hint='';target=null;render()}],['🧱 制作',()=>craft()],['🌐 国家',diplomacy],['🗺 地图',()=>guide()]])btn($('nav'),label.replace(' ','\n'),fn)
+for(let [label,fn] of [['📦 背包',()=>bag()],['🔨 建造',()=>craft('建筑')],['🔍 查看',()=>{mode='查看';hint='';target=null;render()}],['🧱 制作',()=>craft()],['🌐 国家',diplomacy],['🗺 地图',()=>guide()]])uiButton($('nav'),label.split(' ')[1],fn)
 canvas.onclick=e=>{let r=canvas.getBoundingClientRect();pickCell(p.x-5+Math.floor(((e.clientX-r.left-canvas.clientLeft)/canvas.clientWidth*792-offset[0])/72),p.y-5+Math.floor(((e.clientY-r.top-canvas.clientTop)/canvas.clientHeight*792-offset[1])/72))}
 document.addEventListener('keydown',e=>{if(!s||panel.open||s.dead||mode||e.repeat)return;let d=D[['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'].indexOf(e.key)];if(d){e.preventDefault();doIt('move',p.x+d[0],p.y+d[1])}})
 }
