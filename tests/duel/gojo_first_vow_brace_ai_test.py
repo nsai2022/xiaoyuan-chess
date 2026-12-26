@@ -32,22 +32,31 @@ with sync_playwright() as pw:
    ok(api.Va.duelCast(s,'worldVow',{c:0,r:9,floor:0}),'actual previous first vow elsewhere');await idle();ok(s.j.signed,'first vow actual used')
   }
   await finish('black');
-  g.hp=cfg.hp??809;g.mana=cfg.ce??43;g.j.rct=67;g.j.brain=5;g.j.armLost=true;g.j.cd.red=1;g.j.cd.purple=4;s.hp=cfg.foeHP??1302;s.mana=126;s.j.armLost=true;s.j.brain=5;
+  g.hp=cfg.hp??809;g.mana=cfg.ce??25;g.j.rct=67;g.j.brain=5;g.j.armLost=true;g.j.cd.red=1;g.j.cd.purple=4;s.hp=cfg.foeHP??1302;s.mana=126;s.j.armLost=true;s.j.brain=5;
   P.pl.black.ap=cfg.ap??1;g.acts=P.pl.black.ap===1?1:0;P.ad.black=cfg.diff??'hard';P.shinjuku=cfg.mode??true;
   api.Jn();return [g,s];
  }
  function quote(g){return D.plan(g,true).map(o=>({k:o.k,b:o.b?{id:o.b.id,c:o.b.c,r:o.b.r,land:o.b.land}:null,s:o.s,out:o.out}))}
  {
   const [g,s]=await setup(),q=quote(g),h=D.healingQuote(g);
-  ok(h.amount===443&&h.cost===44&&g.mana===43,'current actual unaffordable heal quote');
+  ok(h.cost===26&&g.mana===25&&g.mana<h.cost,'current actual minimum heal fee unaffordable');
   ok(baseline?q[0]?.k!=='brace':q[0]?.k==='brace','first vow actual quote '+JSON.stringify(q));
   if(baseline){ok(api.Va.duelCast(g,'brace'),'manual paid actual guard')}
   else {const a=[];D.offerAI(g,(score,key,actor,args,fn)=>a.push({score,key,actor,args,fn}));const o=a.sort((a,b)=>b.score-a.score).find(o=>o.key==='duelCast'&&o.args[0]==='brace');ok(o,'actual AI brace offer');o.fn(()=>{})}
-  await idle();ok(g.hp===809&&g.mana===37&&P.pl.black.ap===0&&g.j.brace?.pct===45,'actual paid brace AP/CE/HP');
+  await idle();ok(g.hp===809&&g.mana===19&&P.pl.black.ap===0&&g.j.brace?.pct===45,'actual paid brace AP/CE/HP');
   await finish('red');const before=s.mana;
   ok(api.Va.duelCast(s,'worldVow',g),'real first world-vow through actual guard');await idle();
   ok(g.hp===231&&P.pcs.includes(g)&&s.j.signed&&s.mana===before-85,'actual WorldVow nominal1050 vs paid guard real578');
   rows.push({case:'actual first vow brace',plan:q,heal:h,after:{gojoHP:g.hp,gojoCE:g.mana,sukunaCE:s.mana,signed:s.j.signed}});
+ }
+ if(!baseline){
+  const [g,s]=await setup({ce:43}),q=quote(g),h=D.healingQuote(g);
+  ok(h.amount===441&&h.cost===43&&!h.canArm&&g.mana===43,'maximum legal body healing at CE43');
+  ok(q[0]?.k==='heal','new exact affordable healing preferred '+JSON.stringify(q));
+  const a=[];D.offerAI(g,(score,key,actor,args,fn)=>a.push({score,key,actor,args,fn}));const o=a.sort((a,b)=>b.score-a.score)[0];
+  ok(o?.key==='duelCast'&&o.args[0]==='heal','actual highest AI healing offer');o.fn(()=>{});
+  await idle();ok(g.hp===1250&&g.mana===0&&P.pl.black.ap===0&&g.j.armLost&&g.j.lastHeal?.amt===441,'actual paid legal healing AP/CE/HP');
+  rows.push({case:'actual affordable CE43 heal preferred',plan:q,heal:h,after:{gojoHP:g.hp,gojoCE:g.mana,armLost:g.j.armLost}});
  }
  for(const [name,cfg,mutate] of [
   ['private learned unknown',{known:false},()=>{}],

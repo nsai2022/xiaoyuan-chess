@@ -4445,7 +4445,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.80</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.81</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -12328,6 +12328,25 @@ function healEffectQuote(u,q){
   q.nominal+values.armRegenCost<=outputCap(u)&&u.mana>=q.bodyCost+q.armCost;
  return {...q,canArm};
 }
+// Quote against the same integer nominal and payable CE used by cast.
+// The inverse fractional CE budget is not itself an affordable nominal.
+function rctAffordableQuote(u,wanted,rate,minimum){
+ const nominalFor=amount=>Math.max(minimum,Math.ceil(amount*rate-1e-9));
+ const allowed=amount=>{const n=nominalFor(amount);return n<=outputCap(u)&&cePrice(u,n)<=u.mana};
+ let amount=0;
+ if(Number.isFinite(wanted)&&wanted>0&&allowed(0)){
+  if(allowed(wanted))amount=wanted;
+  else{
+   // Preserve the full fractional wound when payable; partial recovery
+   // uses whole HP. Monotonic actual costs give the maximal legal amount.
+   let lo=0,hi=Math.floor(wanted);
+   while(lo<hi){const mid=lo+Math.ceil((hi-lo)/2);if(allowed(mid))lo=mid;else hi=mid-1}
+   amount=lo;
+  }
+ }
+ const nominal=nominalFor(amount);
+ return {amount,nominal,cost:cePrice(u,nominal)};
+}
 function healingQuote(u){
  const j=u.j,missing=Math.max(0,u.mhp-u.hp),rct=(j.rct??100)/100;
  const base=skills.heal[1],baseCost=cePrice(u,base),priceArm=cePrice(u,values.armRegenCost);
@@ -12337,12 +12356,7 @@ function healingQuote(u){
   return healEffectQuote(u,{amount,bodyCost:baseCost,nominal:base,armCost:priceArm,fullArm,cost:baseCost+(fullArm?priceArm:0)});
  }
  const need=Math.min(missing,Math.round(missing*values.healRctRatio/100*rct));
- const rate=values.chantRctCost/265;
- const eff=ceEfficiency(u)/100;
- const affordable=rate>0?Math.floor(Math.min(outputCap(u),Math.max(0,u.mana)*eff)/rate):need;
- const amount=Math.max(0,Math.min(need,affordable));
- const nominal=Math.max(base,Math.ceil(amount*rate-1e-9));
- const bodyCost=cePrice(u,nominal);
+ const {amount,nominal,cost:bodyCost}=rctAffordableQuote(u,need,Math.max(0,values.chantRctCost/265),base);
  return healEffectQuote(u,{amount,bodyCost,nominal,armCost:priceArm,fullArm,cost:bodyCost+(fullArm?priceArm:0)});
 }
 function nominalCost(u,k){
@@ -12611,11 +12625,8 @@ function tickSupport(u){
  if(!P.shinjuku||!u?.j?.rctStream||u.hp<=0)return false;
  const j=u.j,missing=Math.max(0,u.mhp-u.hp);
  if(values.rctStreamHealPct<=0){j.rctStream=false;return false}if(!missing)return false;
- const wanted=Math.min(missing,Math.max(1,Math.round(missing*values.rctStreamHealPct/100*(j.rct??100)/100))),eff=ceEfficiency(u)/100;
- const rate=Math.max(0,values.chantRctCost/265),budget=Math.min(outputCap(u),Math.floor(u.mana*eff));
- if(budget<1){j.rctStream=false;return false}
- const affordable=rate>0?Math.floor(budget/rate+1e-9):wanted;
- const amount=Math.min(wanted,affordable),nominal=Math.max(1,Math.ceil(amount*rate-1e-9)),cost=cePrice(u,nominal);
+ const wanted=Math.min(missing,Math.max(1,Math.round(missing*values.rctStreamHealPct/100*(j.rct??100)/100)));
+ const {amount,nominal,cost}=rctAffordableQuote(u,wanted,Math.max(0,values.chantRctCost/265),1);
  if(amount<=0||nominal>outputCap(u)||cost>u.mana){j.rctStream=false;return false}
  u.mana-=cost;recordCE(u,'support',cost,nominal);u.hp=Math.min(u.mhp,u.hp+amount);j.actualDamage=Math.max(0,(j.actualDamage||0)-amount);
  j.rct=Math.max(35,(j.rct??100)-values.rctStreamDrain);j.healedNow=true;if(j.zone?.batched)j.zone.injury=Math.max(0,(j.zone.injury||0)-amount);domainWork(u,'heal');j.lastStreamHeal={amount,cost,rnd:P.rnd};
@@ -16381,7 +16392,10 @@ function panel(u){
  for(const k of list){
   const btn=document.createElement('button');
   btn.dataset.jusk=k;
-  const cVal=k==='blue'||k==='red'?orbCEPrice(u,orbCost(k,castPower[k])):k==='fist'?blueFistPrice(u):cost(u,k);
+  const healDisplay=k==='heal'?healingQuote(u):null;
+  // The normal heal cast pays an affordable wounded-arm regeneration
+  // separately; show that real total without altering the cast's fee.
+  const cVal=k==='blue'||k==='red'?orbCEPrice(u,orbCost(k,castPower[k])):k==='fist'?blueFistPrice(u):healDisplay?healDisplay.cost+(healDisplay.canArm&&!healDisplay.fullArm?healDisplay.armCost:0):cost(u,k);
   btn.textContent=(k==='amp'&&j.amp?'解除展延 (0⚡)':k==='rctStream'?(j.rctStream?'停止持续反转 (0⚡)':'开启持续反转 (0⚡)'):k==='reserveShadowRescue'&&shadowRescueQuote(u)?.borrow?label(k)+' · 下回合1⚡':isFreeSupportAction(u,k)?label(k)+' (0⚡)':label(k))+(j.cd[k]?' ⏳'+j.cd[k]:cVal?' '+cVal:'');
   if(['burst','vow'].includes(k)||k==='chant'&&!preparedFor(u,k))btn.textContent+=' ⚡2';
   if(['purple','burst'].includes(k)&&!(j.orb&&j.red))btn.textContent+=' · 需苍+赫';
@@ -20952,7 +20966,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.80',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.81',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
