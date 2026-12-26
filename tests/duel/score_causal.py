@@ -180,7 +180,7 @@ def score(match):
                                      'evidence':validate_capture_maneuver(events,launch,boost,water,fusion,mid)})
     results={}
     for variant in ('agreed32','post_sever_bf'):
-        best={};pre_endings=[]
+        best={};pre_endings=[];target15_proofs=[]
         def keep(chain):
             nonlocal best
             if len(chain)>len(best):best=chain.copy()
@@ -232,10 +232,14 @@ def score(match):
                                 for launch,boost,reserve,water,fusion in links:
                                   if min(launch['seq'],reserve['seq'])<=max(restored['seq'],ahit['seq'],ad['seq'],learn['seq']):continue
                                   c14=push(c13,'linked_chanted_capture_fusion',{'launch':p(launch),'boost':p(boost),'reserve':p(reserve),'water':p(water),'fusion':p(fusion),'shotId':water['shotId'],'blueId':fusion['blueId'],'redId':fusion['redId']})
+                                  # Revised user target: exact final maneuver independent of any
+                                  # resulting damage, deaths, match ending or winner.
+                                  maneuver=validate_capture_maneuver(events,launch,boost,water,fusion,mid)
+                                  target15_proof={'matched':c14,'maneuver':maneuver}
+                                  if target15_proof not in target15_proofs:target15_proofs.append(target15_proof)
                                   for d,h,f in maho_dead:
                                     if d.get('id')!=mid or f is not fusion or d['seq']<=adead['seq']:continue
                                     c15=push(c14,'maho_fusion_death',{'death':p(d),'hit':p(h)})
-                                    maneuver=validate_capture_maneuver(events,launch,boost,water,fusion,mid)
                                     proof={'matched':c15,'maneuver':maneuver}
                                     if proof not in pre_endings:pre_endings.append(proof)
                                     for win,vow in winners:
@@ -247,7 +251,13 @@ def score(match):
             cutoff=best['fifth_delay_rescue']['rescue']['seq']
             lk=next((s for s in locks if s['seq']>cutoff),None)
             if lk:keep({**best,'both_locked':p(lk)})
-        results[variant]={'strict':len(best)==len(STAGES),'prefix_length':len(best),'matched':best,
+        target15_full=any(q['maneuver']['status']=='verified' for q in target15_proofs) and not match.get('error')
+        target15_core=bool(target15_proofs) and not match.get('error')
+        target15_length=15 if target15_full else min(14,len(best))
+        results[variant]={'target15':{'prefix_length':target15_length,'complete':bool(target15_full),'core_linked_fusion':bool(target15_core),
+                                     'next_missing':None if target15_full else STAGES[target15_length],
+                                     'evidence':target15_proofs},
+                          'strict':len(best)==len(STAGES),'prefix_length':len(best),'matched':best,
                           'next_missing':STAGES[len(best)] if len(best)<len(STAGES) else None,'unmatched_suffix':list(STAGES[len(best):]),
                           'preending_core':bool(pre_endings) and not match.get('error'),'preending_full':any(p['maneuver']['status']=='verified' for p in pre_endings) and not match.get('error'),
                           'preending_unobservable':bool(pre_endings) and not match.get('error') and not schema_complete(events),'preending_evidence':pre_endings}
@@ -260,6 +270,9 @@ def main():
     ap=argparse.ArgumentParser();ap.add_argument('files',nargs='+');ap.add_argument('--out',type=Path);a=ap.parse_args()
     records=[score(json.loads(l)) for file in a.files for l in Path(file).read_text().splitlines() if l.strip()]
     summary={'games':len(records),'unique_seeds':len({r['seed'] for r in records}),'strict':{v:sum(r['variants'][v]['strict'] for r in records) for v in ('agreed32','post_sever_bf')},
+      'target15_complete':{v:sum(r['variants'][v]['target15']['complete'] for r in records) for v in ('agreed32','post_sever_bf')},
+      'target15_core_linked':{v:sum(r['variants'][v]['target15']['core_linked_fusion'] for r in records) for v in ('agreed32','post_sever_bf')},
+      'target15_prefix_histograms':{v:dict(collections.Counter(r['variants'][v]['target15']['prefix_length'] for r in records)) for v in ('agreed32','post_sever_bf')},
       'preending_core':{v:sum(r['variants'][v]['preending_core'] for r in records) for v in ('agreed32','post_sever_bf')},
       'preending_full':{v:sum(r['variants'][v]['preending_full'] for r in records) for v in ('agreed32','post_sever_bf')},
       'preending_unobservable':{v:sum(r['variants'][v]['preending_unobservable'] for r in records) for v in ('agreed32','post_sever_bf')},
