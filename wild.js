@@ -1,4 +1,4 @@
-/*! nsai2022 · 荒野求生 0.11 · 免费游玩，禁止商用及倒卖 */
+/*! nsai2022 · 荒野求生 0.11.1 · 免费游玩，禁止商用及倒卖 */
 (()=>{"use strict";if(typeof location!=="undefined" && (location.origin!=="https://nsai2022.github.io"||location.pathname!=="/xiaoyuan-chess/wild.html"||window.top!==window.self)){document.getElementById("info").textContent="请从 nsai2022.github.io/xiaoyuan-chess/ 进入官方游戏";return}
 const Jo=new Map();
 function Yo(t, e = M) {
@@ -783,7 +783,7 @@ const sound=(()=>{
 })();
 
 const prefix='xy.world.',stamp=t=>t?new Date(t).toLocaleString('zh-CN',{hour12:false}):'旧档未记录';
-let slot=null,startedAt=null,browsing=true,closeAction,seenEvent=0,insideId,queueNews=[],newsTimer;
+let slot=null,startedAt=null,browsing=true,closeAction,seenEvent=0,queueNews=[],newsTimer;
 function tick(){
  if(startedAt!=null&&s?.meta)s.meta.ms+=Math.max(0,performance.now()-startedAt);
  startedAt=slot&&!browsing&&!document.hidden&&!s.dead?performance.now():null
@@ -808,7 +808,7 @@ function loadGame(){
 }
 function start(obj,seed){
  clearTimeout(timer);clearTimeout(newsTimer);newsTimer=null;queueNews=[];$('news').textContent='';stage='';flight=shift=null;motions=[];walking=null;effects=[];roofs.clear();
- G=game(seed,obj,live);s=G.s;p=G.p;selected=false;target=null;mode=hint='';insideId=null;seenEvent=obj?s.serial||0:0;
+ G=game(seed,obj,live);s=G.s;p=G.p;selected=false;target=null;mode=hint='';seenEvent=obj?s.serial||0:0;
 }
 function enter(k,seed,name){
  try{
@@ -1625,6 +1625,7 @@ function badge(n){
 }
 function sign(o,x,y){
  let n=s.nations.find(a=>a.id===o.nation);if(!n)return;
+ if(G.inside(p)!==o||p.hp<=0||walking){crest(c,n,x+7,y+12,23);return}
  let top=Math.max(3,y-38);
  c.save();c.fillStyle='#172a2dea';c.beginPath();c.roundRect(x+4,top,136,36,8);c.fill();
  crest(c,n,x+9,top+3,24);c.font='bold 20px sans-serif';c.fillStyle='#ffe1a2';c.fillText(n.name,x+39,top+25,96);c.restore()
@@ -1638,9 +1639,7 @@ function nextNews(){
 function report(){
  for(let a of s.history.filter(a=>a.id>seenEvent).reverse())queueNews.push(a);
  seenEvent=s.serial;
- let base=G.inside(p),n=base?.name==='基地'&&s.nations.find(a=>a.id===base.nation);
- if(n&&insideId!==base.id)queueNews.unshift({text:'进入 '+n.name+' · 首都',color:n.color});
- insideId=n?base.id:null;nextNews()
+ nextNews()
 }
 function el(parent,tag,cls,txt=''){let a=document.createElement(tag);a.className=cls;a.textContent=txt;parent.append(a);return a}
 function artOf(k){
