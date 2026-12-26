@@ -1357,7 +1357,14 @@ sid: x,
 turn: P.turn
 }, He(), void Ne();
 if (Duel.cancelFreeIntent(), De = null, Ge = !0, function() {
-for (const t of P.pcs) t.f === P.turn && (t.gold = !1);
+for (const t of P.pcs) if(t.f===P.turn){
+ t.gold=!1;
+ // A recalled summon is still its owner's registered piece; never
+ // retain a one-own-turn immobilization indefinitely in the snapshot.
+ for(const m of Object.values(t.j?.recalledShadows||{}))
+  if(m?.mk==='shikigami'&&m.ownerId===t.id&&m.f===t.f&&m.gold)m.gold=false;
+}
+for(const m of P.mobs)if(m.mk==='shikigami'&&m.f===P.turn&&m.gold&&P.pcs.some(u=>u.j&&u.id===m.ownerId&&u.f===m.f))m.gold=false;
 delete P.pl[P.turn].ban, Pa = Ta, Ta = null, Pa && (Pa.prev = null);
 }(), Duel.endTurn(P.turn), Civ.wrap(P.turn), P.pl[P.turn].saved = P.pl[P.turn].ap, P.pl[P.turn].turnDone = !0, Jn(), Fn(null), je(), qe()) return;
 const t = () => {
@@ -1469,7 +1476,7 @@ t();
 if (!P.mobs.length) return e();
 const n = performance.now(), o = Math.max(170, Math.round(300 / J()));
 let a = !1;
-for (const t of P.mobs) if (!cs(t)) if (t.gold) t.gold = !1; else if ("slime" === t.mk) {
+for (const t of P.mobs) if (!cs(t)) if (t.gold) {if(t.mk!=="shikigami")t.gold=!1;} else if ("slime" === t.mk) {
 let e = null;
 if (t.enh) {
 const n = P.pcs.filter(e => !e.away && e.f !== t.f);
@@ -3826,7 +3833,9 @@ C = t, Yn(t), g("mCraft").classList.add("open");
 }(r);
 const s = lt(t,e,null,floor) || P.pcs.find(n => LayerView.atFloor(n,floor)&&"devourer" === n.ut && n.f === P.turn && Or(n).some(n => n.c === t && n.r === e));
 if (s?.f === P.turn) {
-if (s.gold) return It("金雕像 · 本回合禁锢");
+// The owner can select a real independent summon even when its own
+// ordinary actions are frozen; all actual skill callbacks still validate.
+if (s.gold && !(s.j&&Duel.canFreeUnit(s))) return It("金雕像 · 本回合禁锢");
 if (!Tt(s)&&!P.pcs.some(t=>Tank.canBoard(s,t))&&!Duel.canFreeUnit(s)) return It(P.pl[P.turn].ap <= 0 ? "⚡ 行动点已耗尽，请结束回合" : "该棋子本回合已行动" + Ct(s) + "次" + ("xiaoyuan" === s.ut ? "（长按穿装备）" : ""));
 P.selP === s.id ? Jn() : (Jn(), P.selP = s.id, "sans" === s.ut && (P.sk = "bone_wall"),
 "king_slime" === s.ut && (P.ksk = "slam"), Nn(s), ao(s), Kn(), Un(), he(520, 660, .05, "sine"));
@@ -4445,7 +4454,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.83</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.84</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -6675,7 +6684,9 @@ const e = Va[t];
 Va[t] = function(n, ...o) {
 if (!n || !P.pl[n.f] || "doAtk" === t && "king_slime" === n.ut) return e(n, ...o);
 const a = Za(t, n, o);
-if (P.pl[n.f].ban === a || n.gold) return Y() || It("本回合该操作已被禁用"), !1;
+// A summon action's owner is a command proxy, not the acting piece.
+const actor=t==="duelShikigami"?P.mobs.find(m=>m.id===o[0]&&m.mk==="shikigami"&&m.ownerId===n.id&&m.f===n.f&&m.hp>0):n;
+if (P.pl[n.f].ban === a || !actor || actor.gold) return Y() || It("本回合该操作已被禁用"), !1;
 Ea.clear();
 const r = Ta, s = P.pl[n.f].ap;
 if (Object.values(P.pl).some(t => 1 === t.relic)) {
@@ -14787,7 +14798,7 @@ function resolveWaterProjectiles(f,waterVisuals=null){
  return due.length;
 }
 function shikiReady(owner,m){
- return !!(P.shinjuku&&owner?.j&&P.pcs.includes(owner)&&owner.hp>0&&!owner.away&&owner.f===P.turn&&!owner.j.amp&&!owner.j.hiddenAdapt?.active&&!P.inMenu&&!P.over&&m&&P.mobs.includes(m)&&m.mk==='shikigami'&&m.ownerId===owner.id&&m.f===owner.f&&m.hp>0&&m.actLeft>0);
+ return !!(P.shinjuku&&owner?.j&&P.pcs.includes(owner)&&owner.hp>0&&!owner.away&&owner.f===P.turn&&!owner.j.amp&&!owner.j.hiddenAdapt?.active&&!P.inMenu&&!P.over&&m&&P.mobs.includes(m)&&m.mk==='shikigami'&&m.ownerId===owner.id&&m.f===owner.f&&m.hp>0&&!m.gold&&m.actLeft>0);
 }
 const readyShikigami=owner=>P.mobs.filter(m=>shikiReady(owner,m));
 function shikiTargets(owner,m,action){
@@ -14917,7 +14928,7 @@ function tickShikigami(f){
  for(const m of list){
   const ow=ownerOf(m);
   if(!ow){P.mobs=P.mobs.filter(q=>q!==m);continue}
-  if(ow.j.amp||P.shinjuku&&ow.j.hiddenAdapt?.active)continue;
+  if(m.gold||ow.j.amp||P.shinjuku&&ow.j.hiddenAdapt?.active)continue;
   const foes=enemies(ow,m).filter(w=>!split(m,w)).sort((a,b)=>it(m,a)-it(m,b));
   const tgt=foes[0];
   if(Layer.active()&&!tgt){const q=layerMoves(m)?.b;if(q)slide(m,q,260,0,q.path);continue}
@@ -20941,7 +20952,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.82',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.84',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
