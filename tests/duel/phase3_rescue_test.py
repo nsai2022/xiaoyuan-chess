@@ -92,7 +92,7 @@ async()=>{const {P,D,World,ok,boot,fixture,idle,finish}=qa;await boot();
 const out={};
 for(const brace of [false,true]){
  const [g,s]=fixture(5,4,8,4,'black');
- const m=D.makeShikigami('mahoraga','red',6,4,s);P.mobs.push(m);World.arrive(m);s.j.adapt=4;s.j.adapts.inf=4;s.j.adapt2=2;m.adaptStage=2;
+ const m=D.makeShikigami('mahoraga','red',6,4,s);P.mobs.push(m);World.arrive(m);s.j.adapt=4;s.j.adapts.inf=4;s.j.adapt2=D.values.mahoSpaceHits;m.adaptStage=2;
  if(brace)ok(api.Va.duelCast(g,'brace'),'actual brace');
  await finish('red');const gh=g.hp;
  const a=D.shikiTargets(s,m,'spaceArm').a.find(x=>x.id===g.id);
