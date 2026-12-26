@@ -10,4 +10,6 @@ header,aside{background:#fffdf5;border-radius:16px;padding:9px}header{border:2px
 <section><div><canvas id="sky" aria-hidden="true" width="792" height="128" style="aspect-ratio:792/128;border:0;cursor:default;margin-bottom:4px"></canvas><canvas id="world" width="792" height="792" aria-label="点击格子移动或交互"></canvas></div>
 <aside><div id="info">正在准备地图…</div><div class="line" id="actions"></div><nav id="nav"></nav><div id="log"></div><div id="status"></div></aside></section>
 <dialog id="panel"><div id="top" class="line"><strong class="flex" id="title"></strong><button id="close">返回</button></div><div id="box"></div></dialog><small>nsai2022 · 荒野求生 0.5 · 免费游玩，禁止商用及倒卖</small></main>
-<script src="wild.js"></script></body></html>
+<script>
+if('serviceWorker' in navigator)navigator.serviceWorker.getRegistration().then(reg=>reg?.update()).catch(()=>{});
+</script><script src="wild-4a55baebc28b72b5.js" integrity="sha384-Jjle6+bczzxpTN412jpIdmmiiJr8U82IeWcY2pleKW7eAN5C8WhuEXFM7OjgXlKb" onerror="document.getElementById('info').textContent='游戏版本加载失败，请联网刷新重试'"></script></body></html>
