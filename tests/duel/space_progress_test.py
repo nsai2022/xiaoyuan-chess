@@ -38,7 +38,7 @@ async(expectedThreshold)=>{const {P,D,World,ok,boot,fixture,idle,finish}=qa;awai
  out.gates=true;
  // Independent per-space gains do not change other phenomenon increments.
  ({g,s}=make());D.values.spaceAdaptBeatGain=0;s.j.phenomena.blue={seen:true,progress:.5,done:false};s.j.phenomena.red={seen:true,progress:.5,done:false};
- D.advanceExposureBeat(s,'red');eq(progress(s),0,'zero beat');eq(s.j.phenomena.blue.progress,1,'Blue uses common gain');eq(s.j.phenomena.red.progress,.55,'Red uses own gain');
+ D.advanceExposureBeat(s,'red');eq(progress(s),0,'zero beat');eq(s.j.phenomena.blue.progress,1,'Blue uses common gain');eq(s.j.phenomena.red.progress,.5+D.values.redAdaptBeatGain,'Red uses own gain');
  D.values.spaceAdaptBeatGain=.25;D.advanceExposureBeat(s,'black');eq(progress(s),.25,'quarter beat');eq(s.j.phenomena.blue.progress,1.5,'Blue unaffected');
  P.rnd++;D.values.spaceAdaptBeatGain=Infinity;D.advanceExposureBeat(s,'red');eq(progress(s),.25,'nonfinite rejected');
  D.values.spaceAdaptBeatGain=.5;
