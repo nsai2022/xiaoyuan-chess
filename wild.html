@@ -52,11 +52,14 @@ dialog.council{padding:10px;background:linear-gradient(140deg,#454f42,#303b34);b
 .unitTile b{font-size:13px;color:#ffe59b}
 .footnote{text-align:center;font-size:12px;color:#d2d6c2;margin-top:8px}
 @media(max-width:365px){.nationData canvas.stamp{width:14px;height:14px}.nationData .miniStats{font-size:10px}.council .nationRow{gap:4px;grid-template-columns:37px 1fr 43px}.council .nationRow .crest{width:36px;height:47px}}
-button canvas.cmdArt{width:26px;height:26px;display:block;margin:0 auto 2px;pointer-events:none;box-shadow:none;border:none;border-radius:0;background:transparent}nav button::first-line{font-size:inherit}#actions button:has(.cmdArt){padding:4px 6px}#actions .cmdArt{width:23px;height:23px;margin-bottom:1px} </style>
+button canvas.cmdArt{width:26px;height:26px;display:block;margin:0 auto 2px;pointer-events:none;box-shadow:none;border:none;border-radius:0;background:transparent}nav button::first-line{font-size:inherit}#actions button:has(.cmdArt){padding:4px 6px}#actions .cmdArt{width:23px;height:23px;margin-bottom:1px} 
+html,body,body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body input:not([type=range]),body textarea,body [contenteditable=true]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+</style>
 <body><main><header><strong>荒野求生</strong><b id="clock" class="flex"></b><button id="settings">设置</button><a href="./">主菜单</a><button id="sound">🔊 音乐</button><button id="civil">🌎 科研</button><div id="stats"></div></header>
 <section><div style="position:relative"><div role="status" id="news"></div><canvas id="sky" aria-hidden="true" width="792" height="128" style="aspect-ratio:792/128;border:0;cursor:default;margin-bottom:4px"></canvas><canvas id="world" width="792" height="792" aria-label="点击格子移动或交互"></canvas></div>
 <aside><div id="coords"></div><div id="info">正在准备地图…</div><div class="line" id="actions"></div><nav id="nav"></nav><div id="log"></div><div id="status"></div></aside></section>
-<dialog id="panel"><div id="top" class="line"><strong class="flex" id="title"></strong><button id="close">返回</button></div><div id="box"></div></dialog><small>nsai2022 · 荒野求生 0.11.1 · 免费游玩，禁止商用及倒卖</small></main>
+<dialog id="panel"><div id="top" class="line"><strong class="flex" id="title"></strong><button id="close">返回</button></div><div id="box"></div></dialog><small>nsai2022 · 荒野求生 0.11.2 · 免费游玩，禁止商用及倒卖</small></main>
 <script>
 if('serviceWorker' in navigator)navigator.serviceWorker.getRegistration().then(reg=>reg?.update()).catch(()=>{});
 </script><script src="wild-e12810a6687f1ca3.js" integrity="sha384-xV+czdEAqLSoah6S+CcO+ES2ZVvLytDOYeKYO8cpDngzauSLtxFTaQGhSOEdQbcL" onerror="document.getElementById('info').textContent='游戏版本加载失败，请联网刷新重试'"></script></body></html>
