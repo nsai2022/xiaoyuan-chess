@@ -4454,7 +4454,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.84</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.85</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -12131,11 +12131,15 @@ if(G&&endgameMode&&currentlyKnown&&j.brain>=brainLimit()&&ap===1&&main.stunned&&
  // by returning to the original adjacent square. Retain the first step and
  // all original random scores; swap only an exact dead return with an
  // already-ranked positive recovery under unchanged actual/public state.
+ // A first paid Step can create real Rest headroom even from full CE.
+ // Record it only; the next action still requires its actual ranked Rest.
+ const fullShadowReturnMark=endgameMode&&!G&&ap===2&&u.mana===u.mmana&&u.mmana>0&&
+  !(j.cd.rest>0)&&opts.length>0&&opts.every(o=>o.k==='shadowStep')&&cost(u,'shadowStep')>0;
  if(endgameMode&&!G&&currentlyKnown&&foes.length===1&&mainDistance===1&&
     !j.pending&&!j.charge&&!j.stun&&!j.stagger&&!u.jStun&&!fusionDanger&&!castThreat&&!declarationThreat&&
     !main.action?.pending&&!['prep','vow'].includes(main.action?.kind)&&
     !publicSplit(u,main)&&opts.every(o=>o.k==='shadowStep'||o.k==='rest')&&
-    legal('rest')&&u.mana<u.mmana&& !hazards().some(h=>h.f!==u.f&&dist(u,h)<=h.maxRad)){
+    (fullShadowReturnMark||legal('rest')&&u.mana<u.mmana)&& !hazards().some(h=>h.f!==u.f&&dist(u,h)<=h.maxRad)){
   const state=shadowReturnState(u),known=JSON.stringify(main),origin=point(u);
   const equalStep=o=>{
    const p=o.b,land=p?.land||p;
@@ -12146,7 +12150,7 @@ if(G&&endgameMode&&currentlyKnown&&j.brain>=brainLimit()&&ap===1&&main.stunned&&
     Array.isArray(p.path)&&p.path.length>1&&p.path.every(x=>World.here(u.f,x.c,x.r)&&
      !hazards().some(h=>h.f!==u.f&&dist(x,h)<=h.maxRad));
   };
-  if(ap===2&&result.some(o=>o.k==='rest')){
+  if(ap===2&&(fullShadowReturnMark||result.some(o=>o.k==='rest'))){
    for(const o of result)if(equalStep(o))
     o.shadowReturn={from:origin,to:point(o.b),known,state,danger,risk:rawMeleeNow,price:cost(u,'shadowStep')};
   }else if(ap===1){
@@ -20952,7 +20956,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.84',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.85',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
