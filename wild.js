@@ -1,4 +1,4 @@
-/*! nsai2022 · 荒野求生 0.6 · 免费游玩，禁止商用及倒卖 */
+/*! nsai2022 · 荒野求生 0.7 · 免费游玩，禁止商用及倒卖 */
 (()=>{"use strict";if(typeof location!=="undefined" && (location.origin!=="https://nsai2022.github.io"||location.pathname!=="/xiaoyuan-chess/wild.html"||window.top!==window.self)){document.getElementById("info").textContent="请从 nsai2022.github.io/xiaoyuan-chess/ 进入官方游戏";return}
 const Jo=new Map();
 function Yo(t, e = M) {
@@ -491,23 +491,23 @@ give(ammo,-1);s.strikes.push({x,y,small,radius:small?2:4,time:s.t+delay,silo:id,
 s.units=s.units.filter(o=>o.hp>0||o===p);s.ap-=ap;paths=null;if(s.ap===0){s.phase=1;if(!defer)while(s.phase)advance()}reveal();return ''
 }
 function research(){let a=age();return {木材:2+a,铁矿石:2+a,...(a?{紫水晶:a}:{})}}
-resolve();reveal();return {s,p,resolve,bush,ripe,rangeOf,hostile,friendly,obstacle,useStation,harvest,worn,inventory,act,advance,events,goal,speed,at,open,walkable,interior,inside,own,age,stats,lit,radius,night,route,near,count,validateBuild,research}
+resolve();reveal();return {s,p,covers,resolve,bush,ripe,rangeOf,hostile,friendly,obstacle,useStation,harvest,worn,inventory,act,advance,events,goal,speed,at,open,walkable,interior,inside,own,age,stats,lit,radius,night,route,near,count,validateBuild,research}
 }
 const $=id=>document.getElementById(id),canvas=$('world'),c=canvas.getContext('2d'),panel=$('panel'),box=$('box'),SAVE='xy.wild.v1',GRID='xy.wild.grid';
 let G,s,p,selected=false,always=false,target=null,mode='',hint='',images={},ground,protectedSave=false,rev=null;
 const btn=(el,label,fn,cls='')=>{let b=document.createElement('button');b.textContent=label;b.className=cls;b.onclick=fn;el.append(b);return b}
 const sound=(()=>{
  const players={};const tracks={Explore:'探索',Build:'建造',Crown:'首领'},prefs={music:100,effects:100};
- let ctx,player,enabled=true,started=false,track='',pending=false,failed=false,build=false,serial=0;
+ let ctx,player,enabled=true,started=false,track='',pending=false,failed=false,ambient='Explore',serial=0;
  const pref='xiaoyuan.preferences';
- try{enabled=localStorage.getItem('xy.wild.sound')!=='off';let v=JSON.parse(localStorage.getItem(pref));for(let k of Object.keys(prefs))if(Number.isFinite(v?.[k]))prefs[k]=Math.max(0,Math.min(100,v[k]))}catch{}
+ try{if(localStorage.getItem('xy.wild.track')==='Build')ambient='Build';enabled=localStorage.getItem('xy.wild.sound')!=='off';let v=JSON.parse(localStorage.getItem(pref));for(let k of Object.keys(prefs))if(Number.isFinite(v?.[k]))prefs[k]=Math.max(0,Math.min(100,v[k]))}catch{}
  const label=()=>$('sound').textContent=!enabled?'🔇 音乐':failed?'重试音乐':'🔊 '+(tracks[track]||'音乐');
  function sync(){
  if(!player)return;
  label();
  if(!enabled||document.hidden||s?.dead){serial++;pending=false;player.pause();return}
  if(!started||!s)return;
- let next=s.units.some(o=>o.boss&&o.hp>0&&G.near(o)<=6)?'Crown':recipe[mode]?.[2]?'Build':'Explore';
+ let next=s.units.some(o=>o.boss&&o.hp>0&&G.near(o)<=6)?'Crown':ambient;
  if(next!==track){
  player.pause();serial++;track=next;
  if(!players[next]){players[next]=new Audio();players[next].loop=true;players[next].src='audio/'+next+'.mp3'}
@@ -530,13 +530,20 @@ const sound=(()=>{
  function unlock(){started=true;if(enabled){try{ctx??=new (window.AudioContext||window.webkitAudioContext)();if(ctx.state==='suspended')ctx.resume().catch(()=>{})}catch{}sync()}}
  $('sound').onclick=()=>{enabled=failed?true:!enabled;failed=false;try{localStorage.setItem('xy.wild.sound',enabled?'on':'off')}catch{}unlock();sync()};
  for(let k of ['pointerup','keydown','click'])document.addEventListener(k,e=>{if(e.target!==$('sound'))unlock()},true);
- document.addEventListener('visibilitychange',sync);window.addEventListener('pagehide',()=>player.pause());window.addEventListener('pageshow',sync);panel.addEventListener('close',()=>{build=false;sync()});label()
+ document.addEventListener('visibilitychange',sync);window.addEventListener('pagehide',()=>player.pause());window.addEventListener('pageshow',sync);label()
  }
- function controls(){for(let [k,title] of [['music','音乐'],['effects','音效']]){
+ function controls(){
+ let line=row('背景音乐 '),buttons={};
+ for(let k of ['Explore','Build'])buttons[k]=btn(line,tracks[k],()=>{
+ ambient=k;try{localStorage.setItem('xy.wild.track',k)}catch{}
+ for(let id in buttons)buttons[id].className=id===ambient?'go':'';
+ sync()
+ },ambient===k?'go':'');
+ for(let [k,title] of [['music','音乐'],['effects','音效']]){
  let r=row(title+' '+prefs[k]+'% '),el=document.createElement('input');el.type='range';el.min=0;el.max=100;el.value=prefs[k];el.setAttribute('aria-label',title);
  el.oninput=()=>{prefs[k]=Number(el.value);r.firstChild.textContent=title+' '+el.value+'% ';try{localStorage.setItem(pref,JSON.stringify({...JSON.parse(localStorage.getItem(pref)),...prefs}))}catch{}sync()};el.onchange=()=>fx('move');r.append(el)
  }}
- return {init,sync,fx,controls,work(v){build=v;sync()}}
+ return {init,sync,fx,controls,}
 })();
 
 function loadGame(){
@@ -790,6 +797,10 @@ function feedback(t,X,Y){
  else if(e.tool){c.rotate((phase-.42)*2.4+.78);sprite(c,e.tool,-8,-40,52)}
  c.fillStyle='#fff';c.strokeStyle='#222537';c.lineWidth=3;c.beginPath();c.arc(0,0,11,0,7);c.fill();c.stroke();c.restore()}
  }
+ if(e.lift){
+ let f=ease(n);c.save();c.globalAlpha=1-f*f;
+ let w=62-40*f;sprite(c,icon[e.name],x+(originX-x)*f-w/2,y+(originY-y)*f-w/2-30*Math.sin(Math.PI*n),w);c.restore();continue
+ }
  let wait=e.delay??115;
  if(e.dead&&!e.tree&&ms<wait){let w=(e.size||1)*72;sprite(c,icon[e.name],x-36,y-36,w);continue}
  if(ms<wait&&!e.tree)continue;
@@ -812,6 +823,21 @@ function feedback(t,X,Y){
  }
 }
 
+function suit(q,x,y){
+ q.save();q.translate(x+36,y+61);q.scale(1.12,1.12);
+ q.beginPath();q.ellipse(0,0,32,9,0,0,7);q.fillStyle='#eaf3ff';q.fill();q.lineWidth=4;q.strokeStyle='#2763df';q.stroke();
+ q.drawImage(images.ind,1495,354,263,197,-34,-46,68,51);
+ q.beginPath();q.arc(0,-42,16,0,7);q.fillStyle='#d5dfef';q.fill();q.save();q.clip();
+ q.beginPath();q.arc(-4,-48,18,0,7);q.fillStyle='#fffefa';q.fill();q.restore();
+ q.beginPath();q.arc(0,-42,16,0,7);q.lineWidth=3;q.strokeStyle='#20212a';q.stroke();
+ if(G.worn('钢盔'))sprite(q,'a46',-21,-75,42);
+ if(G.worn('步枪')&&!effects.some(e=>e.action&&e.shooter===p.id&&now()-e.st<330)){
+ q.save();q.translate(-25,-15);q.rotate(.23);q.scale(-1,1);
+ q.drawImage(images.ind,1194,614,274,213,-10,-12,38,28);
+ q.beginPath();q.arc(0,2,7,0,7);q.fillStyle='#fffefa';q.fill();q.stroke();q.restore()
+ }
+ q.restore()
+}
 function paint(){
  const t=now();again=false;
  const z=72,X=p.x-5,Y=p.y-5,dayNo=Math.floor(s.t/60);
@@ -848,6 +874,9 @@ function paint(){
  if(t==null)continue;
  let fog=(1-opacity(x,y))*(1-dark);
  if(fog>0){c.save();c.globalAlpha=fog;c.fillStyle=s.seen[key(x,y)]?'#20374392':'#253736';c.fillRect(a,b,z,z);c.restore();if(fog===1)continue}
+ if(handTools.includes(mode)&&visible(x,y)&&toolTargets(x,y).length){
+ c.fillStyle='#ffd44e50';c.fillRect(a,b,z,z);c.strokeStyle='#ffa622';c.lineWidth=4;c.strokeRect(a+3,b+3,66,66)
+ }
  if(always||selected){c.strokeStyle='#213b4240';c.lineWidth=1.5;c.strokeRect(a,b,z,z)}
  if(selected&&visible(x,y)&&Math.max(Math.abs(i-5),Math.abs(j-5))<=G.speed()&&G.route(x,y)<=s.ap){c.fillStyle='#3ba0ff49';c.fillRect(a+2,b+2,68,68)}
  if(selected&&visible(x,y)&&reach({x,y},p)<=G.stats().range){
@@ -882,12 +911,14 @@ function paint(){
  q.save();q.translate(x+36,y+42);q.lineWidth=3;q.strokeStyle='#30333c';
  for(let [a,b,col] of [[-17,2,'#659651'],[10,3,'#709f50'],[-4,-10,'#9ac45c'],[0,7,'#86b75e']]){q.beginPath();q.ellipse(a,b,14,12,0,0,7);q.fillStyle=col;q.fill();q.stroke()}q.restore()
  }
- else sprite(q,icon[o.name],x+3,y+3,w-6);
+ else if(o===p&&G.worn('外骨骼'))suit(q,x,y);
+ else {
+ sprite(q,icon[o.name],x+3,y+3,w-6);
  if(o===p&&!p.vehicle&&G.worn('钢盔'))sprite(q,'a46',x+16,y-3,40);
  if(o===p&&!p.vehicle&&G.worn('铁甲'))sprite(q,'a45',x+16,y+30,40);
- if(o===p&&G.worn('外骨骼'))q.drawImage(images.ind,1495,354,263,197,x+8,y+31,56,41);
+ }
  stamps.push([sx-.26*w*Math.sin(angle),sy-(tall?1.35*z:.34*w)-.26*w*Math.cos(angle),w*(tall?.55:.39)]);
- if(o.enemy||o.hp<o.max||o.nation)bars.push({o,x,y,w})
+ if(o.enemy||o.hp<o.max||o.nation)bars.push({o,x,y:o===p&&!p.vehicle&&G.worn('外骨骼')?y-(G.worn('钢盔')?28:16):y,w})
  }
  q.globalAlpha=1;q.save();q.globalCompositeOperation='source-atop';
  if(dark){q.globalAlpha=dark*.28*light.power;q.fillStyle='#0c1a33';q.fillRect(0,0,792,792)}
@@ -948,11 +979,16 @@ function row(label){let r=document.createElement('article');r.textContent=label+
 function choice(title,txt,go){popup(title);row(txt);btn(box,'确认',()=>{panel.close();go()},'go')}
 function doIt(type,x,y,item){
 if(stage||s.phase)return;
-let startAngle=p.vehicle?.hull??-Math.PI/2,before=s.units.map(o=>({...o})),ax=p.x,ay=p.y,turn=s.t,steps=type==='move'?G.route(x,y,true):[{x,y}],victim=G.at(x,y);
+let startAngle=p.vehicle?.hull??-Math.PI/2,before=s.units.map(o=>({...o})),ax=p.x,ay=p.y,turn=s.t,steps=type==='move'?G.route(x,y,true):[{x,y}],victim=type==='demolish'&&item?s.units.find(o=>o.id===item):G.at(x,y);
 let impact=s.strikes.some(m=>m.time===s.t+1);
 let err=G.act(type,x,y,item);hint=err;
 if(!err){
 sound.fx(type==='gather'&&victim?.hp<=0&&victim.name.endsWith('树')?'fall':type);
+if(type==='lift'){
+ effects.push({...victim,tool:'spade',action:true,ax,ay,shooter:p.id,st:now(),ms:640,lift:true});
+ hint='已收起'+victim.name+' · 在背包选择移植物放置'
+}
+if(type==='plant')pulse({x,y},'#92ef94');
 if(type==='craft'&&recipe[item][2])for(let [a,b] of cells({x,y,size:recipe[item][2]}))pulse({x:a,y:b},'#ffda57');
 if(['guard','roll','research','eat','cook','fuel','sleep','craft','strike'].includes(type))pulse(type==='cook'||type==='fuel'?victim:p,type==='guard'?'#69cfff':'#81ff9a');
 if(['move','roll'].includes(type))walking={st:now(),startAngle,path:[{x:ax,y:ay},...steps]};
@@ -1000,14 +1036,37 @@ function roomActions(o){
  if(parent.name==='基地')btn(r,'仓库',()=>bag(true));
  demolition(parent)
 }
+const handTools=['锤子','铁铲'];
+function chooseTool(k){
+ if(panel.open)panel.close();
+ target=null;selected=false;mode=k;hint='';render()
+}
+function toolTargets(x,y){
+ if(mode==='铁铲'){
+ let u=G.at(x,y);return u?.resource&&natural.includes(u.name)&&G.near(u)<=1?[u]:[]
+ }
+ if(mode!=='锤子')return [];
+ return s.units.filter(o=>o.build&&G.friendly(o)&&G.near(o)<=1&&G.covers(o,x,y))
+}
+function confirmRemoval(o){
+ let side=o.nation==='home'?'己方':'盟友';
+ choice('锤子拆除', '确定拆除'+side+o.name+'？'+(o.name==='基地'?'拆除基地将导致国家覆灭。':''),()=>doIt('demolish',o.x,o.y,o.id))
+}
 function demolition(o){
  if(!G.count('锤子')||!G.friendly(o)||!o.build)return;
- btn(row(''), '锤子拆除'+o.name,()=>choice('确认拆除',o.name==='基地'?'拆除基地将导致国家覆灭。':'确认拆除'+o.name+'？',()=>doIt('demolish',o.x,o.y,o.id)))
+ btn(row(''), '锤子拆除'+o.name,()=>confirmRemoval(o))
 }
 
 function pickCell(x,y){
 if(s.dead||stage||s.phase)return;
 if(s.map[y]?.[x]==null){hint='已到地图边界';render();return}
+if(handTools.includes(mode)){
+ const valid=toolTargets(x,y);
+ if(!valid.length){hint=mode==='锤子'?'请选择相邻的己方或盟友建筑':'请选择相邻的天然矿物、树或灌木';return render()}
+ if(mode==='铁铲')return doIt('lift',x,y);
+ if(valid.length===1)return confirmRemoval(valid[0]);
+ popup('选择要拆除的建筑');for(let o of valid)demolition(o);return
+}
 if(mode.startsWith('移植·'))return doIt('plant',x,y,mode);
 if(['炸药','EMP脉冲弹'].includes(mode))return doIt('use',x,y,mode);
 if(mode==='查看'){mode='';hint='';return inspect(x,y)}
@@ -1044,7 +1103,7 @@ $('nav').inert=!!stage||!!s.phase;$('settings').disabled=!!stage||!!s.phase;
 $('civil').textContent='🌎 '+(G.own()?ages[G.age()]:'未建国');$('civil').disabled=!!stage||!!s.phase;
 if(stage||s.phase){msg=stage||'其他角色行动中'}
 else if(s.dead){msg='旅途结束 · 坚持 '+s.t+' 回合，击败 '+s.kills+' 个敌人';btn(a,'重新出发',restart,'go')}
-else if(mode){msg=mode==='坦克'?'在工厂旁选择 2×2 空地':mode.startsWith('移植·')?'选择两格内空地重新放置':mode==='下车'?'选择坦克旁的空地':mode==='查看'?'点格子查看属性':mode==='翻滚'?'选择两格内的空地':mode==='锁定'?'选择已探索的目标':'放置'+mode+' · 点两格内的空地，向右下展开';btn(a,'取消',()=>{mode=hint='';render()})}
+else if(mode){msg=mode==='铁铲'?'铁铲 · 点金框资源收入背包，消耗 1 行动':mode==='锤子'?'锤子 · 点金框建筑确认拆除，消耗 1 行动':mode==='坦克'?'在工厂旁选择 2×2 空地':mode.startsWith('移植·')?'选择两格内空地重新放置':mode==='下车'?'选择坦克旁的空地':mode==='查看'?'点格子查看属性':mode==='翻滚'?'选择两格内的空地':mode==='锁定'?'选择已探索的目标':'放置'+mode+' · 点两格内的空地，向右下展开';btn(a,'取消',()=>{mode=hint='';render()})}
 else{
 if(target){
 let {x,y}=target,o=G.at(x,y);
@@ -1057,7 +1116,7 @@ if(o.output)msg+=' · '+o.output;
 if(G.rangeOf(o))msg+=' · 射程 '+G.rangeOf(o);
 if(o.name==='灰狼')msg+=o.angry?' · 敌对':' · 中立';
 if(o.resource&&natural.includes(o.name)&&G.count('铁铲'))btn(a,'铲起',()=>doIt('lift',x,y));
-if(o.build&&G.friendly(o)&&G.count('锤子'))btn(a,'拆除',()=>choice('锤子拆除','确定拆除'+o.name+'？',()=>doIt('demolish',x,y)));
+if(o.build&&G.friendly(o)&&G.count('锤子'))btn(a,'拆除',()=>confirmRemoval(o));
 if(G.interior(o)&&G.route(x,y)<=s.ap)btn(a,'进入',()=>doIt('move',x,y),'go');
 if(o.resource)btn(a,G.bush(o)?G.ripe(o)?'摘果':'破坏灌木':'采集',()=>doIt('gather',x,y),'go');
 else if(o.nation==='home'){
@@ -1075,13 +1134,14 @@ if(n){msg+=' · '+n.name;btn(a,'外交',diplomacy)}
 if(!(o.build&&G.friendly(o)))btn(a,'攻击 2',()=>n&&n.rep>=0?choice('宣战','攻击将引发该国和军事盟友共同敌对。',()=>doIt('attack',x,y)):doIt('attack',x,y),'go')}
 }else if(G.walkable(x,y))btn(a,'移动',()=>doIt('move',x,y),'go')
 }
+if(!p.vehicle)for(let k of handTools)if(G.count(k))btn(a,k,()=>chooseTool(k));
 btn(a,'格挡',()=>doIt('guard'));if(p.vehicle)btn(a,'下车',()=>{mode='下车';hint='';render()});else btn(a,'翻滚',()=>{mode='翻滚';hint='';render()}).disabled=p.cd>0||s.ap<2;btn(a,'结束回合',()=>doIt('end'),'go')
 }
 info.textContent=(p.vehicle?'坦克 ♥'+p.vehicle.hp+'/90 · ':'')+(hint||msg)+(p.torch?' · 🔥'+p.torch:'')+(s.strikes.length?' · 冲击倒计时 '+(s.strikes[0].time-s.t):'');
 $('log').innerHTML='';for(let t of s.log.slice(0,3)){let line=document.createElement('div');line.textContent=t;$('log').append(line)}
 }
 function tileIcon(el,k){
- if(!icon[k])return;
+ if(k.startsWith('移植·'))k=k.slice(3);if(!icon[k])return;
  let q=document.createElement('canvas');q.width=q.height=72;q.className='art';
  sprite(q.getContext('2d'),icon[k],10,k==='碉堡'?37:10,k==='碉堡'?32:52);el.append(q)
 }
@@ -1121,6 +1181,7 @@ function bag(store=false){
  desc.replaceChildren();desc.textContent=k+' × '+v+' / '+limit(id)+(hp?' · 耐久 '+hp+'/'+armor[k]:'')+(k==='战术核弹'?' · 靠近己方导弹井发射':'');
  desc.append(document.createElement('br'));
  if(!store&&(k.startsWith('移植·')||['炸药','EMP脉冲弹'].includes(k)))btn(desc,'放置',()=>{panel.close();mode=id;hint='';target=null;render()},'go');
+ if(!store&&handTools.includes(k))btn(desc,k==='锤子'?'拆除建筑':'铲起资源',()=>chooseTool(k),'go');
  if(!store&&equipment.includes(k))btn(desc,'穿戴',()=>action('wear',id,1),'go');
  if(!store&&['浆果','生肉','烤肉'].includes(k))btn(desc,'食用',()=>{panel.close();doIt('eat',0,0,k)},'go');
  let amount=document.createElement('input');amount.type='number';amount.min=1;amount.max=v;amount.value=v;amount.className='amount';amount.setAttribute?.('aria-label','数量');desc.append(amount);
@@ -1139,7 +1200,7 @@ function craft(filter='随身',station=null){
 else G.useStation(null);
 let tabs=row('');for(let k of station?[]:['随身','建筑'])btn(tabs,k,()=>craft(k),filter===k?'go':'');
  let note=row(filter==='工厂'?'主角制作免费 · 坦克部署消耗 1 行动点':filter==='建筑'?'点地图放置 · 1 行动点':'主角制作不消耗行动点 · 长按加速');let updates=[];
- for(let [k,[min,cost,size,need]] of Object.entries(recipe)){
+ for(let [k,[min,cost,size,need]] of Object.entries(recipe).sort(([a],[b])=>Number(handTools.includes(b))-Number(handTools.includes(a)))){
  if((need||(size?'建筑':'随身'))!==filter)continue;
  let err=G.validateBuild(k),r=row('');r.className='recipe';tileIcon(r,k);
  let label=document.createElement('div');label.textContent=k+(size?' · '+(size===2?'2×2':k==='碉堡'?'1×2':'1×1'):'');let desc=document.createElement('small');desc.textContent=costText(cost);label.append(document.createElement('br'),desc);r.append(label);
@@ -1149,7 +1210,7 @@ let tabs=row('');for(let k of station?[]:['随身','建筑'])btn(tabs,k,()=>craf
  if(!size){let made=0;repeatButton(b,()=>{
  if(G.validateBuild(k)||!panel.open)return false;
  doIt('craft',0,0,k);if(hint){note.textContent=hint;return false}
- note.textContent='完成 '+k+' × '+(++made)+' · 不消耗行动点';updates.forEach(fn=>fn());return !equipment.includes(k)
+ note.textContent='完成 '+k+' × '+(++made)+' · 不消耗行动点';if(handTools.includes(k))btn(note,'立即使用',()=>chooseTool(k),'go');updates.forEach(fn=>fn());return !equipment.includes(k)&&!handTools.includes(k)
  })}
  }}
 function science(){
@@ -1177,7 +1238,7 @@ box.append(m);
 if(aiming){let note=row('请选择已探索地块，确认后发射。');m.onclick=e=>{let r=m.getBoundingClientRect(),x=Math.floor((e.clientX-r.left-m.clientLeft)*N/m.clientWidth),y=Math.floor((e.clientY-r.top-m.clientTop)*N/m.clientHeight);if(!s.seen[key(x,y)]){note.textContent='该地尚未探索';return}panel.close();pickCell(x,y)};return}
 row('蓝色是你 ('+p.x+', '+p.y+')，黄色是基地，橙色是首领。');
 for(let o of s.units.filter(o=>o.boss))row(o.name+'　'+o.x+', '+o.y+'　生命 '+o.hp);
-row('点建筑本身使用。选中小圆再点工厂蓝格可进入。带锤子拆己方或盟友建筑，取消选中后点资源可用铁铲移植。红框表示射程。')
+row('点建筑本身使用。选中小圆再点工厂蓝格可进入。点工作台制作锤子或铁铲。点行动栏锤子拆己方或盟友建筑，点铁铲收起资源，在背包点移植物再放置。红框表示射程。')
 row('蒸汽工坊放置供电 6，每回合发电 3。采矿机与精炼站工作时每回合消耗 1 电，停电会暂停。')
 row('每回合 3 行动点。点主角后连续点蓝格移动、点资源采集、点敌人攻击。基地、工厂、量子中枢和蒸汽工坊可进入，取消选中可查看建筑。每次移动消耗 1 点，可斜走。靴子和外骨骼各增加一格距离，深水不可通行。方向键也可移动。')
 row('先做木矛。收集木材和草，在第 46 回合前点火把或在篝火 3 格内过夜。饥饿归零会扣血。帐篷恢复理智和生命。')
