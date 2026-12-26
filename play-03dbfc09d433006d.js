@@ -4445,7 +4445,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.81</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.82</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -10512,6 +10512,13 @@ function emergencyShrineStair(u,foes,byId,opts){
  const b=stairs.sort((a,b)=>dist(u,a)-dist(u,b))[0];
  return b?{k:'move',b,s:Math.max(...opts.map(o=>o.s))+1}:null;
 }
+// Own tactical signature, excluding only this action's explicit CE/AP and
+// location/veil bookkeeping. No opponent private state is collected.
+function shadowReturnState(u){
+ const j=u.j,cd={...j.cd};delete cd.shadowStep;
+ const ownShiki=P.mobs.filter(m=>m.mk==='shikigami'&&m.ownerId===u.id&&m.hp>0&&m.f===u.f).map(m=>[m.id,point(m),m.hp,m.actLeft,m.apRnd,m.adaptStage,m.guardOwner??null,m.regenPool??null]);
+ return JSON.stringify([u.hp,u.mhp,u.mmana,u.jStun,u.guard,u.reserveGuard,j.brain,j.armLost,j.rct,j.rctStream,j.amp,j.burn,j.loan,j.stun,j.stagger,j.pending,j.charge,j.zone,j.hiddenAdapt,j.adapts,j.worldReady,j.signed,j.brace,j.reactArmed,j.reactDodge,j.chantBoost,cd,ownShiki]);
+}
 function beliefPlan(u,all=false){
  if(!Tt(u)||u.j.charge)return all?[]:undefined;
  if(layerNeedsRoute(u))return layerMoves(u,all);
@@ -12106,6 +12113,38 @@ if(G&&endgameMode&&currentlyKnown&&j.brain>=brainLimit()&&ap===1&&main.stunned&&
     for(let out=1;out<=100;out++)if(blueAllowed(u,out)&&orbDmg('blue',out)>=remaining&&
       orbCost('blue',out)<=outputCap(u)&&u.mana>=fistPrice+cePrice(u,orbCost('blue',out))){enough=true;break}
     if(enough){const i=result.indexOf(fist),rank=top.s;top.s=fist.s;fist.s=rank;result[0]=fist;result[i]=top}
+   }
+  }
+ }
+ // A paid ShadowStep cannot earn a second same-round concealment refresh
+ // by returning to the original adjacent square. Retain the first step and
+ // all original random scores; swap only an exact dead return with an
+ // already-ranked positive recovery under unchanged actual/public state.
+ if(endgameMode&&!G&&currentlyKnown&&foes.length===1&&mainDistance===1&&
+    !j.pending&&!j.charge&&!j.stun&&!j.stagger&&!u.jStun&&!fusionDanger&&!castThreat&&!declarationThreat&&
+    !main.action?.pending&&!['prep','vow'].includes(main.action?.kind)&&
+    !publicSplit(u,main)&&opts.every(o=>o.k==='shadowStep'||o.k==='rest')&&
+    legal('rest')&&u.mana<u.mmana&& !hazards().some(h=>h.f!==u.f&&dist(u,h)<=h.maxRad)){
+  const state=shadowReturnState(u),known=JSON.stringify(main),origin=point(u);
+  const equalStep=o=>{
+   const p=o.b,land=p?.land||p;
+   return o.k==='shadowStep'&&p&&!p.unknown&&!p.land&&layerSame(u,land)&&
+    dist(u,main)<=2&&dist(land,main)<=2&&it(land,main)===mainDistance&&
+    obsThreat(land)===danger&&sukunaMeleeRisk(u,main,land)===rawMeleeNow&&
+    !publicSplit(land,main)&&(!j.zone||inside(j.zone,u)&&inside(j.zone,land))&&
+    Array.isArray(p.path)&&p.path.length>1&&p.path.every(x=>World.here(u.f,x.c,x.r)&&
+     !hazards().some(h=>h.f!==u.f&&dist(x,h)<=h.maxRad));
+  };
+  if(ap===2&&result.some(o=>o.k==='rest')){
+   for(const o of result)if(equalStep(o))
+    o.shadowReturn={from:origin,to:point(o.b),known,state,danger,risk:rawMeleeNow,price:cost(u,'shadowStep')};
+  }else if(ap===1){
+   const prior=mem.lastShadowReturn,lead=result[0],rest=result.find(o=>o.k==='rest');
+   if(prior&&prior.rnd===P.rnd&&prior.turn===P.turn&&prior.acts===u.acts&&prior.apAfter===1&&
+      prior.mana===u.mana&&prior.state===state&&prior.known===known&&
+      prior.danger===danger&&prior.risk===rawMeleeNow&&j.shadowVeil?.rnd===P.rnd&&
+      dist(prior.to,origin)<.01&&lead&&rest&&equalStep(lead)&&dist(prior.from,lead.b)<.01){
+    const index=result.indexOf(rest),rank=lead.s;lead.s=rest.s;rest.s=rank;result[0]=rest;result[index]=lead;
    }
   }
  }
@@ -16035,6 +16074,12 @@ function offerAI(u,offer){
     if(aiGojoCanDeclare(u,k)&&Va.duelCast(u,k,b,null,out??null)){
      if(track&&P.pcs.includes(u)&&P.rnd===rnd&&P.turn===turn&&u.f===turn&&u.acts>acts&&P.pl[u.f].ap<ap)
       beliefMemory(u).lastReciprocalRecovery={c:u.c,r:u.r,rnd,turn,acts:u.acts};
+     const shadow=a.shadowReturn;
+     if(k==='shadowStep'&&shadow&&P.shinjuku&&!blue(u)&&(P.ad[u.f]||'hard')==='hard'&&
+        P.pcs.includes(u)&&P.rnd===rnd&&P.turn===turn&&u.f===turn&&ap===2&&P.pl[u.f].ap===1&&u.acts===acts+1&&
+        shadow.price>0&&ce-u.mana===shadow.price&&dist(shadow.from,origin)<.01&&dist(shadow.to,u)<.01&&
+        shadowReturnState(u)===shadow.state)
+      beliefMemory(u).lastShadowReturn={...shadow,rnd,turn,acts:u.acts,apAfter:1,mana:u.mana};
      if(trackWheel&&P.pcs.includes(u)&&P.rnd===rnd&&P.turn===turn&&u.f===turn&&u.acts===acts+1&&P.pl[u.f].ap===ap-1&&P.pl[u.f].ap===1&&u.mana>ce&&u.c===origin.c&&u.r===origin.r)
       beliefMemory(u).lastWheelProbeRecovery={...trackWheel,c:u.c,r:u.r,rnd,turn,acts:u.acts,apAfter:P.pl[u.f].ap};
      if(trackFallback&&P.pcs.includes(u)&&P.rnd===rnd&&P.turn===turn&&u.f===turn&&u.acts===acts+1&&ap===2&&P.pl[u.f].ap===1&&u.mana>ce&&u.c===origin.c&&u.r===origin.r&&u.hp===trackFallback.ownerHp)
@@ -20966,7 +21011,7 @@ if(typeof ResizeObserver!=="undefined"){
 }
 "loading" === document.readyState ? document.addEventListener("DOMContentLoaded", ui) : ui(),
 function(){
- const current='2.4.81',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
+ const current='2.4.82',repair=!!document.getElementById('repair'),btn=repair?document.getElementById('repair'):document.createElement('button');
  if(!repair){
   btn.id='applyUpdate';btn.className='hbtn';btn.type='button';
   btn.style.cssText='width:100%;justify-content:center;margin:5px auto;font-size:14px;white-space:normal';
