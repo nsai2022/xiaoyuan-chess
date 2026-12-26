@@ -1,4 +1,4 @@
-/*! nsai2022 · 荒野求生 0.4 · 免费游玩，禁止商用及倒卖 */
+/*! nsai2022 · 荒野求生 0.5 · 免费游玩，禁止商用及倒卖 */
 (()=>{"use strict";if(typeof location!=="undefined" && (location.origin!=="https://nsai2022.github.io"||location.pathname!=="/xiaoyuan-chess/wild.html"||window.top!==window.self)){document.getElementById("info").textContent="请从 nsai2022.github.io/xiaoyuan-chess/ 进入官方游戏";return}
 const Jo=new Map();
 function Yo(t, e = M) {
@@ -71,20 +71,28 @@ const eight=[...D,[1,1],[-1,1],[-1,-1],[1,-1]],reach=(a,b)=>Math.max(Math.abs(a.
 const dist=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y),key=(x,y)=>y*N+x;
 const icon={导弹井:'silo',战术核弹:'nuke',步枪:'gun',外骨骼:'exo',木材:'c18',草:'c19',皮革:'c20',矿石:'a26',铁:'a28',浆果:'a32',生肉:'a33',烤肉:'c23',火把:'c28',石斧:'c24',石镐:'c25',木矛:'a42',铁矛:'a42',铁甲:'a45',钢盔:'a46',靴子:'a47',浆果丛:'c12',干草:'c13',铁矿:'a26',水晶:'a30',仙人掌:'c14',兔子:'c6',野猪:'c7',灰狼:'c8',暗影:'b15',林地巨兽:'a13',冰原巨兽:'a14',熔岩巨兽:'a15',篝火:'c30',帐篷:'c31',农田:'c34',工作台:'c33',碉堡:'tower',火炉:'oven',城墙:'a55',基地:'core',工厂:'factory',蒸汽站:'steam',雷达:'radar',防护罩:'shield',机枪塔:'turret',坦克:'tank',农民:'c0',商人:'c1',医生:'c2',卫兵:'c3',工程师:'c4',铁匠:'b7',国王:'a7',小圆:'b0'};
 const recipe={
-火把:[0,{木材:1,草:1}],篝火:[0,{木材:3,草:2},1],木矛:[0,{木材:2}],石斧:[0,{木材:1,矿石:1}],石镐:[0,{木材:2,矿石:1}],工作台:[0,{木材:4,矿石:2},1],帐篷:[0,{木材:3,草:4},1],农田:[0,{草:3,木材:2},1],火炉:[0,{矿石:4},1],城墙:[0,{矿石:2},1],碉堡:[0,{木材:6,矿石:3},1],铁:[0,{矿石:2},0,'火炉'],铁矛:[0,{木材:2,铁:1},0,'工作台'],钢盔:[0,{铁:3},0,'工作台'],铁甲:[0,{皮革:1,铁:4},0,'工作台'],靴子:[0,{皮革:4},0,'工作台'],基地:[0,{木材:6,矿石:4,草:2},2],蒸汽站:[1,{木材:4,铁:2},2],工厂:[2,{铁:4,木材:4},2],机枪塔:[2,{铁:3,水晶:1},1],步枪:[2,{铁:3,水晶:1},0,'工厂'],雷达:[3,{铁:2,水晶:2},1],外骨骼:[3,{铁:5,水晶:2},0,'工厂'],防护罩:[4,{铁:4,水晶:2},1],导弹井:[3,{铁:4,水晶:2},1],战术核弹:[4,{水晶:5,铁:5},0,'工厂']};
+火把:[0,{木材:1,草:1}],篝火:[0,{木材:3,草:2},1],木矛:[0,{木材:2}],石斧:[0,{木材:1,矿石:1}],石镐:[0,{木材:2,矿石:1}],工作台:[0,{木材:4,矿石:2},1],帐篷:[0,{木材:3,草:4},1],农田:[0,{草:3,木材:2},1],火炉:[0,{矿石:4},1],城墙:[0,{矿石:2},1],碉堡:[0,{木材:6,矿石:3},1],铁:[0,{矿石:2},0,'火炉'],铁矛:[0,{木材:2,铁:1},0,'工作台'],钢盔:[0,{铁:3},0,'工作台'],铁甲:[0,{皮革:1,铁:4},0,'工作台'],靴子:[0,{皮革:4},0,'工作台'],基地:[0,{木材:6,矿石:4,草:2},2],蒸汽站:[1,{木材:4,铁:2},2],工厂:[2,{铁:4,木材:4},2],机枪塔:[2,{铁:3,水晶:1},1],步枪:[2,{铁:3,水晶:1},0,'工厂'],雷达:[3,{铁:2,水晶:2},1],外骨骼:[3,{铁:5,水晶:2},0,'工厂'],防护罩:[4,{铁:4,水晶:2},1],坦克:[3,{铁:8,水晶:3},2,"工厂"],导弹井:[3,{铁:4,水晶:2},1],战术核弹:[4,{水晶:5,铁:5},0,'工厂']};
 const equipment=['木矛','铁矛','石斧','石镐','钢盔','铁甲','靴子','步枪','外骨骼'];
+const armor={铁甲:8,钢盔:5,外骨骼:12},baseKey=k=>k.split('#')[0],limit=k=>k.includes('#')||['步枪','外骨骼','战术核弹'].includes(k)?1:equipment.includes(k)?64:100;
+const used=b=>Object.entries(b).reduce((a,[k,v])=>a+Math.ceil(v/limit(k)),0);
+const room=(b,k)=>Math.max(0,(100-used(b))*limit(k)+Math.ceil((b[k]||0)/limit(k))*limit(k)-(b[k]||0));
+function portions(b){let a=[];for(let [k,n] of Object.entries(b))for(let v=n;v>0;v-=limit(k))a.push([k,Math.min(limit(k),v)]);return a}
+
 const cells=o=>Array.from({length:(o.size||1)**2},(_,i)=>[o.x+i%(o.size||1),o.y+Math.floor(i/(o.size||1))]);
 function game(seed,loaded,defer=false){
 let source=null,events=[],paths=null;
 if(loaded)loaded.p=loaded.units.find(o=>o.id===loaded.p.id);const s=loaded||{seed,rng:seed,id:0,t:0,ap:3,units:[],map:[],seen:{},nations:[],log:[],strikes:[],bag:{浆果:3,木材:2,草:1},kills:0};
 function rnd(n){s.rng=(Math.imul(s.rng,1664525)+1013904223)>>>0;return Math.floor(s.rng/4294967296*n)}
 const covers=(o,x,y)=>o.hp>0&&x>=o.x&&y>=o.y&&x<o.x+(o.size||1)&&y<o.y+(o.size||1);
-const interior=o=>!!o?.build&&o.size===2,inside=u=>s.units.find(o=>interior(o)&&covers(o,u.x,u.y));
+const interior=o=>!!o?.build&&o.size===2&&o.name!=='坦克',inside=u=>s.units.find(o=>interior(o)&&covers(o,u.x,u.y));
 const at=(x,y)=>s.units.find(o=>!interior(o)&&covers(o,x,y))||s.units.find(o=>covers(o,x,y)),tile=(x,y)=>s.map[y]?.[x],open=(x,y)=>tile(x,y)!=null&&tile(x,y)!==6&&!at(x,y);
-const walkable=(x,y)=>tile(x,y)!=null&&tile(x,y)!==6&&!s.units.some(o=>!interior(o)&&covers(o,x,y));
+const drive=(x,y)=>cells({x,y,size:2}).every(([a,b])=>tile(a,b)!=null&&![5,6].includes(tile(a,b))&&(!at(a,b)||at(a,b)===s.p));
+const walkable=(x,y)=>s.p?.vehicle?drive(x,y):tile(x,y)!=null&&tile(x,y)!==6&&!s.units.some(o=>!interior(o)&&covers(o,x,y));
 function add(name,x,y,hp=1,extra={}){let o={name,x,y,id:++s.id,hp,max:hp,...extra};s.units.push(o);return o}
 function say(m){s.log.unshift(m);s.log.length=Math.min(7,s.log.length)}
-const count=k=>s.bag[k]||0,give=(k,n=1)=>s.bag[k]=count(k)+n,can=cost=>Object.entries(cost).every(([k,v])=>count(k)>=v),pay=cost=>Object.entries(cost).forEach(([k,v])=>give(k,-v));
+const count=k=>s.bag[k]||0,give=(k,n=1)=>{
+ if(n>0&&n>room(s.bag,k)){let v=room(s.bag,k);s.bag[k]=count(k)+v;n-=v;let m=Math.min(n,room(s.store,k));s.store[k]=(s.store[k]||0)+m;say(m===n?'背包已满，转入仓库':'背包和仓库空间不足，未收下 '+k+' ×'+(n-m));return}
+ s.bag[k]=count(k)+n},can=cost=>Object.entries(cost).every(([k,v])=>count(k)>=v),pay=cost=>Object.entries(cost).forEach(([k,v])=>give(k,-v));
 const own=()=>s.nations.find(n=>n.id===s.p.nation),age=()=>own()?.age||0,building=name=>s.units.find(o=>o.hp>0&&o.name===name&&o.nation==='home'),near=o=>!o.size?reach(s.p,o):Math.min(...cells(o).map(([x,y])=>reach(s.p,{x,y}))),night=()=>s.t%60>=45;
 function recruit(n,name,x,y){return add(name,x,y,name==='卫兵'?12:6,{npc:true,nation:n.id,origin:[x,y]})}
 function nation(id,name,x,y,a,ally=null){
@@ -112,20 +120,53 @@ else{let name=r<24?'水晶':r<42?'铁矿':r<57?'浆果丛':r<73?'干草':t===3?'
 say('点击相邻的树和干草收集材料。天黑前准备火把或篝火。')
 }
 const p=s.p;
+s.store??={};
+const worn=k=>Number(!!p.worn?.[k]),gearKey=k=>armor[k]&&p.worn[k]!==armor[k]?k+'#'+p.worn[k]:k;
+const hand=k=>['木矛','铁矛','步枪','石镐','石斧'].includes(k);
+const fits=k=>!worn(k)&&(!hand(k)||Object.keys(p.worn).filter(hand).length<2);
+if(!p.worn){
+ p.worn={};let damage=Math.max(0,20+p.power*2+Object.keys(armor).reduce((a,k)=>a+(count(k)?armor[k]:0),0)-p.hp);
+ for(let k of [...Object.keys(armor),'靴子','步枪','铁矛','木矛','石镐','石斧'])if(count(k)&&fits(k)){
+ give(k,-1);let cap=armor[k]||0,left=Math.max(0,cap-damage);damage=Math.max(0,damage-cap);
+ if(left||!cap)p.worn[k]=left||-1
+ }
+}
+const healMax=()=>20+p.power*2+Object.keys(armor).reduce((a,k)=>a+Math.max(0,p.worn[k]||0),0);
+function inventory(type,store,key,amount=1){
+ if(s.phase||s.dead||p.vehicle)return '当前不能整理装备';
+ let b=store?s.store:s.bag,to=store?s.bag:s.store,k=baseKey(key);
+ if(type==='remove'){
+ if(!worn(k))return '未穿戴';
+ let id=gearKey(k);if(room(s.bag,id)<1)return '请先腾出背包空间';
+ p.hp-=Math.max(0,p.worn[k]);delete p.worn[k];give(id)
+ }else{
+ if(!Number.isInteger(amount)||amount<=0||!(b[key]>=amount))return '物品不足';
+ if(type==='transfer'){if(room(to,key)<amount)return '目标空间不足';to[key]=(to[key]||0)+amount}
+ else if(type==='wear'){
+ if(store||!equipment.includes(k)||amount!==1||!fits(k))return '请先卸下相应装备，最多持有两件手持物';
+ p.worn[k]=Number(key.split('#')[1])||armor[k]||-1;p.hp+=Math.max(0,p.worn[k])
+ }else if(type!=='drop')return '操作无效';
+ b[key]-=amount
+ }
+ paths=null;return ''
+}
+
 function lit(){return p.torch>0||s.units.some(o=>o.hp>0&&o.name==='篝火'&&o.fuel>0&&near(o)<=3)}
 function radius(){return (night()?(lit()?4:2):s.t%60>=35?4:6)+(building('雷达')?2:0)}
 function reveal(){let rad=radius();for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(Math.hypot(x-p.x,y-p.y)<=rad+.5)s.seen[key(x,y)]=1}
 function war(id){let victim=s.nations.find(n=>n.id===id);if(!victim||victim.rep===-100)return;
 for(let n of s.nations)if(!n.fallen&&n.id!=='home'&&(n.id===id||n.id===victim.ally)){if(n.ally==='home')n.ally=null;n.rep=-100;if(p.nation)n.state=-100;say(n.name+'向你'+(p.nation?'和你的国家':'')+'宣战')}
 }
-function stats(){return {atk:2+(count('步枪')?6:count('铁矛')?4:count('木矛')?2:0)+p.power+count('外骨骼')*4,range:count('步枪')?4:count('铁矛')?2:1,max:20+count('钢盔')*5+count('铁甲')*8+count('外骨骼')*12+p.power*2}}
+function stats(){if(p.vehicle)return {atk:16,range:5,max:healMax()};return {atk:2+(worn('步枪')?6:worn('铁矛')?4:worn('木矛')?2:0)+p.power+worn('外骨骼')*4,range:worn('步枪')?4:worn('铁矛')?2:1,max:20+worn('钢盔')*5+worn('铁甲')*8+worn('外骨骼')*12+p.power*2}}
 function hit(o,d){
 if(o.hp<=0)return;
 if(source&&source!==o)events.push({from:{...source},to:{...o}});
-if(o===p){if(p.skills.includes(2))d=Math.max(0,d-2);if(building('防护罩')&&near(building('防护罩'))<=4)d=Math.max(0,d-3);if(p.guard)d=Math.max(0,d-5);if(p.roll)d=0;if(!d){say('格挡或翻滚成功');return}say('受到 '+d+' 点伤害')}
+if(o===p){if(p.skills.includes(2))d=Math.max(0,d-2);if(building('防护罩')&&near(building('防护罩'))<=4)d=Math.max(0,d-3);if(p.guard)d=Math.max(0,d-5);if(p.roll)d=0;if(!d){say('格挡或翻滚成功');return}if(p.vehicle){let v=p.vehicle,loss=Math.min(d,v.hp);v.hp-=loss;d-=loss;if(!v.hp){delete p.vehicle;delete p.size;say('坦克被摧毁，驾驶员脱离')}if(!d)return}
+ let remaining=d;for(let k of Object.keys(armor))if(worn(k)&&remaining){let loss=Math.min(remaining,p.worn[k]);p.worn[k]-=loss;remaining-=loss;if(!p.worn[k]){delete p.worn[k];say(k+'破碎');events.push({broken:k})}}
+ say('受到 '+d+' 点伤害')}
 o.hp-=d;if(o.hp>0)return;
 if(o===p){s.dead=true;say('本次旅途结束');return}
-if(o.enemy||o.npc){s.kills++;if(o.boss){p.power+=o.boss*4;p.skills.push(o.boss);p.hp=stats().max;give('水晶',3);say('击败'+o.name+'，吸收'+['','再生','冰甲','烈焰'][o.boss]+'，攻击永久提升');for(let n of s.nations)n.fear=Math.min(100,n.fear+24)}
+if(o.enemy||o.npc){s.kills++;if(o.boss){p.power+=o.boss*4;p.skills.push(o.boss);p.hp=healMax();give('水晶',3);say('击败'+o.name+'，吸收'+['','再生','冰甲','烈焰'][o.boss]+'，攻击永久提升');for(let n of s.nations)n.fear=Math.min(100,n.fear+24)}
 else if(o.enemy){give('生肉');give('皮革');say('获得生肉和皮革')}}
 if(o.name==='基地'){let n=s.nations.find(n=>n.id===o.nation);n.fallen=true;if(n===own()){p.nation=null;for(let t of s.nations)if(t.ally==='home')t.ally=null}say(n.name+'的基地被摧毁')}
 }
@@ -161,7 +202,7 @@ p.food=Math.max(0,p.food-1);if(!p.food)hit(p,1);
 if(night()&&!lit()){p.mind=Math.max(0,p.mind-5);hit(p,2);say('黑暗侵袭，快点火！')}else p.mind=Math.min(100,p.mind+1)
 if(p.torch)p.torch--;if(p.cd)p.cd--;
 if(p.mind<35&&s.t%5===0&&open(p.x+2,p.y))add('暗影',p.x+2,p.y,6,{enemy:true,damage:2})
-if(!s.dead&&p.skills.includes(1)&&p.food>0)p.hp=Math.min(stats().max,p.hp+1);
+if(!s.dead&&p.skills.includes(1)&&p.food>0)p.hp=Math.min(healMax(),p.hp+1);
 for(let n of s.nations)if(!n.fallen){
 if(n.id!=='home'&&n.age<4){
  n.stock=Math.min(goal(n),n.stock+1+Number(s.units.some(o=>o.nation===n.id&&o.name==='工程师'&&o.hp>0)));
@@ -208,7 +249,7 @@ let base=building('基地');if(base){if(cells(base).some(([x,y])=>dist(o,{x,y})<
  else if(!o.size)step(o,p)
 }else if(!o.size){let home={x:o.origin[0],y:o.origin[1]};if(dist(o,home)>2)step(o,home);else{let [dx,dy]=D[rnd(4)];if(open(o.x+dx,o.y+dy)) {o.x+=dx;o.y+=dy}}}
 if(n===own()&&o.name==='农民'&&s.t%15===0)give('浆果',2)
-if(n===own()&&o.name==='医生'&&d<4)p.hp=Math.min(p.hp+1,stats().max)
+if(n===own()&&o.name==='医生'&&d<4)p.hp=Math.min(p.hp+1,healMax())
 }
 if(o.name==='机枪塔'&&hostile&&d<=4)hit(p,4)
 if(o.nation==='home'||n?.ally==='home'&&o.name==='卫兵'){
@@ -222,7 +263,7 @@ if(!s.dead&&s.phase===1){s.phase=2;return}
 s.phase=0;p.guard=p.roll=false;s.ap=3;
 if(s.t%60===35)say('黄昏，还剩 10 回合入夜');if(s.t%60===45)say('入夜，注意照明');if(s.t%60===0)say('天亮了')
 }
-const speed=()=>1+Number(!!count('靴子'))+Number(!!count('外骨骼'));
+const speed=()=>p.vehicle?2:1+Number(!!worn('靴子'))+Number(!!worn('外骨骼'));
 function route(x,y,path=false){
  if(!paths){
  paths=new Map();let queue=[{x:p.x,y:p.y,steps:[]}],limit=speed();
@@ -230,7 +271,7 @@ function route(x,y,path=false){
  if(u.steps.length>=limit)continue;
  for(let [dx,dy] of eight){
  let a=u.x+dx,b=u.y+dy,i=key(a,b);
- if(paths.has(i)||Math.hypot(a-p.x,b-p.y)>radius()+.5||!walkable(a,b))continue;
+ if(a===p.x&&b===p.y||paths.has(i)||Math.hypot(a-p.x,b-p.y)>radius()+.5||!walkable(a,b))continue;
  let steps=[...u.steps,{x:a,y:b}];paths.set(i,steps);queue.push({x:a,y:b,steps})
  }}
  }
@@ -238,16 +279,27 @@ function route(x,y,path=false){
 }
 function validateBuild(name,x,y){
 let [min,cost,size,need]=recipe[name];if(age()<min)return '需要'+ages[min];
-if(need&&!s.units.some(o=>o.name===need&&o.nation==='home'&&near(o)<=2))return '请靠近自己的'+need;
+if(p.vehicle)return '请先下车';if(need&&!s.units.some(o=>o.name===need&&o.nation==='home'&&near(o)<=2))return '请靠近自己的'+need;
 if(!can(cost))return '材料不足';
-if(equipment.includes(name)&&count(name))return '已经装备';
+if(!size&&name!=='火把'&&!(equipment.includes(name)&&fits(name))){
+ let test={...s.bag};for(let [k,v] of Object.entries(cost))test[k]-=v;
+ if(!room(test,name))return '背包已满'
+}
+if(name==='坦克'&&building('坦克'))return '请先驾驶已有坦克';
 if(name==='基地'&&p.nation)return '已拥有国家';
-if(size&&x!==undefined){if(near({x,y,size})>2)return '请选择两格内的位置';for(let [a,b] of cells({x,y,size}))if((!open(a,b)&&!(name==='工作台'&&interior(at(a,b))&&at(a,b).nation==='home'))||tile(a,b)===5)return '需要空旷陆地'}
+if(size&&x!==undefined){if(name==='坦克'&&!s.units.some(o=>o.name==='工厂'&&o.nation==='home'&&near(o)<=2&&cells(o).some(([a,b])=>cells({x,y,size}).some(([i,j])=>reach({x:a,y:b},{x:i,y:j})<=2))))return '请在工厂旁部署';if(near({x,y,size})>2)return '请选择两格内的位置';for(let [a,b] of cells({x,y,size}))if((!open(a,b)&&!(name==='工作台'&&interior(at(a,b))&&at(a,b).nation==='home'))||tile(a,b)===5)return '需要空旷陆地'}
 }
 function act(type,x,y,item){
 if(s.dead)return '旅途已结束';if(s.phase)return '其他角色正在行动';events.length=0;paths=null;
 let o=at(x,y),d=o?near(o):dist(p,{x,y}),ap=1,n=s.nations.find(v=>v.id===item),me=own(),err;
-if(type==='end')ap=s.ap;
+if(p.vehicle&&!['end','move','guard','attack','exit'].includes(type))return '请先下车';
+if(type==='board'){
+ if(!o||o.name!=='坦克'||o.nation!=='home'||d>1||inside(p)||worn('外骨骼'))return '请在室外靠近坦克并卸下外骨骼';
+ s.units=s.units.filter(a=>a!==o);p.vehicle=o;p.size=2;p.x=o.x;p.y=o.y
+}else if(type==='exit'){
+ if(!p.vehicle||!open(x,y)||!cells(p).some(([a,b])=>reach({x:a,y:b},{x,y})===1))return '请选择车旁空地';
+ s.units.push({...p.vehicle,x:p.x,y:p.y});delete p.vehicle;delete p.size;p.x=x;p.y=y
+}else if(type==='end')ap=s.ap;
 else if(type==='move'){
 ap=route(x,y);if(!Number.isFinite(ap)||!ap)return '需要更多行动点或道路被阻挡';p.x=x;p.y=y
 }else if(type==='roll'){if(p.cd||s.ap<2||!walkable(x,y)||dist(p,{x,y})>2)return '翻滚需要 2 行动点、两格内空地且冷却完毕';p.x=x;p.y=y;p.roll=true;p.cd=3;ap=s.ap}
@@ -255,24 +307,27 @@ else if(type==='guard'){p.guard=true;ap=s.ap}
 else if(type==='gather'){
 if(!o?.resource||d!==1)return '靠近后才能采集';
 let [k,v]=({松树:['木材',3],阔叶树:['木材',3],铁矿:['矿石',3],浆果丛:['浆果',4],干草:['草',3],水晶:['水晶',2],仙人掌:['浆果',2]})[o.name];
-o.hp-=1+(k==='木材'?count('石斧'):k==='矿石'?count('石镐'):0);if(o.hp<=0){give(k,v);say(k+' +'+v)}else say('再采集一次即可获得'+k)
+o.hp-=1+(k==='木材'?worn('石斧'):k==='矿石'?worn('石镐'):0);if(o.hp<=0){give(k,v);say(k+' +'+v)}else say('再采集一次即可获得'+k)
 }else if(type==='attack'){
+if(p.vehicle&&d<2)return '坦克近距离无法开炮';
 if(!o||o===p||o.resource||o.nation==='home'||d>stats().range||s.ap<2)return '超出攻击范围或不足 2 行动点';
 if(o.nation)war(o.nation);hit(o,stats().atk);if(p.skills.includes(3))for(let t of s.units)if(t.enemy&&t!==o&&dist(t,o)===1)hit(t,4);ap=2
 }else if(type==='craft'){
 if(!recipe[item])return '配方无效';err=validateBuild(item,x,y);if(err)return err;let [,cost,size]=recipe[item];if(!size)ap=0;if(size&&x==null)return '请选择位置';pay(cost);
 if(item==='基地'){s.nations=s.nations.filter(n=>n.id!=='home');nation('home','小圆王国',x,y,0);p.nation='home';for(let t of s.nations)if(t.rep<0)t.state=t.rep;say('建国成功，居民会陆续入住')}
+else if(item==='坦克')add(item,x,y,90,{nation:'home',size:2});
 else if(size)add(item,x,y,15,{build:true,nation:'home',size,fuel:item==='篝火'?26:0});
 else if(item==='火把')p.torch+=22;
-else{let before=stats().max;give(item);p.hp+=stats().max-before}
+else if(equipment.includes(item)&&fits(item)){p.worn[item]=armor[item]||-1;p.hp+=armor[item]||0}
+else give(item)
 say('完成'+item)
 }else if(type==='eat'){
-if(!['浆果','生肉','烤肉'].includes(item)||!count(item))return '没有食物';give(item,-1);p.food=Math.min(100,p.food+({浆果:20,生肉:13,烤肉:40})[item]);if(item==='烤肉')p.hp=Math.min(stats().max,p.hp+6);if(item==='生肉')p.mind=Math.max(0,p.mind-12)
+if(!['浆果','生肉','烤肉'].includes(item)||!count(item))return '没有食物';give(item,-1);p.food=Math.min(100,p.food+({浆果:20,生肉:13,烤肉:40})[item]);if(item==='烤肉')p.hp=Math.min(healMax(),p.hp+6);if(item==='生肉')p.mind=Math.max(0,p.mind-12)
 }else if(type==='cook'||type==='fuel'||type==='sleep'){
 if(!o||o.nation!=='home'||d>1)return '请靠近建筑';
 if(type==='fuel'){if(!count('木材')||o.name!=='篝火')return '需要木材';give('木材',-1);o.fuel+=16}
-if(type==='cook'){ap=0;if(!count('生肉')||!(o.fuel||o.name==='火炉'))return '需要生肉和火源';give('生肉',-1);give('烤肉')}
-if(type==='sleep'){if(o.name!=='帐篷'||p.food<10)return '需要帐篷和10饱食';p.food-=10;p.hp=Math.min(stats().max,p.hp+8);p.mind=Math.min(100,p.mind+25);ap=s.ap}
+if(type==='cook'){ap=0;if(!count('生肉')||!(o.fuel||o.name==='火炉'))return '需要生肉和火源';if(count('生肉')>1&&!room(s.bag,'烤肉'))return '背包已满';give('生肉',-1);give('烤肉')}
+if(type==='sleep'){if(o.name!=='帐篷'||p.food<10)return '需要帐篷和10饱食';p.food-=10;p.hp=Math.min(healMax(),p.hp+8);p.mind=Math.min(100,p.mind+25);ap=s.ap}
 }else if(type==='research'){
 if(!me||me.age>=4)return '请先建国或已满级';
 let cost=research();if(!can(cost))return '科研材料不足';pay(cost);me.age++;say('国家进入'+ages[me.age])
@@ -289,7 +344,7 @@ if(!count('战术核弹')||!s.seen[key(x,y)])return '需要核弹与已探索的
 s.units=s.units.filter(o=>o.hp>0||o===p);s.ap-=ap;paths=null;if(s.ap===0){s.phase=1;if(!defer)while(s.phase)advance()}reveal();return ''
 }
 function research(){let a=age();return {木材:2+a,矿石:2+a,...(a?{水晶:a}:{})}}
-reveal();return {s,p,act,advance,events,goal,speed,at,open,walkable,interior,inside,own,age,stats,lit,radius,night,route,near,count,validateBuild,research}
+reveal();return {s,p,worn,inventory,act,advance,events,goal,speed,at,open,walkable,interior,inside,own,age,stats,lit,radius,night,route,near,count,validateBuild,research}
 }
 const $=id=>document.getElementById(id),canvas=$('world'),c=canvas.getContext('2d'),panel=$('panel'),box=$('box'),SAVE='xy.wild.v1',GRID='xy.wild.grid';
 let G,s,p,selected=false,always=false,target=null,mode='',hint='',images={},ground,protectedSave=false,rev=null;
@@ -425,7 +480,7 @@ function sequence(delay=0){
  if(missiles.length){flight={...missiles.shift(),st:now()};sound.fx('launch');stage='导弹井发射';render();timer=setTimeout(proceed,1260);return}
  let prev=s.units.map(o=>({...o})),phase=s.phase;
  if(phase===1&&[34,44,59].includes(s.t%60))transition();
- G.advance();if(flight){sound.fx('impact');makeMap()}else if(G.events.some(e=>G.near(e.to)<7))sound.fx('hurt');
+ G.advance();if(flight){sound.fx('impact');makeMap()}else if(G.events.some(e=>e.to&&G.near(e.to)<7))sound.fx('hurt');
  const current=new Map(s.units.map(o=>[o.id,o]));
  motions=[];for(let u of prev){
  let o=current.get(u.id);
@@ -433,7 +488,8 @@ function sequence(delay=0){
  if(G.near(u)>8||(o?.hp||0)>=u.hp)continue;
  effects.push({...u,st:now(),ms:535,loss:u.hp-Math.max(0,o?.hp||0),dead:!o})
  }
- for(let {from,to} of G.events)if(G.near(to)<9)effects.push({...to,ax:from.x,ay:from.y,st:now(),ms:430,action:true,tool:reach(from,to)>1?'gun':null});
+ for(let {broken} of G.events)if(broken){pulse(p,'#ff6e32');sound.fx('fall');effects.push({...p,name:broken,dead:true,ms:600,st:now()})}
+ for(let {from,to} of G.events)if(to&&G.near(to)<9)effects.push({...to,ax:from.x,ay:from.y,st:now(),ms:430,action:true,tool:reach(from,to)>1?'gun':null});
  for(let u of prev)if(u.warn&&phase===2)for(let k of u.warn)effects.push({x:k%N,y:Math.floor(k/N),pulse:'#ff6437',st:now(),ms:460});
  stage=flight?'冲击到达':phase===1?'各国与居民行动':'野外生物行动';save();render();
  timer=setTimeout(()=>{flight=null;stage='';if(s.phase)sequence();render()},flight?2100:motions.length||G.events.length?435:265)
@@ -573,8 +629,10 @@ function paint(){
  c.save();if(G.inside(o))c.globalAlpha=0;c.translate(sx,sy);c.rotate(-angle);c.translate(0,.33*len);c.scale(.42*w,.68*len);c.globalAlpha*=light.power*(night?.46:.32);
  glow(c,0,0,1,[[0,'#0c2242'],[.52,'#0c2242be'],[1,'#0c224200']]);c.restore();
  if(tall)treeOrTower(q,o,x,y,!!G.at(o.x,o.y-1),shake*.13)
- else sprite(q,icon[o.name],x+3,y+3,w-6);
- if(o===p&&G.count('外骨骼'))q.drawImage(images.ind,1495,354,263,197,x+8,y+31,56,41);
+ else sprite(q,o===p&&p.vehicle?'tank':icon[o.name],x+3,y+3,w-6);
+ if(o===p&&!p.vehicle&&G.worn('钢盔'))sprite(q,'a46',x+16,y-3,40);
+ if(o===p&&!p.vehicle&&G.worn('铁甲'))sprite(q,'a45',x+16,y+30,40);
+ if(o===p&&G.worn('外骨骼'))q.drawImage(images.ind,1495,354,263,197,x+8,y+31,56,41);
  stamps.push([sx-.26*w*Math.sin(angle),sy-(tall?1.35*z:.34*w)-.26*w*Math.cos(angle),w*(tall?.55:.39)]);
  if(o.enemy||o.hp<o.max||o.nation)bars.push({o,x,y,w})
  }
@@ -650,7 +708,7 @@ for(let o of before){
  if(left>=o.hp||dist(o,p)>9)continue;
  const tree=['松树','阔叶树'].includes(o.name)?{id:o.id,ts:o.name==='松树'?'pine':'round'}:null;
  const action=victim?.id===o.id&&['gather','attack'].includes(type);
- const tool=type==='gather'?(tree&&G.count('石斧')?'c24':G.count('石镐')&&['铁矿','水晶'].includes(o.name)?'c25':null):G.count('步枪')?'gun':G.count('木矛')||G.count('铁矛')?'a42':null;
+ const tool=type==='gather'?(tree&&G.worn('石斧')?'c24':G.worn('石镐')&&['铁矿','水晶'].includes(o.name)?'c25':null):p.vehicle||G.worn('步枪')?'gun':G.worn('木矛')||G.worn('铁矛')?'a42':null;
  effects.push({...o,x:action?x:o.x,y:action?y:o.y,tree,tool,action,ax,ay,ms:tree?950:535,st:now(),dead:left<=0,loss:o.hp-Math.max(0,left)})
 }
 if(s.phase)sequence(type==="move"?steps.length*125:350);selected=!s.dead&&!s.phase&&s.t===turn&&(selected||['gather','attack','move'].includes(type));target=null;mode='';if(impact&&!live&&s.t!==turn)makeMap();save()}
@@ -660,15 +718,16 @@ function pickCell(x,y){
 if(s.dead||stage||s.phase)return;
 if(s.map[y]?.[x]==null){hint='已到地图边界';render();return}
 if(mode==='查看'){mode='';hint='';return inspect(x,y)}
-if(mode==='翻滚')return doIt('roll',x,y);
+if(mode==='下车')return doIt('exit',x,y);if(mode==='翻滚')return doIt('roll',x,y);
 if(mode==='锁定'){if(!s.seen[key(x,y)]){hint='请选择已探索的目标';render();return}return choice('确认发射','目标 ('+x+', '+y+') · 5 回合后命中，半径 4 格内包括自己与友军。',()=>doIt('strike',x,y,launcher))}
 if(mode)return doIt('craft',x,y,mode);
 hint='';
-if(x===p.x&&y===p.y){target=null;selected=!selected}
+if(x===p.x&&y===p.y||p.vehicle&&!selected&&G.at(x,y)===p){target=null;selected=!selected}
 else if(s.map[y]?.[x]!=null&&Math.hypot(x-p.x,y-p.y)<=G.radius()+.5){
 const o=G.at(x,y);
+if(selected&&p.vehicle&&G.route(x,y)<=s.ap)return doIt('move',x,y);
 if(selected&&o?.resource&&G.near(o)===1)return doIt('gather',x,y);
-if(selected&&o&&!o.resource&&!G.interior(o)&&o.nation!=='home'&&G.near(o)<=G.stats().range){
+if(selected&&o&&o!==p&&!o.resource&&!G.interior(o)&&o.nation!=='home'&&G.near(o)<=G.stats().range){
  const n=s.nations.find(n=>n.id===o.nation);
  if(s.ap<2)return doIt("attack",x,y);if(n&&n.rep>=0)return choice('宣战','攻击将引发该国和军事盟友共同敌对。',()=>doIt('attack',x,y));
  return doIt('attack',x,y)
@@ -689,7 +748,7 @@ $('nav').inert=!!stage||!!s.phase;$('settings').disabled=!!stage||!!s.phase;
 $('civil').textContent='🌎 '+(G.own()?ages[G.age()]:'未建国');$('civil').disabled=!!stage||!!s.phase;
 if(stage||s.phase){msg=stage||'其他角色行动中'}
 else if(s.dead){msg='旅途结束 · 坚持 '+s.t+' 回合，击败 '+s.kills+' 个敌人';btn(a,'重新出发',restart,'go')}
-else if(mode){msg=mode==='查看'?'点格子查看属性':mode==='翻滚'?'选择两格内的空地':mode==='锁定'?'选择已探索的目标':'放置'+mode+' · 点两格内的空地，向右下展开';btn(a,'取消',()=>{mode=hint='';render()})}
+else if(mode){msg=mode==='下车'?'选择坦克旁的空地':mode==='查看'?'点格子查看属性':mode==='翻滚'?'选择两格内的空地':mode==='锁定'?'选择已探索的目标':'放置'+mode+' · 点两格内的空地，向右下展开';btn(a,'取消',()=>{mode=hint='';render()})}
 else{
 if(target){
 let {x,y}=target,o=G.at(x,y);
@@ -699,6 +758,8 @@ msg+=' '+o.name+' '+o.hp+'/'+o.max+(o.fuel!=null?' 燃料 '+o.fuel:'')+(o.rest?'
 if(G.interior(o)&&G.route(x,y)<=s.ap)btn(a,'进入',()=>doIt('move',x,y),'go');
 if(o.resource)btn(a,'采集',()=>doIt('gather',x,y),'go');
 else if(o.nation==='home'){
+if(o.name==='坦克')btn(a,'驾驶',()=>doIt('board',x,y),'go');
+if(o.name==='基地')btn(a,'仓库',()=>bag(true));
 if(['工厂','工作台','火炉'].includes(o.name))btn(a,o.name==='火炉'?'熔炼':o.name+'制作',()=>craft(o.name),'go');
 if(o.name==='基地')btn(a,'科研',science,'go');
 if(o.name==='导弹井'){
@@ -713,9 +774,9 @@ if(n){msg+=' · '+n.name;btn(a,'外交',diplomacy)}
 btn(a,'攻击 2',()=>n&&n.rep>=0?choice('宣战','攻击将引发该国和军事盟友共同敌对。',()=>doIt('attack',x,y)):doIt('attack',x,y),'go')}
 }else if(G.walkable(x,y))btn(a,'移动',()=>doIt('move',x,y),'go')
 }
-btn(a,'格挡',()=>doIt('guard'));btn(a,'翻滚',()=>{mode='翻滚';hint='';render()}).disabled=p.cd>0||s.ap<2;btn(a,'结束回合',()=>doIt('end'),'go')
+btn(a,'格挡',()=>doIt('guard'));if(p.vehicle)btn(a,'下车',()=>{mode='下车';hint='';render()});else btn(a,'翻滚',()=>{mode='翻滚';hint='';render()}).disabled=p.cd>0||s.ap<2;btn(a,'结束回合',()=>doIt('end'),'go')
 }
-info.textContent=(hint||msg)+(p.torch?' · 🔥'+p.torch:'')+(s.strikes.length?' · 冲击倒计时 '+(s.strikes[0].time-s.t):'');
+info.textContent=(p.vehicle?'坦克 ♥'+p.vehicle.hp+'/90 · ':'')+(hint||msg)+(p.torch?' · 🔥'+p.torch:'')+(s.strikes.length?' · 冲击倒计时 '+(s.strikes[0].time-s.t):'');
 $('log').innerHTML='';for(let t of s.log.slice(0,3)){let line=document.createElement('div');line.textContent=t;$('log').append(line)}
 }
 function tileIcon(el,k){
@@ -729,29 +790,50 @@ function inspect(x,y){
  popup('🔍 '+(o?.name||land[s.map[y][x]]));row(land[s.map[y][x]]+'　('+x+', '+y+')　'+(G.walkable(x,y)?'可通行':'占用或不可通行'));
  if(!o)return;
  let r=row('❤️ '+o.hp+'/'+o.max);tileIcon(r,o.name);
- if(o===p){row('移动 '+G.speed()+' 格　攻击 '+G.stats().atk+'　射程 '+G.stats().range);btn(box,'背包与装备',bag)}
+ if(o===p){row('移动 '+G.speed()+' 格　攻击 '+G.stats().atk+'　射程 '+G.stats().range);btn(box,'背包与装备',()=>bag())}
  if(o.damage)row('攻击 '+o.damage+(o.warn?' · 正在蓄力':''));
  if(o.nation){let n=s.nations.find(n=>n.id===o.nation);row((n?.name||'己方')+' · '+ages[n?.age||0])}
  if(o.resource)row('选中主角，点相邻资源即可采集');
  if(o.build)row(G.interior(o)?'2×2 · 选中小圆后点蓝格进入':'占地 1 格'+(o.fuel?' · 燃料 '+o.fuel:''));
  if(o!==p)btn(box,'选择此格',()=>{panel.close();target={x,y};render()},'go')
 }
-function bag(){
- popup('📦 背包 · '+Object.values(s.bag).filter(Boolean).length+' 类');
- row('攻击 '+G.stats().atk+' · 射程 '+G.stats().range+' · 移动 '+G.speed()+' 格 · '+(p.skills.map(i=>['','再生','冰甲','烈焰'][i]).join(' / ')||'未吸收技能'));
- let grid=document.createElement('div');grid.className='slots';box.append(grid);let desc=row('点选物品查看用途');
- for(let [k,v] of Object.entries(s.bag))if(v){
- let b=btn(grid,'',()=>{
- desc.replaceChildren();desc.textContent=k+' × '+v+'　'+(equipment.includes(k)?'已装备':k==='战术核弹'?'靠近己方导弹井发射':'');
- if(['浆果','生肉','烤肉'].includes(k))btn(desc,'食用',()=>{panel.close();doIt('eat',0,0,k)},'go');
- },equipment.includes(k)?'equipped':'');tileIcon(b,k);b.append(k+' ×'+v)
+function bag(store=false){
+ const b=store?s.store:s.bag;
+ popup((store?'🏠 仓库':'📦 背包')+' · '+used(b)+'/100');
+ let tabs=row('');btn(tabs,'背包 '+used(s.bag)+'/100',()=>bag(false),store?'':'go');btn(tabs,'仓库 '+used(s.store)+'/100',()=>bag(true),store?'go':'');
+ let desc=row('点物品穿戴、转移或丢弃。相同物品自动堆叠。');
+ function action(type,k,n){
+ let err=G.inventory(type,store,k,n);if(err){desc.textContent=err;return}
+ sound.fx('equip');save();render();bag(store)
  }
+ if(!store){
+ let gear=row('已穿戴 · 移动 '+G.speed()+'　攻击 '+G.stats().atk+'　射程 '+G.stats().range);
+ gear.append(document.createElement('br'));
+ for(let [k,v] of Object.entries(p.worn))btn(gear,k+(v>0?' ♥'+v+'/'+armor[k]:'')+' 卸下',()=>action('remove',k,1),'equipped');
+ }
+ let grid=document.createElement('div');grid.className='slots';box.append(grid);
+ let slots=portions(b);
+ for(let [id,v] of slots){
+ let k=baseKey(id),hp=Number(id.split('#')[1])||armor[k];
+ let item=btn(grid,'',()=>{
+ desc.replaceChildren();desc.textContent=k+' × '+v+' / '+limit(id)+(hp?' · 耐久 '+hp+'/'+armor[k]:'')+(k==='战术核弹'?' · 靠近己方导弹井发射':'');
+ desc.append(document.createElement('br'));
+ if(!store&&equipment.includes(k))btn(desc,'穿戴',()=>action('wear',id,1),'go');
+ if(!store&&['浆果','生肉','烤肉'].includes(k))btn(desc,'食用',()=>{panel.close();doIt('eat',0,0,k)},'go');
+ let amount=document.createElement('input');amount.type='number';amount.min=1;amount.max=v;amount.value=v;amount.className='amount';amount.setAttribute?.('aria-label','数量');desc.append(amount);
+ const size=()=>Math.min(v,Math.max(1,Math.floor(Number(amount.value)||1)));
+ btn(desc,store?'取出':'存入',()=>action('transfer',id,size()));
+ btn(desc,'丢弃',()=>{let n=size();desc.replaceChildren();desc.textContent='确定丢弃 '+k+' × '+n+'？';btn(desc,'取消',()=>bag(store));btn(desc,'确认丢弃',()=>action('drop',id,n),'go')});
+ desc.scrollIntoView?.({block:'nearest'})
+ });tileIcon(item,k);item.append(k+' ×'+v+(hp?' ♥'+hp:''))
+ }
+ for(let i=slots.length;i<100;i++){let a=document.createElement('span');a.className='empty';grid.append(a)}
 }
 const costText=o=>Object.entries(o).map(([k,v])=>k+G.count(k)+'/'+v).join(' ');
 function craft(filter='随身'){
  popup('🔨 '+filter+(filter==='随身'?'制作':''));sound.work(true);
  let tabs=row('');for(let k of ['随身','建筑','工作台','火炉','工厂'])btn(tabs,k,()=>craft(k),filter===k?'go':'');
- let note=row(filter==='建筑'?'点地图放置 · 1 行动点':'主角制作不消耗行动点 · 长按加速');let updates=[];
+ let note=row(filter==='工厂'?'主角制作免费 · 坦克部署消耗 1 行动点':filter==='建筑'?'点地图放置 · 1 行动点':'主角制作不消耗行动点 · 长按加速');let updates=[];
  for(let [k,[min,cost,size,need]] of Object.entries(recipe)){
  if((need||(size?'建筑':'随身'))!==filter)continue;
  let err=G.validateBuild(k),r=row('');r.className='recipe';tileIcon(r,k);
@@ -762,7 +844,7 @@ function craft(filter='随身'){
  if(!size){let made=0;repeatButton(b,()=>{
  if(G.validateBuild(k)||!panel.open)return false;
  doIt('craft',0,0,k);if(hint){note.textContent=hint;return false}
- note.textContent='完成 '+k+' × '+(++made)+' · 不消耗行动点';updates.forEach(fn=>fn());return true
+ note.textContent='完成 '+k+' × '+(++made)+' · 不消耗行动点';updates.forEach(fn=>fn());return !equipment.includes(k)
  })}
  }}
 function science(){
@@ -793,6 +875,7 @@ for(let o of s.units.filter(o=>o.boss))row(o.name+'　'+o.x+', '+o.y+'　生命 
 row('每回合 3 行动点。点主角后连续点蓝格移动、点资源采集、点敌人攻击。基地、工厂和蒸汽站可进入，取消选中可查看建筑。每次移动消耗 1 点，可斜走。靴子和外骨骼各增加一格距离，深水不可通行。方向键也可移动。')
 row('先做木矛。收集木材和草，在第 46 回合前点火把或在篝火 3 格内过夜。饥饿归零会扣血。帐篷恢复理智和生命。')
 row('攻击消耗 2 点。红格在回合结束时结算，格挡减伤 5，翻滚免伤并结束回合。优先挑战林地巨兽。')
+row('背包和仓库各 100 格。物品可转移或确认丢弃。铁甲、钢盔、外骨骼依次抵挡伤害，耐久耗尽会破碎。空手位可自动装备新工具。现代文明在工厂制造坦克，室外卸下外骨骼后靠近空车驾驶。')
 row('建基地后研究科技。农民送浆果，医生在近处治疗；工厂搭配蒸汽站产铁。赤岩与苍蓝共同防御。')
 }
 function restart(){choice('重新开局','将覆盖本机荒野存档，其他模式不受影响。',()=>{try{rev=localStorage.getItem(SAVE);protectedSave=false}catch{}start(null)})}
@@ -801,7 +884,7 @@ async function boot(){
 await Promise.all(Object.entries({terrain:'wild-ground.webp',art:'wild.webp',ind:'icons/industry.webp',...Object.fromEntries(['tank','core','steam','factory'].map(n=>[n,'icons/large/'+n+'.webp']))}).map(async([k,url])=>{let im=new Image();im.src=url;await im.decode();images[k]=im}));
 sound.init();loadGame();$('civil').onclick=science;
 $('close').onclick=()=>panel.close();$('settings').onclick=settings;
-for(let [label,fn] of [['📦 背包',bag],['🔨 建造',()=>craft('建筑')],['🔍 查看',()=>{mode='查看';hint='';target=null;render()}],['🧱 制作',()=>craft()],['🌐 国家',diplomacy],['🗺 地图',()=>guide()]])btn($('nav'),label.replace(' ','\n'),fn)
+for(let [label,fn] of [['📦 背包',()=>bag()],['🔨 建造',()=>craft('建筑')],['🔍 查看',()=>{mode='查看';hint='';target=null;render()}],['🧱 制作',()=>craft()],['🌐 国家',diplomacy],['🗺 地图',()=>guide()]])btn($('nav'),label.replace(' ','\n'),fn)
 canvas.onclick=e=>{let r=canvas.getBoundingClientRect();pickCell(p.x-5+Math.floor(((e.clientX-r.left-canvas.clientLeft)/canvas.clientWidth*792-offset[0])/72),p.y-5+Math.floor(((e.clientY-r.top-canvas.clientTop)/canvas.clientHeight*792-offset[1])/72))}
 document.addEventListener('keydown',e=>{if(panel.open||s.dead||mode||e.repeat)return;let d=D[['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'].indexOf(e.key)];if(d){e.preventDefault();doIt('move',p.x+d[0],p.y+d[1])}})
 }
