@@ -121,6 +121,12 @@
     <label>昼夜光影 <input id="lighting" type="checkbox" role="switch"></label>
     <label style="margin-top:12px">开发者模式 <input id="devMode" type="checkbox" role="switch"></label>
     <fieldset style="margin-top:14px;border:1px solid #bdc6d3;border-radius:10px;padding:10px">
+      <legend>屏幕</legend>
+      <button type="button" class="hbtn" id="fsToggle" style="margin:0 0 10px">⛶ 进入全屏</button>
+      <label for="orientLock">锁定屏幕方向 <select id="orientLock" style="font:inherit;padding:4px 6px;border-radius:8px"><option value="">不锁定</option><option value="portrait">竖屏</option><option value="landscape">横屏</option></select></label>
+      <small id="screenStatus" style="display:block;margin-top:6px" aria-live="polite"></small>
+    </fieldset>
+    <fieldset style="margin-top:14px;border:1px solid #bdc6d3;border-radius:10px;padding:10px">
       <legend>神明吞噬者 · 一阶段</legend>
       <small>《Scourge of the Universe》 · <a href="https://dmdokuro.bandcamp.com/track/scourge-of-the-universe-2" target="_blank" rel="noopener noreferrer">DM DOKURO</a> · Materia Collective</small>
       <output id="riftStatus" style="display:block;font-size:13px;overflow-wrap:anywhere" aria-live="polite">使用原版音乐</output>
@@ -186,5 +192,5 @@
 <div id="mInsp" class="modal"><div class="mcard"><button class="mclose" data-close="mInsp" type="button">✕</button><h3 id="iName" class="mtitle">属性</h3><p id="iRole" class="msub"></p><div id="iGrid" class="igrid"></div></div></div>
 <div id="mVic" class="modal"><div class="mcard" style="max-width:340px"><h2 id="vTitle" class="mtitle">胜利!</h2><a class="officialCredit" href="https://nsai2022.github.io/xiaoyuan-chess/" target="_blank" rel="noopener noreferrer">nsai2022 制作 · 免费游玩 · 禁止商用与倒卖</a><p id="vSub" class="msub"></p><div class="col"><button id="btnAgain" class="pbtn dark" type="button">再来一局</button><button id="btnBack" class="pbtn" type="button">返回主页</button></div></div></div>
 <dialog id="devPanel" aria-labelledby="devTitle"><header style="display:flex;align-items:center;justify-content:space-between"><strong id="devTitle"></strong><button id="devClose" class="hbtn" type="button">关闭</button></header><div id="devBody"></div></dialog>
-<script src="play-724b2aad673d00f7.js" integrity="sha384-TC0SVmASLLMqBFFBg5jr5Z/UbzOs5nrbRPL8VTeEBf7M0C78a7YF3um9GW82oeub"></script></body>
+<script src="play-12250b03b7a12cfd.js" integrity="sha384-HvrO7MVr4bWRkck0nqrBu6dp+N0sWewSQ9lhAZXQV+Y1oI4Yrz49joiEd8mZR6Ng"></script></body>
 </html>
