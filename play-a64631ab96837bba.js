@@ -4445,7 +4445,7 @@ document.head.appendChild(t);
 const e = document.querySelector("#mainMenu h1");
 e.nextElementSibling.textContent = "14 × 10 格 · 蓝环为黑方，红环为红方", e.textContent = "小圆网格战棋",
 e.insertAdjacentHTML("beforebegin", '<div class="inkCast">' + Eo("wink") + Eo("circle") + Eo("king") + "</div>"),
-e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.82</div>');
+e.insertAdjacentHTML("afterend", '<div class="inkEdition">饰品与命运 · 探索与文明 · 2.4.83</div>');
 for (const [t, e] of [ [ "cCircle", "circle" ], [ "cKS", "king" ], [ "cSans", "sans" ], [ "cDog", "devourer" ] ]) document.querySelector("#" + t + " .bico").innerHTML = Eo(e);
 for (const [t, e] of [ [ "sBuild", "bench" ], [ "sBag", "bag" ], [ "sInsp", "lens" ], [ "sShop", "coin" ] ]) {
 const n = g(t);
@@ -14425,7 +14425,7 @@ function cast(u,k,b,cell=null,out=null){
  }
  case 'cut':{
   j.cut=true;
-  const cutD=dist(u,loc),cutDur=440;
+  const cutD=dist(u,loc),cutDur=680;
   const seedOf=e=>1+Math.abs(Math.round(u.c*23+u.r*41+loc.c*61+loc.r*79+e.tilt*997))%997;
   if(isOrbTgt){
    const hitP=cutPath(u,loc,false).hitP;
@@ -17544,99 +17544,9 @@ function cutPath(a,b,blocked){
  const endX=blocked?stopX:Math.min(targetX+overW,limX);
  const span=Math.max(.65,endX-startX);
  const hitF=Math.max(.08,Math.min(.94,(stopX-startX)/span));
- const hitP=blocked?Math.max(.08,Math.min(.26,.06+(stopX-startX)*.03)):1-Math.pow(1-hitF,1/4.2);
- return {startX,targetX,stopX,endX,span,hitP};
-}function flyingCrescent(halfH,sweep,thick,tailLen,al=1,seed=17,sharp=1,rimAl=1,minRear=-99,lightBg=false){
- if(al<=.01)return;
- M.save();M.globalAlpha*=al;
- const frontX=thick*(.5+1.24*sharp),backX=-thick*(.5-.08*sharp);
- const midBX=(backX-sweep)*.5,cBX=backX*(1-.62*sharp)+midBX*(.62*sharp),cBY=halfH*(.54-.05*sharp);
- const bez=(p0x,p0y,p1x,p1y,p2x,p2y,u)=>{const k=1-u;return[k*k*p0x+2*k*u*p1x+u*u*p2x,k*k*p0y+2*k*u*p1y+u*u*p2y]};
- if(tailLen>.05&&rimAl>.02){
-  const tAl=Math.min(1,rimAl*1.25),gapF=.39,perWing=10;
-  M.save();M.globalAlpha*=tAl;
-  for(const sgn of [-1,1]){
-   const [inX,inY]=bez(backX,0,cBX,sgn*cBY,-sweep,sgn*halfH,gapF);
-   const [outX,outY]=bez(backX,0,cBX,sgn*cBY,-sweep,sgn*halfH,.99);
-   const xTip=Math.max(minRear,Math.min(inX,outX)-tailLen);
-   if(Math.max(inX,outX)-xTip<.08)continue;
-   const yIn1=sgn*halfH*(gapF*.58),yOut1=sgn*halfH*.7;
-   if(lightBg){
-    const padY=.105;
-    const shG=M.createLinearGradient(Math.max(inX,outX),(inY+outY)*.5,xTip,(yIn1+yOut1)*.5);
-    shG.addColorStop(0,'rgba(18,24,38,.44)');
-    shG.addColorStop(.42,'rgba(18,24,38,.22)');
-    shG.addColorStop(1,'rgba(18,24,38,0)');
-    M.fillStyle=shG;
-    M.beginPath();
-    M.moveTo(inX,inY-sgn*padY);M.lineTo(outX,outY+sgn*padY);M.lineTo(xTip,yOut1);M.lineTo(xTip,yIn1);
-    M.closePath();M.fill();
-   }
-   const wingG=M.createLinearGradient(Math.max(inX,outX),(inY+outY)*.5,xTip,(yIn1+yOut1)*.5);
-   wingG.addColorStop(0,lightBg?'rgba(255,255,255,.96)':'rgba(255,255,255,.82)');
-   wingG.addColorStop(.38,lightBg?'rgba(255,255,255,.64)':'rgba(255,255,255,.48)');
-   wingG.addColorStop(.76,'rgba(244,248,255,.16)');
-   wingG.addColorStop(1,'rgba(255,255,255,0)');
-   M.fillStyle=wingG;
-   M.beginPath();
-   M.moveTo(inX,inY);M.lineTo(outX,outY);M.lineTo(xTip,yOut1);M.lineTo(xTip,yIn1);
-   M.closePath();M.fill();
-   for(let i=0;i<perWing;i++){
-    const wf=i/(perWing-1),f=gapF+(.99-gapF)*wf;
-    const [x0,y0]=bez(backX,0,cBX,sgn*cBY,-sweep,sgn*halfH,f);
-    const rv=rand(seed+(sgn>0?131:19)+i*17);
-    const rawL=tailLen*(.64+.48*rv)*(.84+.16*Math.sin(wf*Math.PI));
-    const len=Math.min(rawL,Math.max(0,x0-minRear+.18*rv));
-    if(len<.06)continue;
-    const y1=yIn1+(yOut1-yIn1)*wf+(rand(seed+i*31+sgn*7)-.5)*.05;
-    const hw=(.024+.044*Math.sin(wf*Math.PI+.2))*(.72+.52*rand(seed+i*23));
-    const g=M.createLinearGradient(x0,y0,x0-len,y1);
-    g.addColorStop(0,'rgba(255,255,255,.99)');
-    g.addColorStop(.45,'rgba(255,255,255,.78)');
-    g.addColorStop(.82,'rgba(242,247,255,.24)');
-    g.addColorStop(1,'rgba(255,255,255,0)');
-    M.fillStyle=g;
-    M.beginPath();
-    M.moveTo(x0,y0-hw);M.lineTo(x0+.025,y0);M.lineTo(x0,y0+hw);M.lineTo(x0-len,y1);
-    M.closePath();M.fill();
-   }
-   for(let i=0;i<3;i++){
-    const f=gapF+.14+i*.27,[x0,y0]=bez(backX,0,cBX,sgn*cBY,-sweep,sgn*halfH,f);
-    const len=Math.min(tailLen*(.6+.28*rand(seed+i*43+sgn*11)),Math.max(0,x0-minRear));
-    if(len<.08)continue;
-    const y1=yIn1+(yOut1-yIn1)*((f-gapF)/(.99-gapF));
-    M.fillStyle=lightBg?'rgba(14,18,30,.46)':'rgba(15,14,22,.24)';
-    M.beginPath();M.moveTo(x0-.02,y0-.024);M.lineTo(x0-.02,y0+.024);M.lineTo(x0-len,y1);M.closePath();M.fill();
-   }
-  }
-  M.restore();
- }
- const fillBlade=(hx,sw,fx,bx,col,op)=>{
-  const mfx=(fx-sw)*.5,cfx=fx*(1-.56*sharp)+mfx*(.56*sharp),cfy=hx*(.55-.06*sharp);
-  const mbx=(bx-sw)*.5,cbx=bx*(1-.62*sharp)+mbx*(.62*sharp),cby=hx*(.54-.05*sharp);
-  M.save();M.globalAlpha*=op;M.fillStyle=col;
-  M.beginPath();
-  M.moveTo(-sw,-hx);
-  M.quadraticCurveTo(cfx,-cfy,fx,0);
-  M.quadraticCurveTo(cfx,cfy,-sw,hx);
-  M.quadraticCurveTo(cbx,cby,bx,0);
-  M.quadraticCurveTo(cbx,-cby,-sw,-hx);
-  M.closePath();M.fill();M.restore();
- };
- if(rimAl>.02){
-  const gPad=.095+.135*rimAl,mPad=.05+.072*rimAl,rPad=.026+.044*rimAl;
-  if(lightBg){
-   const sPad=gPad*1.15;
-   fillBlade(halfH+sPad*(1.22+.32*sharp),sweep+sPad*(1.62*sharp+.34),frontX+sPad*(1.82+1.12*sharp),backX-sPad*(.78+.34*sharp),'#121826',rimAl*.3);
-  }
-  fillBlade(halfH+gPad*(1.25+.35*sharp),sweep+gPad*(1.65*sharp+.35),frontX+gPad*(1.85+1.15*sharp),backX-gPad*(.82+.38*sharp),'#ffffff',rimAl*.34);
-  fillBlade(halfH+mPad*(1.15+.3*sharp),sweep+mPad*(1.5*sharp+.25),frontX+mPad*(1.65+1.05*sharp),backX-mPad*(.76+.34*sharp),'#ffffff',rimAl*.62);
-  fillBlade(halfH+rPad*(1.05+.25*sharp),sweep+rPad*(1.4*sharp+.2),frontX+rPad*(1.55+.95*sharp),backX-rPad*(.72+.3*sharp),'#ffffff',rimAl*.98);
- }
- fillBlade(halfH,sweep,frontX,backX,'#050208',1);
- M.restore();
-}
-function cleaveWhipArc(r,a0,sweep,thick,p,pal,tiltY,sd){
+ const hitP=blocked?.14:.147;
+  return {startX,targetX,stopX,endX,span,hitP};
+}function cleaveWhipArc(r,a0,sweep,thick,p,pal,tiltY,sd){
  const inP=1-Math.pow(1-Math.min(1,p/.34),3);
  const outP=Math.pow(Math.max(0,(p-.24)/.76),1.95);
  const s0=a0+sweep*outP,s1=a0+sweep*inP,span=s1-s0;
@@ -18364,70 +18274,90 @@ function action(e,p,t){
   M.globalAlpha=1;if(e.launcher&&!P.pcs.some(q=>q.id===e.launcher.id)){const q=e.launcher;M.save();M.translate(q.c-e.a.c,q.r-e.a.r);disc(0,.12,.45,'#13192e55',q.f==='black'?'#3169f7':'#e83146',.078);if(art[q.ut]?.naturalWidth)M.drawImage(art[q.ut],-.57,-.73,1.14,1.14);M.restore()}hollow(t,.44+.55*ease(p));shock(p,'#f0abfc',1.5);
  }else if(k==='cut'){
   const blocked=!(e.landed>0),cp=cutPath(e.a,e.b,blocked),hitP=e.hitP??cp.hitP;
-  const {startX,targetX,stopX,span}=cp;
-  if(!blocked&&!e.scarred&&p>=hitP){e.scarred=true;addScar('cutScar',e.b,e.b,1320,{tilt:e.tilt||-.24,len:2.7})}
-  let bx=startX,fade=1,tail=4.8,bend=1,sharp=1,rimAl=1,halfH=.96,thick=.52;
-  const maxTail=Math.max(4.2,Math.min(6.4,span*.86));
-  if(blocked){
-   if(p<hitP){
-    const q=1-Math.pow(1-p/hitP,2.4);
-    bx=startX+(stopX-startX)*q;
-    bend=.78+.22*(1-q);
-    sharp=.75+.25*(1-q);
-    rimAl=1;
-    tail=maxTail*(1-.22*q);
-    halfH=.96+.28*q;
-    thick=.42+.1*(1-q);
-    fade=p<.015?p/.015:1;
-   }else{
-    const q=(p-hitP)/(1-hitP),unf=Math.sin(Math.min(1,q/.56)*Math.PI*.5);
-    bx=stopX+.05*Math.sin(q*Math.PI);
-    bend=.78*Math.pow(Math.max(0,1-q/.56),1.4);
-    sharp=.75*Math.pow(Math.max(0,1-q/.34),1.28);
-    rimAl=Math.pow(Math.max(0,1-q/.5),1.35);
-    tail=maxTail*.76*Math.pow(Math.max(0,1-q/.46),1.45);
-    halfH=1.24+.42*unf-.24*Math.max(0,(q-.6)/.4);
-    const lf=Math.max(0,1-Math.max(0,(q-.56)/.44));
-    thick=.022+.05*lf+.4*Math.pow(Math.max(0,1-q/.56),1.38);
-    fade=q<.62?1:Math.pow(Math.max(0,1-(q-.62)/.38),1.2);
-    M.save();M.translate(stopX+.14,0);
-    disc(0,0,.45+q*.75,null,'#7dd3fc',.09*(1-q));
-    disc(0,0,.22+q*.42,null,'#ffffff',.045*(1-q));
-    M.restore();
+  const {startX,targetX,stopX,endX}=cp;
+  const span=e.ms*J(),T=p*span,reachT=Math.max(60,hitP*span),sd=e.seed||17,flip=e.flip||1,tilt=e.tilt||-.24;
+  if(!blocked&&!e.scarred&&p>=hitP){e.scarred=true;addScar('cutScar',e.b,e.b,1320,{tilt,len:2.7})}
+  const clamp=q=>Math.max(0,Math.min(1,q)),out=q=>1-Math.pow(1-clamp(q),3);
+  const needle=(len,w,col)=>{M.fillStyle=col;M.beginPath();M.moveTo(-len,0);M.lineTo(0,-w);M.lineTo(len,0);M.lineTo(0,w);M.closePath();M.fill()};
+  // 浅色棋盘上短暂压暗底色，白色气浪才显得出来
+  if(!la&&!live().some(w=>dist(w.j.zone,e.b)<=radius(w.j.zone,t))){
+   const dim=clamp(T/40)*clamp((span*.82-T)/180);
+   if(dim>0){M.fillStyle='rgba(24,26,36,'+(.46*dim).toFixed(3)+')';M.fillRect(-40,-40,80,80)}
+  }
+  // 出手：手边两道交叉白闪
+  if(T<120){const fa=1-T/120;for(const a of[1.35,1.85]){M.save();M.translate(.45,0);M.rotate(a*flip);needle(1.15-.35*fa,.12*fa,'#ffffff');M.restore()}}
+  const wake=(x,h,sw,al,keep,seed)=>{
+   const full=(x-.3)*keep;
+   if(al<=.02||full<.2)return;
+   M.save();M.globalAlpha*=al;
+   for(const s of[-1,1]){
+    const g=M.createLinearGradient(0,0,-full,0);
+    g.addColorStop(0,'rgba(255,255,255,.7)');g.addColorStop(.6,'rgba(255,255,255,.28)');g.addColorStop(1,'rgba(255,255,255,0)');
+    M.fillStyle=g;M.beginPath();M.moveTo(-sw*.12,s*h*.2);M.lineTo(-sw*.9,s*h*.95);M.lineTo(-full,s*h*.2);M.lineTo(-full*.9,s*h*.04);M.closePath();M.fill();
+    for(let i=0;i<13;i++){
+     const f=.16+.84*(i+rand(seed+i*5+s))/13,x0=-sw*f*f,y0=s*h*f;
+     const x1=x0-full*(.45+.6*rand(seed+i*7+s*3)),y1=s*h*f*(.18+.22*rand(seed+i+s)),w=.028+.07*rand(seed+i*3+s);
+     const q=M.createLinearGradient(x0,y0,x1,y1);
+     q.addColorStop(0,'rgba(255,255,255,1)');q.addColorStop(.5,'rgba(255,255,255,.85)');q.addColorStop(1,'rgba(255,255,255,0)');
+     M.fillStyle=q;M.beginPath();M.moveTo(x0,y0-w);M.lineTo(x0+.08,y0);M.lineTo(x0,y0+w);M.lineTo(x1,y1);M.closePath();M.fill();
+    }
    }
-  }else{
-   bx=startX+span*(1-Math.pow(1-p,4.2));
-   const unf=Math.sin(Math.min(1,p/.7)*Math.PI*.5);
-   bend=Math.pow(Math.max(0,1-p/.7),1.42);
-   sharp=Math.pow(Math.max(0,1-p/.44),1.28);
-   rimAl=Math.pow(Math.max(0,1-p/.66),1.3);
-   tail=maxTail*Math.pow(Math.max(0,1-p/.65),1.4);
-   halfH=.96+.76*unf-.28*Math.max(0,(p-.74)/.26);
-   const lf=Math.max(0,1-Math.max(0,(p-.68)/.32));
-   thick=.022+.052*lf+.48*Math.pow(Math.max(0,1-p/.7),1.38);
-   fade=(p<.015?p/.015:1)*(p<.74?1:Math.pow(Math.max(0,1-(p-.74)/.26),1.15));
-  }
-  const lightBg=!la&&!live().some(w=>dist(w.j.zone,e.b)<=radius(w.j.zone,t));
-  if(fade>.01){
-   M.save();M.translate(bx,0);M.rotate((e.tilt||-.18)*.12);M.scale(1,e.flip||1);
-   flyingCrescent(halfH,2.62*bend,thick,tail,fade,e.seed||17,sharp,rimAl,-bx-.35,lightBg);
    M.restore();
-  }
-  if(!blocked&&p>=hitP){
-   const p2=Math.min(1,(p-hitP)/(1-hitP));
+  };
+  const blade=(h,sw,th,al)=>{
+   M.save();M.globalAlpha*=al;M.lineJoin='miter';
+   M.beginPath();M.moveTo(-sw,-h);
+   M.quadraticCurveTo(-sw*.32+th,-h*.4,th,0);M.quadraticCurveTo(-sw*.32+th,h*.4,-sw,h);
+   M.quadraticCurveTo(-sw*.6-th*.2,h*.36,-th*.8,0);M.quadraticCurveTo(-sw*.6-th*.2,-h*.36,-sw,-h);
+   M.closePath();
+   M.strokeStyle='rgba(255,255,255,.4)';M.lineWidth=.34;M.stroke();
+   M.strokeStyle='#ffffff';M.lineWidth=.15;M.stroke();
+   M.fillStyle='#050208';M.fill();M.restore();
+  };
+  // 一道飞斩：高速到达目标，冲过后刹停，最后压成细黑线
+  const flight=(t0,ang,h0,sw0,th0,seed)=>{
+   const el=T-t0;
+   if(el<0)return;
+   const far=blocked?stopX:endX,aim=blocked?stopX:targetX;
+   const x=el<reachT?startX+(aim-startX)*Math.pow(el/reachT,.85):aim+(far-aim)*out((el-reachT)/170);
+   const q=clamp((el-reachT-70)/140),al=1-clamp((el-reachT-250)/110);
+   if(al<=0)return;
+   const h=h0*(1+.3*q),sw=sw0*Math.pow(1-q,1.4),th=.02+th0*Math.pow(1-q,1.3);
+   M.save();M.translate(x,0);M.rotate(ang);M.scale(1,flip);
+   wake(x,h,sw,al*(1-clamp((el-reachT-90)/190)),1-.75*clamp((el-reachT-20)/220),seed);
+   blade(h,sw,th,al);
+   M.restore();
+  };
+  // 命中：暗红碎裂、长十字切线、飞溅红屑
+  const impact=(t0,size,ang)=>{
+   const el=T-t0;
+   if(el<0||el>400)return;
    M.save();M.translate(targetX,0);
-   if(p2<.34){
-    const fa=1-p2/.34,len=1.75*(.85+.3*ease(p2/.34));
-    glow(0,0,1.15*fa,'#ff1838bb');
-    M.save();M.rotate(e.tilt||-.22);
-    line(-len,0,len,0,'#06020a',.14*fa);
-    line(-len*.96,0,len*.96,0,'#ff1838',.085*fa);
-    line(-len*.9,0,len*.9,0,'#ffffff',.036*fa);
+   const fa=clamp((300-el)/170),grow=.65+.35*out(el/60);
+   if(fa>0){
+    M.save();M.globalAlpha*=fa;
+    glow(0,0,1.7*size,'#e0102ab0');
+    for(const [rad,col,o] of[[1.02,'#5c0210',0],[.66,'#e3122f',7]]){
+     M.fillStyle=col;M.beginPath();
+     for(let i=0;i<26;i++){const a=i*tau/26+rand(sd+i+o)*.2,r=size*grow*rad*(i%2?.18+.14*rand(sd+i*3+o):.48+.62*rand(sd+i*5+o));if(i)M.lineTo(Math.cos(a)*r,Math.sin(a)*r);else M.moveTo(Math.cos(a)*r,Math.sin(a)*r)}
+     M.closePath();M.fill();
+    }
+    if(el<90){const w=1-el/90;disc(0,0,.26*size*w+.06,'#ffffff')}
+    for(const [a,len] of[[ang,3.4],[ang+1.28,2.7]]){M.save();M.rotate(a);needle(len*size*grow,.13,'#ffffff');needle(len*size*grow*.97,.07,'#08030a');M.restore()}
     M.restore();
-    sparks(p2/.34,'#ff1838',16);
    }
-   if(p2<.44)groundWave(p2/.44,'#ff1838',1.85);
+   M.globalAlpha*=clamp((400-el)/120);
+   for(let i=0;i<13;i++){
+    const a=rand(sd+i*11)*tau,r=(.3+1.7*rand(sd+i*13))*size*out(el/220),s=.07+.1*rand(sd+i*17);
+    M.save();M.translate(Math.cos(a)*r,Math.sin(a)*r);M.rotate(a+el*.006);M.fillStyle=i%3?'#a80519':'#e3122f';M.fillRect(-s/2,-s/2,s,s);M.restore();
+   }
    M.restore();
+  };
+  if(!blocked){flight(0,tilt*.12,.95,1.75,.4,sd);flight(190,-tilt*.75,1.45,.8,.46,sd+97);impact(reachT,1.28,tilt);impact(190+reachT,.85,-tilt-.6)}
+  else{
+   flight(0,tilt*.12,.95,1.75,.4,sd);
+   const q=clamp((T-reachT)/260);
+   if(q>0&&q<1){M.save();M.translate(stopX+.14,0);disc(0,0,.4+q*.9,null,'#7dd3fc',.11*(1-q));disc(0,0,.2+q*.5,null,'#ffffff',.06*(1-q));M.restore()}
   }
  }else if(['cleave','web','agito','mahoSlash','adapted'].includes(k)&&d>.05){
   M.translate(d,0);
