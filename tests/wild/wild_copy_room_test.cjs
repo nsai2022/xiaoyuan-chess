@@ -1,8 +1,8 @@
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict'),path=require('path');
 const root=path.resolve(__dirname,'../..'),name=process.argv[2]||fs.readFileSync(path.join(root,'wild.html'),'utf8').match(/src="(wild-[a-f0-9]+\.js)"/)[1];
 function engine(name,hook){const ctx={TextEncoder};vm.createContext(ctx);vm.runInContext(fs.readFileSync(path.resolve(root,name),'utf8').split("const $=id=>document.getElementById(id)")[0]+hook+'})();',ctx);return ctx}
-const {game,wildCoopExecute,wildCoopDelta,wildCoopPatch,wildCoopSelect,wildCoopValidate,wildCopySnapshot,wildCopyRead}=engine(name,'Object.assign(globalThis,{game,wildCoopExecute,wildCoopDelta,wildCoopPatch,wildCoopSelect,wildCoopValidate,wildCopySnapshot,wildCopyRead});');
-const legacy=engine('wild-0572b8f5acfcb1d5.js','globalThis.game=game;').game,plain=x=>JSON.parse(JSON.stringify(x)),same=(a,b)=>assert.deepEqual(plain(a),plain(b)),act=(type,x,y,item)=>({kind:'act',type,x,y,item});
+const {game,wildCoopExecute,wildCoopDelta,wildCoopPatch,wildCoopSelect,wildCoopValidate,wildCopySnapshot,wildCopyRead}=engine(name,'Object.assign(globalThis,{game:(...a)=>{while(a.length<7)a.push(undefined);a[7]=0;return game(...a)},wildCoopExecute,wildCoopDelta,wildCoopPatch,wildCoopSelect,wildCoopValidate,wildCopySnapshot,wildCopyRead});');
+const legacy=engine('wild-0572b8f5acfcb1d5.js','globalThis.game=(...a)=>{while(a.length<7)a.push(undefined);a[7]=0;return game(...a)};').game,plain=x=>JSON.parse(JSON.stringify(x)),same=(a,b)=>assert.deepEqual(plain(a),plain(b)),act=(type,x,y,item)=>({kind:'act',type,x,y,item});
 function fixture(size){
  const seed=size===45?0:115414,g=size===45?legacy(seed,null,false):game(seed,null,false,size,false,1),s=g.s,p=g.p;
  assert.equal(g.act('gather',p.x-1,p.y),'');assert.equal(g.act('end'),'');

@@ -12,7 +12,7 @@ window.chunkQA={
  move:()=>eight.map(([dx,dy])=>[p.x+dx,p.y+dy]).find(([x,y])=>G.route(x,y)<=s.ap&&G.walkable(x,y)),
  teleport:(x,y)=>{G.devAction('enable',{enabled:true});let a=null;for(let r=0;r<10&&!a;r++)for(let i=-r;i<=r&&!a;i++)for(let j=-r;j<=r;j++)if(Math.max(Math.abs(i),Math.abs(j))===r&&!G.devAction('teleport',{x:x+i,y:y+j})){a=[p.x,p.y];break}if(!a)throw Error('no free tile');wildCameraReset();render();save();return a},
  farCamera:()=>{wildCamera.follow=false;wildCamera.cx=80.5;wildCamera.cy=80.5;paint();return chunkQA.state()},
- showMap:()=>guide(),showPolitics:()=>politics()
+ showMap:()=>guide(),strategic:()=>({overview:wildIsOverview(),topology:wildPoliticalStats.topology,fog:wildPoliticalStats.fog})
 };
 """
 src=source.replace("boot().catch(e=>",hook+"\nboot().catch(e=>",1);assert src!=source
@@ -44,8 +44,9 @@ with sync_playwright() as pw:
  far=page.evaluate('chunkQA.farCamera()');assert far['metrics']['loaded']==s['metrics']['loaded'];assert page.evaluate('chunkQA.sample()')[:3]==[49,67,60]
  page.locator('#wildCenter').click();page.wait_for_timeout(150);btn('地图').click();page.wait_for_timeout(80)
  assert state()['atlas']==1000;page.locator('#box canvas').first.click(position={'x':200,'y':200});assert btn('返回全图').count()==1
- btn('返回全图').click();btn('显示国家疆域').click();widths=page.locator('#box canvas').evaluate_all('(cs)=>cs.map(c=>c.width)');print('political canvases',widths,flush=True);assert 450 in widths,widths
- btn('返回').click()
+ btn('返回全图').click();assert btn('显示国家疆域').count()==0
+ btn('返回').click();page.locator('#wildFull').click();page.wait_for_timeout(120);strategic=page.evaluate('chunkQA.strategic()');assert strategic['overview'] and strategic['topology']>=1,strategic
+ page.locator('#wildCenter').click();page.wait_for_timeout(120)
  # distant teleports through actual engine, view and save/reload
  for x,y in [(100,100),(900,870),(20,960),(800,20),(520,500),(499,499)]:
   p=page.evaluate('([x,y])=>chunkQA.teleport(x,y)',[x,y]);page.wait_for_timeout(160);s=state();assert [s['x'],s['y']]==p and s['rendered']<=20 and s['metrics']['loaded']<64 and s['saveBytes']<100000,s
@@ -54,5 +55,5 @@ with sync_playwright() as pw:
  print('reloaded',a,flush=True)
  page.set_viewport_size({'width':880,'height':402});page.wait_for_timeout(200);assert state()['scroll'][0]<=880
  assert not errors,errors
- print('PASS actual mobile-size Chromium: million-cell create/move, fog (no simulation load on camera), global/local/political map, six distant locations, persisted reload, landscape, no errors.')
+ print('PASS actual mobile-size Chromium: million-cell create/move, fog (no simulation load on camera), global/local/automatic strategic map, six distant locations, persisted reload, landscape, no errors.')
  b.close()

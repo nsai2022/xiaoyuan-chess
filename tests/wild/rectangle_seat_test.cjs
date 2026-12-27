@@ -3,7 +3,7 @@ const root=require('path').resolve(__dirname,'../..'),active=fs.readFileSync(roo
 
 const file=process.argv[2]||root+'/'+active;
 let src=fs.readFileSync(file,'utf8').split('const $=id=>document.getElementById(id)')[0].replace('(()=>{','return (()=>{');
-const E=new Function(src+'return {game,wildEcoEntity,wildCoopCreate,wildCoopExecute,wildCoopTarget,wildCoopSelect,wildCoopValidate,wildCoopPatch,wildCoopDelta,cells};})();')();
+const E=new Function(src+'return {game:(...a)=>{while(a.length<7)a.push(undefined);a[7]=0;return game(...a)},wildEcoEntity,wildCoopCreate,wildCoopExecute,wildCoopTarget,wildCoopSelect,wildCoopValidate,wildCoopPatch,wildCoopDelta,cells};})();')();
 const clone=x=>JSON.parse(JSON.stringify(x)),seed=115414,N=100;
 for(const name of ['北极熊','骆驼']){
  const room={players:[{seat:0,name:'甲'},{seat:1,name:'乙'}]},settings={seed,size:N,wildGeo:2,wildEco:3,wildRounds:2};

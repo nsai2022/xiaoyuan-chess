@@ -2,7 +2,7 @@ const fs=require('fs'),assert=require('node:assert/strict');
 const root=require('path').resolve(__dirname,'../..'),active=fs.readFileSync(root+'/wild.html','utf8').match(/src="(wild-[0-9a-f]+\.js)"/)[1];
 
 let src=fs.readFileSync(process.argv[2]||root+'/'+active,'utf8').split('const $=id=>document.getElementById(id)')[0].replace('(()=>{','return (()=>{').replace('return {tile,waterKind:geo?.waterKind,ensure','return {qaBase:baseAt,qaLoad:load,tile,waterKind:geo?.waterKind,ensure');
-const E=new Function(src+'return {game,wildRect,cells};})();')(),clone=x=>JSON.parse(JSON.stringify(x)),seed=115414,N=500,x=287,y=305;
+const E=new Function(src+'return {game:(...a)=>{while(a.length<7)a.push(undefined);a[7]=0;return game(...a)},wildRect,cells};})();')(),clone=x=>JSON.parse(JSON.stringify(x)),seed=115414,N=500,x=287,y=305;
 const g=E.game(seed,null,false,N),natural=g.chunks.qaBase(x,y);assert(natural&&E.wildRect(natural),natural);
 const k=Math.floor(y/16)*Math.ceil(N/16)+Math.floor(x/16);let single;
 for(let dy=-5;dy<=5&&!single;dy++)for(let dx=-5;dx<=5;dx++){

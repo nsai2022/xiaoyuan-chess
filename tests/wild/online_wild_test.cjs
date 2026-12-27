@@ -1,7 +1,7 @@
 const fs=require('fs'), vm=require('vm'), assert=require('node:assert/strict'),path=require('path');
 const root=path.resolve(__dirname,'../..'),name=process.argv[2]||fs.readFileSync(path.join(root,'wild.html'),'utf8').match(/src="(wild-[a-f0-9]+\.js)"/)[1];
 const ctx={};vm.createContext(ctx);
-vm.runInContext(fs.readFileSync(path.resolve(root,name),'utf8').split("const $=id=>document.getElementById(id)")[0]+'Object.assign(globalThis,{game,wildCoopCreate,wildCoopExecute,wildCoopDelta,wildCoopPatch,wildCoopSelect,wildCoopValidate});})();',ctx);
+vm.runInContext(fs.readFileSync(path.resolve(root,name),'utf8').split("const $=id=>document.getElementById(id)")[0]+'Object.assign(globalThis,{game:(...a)=>{while(a.length<7)a.push(undefined);a[7]=0;return game(...a)},wildCoopCreate,wildCoopExecute,wildCoopDelta,wildCoopPatch,wildCoopSelect,wildCoopValidate});})();',ctx);
 const {game,wildCoopCreate,wildCoopExecute,wildCoopDelta,wildCoopPatch,wildCoopSelect,wildCoopValidate}=ctx,plain=x=>JSON.parse(JSON.stringify(x)),same=(a,b)=>assert.deepEqual(plain(a),plain(b)),act=(type,x,y,item)=>({kind:'act',type,x,y,item});
 for(const size of [45,100,500,1000]){
  const players=[0,1,2,3].map(seat=>({seat,name:'P'+seat})),room={players,size},create=()=>wildCoopCreate({seed:115414,size},room);let s=create();same(s,create());wildCoopValidate(s);const malicious=plain(s);malicious.state.units.find(o=>o.coopSeat===0).food='<img src=x onerror=alert(1)>';assert.throws(()=>wildCoopValidate(malicious));assert.throws(()=>wildCoopPatch(s,{kind:'wild-delta-v1',ops:[[['coop','players','length'],4294967295]],remove:[],upsert:[]}));

@@ -1,6 +1,6 @@
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict'),{performance}=require('node:perf_hooks');
 const path=require('path'),root=path.resolve(__dirname,'../..'),name=process.argv[2]||fs.readFileSync(path.join(root,'wild.html'),'utf8').match(/src="(wild-[a-f0-9]+\.js)"/)[1];const text=fs.readFileSync(path.resolve(root,name),'utf8');
-const ctx={};vm.createContext(ctx);vm.runInContext(text.split("const $=id=>document.getElementById(id)")[0]+'globalThis.game=game;})();',ctx);
+const ctx={};vm.createContext(ctx);vm.runInContext(text.split("const $=id=>document.getElementById(id)")[0]+'globalThis.game=(...a)=>{while(a.length<7)a.push(undefined);a[7]=0;return game(...a)};})();',ctx);
 const {game}=ctx,key=(x,y)=>y*1000+x,max=Number.MAX_SAFE_INTEGER;
 const g=game(115414,null,false,1000,false,1),cfg=Object.fromEntries(['baseHP','baseAttack','move','actions','dayVision','duskVision','nightVision','torchVision','woodSpear','ironSpear','rifle','tank'].map(k=>[k,g.devValue(k)]));
 assert.equal(g.devAction('enable',{enabled:true}),'');

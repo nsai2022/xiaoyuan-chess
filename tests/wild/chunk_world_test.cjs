@@ -1,6 +1,6 @@
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict'),path=require('path'),{performance}=require('node:perf_hooks');
 const root=path.resolve(__dirname,'../..'),file=process.argv[2]||fs.readFileSync(path.join(root,'wild.html'),'utf8').match(/src="(wild-[a-f0-9]+\.js)"/)[1];
-const ctx={};vm.createContext(ctx);vm.runInContext(fs.readFileSync(path.join(root,file),'utf8').split("const $=id=>document.getElementById(id)")[0]+'globalThis.game=game;})();',ctx);
+const ctx={};vm.createContext(ctx);vm.runInContext(fs.readFileSync(path.join(root,file),'utf8').split("const $=id=>document.getElementById(id)")[0]+'globalThis.game=(...a)=>{while(a.length<7)a.push(undefined);a[7]=0;return game(...a)};})();',ctx);
 const {game}=ctx,copy=o=>JSON.parse(JSON.stringify(o)),snapshot=g=>JSON.stringify(g.s),key=(x,y)=>y*1000+x;
 const start=performance.now(),g=game(115414,null,false,1000,false,1),startup=performance.now()-start;
 assert.equal(g.s.world.size,1000);assert.deepEqual([g.p.x,g.p.y],[499,499]);assert.equal(g.s.map.length,1000);

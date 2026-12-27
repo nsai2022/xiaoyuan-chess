@@ -1,6 +1,6 @@
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict'),path=require('path');
 const root=path.resolve(__dirname,'../..'),name=process.argv[2]||fs.readFileSync(path.join(root,'wild.html'),'utf8').match(/src="(wild-[a-f0-9]+\.js)"/)[1];
-function engine(name){const ctx={};vm.createContext(ctx);vm.runInContext(fs.readFileSync(path.resolve(root,name),'utf8').split("const $=id=>document.getElementById(id)")[0]+'globalThis.game=game;})();',ctx);return ctx.game}
+function engine(name){const ctx={};vm.createContext(ctx);vm.runInContext(fs.readFileSync(path.resolve(root,name),'utf8').split("const $=id=>document.getElementById(id)")[0]+'globalThis.game=(...a)=>{while(a.length<7)a.push(undefined);a[7]=0;return game(...a)};})();',ctx);return ctx.game}
 const game=engine(name),old=engine('wild-845a735ee4a87477.js'),clone=x=>JSON.parse(JSON.stringify(x)),snap=g=>JSON.stringify(g.s);
 const teleport=(g,x,y,N)=>{for(let r=0;r<20;r++)for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++){if(Math.max(Math.abs(i),Math.abs(j))!==r)continue;let a=x+i,b=y+j;if(a<0||b<0||a>=N||b>=N)continue;if(!g.devAction('teleport',{x:a,y:b}))return [a,b]}throw Error('no teleport '+x+','+y)}
 for(const N of [45,100,500,1000]){

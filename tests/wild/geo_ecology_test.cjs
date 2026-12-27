@@ -2,7 +2,7 @@ const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict'),pat
 const root=path.resolve(__dirname,'../..'),source=process.argv[2]||fs.readFileSync(path.join(root,'wild.html'),'utf8').match(/src="(wild-[a-f0-9]+\.js)"/)[1];
 function eng(name,mock=false){
  let src=fs.readFileSync(path.join(root,name),'utf8').split("const $=id=>document.getElementById(id)")[0];if(mock)src=src.replace('// WILD_GEO_INSERT',fs.readFileSync(path.join(root,'geo_mock.js'),'utf8'));
- let ctx={};vm.createContext(ctx);vm.runInContext(src+'globalThis.E={game,wildCoopCreate,wildCoopValidate,wildCopySnapshot,wildCoopDelta,wildCoopPatch,wildCoopExecute};})();',ctx);return ctx.E
+ let ctx={};vm.createContext(ctx);vm.runInContext(src+'globalThis.E={game:(...a)=>{while(a.length<7)a.push(undefined);a[7]=0;return game(...a)},wildCoopCreate,wildCoopValidate,wildCopySnapshot,wildCoopDelta,wildCoopPatch,wildCoopExecute};})();',ctx);return ctx.E
 }
 const E=eng(source,source==='candidate.js'),old=eng('wild-3dbc2bed23110c99.js'),clone=x=>JSON.parse(JSON.stringify(x));
 for(const size of [45,100,500,1000]){

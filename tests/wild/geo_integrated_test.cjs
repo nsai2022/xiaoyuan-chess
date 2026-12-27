@@ -1,5 +1,5 @@
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict'),{performance}=require('node:perf_hooks')
-function load(f){const raw=fs.readFileSync(f,'utf8').split("const $=id=>document.getElementById(id)")[0].replace(/^(?:\/\*![\s\S]*?\*\/\s*)?/,'');return new Function('return '+raw+'return {game,wildCoopCreate,wildCoopSelect,wildCoopExecute,wildCoopDelta,wildCoopPatch,wildCoopValidate,wildCopyRead};})();')()}
+function load(f){const raw=fs.readFileSync(f,'utf8').split("const $=id=>document.getElementById(id)")[0].replace(/^(?:\/\*![\s\S]*?\*\/\s*)?/,'');return new Function('return '+raw+'return {game:(...a)=>{while(a.length<7)a.push(undefined);a[7]=0;return game(...a)},wildCoopCreate,wildCoopSelect,wildCoopExecute,wildCoopDelta,wildCoopPatch,wildCoopValidate,wildCopyRead};})();')()}
 const root=require('path').resolve(__dirname,'../..'),active=fs.readFileSync(root+'/wild.html','utf8').match(/src="(wild-[0-9a-f]+\.js)"/)[1];
 const old=load(root+'/wild-3dbc2bed23110c99.js'),n=load(process.argv[2]||root+'/'+active),plain=x=>JSON.parse(JSON.stringify(x)),same=(a,b,m)=>assert.deepEqual(plain(a),plain(b),m),seeds=[0,115414,4294967295],sizes=[45,100,500,1000];
 const players=Array.from({length:4},(_,seat)=>({seat,name:'P'+seat})),room={players};

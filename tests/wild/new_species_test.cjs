@@ -2,7 +2,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{performance}=requir
 const root=require('path').resolve(__dirname,'../..'),active=fs.readFileSync(root+'/wild.html','utf8').match(/src="(wild-[0-9a-f]+\.js)"/)[1],baseline=root+'/wild-9d5005c694a23f18.js';
 const get=file=>{
  let code=fs.readFileSync(file,'utf8').split('const $=id=>document.getElementById(id)')[0].replace('(()=>{','return (()=>{');
- return new Function(code+'return {game,wildCoopCreate,wildCoopExecute,wildCoopValidate,wildCopySnapshot,wildCoopPatch,wildCoopDelta,wildGeoMake,wildHash,'+(file===baseline?'':'wildEcoVersion,wildEcoName,wildHabitat,wildEcoEntity,wildThreat,')+'};})();')()
+ return new Function(code+'return {game:(...a)=>{while(a.length<7)a.push(undefined);a[7]=0;return game(...a)},wildCoopCreate,wildCoopExecute,wildCoopValidate,wildCopySnapshot,wildCoopPatch,wildCoopDelta,wildGeoMake,wildHash,'+(file===baseline?'':'wildEcoVersion,wildEcoName,wildHabitat,wildEcoEntity,wildThreat,')+'};})();')()
 };
 const E=get(process.argv[2]||root+'/'+active),old=get(baseline),clone=x=>JSON.parse(JSON.stringify(x));
 const names=new Set(['松鼠','雪狐','企鹅','北极熊','沙漠蝎','骆驼','青蛙','湿地水鸟','沙漠胡杨','焦地烧焦树']);

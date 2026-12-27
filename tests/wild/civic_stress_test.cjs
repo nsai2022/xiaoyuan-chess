@@ -1,7 +1,7 @@
 const fs=require('fs'),assert=require('node:assert/strict');
 const root=require('path').resolve(__dirname,'../..'),active=fs.readFileSync(root+'/wild.html','utf8').match(/src="(wild-[0-9a-f]+\.js)"/)[1];
 
-function eng(file){const src=fs.readFileSync(file,'utf8').split("const $=id=>document.getElementById(id)")[0];return new Function(src+'globalThis.__civicE={game,wildCoopCreate,wildCoopValidate,wildCopySnapshot,wildCoopDelta,wildCoopPatch,wildCoopExecute};})();return globalThis.__civicE')()}
+function eng(file){const src=fs.readFileSync(file,'utf8').split("const $=id=>document.getElementById(id)")[0];return new Function(src+'globalThis.__civicE={game:(...a)=>{while(a.length<7)a.push(undefined);a[7]=0;return game(...a)},wildCoopCreate,wildCoopValidate,wildCopySnapshot,wildCoopDelta,wildCoopPatch,wildCoopExecute};})();return globalThis.__civicE')()}
 const E=eng(root+'/'+active),clone=x=>JSON.parse(JSON.stringify(x)),bytes=x=>Buffer.byteLength(JSON.stringify(x));
 let seed=Number(process.argv[2]||0),g=E.game(seed,null,false,1000,false,2,2),s=g.s;console.log('init',seed,s.nations.length,bytes(s),g.chunks.metrics());s.dev={enabled:true,god:true,values:{}};
 const times=[],num=Number(process.argv[3]||700);

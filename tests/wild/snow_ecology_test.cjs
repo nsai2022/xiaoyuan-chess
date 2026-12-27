@@ -1,6 +1,6 @@
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict'),path=require('path');
 const root=path.resolve(__dirname,'../..'),file=process.argv[2]||fs.readFileSync(path.join(root,'wild.html'),'utf8').match(/src="(wild-[a-f0-9]+\.js)"/)[1];const text=fs.readFileSync(path.resolve(root,file),'utf8');
-const ctx={};vm.createContext(ctx);vm.runInContext(text.split("const $=id=>document.getElementById(id)")[0]+'Object.assign(globalThis,{game,wildEcoName,wildHabitat,wildEcoEntity});})();',ctx);
+const ctx={};vm.createContext(ctx);vm.runInContext(text.split("const $=id=>document.getElementById(id)")[0]+'Object.assign(globalThis,{game:(...a)=>{while(a.length<7)a.push(undefined);a[7]=0;return game(...a)},wildEcoName,wildHabitat,wildEcoEntity});})();',ctx);
 let names=t=>Array.from(new Set(Array.from({length:100},(_,i)=>ctx.wildEcoName(t,i)).filter(Boolean)));
 const map=Object.fromEntries(Array.from({length:10},(_,i)=>[i,names(i)]));
 assert.deepEqual(map[5],[]);assert.deepEqual(map[6],[]);assert.deepEqual(map[7],[]);

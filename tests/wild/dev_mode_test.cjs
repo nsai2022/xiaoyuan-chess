@@ -1,7 +1,7 @@
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict'),path=require('path');
 const root=path.resolve(__dirname,'../..');
 function engine(name){
-  const code=fs.readFileSync(path.join(root,name),'utf8').split("const $=id=>document.getElementById(id)")[0]+'globalThis.game=game;globalThis.N=N;})();';
+  const code=fs.readFileSync(path.join(root,name),'utf8').split("const $=id=>document.getElementById(id)")[0]+'globalThis.game=(...a)=>{while(a.length<7)a.push(undefined);a[7]=0;return game(...a)};globalThis.N=N;})();';
   const ctx={};vm.createContext(ctx);vm.runInContext(code,ctx);return ctx;
 }
 const old=engine('wild-5378e8e7e9c84581.js');
