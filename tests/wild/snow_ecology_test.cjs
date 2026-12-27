@@ -11,7 +11,7 @@ assert(map[0].includes('兔子')&&map[0].includes('浆果丛')&&map[1].includes(
 for(let i=0;i<100;i++)assert.equal(ctx.wildEcoName(8,i,true),null,'burned land no magical daily replenishment');
 for(const a of ['兔子','野猪','灰狼'])for(const t of [3,4,5,6,7,8,9])assert(!ctx.wildHabitat(t,a));
 assert.equal(Array.from({length:100},(_,i)=>ctx.wildEcoName(4,i)).filter(n=>n==='灌木丛').length,1);
-const g=ctx.game(115414,null,false,100);const {p,s}=g;
+const g=ctx.game(115414,null,false,100,false,2,2);const {p,s}=g;
 let xy;
 for(let dy=-1;dy<=1&&!xy;dy++)for(let dx=-1;dx<=1;dx++)if((dx||dy)&&g.open(p.x+dx,p.y+dy)){xy=[p.x+dx,p.y+dy];break}
 assert(xy);

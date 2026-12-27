@@ -10,7 +10,7 @@ for(const size of [45,100,500,1000]){
  assert.equal(JSON.stringify(a.s),JSON.stringify(b.s),'legacy exact '+size);
  assert.equal(JSON.stringify(E.game(0,clone(a.s),false).s),JSON.stringify(old.game(0,clone(a.s),false).s),'reload legacy exact '+size)
  if(size===45)continue;
- const g=E.game(115414,null,false,size),h=E.game(115414,null,false,size),s=g.s;
+ const g=E.game(115414,null,false,size,false,2,2),h=E.game(115414,null,false,size,false,2,2),s=g.s;
  assert.equal(JSON.stringify(s),JSON.stringify(h.s),'deterministic '+size);
  assert.equal(s.world.geo,2);assert(!s.world.coreMap);assert.equal(g.p.x,s.world.spawn.x);
  assert([0,1,2,4].includes(s.map[g.p.y][g.p.x]));

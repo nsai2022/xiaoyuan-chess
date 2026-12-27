@@ -11,8 +11,8 @@ for(const size of sizes)for(const seed of seeds){
  for(const cmd of [['end'],['end']]){same(a.act(...cmd),b.act(...cmd));same(a.s,b.s,'old world turn '+size+'/'+seed)}
  const aa=old.wildCoopCreate({size,seed},room),bb=n.wildCoopCreate({size,seed},room);same(aa,bb,'legacy room creation');same(old.wildCoopExecute(aa,{kind:'act',type:'end'},0),n.wildCoopExecute(bb,{kind:'act',type:'end'},0),'legacy room execution');
  // Fresh solo supports all sizes, stable seed and current new schema.
- let t=performance.now(),g=n.game(seed,null,false,size),ms=performance.now()-t;times.push(ms);let snap=plain(g.s);worlds++;
- assert(g.p.hp>0&&pass(g.s.map[g.p.y][g.p.x]));same(snap,n.game(seed,null,false,size).s,'new-world determinism');
+ let t=performance.now(),g=n.game(seed,null,false,size,false,2,2),ms=performance.now()-t;times.push(ms);let snap=plain(g.s);worlds++;
+ assert(g.p.hp>0&&pass(g.s.map[g.p.y][g.p.x]));same(snap,n.game(seed,null,false,size,false,2,2).s,'new-world determinism');
  assert.equal(size===45?undefined:2,snap.world?.geo);if(size===45)continue
  assert(g.chunks.metrics().loaded<64&&g.s.units.length<12000);assert(JSON.stringify(snap).length<150000);
  const sample=[];for(let y=0;y<size;y+=Math.max(1,Math.floor(size/50)))for(let x=0;x<size;x+=Math.max(1,Math.floor(size/50)))sample.push([x,y,g.s.map[y][x]]);

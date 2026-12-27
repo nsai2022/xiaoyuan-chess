@@ -4,7 +4,7 @@ const root=require('path').resolve(__dirname,'../..'),active=fs.readFileSync(roo
 const src=fs.readFileSync(root+'/'+active,'utf8').split("const $=id=>document.getElementById(id)")[0];
 const E=new Function(src+'globalThis.__civicE={game,wildCoopCreate,wildCoopValidate,wildCopySnapshot,wildCoopDelta,wildCoopPatch,wildCoopExecute};})();return globalThis.__civicE')();
 const clone=x=>JSON.parse(JSON.stringify(x));
-let g=E.game(115414,null,false,100),s=g.s,n=s.nations[0],initial=n.civic.adults;
+let g=E.game(115414,null,false,100,false,2,2),s=g.s,n=s.nations[0],initial=n.civic.adults;
 s.dev={enabled:true,god:true,values:{baseAttack:999}};
 for(let i=0;i<70;i++){g.p.food=100;g.p.hp=20;s.phase=1;while(s.phase)g.advance()}
 assert(n.civic.adults>initial&&n.civic.children>0);console.log('one founder reproduced',n.civic);

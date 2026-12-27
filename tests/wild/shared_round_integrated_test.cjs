@@ -19,7 +19,7 @@ for(const size of [45,100,500,1000])for(const seats of [2,4]){
  for(let seat=seats-1;seat>=0;seat--){act(seat,{kind:'act',type:'end'});assert.equal(b.state.t,seat===0?1:0)}
  same(b.state.coop.players.map(a=>a.ap),players.map(()=>3));same(players.map(({seat})=>unit(seat).food),players.map(()=>99));
  // Copy isolated geo2/legacy solo; ensure source unchanged and shared t/AP.
- const solo=n.game(115414,null,false,size),snap=plain(solo.s);
+ const solo=n.game(115414,null,false,size,false,2,2),snap=plain(solo.s);
  if(size>45){const imported=n.wildCopySnapshot(JSON.stringify(snap),{...settings,source:'copy'},{players});check();assert.equal(imported.state.coop.rounds,2);assert.equal(imported.state.world.geo,2);same(solo.s,snap);}
  console.log('shared integrated',size,seats,'PASS',JSON.stringify(b).length)
 }
