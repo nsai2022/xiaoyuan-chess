@@ -70,6 +70,9 @@ RUN="""async ({mode,s,cmd,actor,noise,phase,record,roomTurn})=>{
    info:ad.stateInfo?.(),elapsed:Math.round(performance.now()-before)};
  }finally{clearInterval(timer);local.remove();}
 }"""
+def checkpoint(result):
+    return result.get('snapshot',result.get('checkpoint'))
+
 def normalize(value):
     # Wall-clock/animation timestamps vary with real animation frames. Game
     # mechanics and RNG-dependent state must remain exactly equal.
@@ -124,7 +127,7 @@ def main():
    compare(gr,gr2,'guest apply')
    # Selected piece is persisted in checkpoint tail. Reconnect while user
    # tries to act must reconstruct the original selection only.
-   selected=own['output']['snapshot']
+   selected=checkpoint(own['output'])
    reconnect_ref=run(host,selected,None,0,'restore',False)
    re2=run(host,selected,None,0,'restore',True)
    compare(reconnect_ref,re2,'reconnect replay')
@@ -133,20 +136,20 @@ def main():
    red=run(host,selected,end,0,'execute',False)['output']
    assert red['turn']==1
    guest_cmd=host.evaluate("()=>{let u=inputQA.P.pcs.find(u=>u.f==='red');return {kind:'tile',x:u.c+.5,y:u.r+.5,floor:u.floor??0}}")
-   rs=red['snapshot']
+   rs=checkpoint(red)
    a=run(host,rs,guest_cmd,1,'execute',False)
    b=run(host,rs,guest_cmd,1,'execute',True)
    compare(a,b,'host executes guest')
    # Actual next action: select and move through existing command adapters.
    moves=host.evaluate('inputQA.move()');assert moves
    move={'kind':'tile','x':moves[0][0]+.5,'y':moves[0][1]+.5,'floor':moves[0][2]}
-   move_ref=run(host,a['output']['snapshot'],move,1,'execute',False)
-   move_noise=run(host,a['output']['snapshot'],move,1,'execute',True)
+   move_ref=run(host,checkpoint(a['output']),move,1,'execute',False)
+   move_noise=run(host,checkpoint(a['output']),move,1,'execute',True)
    compare(move_ref,move_noise,'actual movement animation')
    assert move_noise['state']['pcs'][1]['c']==moves[0][0]
    # Real Chromium touchscreen + keyboard activation during the actual
    # movement animation (not a programmatic .click), with capture evidence.
-   host.evaluate('(s)=>adapters[room.mode].restore(s,room)',a['output']['snapshot'])
+   host.evaluate('(s)=>adapters[room.mode].restore(s,room)',checkpoint(a['output']))
    host.evaluate("""(cmd)=>{
      actions.length=0;window.physicalSeen=[];
      window.trackPhysical=e=>physicalSeen.push([e.type,e.isTrusted,inputQA.permit(),inputQA.blocked()]);
@@ -173,18 +176,18 @@ def main():
     family={'kind':'control','target':{'root':'actionTray','path':[4,2,1],'tag':'BUTTON','key':'|data-duel-family=blue'}}
     fam=run(host,selected,family,0,'execute',False)['output']
     blue={'kind':'control','target':{'root':'actionTray','path':[4,1,1,8],'tag':'BUTTON','key':'|data-jusk=blue'}}
-    sl=run(host,fam['snapshot'],blue,0,'execute',False)['output']
+    sl=run(host,checkpoint(fam),blue,0,'execute',False)['output']
     slider={'kind':'control','target':{'root':'actionTray','path':[4,1,2,0,1],'tag':'INPUT','key':''},'input':'change','value':'75','checked':False}
-    sr=run(host,sl['snapshot'],slider,0,'execute',False)
-    sn=run(host,sl['snapshot'],slider,0,'execute',True)
+    sr=run(host,checkpoint(sl),slider,0,'execute',False)
+    sn=run(host,checkpoint(sl),slider,0,'execute',True)
     compare(sr,sn,'slider input/change')
     assert host.locator('#juBar input[type=range]').first.input_value()=='75'
     # restore moved red state for shared next-turn assertion below
-    host.evaluate('(s)=>adapters[room.mode].restore(s,room)',physical['output']['snapshot'])
+    host.evaluate('(s)=>adapters[room.mode].restore(s,room)',checkpoint(physical['output']))
    # User's next legal button still enters network rather than directly mutating engine.
    room2={**room,'turn':move_noise['output']['turn']}
    for p in (host,guest):p.evaluate('(r)=>room=r',room2)
-   guest.evaluate('(s)=>adapters[room.mode].restore(s,room)',move_noise['output']['snapshot'])
+   guest.evaluate('(s)=>adapters[room.mode].restore(s,room)',checkpoint(move_noise['output']))
    p=host if room2['turn']==0 else guest
    p.evaluate('actions.length=0')
    p.locator('#btnEnd').click()

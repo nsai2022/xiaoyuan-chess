@@ -4,7 +4,7 @@ Run while wrangler dev --local is available at XY_TEST_ENDPOINT. Test-only hooks
 import os,json,re,uuid,time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-root=Path(__file__).resolve().parents[2];base='https://nsai2022.github.io/xiaoyuan-chess/'
+root=Path(os.environ.get("ROOT",Path(__file__).resolve().parents[2]));base='https://nsai2022.github.io/xiaoyuan-chess/'
 api=os.getenv('XY_TEST_ENDPOINT','http://127.0.0.1:8792');chromium=os.getenv('CHROMIUM','/tmp/chromium-local/usr/lib/chromium/chromium-headless-shell')
 boardhook='''window.qaBoard={P,ro,get v(){return v},state:()=>({turn:P.turn,rnd:P.rnd,ap:P.pl[P.turn].ap,selP:P.selP,hp:P.pcs.map(u=>[u.id,u.hp,u.c,u.r,u.acts,u.mana])}),move:()=>P.moves.filter(p=>!p.unknown).map(p=>[p.c,p.r,p.floor??0]),active:()=>OnlineBoard.active()};'''
 wildhook='''window.wildOnlineQA={ready:()=>wildRoomActive&&!browsing&&!panel.open,snapshot:()=>wildRoomSnapshot,state:()=>({seat:p?.coopSeat,pos:[p?.x,p?.y],ap:s?.ap,slot,turn:wildRoomSnapshot?.state?.coop?.turn,size:N}),availableMove:()=>{for(let y=p.y-2;y<=p.y+2;y++)for(let x=p.x-2;x<=p.x+2;x++)if(G.route(x,y)<=s.ap&&G.walkable(x,y))return [x,y]},move:(x,y)=>{selected=true;pickCell(x,y)}};'''
@@ -17,7 +17,7 @@ with sync_playwright() as pw:
  p0,p1=register('测试房主'),register('测试队友')
  def page_for(identity,mode):
   ctx=b.new_context(viewport={'width':402,'height':880},is_mobile=True,has_touch=True,service_workers='block')
-  page=ctx.new_page();page.add_init_script("localStorage.setItem('xyPrivatePlayerIdentityV1',"+json.dumps(json.dumps(identity))+");")
+  page=ctx.new_page();page.add_init_script("""(()=>{const Native=WebSocket;window.WebSocket=class extends Native{send(data){const ws=this;setTimeout(()=>{if(ws.readyState===1)Native.prototype.send.call(ws,data)},50)} set onmessage(fn){super.onmessage=fn?e=>setTimeout(()=>fn.call(this,e),50):null} get onmessage(){return super.onmessage}}})()""");page.add_init_script("localStorage.setItem('xyPrivatePlayerIdentityV1',"+json.dumps(json.dumps(identity))+");")
   def serve(r):
    url=r.request.url
    if not url.startswith(base):return r.fallback()
@@ -64,10 +64,18 @@ with sync_playwright() as pw:
   else:
    for p in (h,g):p.wait_for_function('qaBoard.active()')
    a=h.evaluate('qaBoard.state()');assert a==g.evaluate('qaBoard.state()');coord=a['hp'][0][2:4]
-   commit(h,lambda:h.evaluate('([c,r])=>qaBoard.ro(c,r,(c+.5)*qaBoard.v,(r+.5)*qaBoard.v)',coord));moves=h.evaluate('qaBoard.move()');assert moves
+   assert h.evaluate('XYOnline.state().room.settings.boardDrafts')==1
+   if mode=='normal':
+    h.locator('#btnTB').click();h.locator('#sBuild').click();assert h.locator('#mBuild').is_visible() and not g.locator('#mBuild').is_visible()
+    assert h.evaluate('XYOnline.state().room.revision')==g.evaluate('XYOnline.state().room.revision')==0
+    g.locator('#btnTB').click();g.locator('#sBag').click();assert g.locator('#xyBoardLocalInfo').is_visible() and h.locator('#mBuild').is_visible()
+    h.locator('#mBuild [data-close=mBuild]').click();assert not h.locator('#mBuild').is_visible() and g.locator('#xyBoardLocalInfo').is_visible();g.locator('#xyBoardLocalInfo button').click()
+    print('NORMAL local toolbox/build & guest bag isolation rev0 PASS',flush=True)
+   h.evaluate('([c,r])=>qaBoard.ro(c,r,(c+.5)*qaBoard.v,(r+.5)*qaBoard.v)',coord);moves=h.evaluate('qaBoard.move()');assert moves
+   assert h.evaluate('XYOnline.state().room.revision')==g.evaluate('XYOnline.state().room.revision')==0
    commit(h,lambda:h.evaluate('([c,r])=>qaBoard.ro(c,r,(c+.5)*qaBoard.v,(r+.5)*qaBoard.v)',moves[0][:2]));assert h.evaluate('qaBoard.state()')==g.evaluate('qaBoard.state()')
    commit(h,lambda:h.locator('#btnEnd').click());assert g.evaluate('XYOnline.canAct()')
-   print('before reconnect',mode,rev,flush=True);g.reload(wait_until='domcontentloaded');wait_room(g,'s.restored&&s.room.revision===3');assert h.evaluate('qaBoard.state()')==g.evaluate('qaBoard.state()')
+   print('before reconnect',mode,rev,flush=True);g.reload(wait_until='domcontentloaded');wait_room(g,f's.restored&&s.room.revision==={rev}');assert h.evaluate('qaBoard.state()')==g.evaluate('qaBoard.state()')
   assert not he+ge,(mode,he,ge)
   print('PASS',mode,'actual Cloudflare local room, authenticated profile, UI create/join, independent clients, actions, reconnect, revision',rev,flush=True)
   hctx.close();gctx.close()
