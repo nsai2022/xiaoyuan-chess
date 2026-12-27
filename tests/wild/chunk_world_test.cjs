@@ -2,7 +2,7 @@ const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict'),pat
 const root=path.resolve(__dirname,'../..'),file=process.argv[2]||fs.readFileSync(path.join(root,'wild.html'),'utf8').match(/src="(wild-[a-f0-9]+\.js)"/)[1];
 const ctx={};vm.createContext(ctx);vm.runInContext(fs.readFileSync(path.join(root,file),'utf8').split("const $=id=>document.getElementById(id)")[0]+'globalThis.game=game;})();',ctx);
 const {game}=ctx,copy=o=>JSON.parse(JSON.stringify(o)),snapshot=g=>JSON.stringify(g.s),key=(x,y)=>y*1000+x;
-const start=performance.now(),g=game(115414,null,false,1000),startup=performance.now()-start;
+const start=performance.now(),g=game(115414,null,false,1000,false,1),startup=performance.now()-start;
 assert.equal(g.s.world.size,1000);assert.deepEqual([g.p.x,g.p.y],[499,499]);assert.equal(g.s.map.length,1000);
 assert.equal(g.s.map[-1],undefined);assert.equal(g.s.map[999][1000],undefined);
 assert.equal(g.s.seen[key(0,0)],undefined);assert.equal(g.act('gather',498,499),'');assert.equal(g.devAction('enable',{enabled:true}),'');
@@ -16,7 +16,7 @@ let cfg={};for(const k of ['baseHP','baseAttack','move','actions','dayVision','d
 assert.equal(g.act('gather',x,y),'');assert(!g.s.units.some(o=>o.id===id));
 let serialized=copy(g.s);assert.equal(serialized.world.delta[id],0,'depleted cell saved as tombstone');assert.equal(serialized.map,undefined);assert(serialized.units.every(o=>o.id>=0));assert.equal(serialized.seen,undefined);
 const before=r=>({tiles:Array.from({length:20},(_,i)=>r.s.map[90+i][100+i]),units:r.s.units.filter(o=>o.id<0).map(o=>[o.id,o.x,o.y,o.hp]).sort((a,b)=>a[0]-b[0])});
-const other=game(115414,null,false,1000);other.devAction('enable',{enabled:true});teleport(other,900,900);teleport(other,100,100);const same=game(115414,null,false,1000);same.devAction('enable',{enabled:true});teleport(same,100,100);assert.equal(JSON.stringify(before(other)),JSON.stringify(before(same)),'seed/load order independent');
+const other=game(115414,null,false,1000,false,1);other.devAction('enable',{enabled:true});teleport(other,900,900);teleport(other,100,100);const same=game(115414,null,false,1000,false,1);same.devAction('enable',{enabled:true});teleport(same,100,100);assert.equal(JSON.stringify(before(other)),JSON.stringify(before(same)),'seed/load order independent');
 const animal=g.s.units.find(o=>o.id<0&&o.enemy);assert(animal);const animalId=animal.id;
 let destination;for(let j=1;j<20&&!destination;j++)for(let i=1;i<20;i++)if(Math.floor((animal.x+i)/16)!==Math.floor(animal.x/16)&&g.open(animal.x+i,animal.y+j)){destination=[animal.x+i,animal.y+j];break}
 assert(destination);[animal.x,animal.y]=destination;animal.hp=1;

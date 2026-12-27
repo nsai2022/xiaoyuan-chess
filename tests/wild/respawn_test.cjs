@@ -7,7 +7,7 @@ function engine(name){
 const old=engine('wild-7d0ba8deb405b25b.js'),nw=engine(process.argv[2]||fs.readFileSync(path.join(root,'wild.html'),'utf8').match(/src="(wild-[a-f0-9]+\.js)"/)[1]);
 const clone=x=>JSON.parse(JSON.stringify(x));
 for(const size of [45,100,500,1000]){
- const a=old.game(115414,null,false,size),b=nw.game(115414,null,false,size);
+ const a=old.game(115414,null,false,size),b=nw.game(115414,null,false,size,false,1);
  assert.equal(JSON.stringify(a.s),JSON.stringify(b.s),'initial parity '+size);
  for(const cmd of [['end'],['move',a.p.x+1,a.p.y+1],['end']]){
   assert.equal(a.act(...cmd),b.act(...cmd));

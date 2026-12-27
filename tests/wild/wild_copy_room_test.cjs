@@ -4,7 +4,7 @@ function engine(name,hook){const ctx={TextEncoder};vm.createContext(ctx);vm.runI
 const {game,wildCoopExecute,wildCoopDelta,wildCoopPatch,wildCoopSelect,wildCoopValidate,wildCopySnapshot,wildCopyRead}=engine(name,'Object.assign(globalThis,{game,wildCoopExecute,wildCoopDelta,wildCoopPatch,wildCoopSelect,wildCoopValidate,wildCopySnapshot,wildCopyRead});');
 const legacy=engine('wild-0572b8f5acfcb1d5.js','globalThis.game=game;').game,plain=x=>JSON.parse(JSON.stringify(x)),same=(a,b)=>assert.deepEqual(plain(a),plain(b)),act=(type,x,y,item)=>({kind:'act',type,x,y,item});
 function fixture(size){
- const seed=size===45?0:115414,g=size===45?legacy(seed,null,false):game(seed,null,false,size),s=g.s,p=g.p;
+ const seed=size===45?0:115414,g=size===45?legacy(seed,null,false):game(seed,null,false,size,false,1),s=g.s,p=g.p;
  assert.equal(g.act('gather',p.x-1,p.y),'');assert.equal(g.act('end'),'');
  Object.assign(s.bag,{木材:28,石头:14,草:6,铁矿石:7,浆果:8});
  let spot=null;for(let y=p.y-3;y<=p.y+2&&!spot;y++)for(let x=p.x-3;x<=p.x+2;x++)if(!g.validateBuild('基地',x,y)){spot=[x,y];break}

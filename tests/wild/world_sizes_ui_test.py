@@ -26,8 +26,8 @@ with sync_playwright() as pw:
   page.locator('input.worldField').nth(0).fill('尺寸'+str(N));page.locator('input.worldField').nth(1).fill('115414');sel.select_option(str(N));btn('创建并进入').click();page.wait_for_function('()=>sizeQA?.ready()')
  def worlds():btn('设置').click();btn('存档管理').click()
  for N in [100,500]:
-  creation(N);a=state();assert a['size']==N and a['p']==[N//2-1,N//2-1] and a['ap']==3
-  assert page.evaluate('sizeQA.snap().world.size')==N
+  creation(N);a=state();assert a['size']==N and a['p']==page.evaluate('()=>{const w=sizeQA.snap().world;return [w.spawn.x,w.spawn.y]}') and a['ap']==3
+  assert page.evaluate('sizeQA.snap().world.size')==N and page.evaluate('sizeQA.snap().world.geo')==2
   btn('全图').click();page.wait_for_timeout(180);v=state();assert v['view']['left']<=0 and v['view']['right']>=N and v['view']['top']<=0 and v['view']['bottom']>=N and v['ap']==3 and not v['knownFar']
   btn('地图回到主角').click();btn('设置').click();page.get_by_role('button',name='开发者模式',exact=False).click();btn('开启开发者模式').click();btn('四项视野无上限').click();btn('返回').click();btn('全图').click();page.wait_for_timeout(180);f=state()
   assert f['allSeen'] and f['knownFar'] and f['atlas']==min(125,N) and f['loaded']<64,f

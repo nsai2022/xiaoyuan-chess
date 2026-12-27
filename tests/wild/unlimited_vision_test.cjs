@@ -2,7 +2,7 @@ const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict'),{pe
 const path=require('path'),root=path.resolve(__dirname,'../..'),name=process.argv[2]||fs.readFileSync(path.join(root,'wild.html'),'utf8').match(/src="(wild-[a-f0-9]+\.js)"/)[1];const text=fs.readFileSync(path.resolve(root,name),'utf8');
 const ctx={};vm.createContext(ctx);vm.runInContext(text.split("const $=id=>document.getElementById(id)")[0]+'globalThis.game=game;})();',ctx);
 const {game}=ctx,key=(x,y)=>y*1000+x,max=Number.MAX_SAFE_INTEGER;
-const g=game(115414,null,false,1000),cfg=Object.fromEntries(['baseHP','baseAttack','move','actions','dayVision','duskVision','nightVision','torchVision','woodSpear','ironSpear','rifle','tank'].map(k=>[k,g.devValue(k)]));
+const g=game(115414,null,false,1000,false,1),cfg=Object.fromEntries(['baseHP','baseAttack','move','actions','dayVision','duskVision','nightVision','torchVision','woodSpear','ironSpear','rifle','tank'].map(k=>[k,g.devValue(k)]));
 assert.equal(g.devAction('enable',{enabled:true}),'');
 for(const k of ['dayVision','duskVision','nightVision','torchVision'])cfg[k]=max;
 let t=performance.now();assert.equal(g.devAction('values',cfg),'');let enableMs=performance.now()-t;
@@ -26,7 +26,7 @@ g.chunks.sync(g.radius());assert.equal(cmp(g.chunks.previewRect(left,top,right,b
 for(let i=0;i<20;i++){g.devAction('heal');assert.equal(g.act('end'),'');assert(g.s.units.length<2500);assert(g.chunks.metrics().loaded<64)}
 let h=game(0,JSON.parse(JSON.stringify(g.s)),false);assert(h.chunks.allSeen());assert.equal(h.devValue('dayVision'),max);assert.equal(h.s.seen[key(999,999)],1);assert(h.chunks.metrics().loaded<64);
 assert.equal(h.devAction('reset'),'');assert.equal(h.devValue('dayVision'),6);assert.equal(h.chunks.allSeen(),true);assert.equal(h.radius()<=8,true);
-const partial=game(115414,null,false,1000);partial.devAction('enable',{enabled:true});const cp={...cfg,dayVision:400,duskVision:400,nightVision:400,torchVision:400};
+const partial=game(115414,null,false,1000,false,1);partial.devAction('enable',{enabled:true});const cp={...cfg,dayVision:400,duskVision:400,nightVision:400,torchVision:400};
 const start=performance.now();assert.equal(partial.devAction('values',cp),'');const partialMs=performance.now()-start,px=partial.p.x,py=partial.p.y;
 assert(!partial.chunks.allSeen());
 for(let y=0;y<1000;y++)for(let x=0;x<1000;x++)assert.equal(!!partial.chunks.knownAt(x,y),(x-px)**2+(y-py)**2<=400.5**2,[x,y]);
