@@ -5,7 +5,7 @@ const src=fs.readFileSync(path.join(root,file),'utf8');
 const PAGE='https://xiaoyuan-chess-online.pages.dev',OLD='https://xiaoyuan-chess-rooms.hmcltjfovox.workers.dev';
 function harness({configured=PAGE,good=[PAGE],badVersion=false}={}){
  let requests=[],valid=new Set(good);
- const c={URL,AbortController,setTimeout,clearTimeout,setInterval:()=>0,addEventListener:()=>{},location:{pathname:'/xiaoyuan-chess/index.html',hostname:'nsai2022.github.io'},document:{readyState:'loading',querySelector:()=>({content:configured}),addEventListener:()=>{}},localStorage:{getItem:()=>null},window:{},fetch:async (url,options)=>{requests.push({url,options});const base=url.replace('/api/health','');if(!valid.has(base))throw TypeError('offline');return {ok:true,json:async()=>({ok:true,protocol:1,onlineVersion:badVersion?'wrong':'xy-online-1',modes:['normal','boss','wild']})}}};
+ const c={URL,AbortController,setTimeout,clearTimeout,setInterval:()=>0,addEventListener:()=>{},location:{pathname:'/xiaoyuan-chess/index.html',hostname:'nsai2022.github.io'},document:{readyState:'loading',querySelector:()=>({content:configured}),addEventListener:()=>{}},localStorage:{getItem:()=>null},window:{},fetch:async (url,options)=>{requests.push({url,options});const base=url.replace('/api/health','');if(!valid.has(base))throw TypeError('offline');return {ok:true,json:async()=>({ok:true,protocol:1,protocolRevision:2,onlineVersion:badVersion?'wrong':'xy-online-1',modes:['normal','boss','wild']})}}};
  vm.runInNewContext(src,c);
  return {api:c.window.XYOnline,requests,valid};
 }
