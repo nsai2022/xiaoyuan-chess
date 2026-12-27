@@ -125,12 +125,42 @@ main>small{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 1px);
 @media(min-width:751px) and (min-height:541px){main>header,main>section>aside{max-width:650px}}
 @media(max-width:365px){:root{--wild-side:5px;--wild-gap:4px}main>header button,main>header a{padding:5px 6px}main>header #clock{padding:4px}#stats span{padding:1px 2px!important}.wildZoom button{width:34px;min-height:34px}}
 
+
+/* Keep persistent controls inside Android's actual visible viewport. */
+:root{--wild-bottom:max(env(safe-area-inset-bottom,0px),16px)}
+main{height:min(100dvh,var(--wild-visible-h,100dvh));}
+main>section>aside{bottom:calc(var(--wild-bottom) + var(--wild-foot))}
+main>small{bottom:calc(var(--wild-bottom) + 1px)}
+button img.cmdArt{display:block;width:26px;height:26px;object-fit:contain;flex:none;margin:0 auto 2px;pointer-events:none}
+#nav button img.cmdArt{width:24px;height:24px;min-width:24px;min-height:24px}
+#actions img.cmdArt{width:22px;height:22px;margin:0}
+@media(max-height:540px) and (orientation:landscape){
+ :root{--wild-bottom:max(env(safe-area-inset-bottom,0px),6px)}
+ main>section>aside{bottom:calc(var(--wild-bottom) + 14px)}
+ #nav button img.cmdArt{width:19px;height:19px;min-width:19px;min-height:19px;margin:0}
+}
 </style>
 <body><main><header><strong>荒野求生</strong><div class="wildHudRow"><b id="clock" class="flex"></b><button id="settings">设置</button><a href="./">主菜单</a><button id="sound">🔊 音乐</button></div><div class="wildHudRow"><button id="civil">🌎 科研</button><div id="stats"></div></div></header>
 <section><div id="mapWindow"><div style="position:relative"><div role="status" id="news"></div><canvas id="sky" aria-hidden="true" width="792" height="128"></canvas><canvas id="world" width="792" height="792" aria-label="点击格子移动或交互"></canvas></div></div>
 <div class="wildZoom" role="group" aria-label="地图视角"><button id="wildZoomIn" type="button" aria-label="放大地图">+</button><button id="wildZoomOut" type="button" aria-label="缩小地图">−</button><button id="wildCenter" type="button" aria-label="地图回到主角">⌖</button></div>
 <aside><div id="coords"></div><div id="info">正在准备地图…</div><div class="line" id="actions"></div><nav id="nav"></nav><div class="wildMeta"><details class="wildLog"><summary>日志</summary><div id="log"></div></details><div id="status"></div></div></aside></section>
-<dialog id="panel"><div id="top" class="line"><strong class="flex" id="title"></strong><button id="close">返回</button></div><div id="box"></div></dialog><small>nsai2022 · 荒野求生 0.13.0 · 免费游玩，禁止商用及倒卖</small></main>
+<dialog id="panel"><div id="top" class="line"><strong class="flex" id="title"></strong><button id="close">返回</button></div><div id="box"></div></dialog><small>nsai2022 · 荒野求生 0.13.1 · 免费游玩，禁止商用及倒卖</small></main>
 <script>
+(()=>{
+ const vv=window.visualViewport,root=document.documentElement;
+ let raf=0,old=0;
+ function fit(){
+  raf=0;
+  if(vv&&Math.abs(vv.scale-1)>.015)return;
+  const height=Math.floor(Math.min(window.innerHeight,root.clientHeight,vv?.height||Infinity));
+  if(height>0&&old!==height){old=height;root.style.setProperty('--wild-visible-h',height+'px')}
+ }
+ function schedule(){if(!raf)raf=requestAnimationFrame(fit)}
+ fit();
+ window.addEventListener('resize',schedule,{passive:true});
+ window.addEventListener('orientationchange',schedule,{passive:true});
+ window.addEventListener('pageshow',schedule,{passive:true});
+ vv?.addEventListener('resize',schedule,{passive:true});
+})();
 if('serviceWorker' in navigator)navigator.serviceWorker.getRegistration().then(reg=>reg?.update()).catch(()=>{});
-</script><script src="wild-b2918e9d81bfd33c.js" integrity="sha384-qHMp+cUTCHQ6lU2nNuW6PsiIIvWzE+Ecxwh2Kqueyt8/vCs4cfyQK95Gk5or/Zft" onerror="document.getElementById('info').textContent='游戏版本加载失败，请联网刷新重试'"></script></body></html>
+</script><script src="wild-dc0c161c1ecce7d9.js" integrity="sha384-9irP7iNm8c7lHdHHe9qOMpz/0ddcHqRpfzCAf4r2svVBO9lX3voBeMt2BfM2ojLc" onerror="document.getElementById('info').textContent='游戏版本加载失败，请联网刷新重试'"></script></body></html>
