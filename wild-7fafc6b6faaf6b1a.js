@@ -1,4 +1,4 @@
-/*! nsai2022 · 荒野求生 0.16.0-rc5 · 免费游玩，禁止商用及倒卖 */
+/*! nsai2022 · 荒野求生 0.16.0-rc6 · 免费游玩，禁止商用及倒卖 */
 (()=>{"use strict";const WILD_GOD_WORKER=typeof WorkerGlobalScope!=="undefined"&&typeof self!=="undefined"&&self instanceof WorkerGlobalScope;if(!WILD_GOD_WORKER&&typeof location!=="undefined" && (location.origin!=="https://nsai2022.github.io"||location.pathname!=="/xiaoyuan-chess/wild.html"||window.top!==window.self)){document.getElementById("info").textContent="请从 nsai2022.github.io/xiaoyuan-chess/ 进入官方游戏";return}
 const Jo=new Map();
 function Yo(t, e = M) {
@@ -2655,12 +2655,18 @@ function settlement(n,occ,units){
  // Select a real free tile, expanding beyond the old 7-cell spawn ring.
  // Reuse the cursor for multiple births/conversions in one simulation step.
  const spawnLimit=Math.min(N-1,Math.max(7,Math.ceil(Math.sqrt(Math.min(PEOPLE_MAX,people.length+(n.homes?.length||0)+16))*2)+4));
- const spawnSites=(function*(){for(let r=2;r<=spawnLimit;r++)for(const [x,y] of ring(r))yield [x,y]})();
+ const plannedStreet=(x,y)=>[x-n.x,y-n.y].some(v=>v===0||v===1||v%4===0);
+ const spawnSites=(function*(){
+  const start=Math.min(spawnLimit,Math.max(3,Math.ceil(Math.sqrt(people.length+4)*.8)));
+  for(let r=start;r<=spawnLimit;r++)for(const [x,y] of ring(r))if(!plannedStreet(x,y))yield [x,y];
+  for(let r=2;r<start;r++)for(const [x,y] of ring(r))if(!plannedStreet(x,y))yield [x,y];
+  for(let r=start;r<=spawnLimit;r++)for(const [x,y] of ring(r))if(plannedStreet(x,y))yield [x,y];
+ })();
  const spot=()=>{for(let item=spawnSites.next();!item.done;item=spawnSites.next()){const [x,y]=item.value;
   if(x<=0||y<=0||x>=N-1||y>=N-1||!free(x,y))continue;
   const owner=s.claims?.[key(x,y)];if(owner&&owner!==n.id)continue;
   if(!owner&&s.nations.some(m=>m!==n&&!m.fallen&&Math.max(Math.abs(x-m.x),Math.abs(y-m.y))<Math.max(Math.abs(x-n.x),Math.abs(y-n.y))))continue;
-  if(n.projects.some(p=>cells(p).some(([i,j])=>i===x&&j===y)))continue;
+  if((n.projects||[]).some(p=>cells(p).some(([i,j])=>i===x&&j===y)))continue;
   return [x,y]
  }};
  const born=(job,parents=[])=>{
@@ -2668,7 +2674,7 @@ function settlement(n,occ,units){
   const u=recruit(n,job,...pos);if(c)u.civicResident=true;
   const b=citizen(u,n,job==='孩子',parents);attributes(b);people.push(u);occ.set(key(...pos),u);return u
  };
- const jobs=['农民','工程师','厨师','伐木工','矿工','工匠','工人','医生','商人','卫兵','农民','卫兵','卫兵','卫兵','农民','卫兵','矿工','卫兵'];
+ const jobs=['农民','工程师','厨师','伐木工','矿工','工匠','工人','医生','商人','卫兵','农民','工程师','工人','厨师','农民','伐木工','矿工','卫兵'];
  if(!n.society){
   n.society=1;n.budget=120;n.tax=0;n.tools=0;n.eaten=0;n.harvest=0;n.baked=0;n.forged=0;n.deaths=0;n.roads={};n.projects=[];
   g.面包??=n.food??24;g.小麦种子??=10;g.小麦??=0;g.皮革??=3;g.草??=9;
@@ -2718,10 +2724,10 @@ function settlement(n,occ,units){
   const b=citizen(u,n);b.born=r[1];b.full=r[2];b.wear=r[3]/10;b.work=r[6];b.share=r[7];b.grievance=r[8]||0;if(child){u.born=r[1];u.adult=wildBioMature(s,r[1])}b.life=80+wildHash(s.seed,r[0],r[1],19)%31;b.sex=wildHash(s.seed,r[0],r[1],2)%2?'女':'男';attributes(b);
   people.push(u);s.units.push(u);occ.set(key(...pos),u);return true
  });
- if(c)c.cityRadius=Math.min(12,Math.max(c.radius,5+Math.floor(n.pop/9)+n.age));
+ if(c)c.cityRadius=Math.min(Math.floor(N/2),Math.min(42,Math.max(c.radius,6+Math.ceil(Math.sqrt(n.pop)*1.15),n.buildRadius||0)));
  extendDomain(n);
  let housing=housingReconcile(n,people,buildings,true);
- const radius=c?.cityRadius||6,near=(x,y)=>Math.max(Math.abs(x-n.x),Math.abs(y-n.y)),street=(x,y)=>[x-n.x,y-n.y].some(v=>v===0||v===1||v%4===0);
+ const radius=c?.cityRadius||6,near=(x,y)=>Math.max(Math.abs(x-n.x),Math.abs(y-n.y)),street=plannedStreet;
  const owned=(x,y)=>s.claims?.[key(x,y)]?s.claims[key(x,y)]===n.id:s.nations.every(m=>m===n||m.fallen||Math.max(Math.abs(x-m.x),Math.abs(y-m.y))>near(x,y)||(Math.max(Math.abs(x-m.x),Math.abs(y-m.y))===near(x,y)&&m.id>n.id));
  const zone=(x,y)=>y<n.y?'industry':x<n.x?'farm':'home';
  const bin=base||n;
@@ -2745,19 +2751,24 @@ function settlement(n,occ,units){
   if((b.parts[4]<2||b.parts[5]<2)&&t%2)return false;
   const dest=key(a.x,a.y);
   if(u.wait>t&&u.dest===dest)return false;
-  if(u.dest!==dest||!u.route?.length||!pathClear(...u.route[0])){
-   u.dest=dest;u.route=[];const queue=[[u.x,u.y,-1]],seen=new Set([key(u.x,u.y)]);
-   search:for(let i=0;i<queue.length&&i<100+b.intellect;i++){
-    const [x,y]=queue[i];
+  if(u.dest!==dest||!u.route?.length||!pathClear(...u.route[0])||reserved(...u.route[0])){
+   u.dest=dest;u.route=[];
+   const h=(x,y)=>Math.max(0,range(x,y)-1),start={x:u.x,y:u.y,g:0,h:h(u.x,u.y),prev:null},queue=[start],seen=new Map([[key(u.x,u.y),0]]);
+   let best=start,limit=100+b.intellect;
+   for(let i=0;queue.length&&i<limit;i++){
+    let at=0;for(let j=1;j<queue.length;j++){const v=queue[j],w=queue[at];if(v.g+v.h<w.g+w.h||v.g+v.h===w.g+w.h&&v.h<w.h)at=j}
+    const here=queue.splice(at,1)[0];if(here.g!==seen.get(key(here.x,here.y)))continue;
+    if(here.h<best.h||here.h===best.h&&here.g<best.g)best=here;
+    if(!here.h){best=here;break}
     for(const [dx,dy] of eight){
-     const xx=x+dx,yy=y+dy,k=key(xx,yy);if(seen.has(k))continue;seen.add(k);
-     if(!pathClear(xx,yy)||reserved(xx,yy))continue;
-     queue.push([xx,yy,i]);if(range(xx,yy)<=1){
-      for(let j=queue.length-1;j>0;j=queue[j][2])u.route.unshift(queue[j].slice(0,2));
-      break search
-     }
+     const x=here.x+dx,y=here.y+dy,k=key(x,y);
+     if(!pathClear(x,y)||reserved(x,y))continue;
+     const cost=here.g+(occAt(x,y)?2:1);
+     if(seen.has(k)&&seen.get(k)<=cost)continue;
+     seen.set(k,cost);queue.push({x,y,g:cost,h:h(x,y),prev:here})
     }
    }
+   if(best!==start)for(let v=best;v.prev;v=v.prev)u.route.unshift([v.x,v.y])
   }
   if(!u.route.length){u.blocked=(u.blocked||0)+1;u.wait=t+3;b.job='等待通路 · '+label;return false}
   const [x,y]=u.route.shift();if(Math.max(Math.abs(x-u.x),Math.abs(y-u.y))!==1){delete u.route;return false}
@@ -2769,6 +2780,38 @@ function settlement(n,occ,units){
  // Budget construction orders, reserve only a site. Pay after the engineer arrives.
  const projects=n.projects;
  const reserved=(x,y)=>projects.some(a=>cells(a).some(([i,j])=>i===x&&j===y));
+ const reservedIdle=(x,y)=>street(x,y)||reserved(x,y);
+ function relocate(u,label,goal=null){
+  if(moved.has(u.id)||u.armyMember)return false;
+  const possible=eight.map(([dx,dy])=>[u.x+dx,u.y+dy]).filter(([x,y])=>free(x,y)&&!reserved(x,y)&&owned(x,y));
+  let options=possible.filter(([x,y])=>!street(x,y));
+  if(!options.length&&label.startsWith('让出'))options=possible;
+  if(!options.length)return false;
+  const rank=([x,y])=>goal?Math.max(Math.abs(x-goal.x),Math.abs(y-goal.y)):Math.abs(near(x,y)-Math.min(radius-1,Math.max(4,Math.ceil(Math.sqrt(people.length)*.9))));
+  options.sort((a,b)=>rank(a)-rank(b)||wildHash(s.seed,u.id,...a)%37-wildHash(s.seed,u.id,...b)%37);
+  const [x,y]=options[0];if(goal&&rank(options[0])>=Math.max(Math.abs(u.x-goal.x),Math.abs(u.y-goal.y))&&!reservedIdle(u.x,u.y))return false;
+  occ.delete(key(u.x,u.y));u.x=x;u.y=y;occ.set(key(x,y),u);delete u.route;u.bio.job=label;moved.add(u.id);return true
+ }
+ function social(u,label){
+  const h=housing.at.get(u.id),kid=u.name==='孩子';
+  if(h){
+   const d=Math.max(Math.abs(u.x-h.x),Math.abs(u.y-h.y)),phase=(t+u.id%6)%12;
+   // A household routine: learning/play at a fixed nearby spot, then back home.
+   if(kid&&phase<7){
+    if(!u.playAt||u.playAt.home!==h.id||!landAt(u.playAt.x,u.playAt.y)||occAt(u.playAt.x,u.playAt.y)?.build){
+     const candidates=[];for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){
+      const x=h.x+dx,y=h.y+dy;if(Math.max(Math.abs(dx),Math.abs(dy))!==3||!free(x,y)||reservedIdle(x,y)||!owned(x,y))continue;
+      candidates.push({x,y,home:h.id})
+     }
+     if(candidates.length)u.playAt=candidates[wildHash(s.seed,u.id,h.id)%candidates.length]
+    }
+    if(u.playAt){goto(u,u.playAt,'学习 · 邻里活动');return}
+   }
+   if(d>2){goto(u,h,kid?'学习 · 返回家中':label);return}
+  }
+  if(reservedIdle(u.x,u.y)||!h&&near(u.x,u.y)<Math.max(3,Math.ceil(Math.sqrt(people.length)*.65)))relocate(u,label);
+  else if(t%7===u.id%7){const target=h||{x:u.origin?.[0]??u.x,y:u.origin?.[1]??u.y};relocate(u,label,target)}
+ }
  function propose(k,why,kind='industry'){
   const cfg=recipe[k],request=k==='帐篷'?housing.request:null,cost=request?.extend?HOUSING_EXTEND_COST:cfg?.[1];
   if(!cfg||n.age<cfg[0]||!has(cost)||projects.some(a=>a.k===k)||startup.includes(k)&&n.power<3)return false;
@@ -2778,16 +2821,23 @@ function settlement(n,occ,units){
    if(x<1||y<1||x>=N-1||y>=N-1||[5,6,7,9].includes(tile(x,y))||reserved(x,y)||!owned(x,y))return false;
    const o=occAt(x,y);
    if(extract)return o?.resource&&o.name===({'自动采矿机':'铁矿','铀矿开采站':'铀矿','油矿开采站':'油矿'})[k]&&!o.plantedBy;
-   return (!o||o.resource&&!o.plantedBy&&!ores.includes(o.name))&&(!street(x,y)||k==='基地')&&(!wall||near(x,y)===radius)
+   return (!o||o.resource&&!o.plantedBy&&!ores.includes(o.name)||o.bio&&o.nation===n.id&&!o.armyMember)&&(!street(x,y)||k==='基地')&&(!wall||near(x,y)===radius)
   };
   const place=(x,y)=>{let a={k,x,y,size,t,...(request?{homeRequest:{...request}}:{})};if(!cells(a).every(([i,j])=>fits(i,j)))return false;projects.push(a);mark('建造'+k,why);return true};
   if(k==='基地'&&place(n.x,n.y))return true;
-  const range=k==='帐篷'?Math.max(radius,(n.buildRadius||radius)):radius;
-  for(const z of [kind,'any'])for(let r=wall?radius:2;r<=range;r++)for(const [x,y] of ring(r)){
+  const range=k==='帐篷'?Math.min(42,Math.floor(N/2),Math.max(radius,(n.buildRadius||radius))):radius;
+  const frontage=(x,y)=>D.some(([dx,dy])=>street(x+dx,y+dy));
+  const paved=(x,y)=>D.some(([dx,dy])=>tile(x+dx,y+dy)===7);
+  if(k==='帐篷'){
+   for(const real of [true,false])for(const z of ['home','any'])for(let r=3;r<range;r++)for(const [x,y] of ring(r)){
+    if(z!=='any'&&zone(x,y)!==z||!frontage(x,y)||real&&!paved(x,y))continue;
+    if(place(x,y))return true
+   }
+  }else for(const z of [kind,'any'])for(let r=wall?radius:2;r<=range;r++)for(const [x,y] of ring(r)){
    if(z!=='any'&&zone(x,y)!==z||!wall&&r===range)continue;
    if(place(x,y))return true
   }
-  if(k==='帐篷'&&range<N)n.buildRadius=range+1;return false
+  if(k==='帐篷'&&range<Math.min(42,Math.floor(N/2)))n.buildRadius=range+1;return false
  }
  const workers=people.filter(u=>!u.armyMember&&!u.bio.support&&u.bio.age>=24);
  for(const u of people)if(u.bio.age<24){u.bio.job=u.name==='国王'?'幼主 · 学习政务':'学习';if(t%8===0)u.bio.mood=Math.min(100,u.bio.mood+1)}
@@ -2822,7 +2872,7 @@ function settlement(n,occ,units){
    ...['蒸汽工坊','自动采矿机','精炼采矿站','机枪塔','工厂','雷达','铀矿开采站','油矿开采站','量子中枢','防护罩','碉堡','导弹井'].map(k=>[k,'发展生产与防务','industry',!home&&!count(k)]),
    [n.age>=3?'合金墙':n.age?'石墙':'木墙','外围防线，保留街口','home',!home&&buildings.filter(a=>wallHP[a.name]).length<radius*4]];
   const priority=({housing:['帐篷'],guard:['机枪塔','碉堡','木墙','石墙','合金墙'],war:['工作台','火炉','工厂'],food:['农田','火炉'],industry:['工作台','蒸汽工坊','精炼采矿站','工厂','雷达']})[cabinet.key]||[];
-  if(count('农田')&&count('火炉'))needs.sort((a,b)=>Number(priority.includes(b[0]))-Number(priority.includes(a[0])));
+  if(count('农田')&&count('火炉')){const housingUrgent=!!housing.request&&g.面包>=people.length;const rank=a=>housingUrgent&&a[0]==='帐篷'?2:Number(priority.includes(a[0]));needs.sort((a,b)=>rank(b)-rank(a))}
   if(beat&&constructionOpen(n,beat,t)||!count('农田')||!count('火炉'))for(const [k,w,z,yes] of needs)if(yes&&projects.length<2&&propose(k,w,z))break;
  }
  const remove=(x,y)=>{
@@ -2846,7 +2896,9 @@ function settlement(n,occ,units){
    const road=Object.keys(n.roads).find(k=>!street(+k%N,Math.floor(+k/N))||near(+k%N,Math.floor(+k/N))>radius);
    if(road){let x=+road%N,y=Math.floor(+road/N);if(goto(u,{x,y},'拆除旧路')){if(tile(x,y)===7)s.map[y][x]=n.roads[road];delete n.roads[road];paid(u,'拆除旧路')}}return
   }
-  if(!goto(u,a,'施工 · '+a.k)){if(t-a.t>26||u.blocked>=3){projects.shift();u.blocked=0}return}
+  for(const [x,y] of cells(a)){const o=occAt(x,y);if(o?.bio&&o.nation===n.id&&!o.armyMember)relocate(o,'让出施工用地')}
+  if(!goto(u,a,'施工 · '+a.k)){a.progress??=t;if(moved.has(u.id))a.progress=t;if(t-a.t>65||t-a.progress>12||u.blocked>=5){projects.shift();u.blocked=0}return}
+  if(cells(a).some(([x,y])=>occAt(x,y)?.bio)){u.bio.job='等待施工地清空';a.clearWait??=t;if(t-a.clearWait>=8)projects.shift();return}
   const req=a.homeRequest;
   let buyer=null;
   if(req?.kind==='private'){
@@ -2870,17 +2922,39 @@ function settlement(n,occ,units){
   if(a.k==='帐篷'||a.k==='基地')housing=housingReconcile(n,people,buildings);
   if(a.k==='基地'){n.x=a.x;n.y=a.y;delete n.ruins;news(n,'工程师重建首都')}
  }
+ const roadClaims=new Set();let roadCandidates=null,engineerBusy=false;
  function pave(u){
-  if(!u.street&&beat){
-   search:for(let r=2;r<=radius;r++)for(const [x,y] of ring(r)){
-    const o=occAt(x,y);if(!street(x,y)||!owned(x,y)||reserved(x,y)||x<1||y<1||x>=N-1||y>=N-1||[5,6,7,9].includes(tile(x,y))||o&&(!o.resource||o.plantedBy||ores.includes(o.name)))continue;
-    u.street={x,y};break search
+  const legalRoad=(x,y)=>{const o=occAt(x,y);return street(x,y)&&owned(x,y)&&!reserved(x,y)&&x>0&&y>0&&x<N-1&&y<N-1&&![5,6,7,9].includes(tile(x,y))&&(!o||o.resource&&!o.plantedBy&&!ores.includes(o.name)||o.bio&&o.nation===n.id&&!o.armyMember)};
+  if(u.street&&(!legalRoad(u.street.x,u.street.y)||roadClaims.has(key(u.street.x,u.street.y))))delete u.street;
+  if(!u.street){
+   let candidate=null,best=Infinity;
+   if(!roadCandidates){
+    roadCandidates=[];
+    const extent=Math.min(radius,Math.max(4,...buildings.map(b=>near(b.x,b.y)+2),...projects.map(b=>near(b.x,b.y)+2)));
+    for(let r=2;r<=extent;r++)for(const [x,y] of ring(r)){
+     if(!legalRoad(x,y))continue;
+     const connect=D.some(([dx,dy])=>tile(x+dx,y+dy)===7||base&&cells(base).some(([i,j])=>i===x+dx&&j===y+dy));
+     if(!connect&&r>3)continue;
+     const frontage=D.some(([dx,dy])=>{const b=occAt(x+dx,y+dy);return b?.build&&b.nation===n.id&&b.name==='帐篷'});
+     roadCandidates.push({x,y,score:(frontage?-9:0)+(connect?0:7)+r*.5})
+    }
    }
+   for(const v of roadCandidates){
+    const {x,y}=v;if(roadClaims.has(key(x,y))||!legalRoad(x,y))continue;
+    const score=v.score+Math.max(Math.abs(x-u.x),Math.abs(y-u.y));
+    if(score<best){best=score;candidate={x,y}}
+   }
+   if(candidate)u.street=candidate
   }
-  if(!u.street)return;
-  const {x,y}=u.street;
-  if(goto(u,u.street,'铺设道路')){if(tile(x,y)!==7&&!reserved(x,y)&&remove(x,y)){n.roads[key(x,y)]=tile(x,y);s.map[y][x]=7;paid(u,'铺路完成')}delete u.street}
-  if(u.blocked>=3){delete u.street;u.blocked=0}
+  if(!u.street){u.bio.job='道路建设完成 · 待命';social(u,u.bio.job);return}
+  const {x,y}=u.street;roadClaims.add(key(x,y));
+  const occupant=occAt(x,y);if(occupant?.bio&&occupant!==u)relocate(occupant,'让出铺路用地');
+  if(goto(u,u.street,'铺设道路')){
+   if(u.x===x&&u.y===y){relocate(u,'让出铺路用地');return}
+   if(tile(x,y)!==7&&!reserved(x,y)&&remove(x,y)){n.roads[key(x,y)]=tile(x,y);s.map[y][x]=7;paid(u,'铺路完成');delete u.street}
+   else u.bio.job='等待道路用地清空'
+  }
+  if(u.blocked>=5){delete u.street;u.blocked=0}
  }
  const plots=buildings.filter(u=>u.name==='农田'&&u.hp>0),claimed=new Set();
  for(const plot of plots){plot.crop??='荒地';if(plot.ready&&plot.ready<=t)plot.crop='成熟'}
@@ -2977,7 +3051,7 @@ function settlement(n,occ,units){
    if(u){u.name=job;u.reassigned=true}
    else if(['农民','工程师','厨师'].includes(job)){const v=workers.find(u=>!u.load&&!u.flour&&!['农民','厨师','工程师','国王'].includes(u.name));if(v)v.name=job}}
  }
- for(const u of workers.sort((a,b)=>Number(!!b.load)-Number(!!a.load)||((a.id+t)%11)-((b.id+t)%11))){
+ for(const u of workers.sort((a,b)=>Number(!!b.load)-Number(!!a.load)||Number(b.name==='工程师'&&b.dest===key(projects[0]?.x??-1,projects[0]?.y??-1))-Number(a.name==='工程师'&&a.dest===key(projects[0]?.x??-1,projects[0]?.y??-1))||((a.id+t)%11)-((b.id+t)%11))){
   const b=u.bio;b.job=u.name==='国王'?'决策 · '+cabinet.title:u.name==='卫兵'?'驻防':'待命';
   if(u.name!=='医生'&&(b.sick||u.hp<10)){const doc=workers.find(a=>a.name==='医生');if(doc){goto(u,doc,'求医');continue}}
   if(b.age>=76&&workers.some(v=>v.name===u.name&&v.bio.age<76)){const h=housing.at.get(u.id);if(h)goto(u,h,'回家养老 · 指导后辈');else b.job='养老 · 指导后辈';continue}
@@ -2990,9 +3064,21 @@ function settlement(n,occ,units){
     log(u.name+'入库 '+book(u.load));delete u.load
    }continue
   }
-  const job=task[u.name];if(job)job(u);
+  if(reserved(u.x,u.y)&&relocate(u,'让出施工用地'))continue;
+  const job=task[u.name];if(u.name==='工程师'){
+   if(!engineerBusy&&(projects.length||buildings.some(o=>o.hp<o.max&&o.hp>0))){engineerBusy=true;build(u)}
+   else if(!engineerBusy&&buildings.some(o=>o.civicWorks&&wallHP[o.name]&&near(o.x,o.y)<radius)){engineerBusy=true;build(u)}
+   else pave(u)
+  }else if(job)job(u);
+  if(u.name==='卫兵'&&!u.armyMember&&t%3===u.id%3){
+   const r=Math.min(radius-1,Math.max(4,Math.ceil(Math.sqrt(people.length)*.9)));
+   const phase=(Math.floor(t/9)+u.id)%4,goal={x:n.x+[r,0,-r,0][phase],y:n.y+[0,r,0,-r][phase]};
+   goto(u,goal,'城区巡逻')
+  }
+  if(/^等待|^等候|^库存充足|^待命|^驻防/.test(b.job)&&!moved.has(u.id)&&!u.route?.length&&!(u.wait>t))social(u,b.job);
   if(b.job==='待命'){const friend=people.find(v=>v!==u&&dist(u,v)<=2);if(friend){b.job='与'+friend.nick+'交谈';if(t%6===0)b.mood=Math.min(100,b.mood+2)}else{const h=housing.at.get(u.id);if(h)goto(u,h,'回家休息');else b.job='无住所 · 休息'}}
  }
+ for(const u of people)if(u.name==='孩子'&&u.bio.age>=3&&u.bio.age<24&&!u.bio.support&&!moved.has(u.id))social(u,'学习 · 家庭生活');
  if(beat){
   for(const u of workers){const k=({矿工:'石镐',伐木工:'石斧',工程师:'锤子',工匠:'锤子',农民:'铁铲'})[u.name];if(k&&!u.bio.gear[k]){const v=armoryItem(k)?armoryTake(n,k):g[k]>0?(g[k]--,1):0;if(v){u.bio.gear[k]=v;n.tools++}}}
   const gear=people.filter(u=>u.armyMember||u.name==='卫兵').sort((a,b)=>Number(!!b.bio.leading)-Number(!!a.bio.leading));
@@ -3196,6 +3282,7 @@ function armyGroupEnemy(a,b){
  return friend(a)&&enemy(b)||friend(b)&&enemy(a)
 }
 function armyTick(){
+ const constructionSites=s.lifeSim===1?new Set(s.nations.flatMap(n=>(n.projects||[]).filter(p=>!p.homeRequest?.extend).flatMap(cells)).map(([x,y])=>key(x,y))):null;
  const liveP=s.godWorld?wildGodRegions(s,N):s.units.filter(u=>u.hp>0&&(u===p||Number.isInteger(u.coopSeat))),occupancy=new Map(),byNation=new Map(),physical=new Map(),oldSource=source;
  for(const o of s.units)if(o.hp>0){
   for(const [x,y] of cells(o))occupancy.set(key(x,y),o);
@@ -3205,7 +3292,7 @@ function armyTick(){
  const threats=s.units.filter(o=>o.hp>0&&(o.enemy||o.armyMember||o.name==='卫兵'||o.name==='坦克'||o===p||Number.isInteger(o.coopSeat)));
  const removeUnit=o=>{occupancy.delete(key(o.x,o.y));o.hp=0;physical.delete(o.id)};
  const legal=(x,y,except=null,n=null)=>{
-  if(x<=0||y<=0||x>=N-1||y>=N-1)return false;
+  if(x<=0||y<=0||x>=N-1||y>=N-1||constructionSites?.has(key(x,y)))return false;
   const t=tile(x,y);if(t===5||t===6||t==null)return false;
   const o=occupancy.get(key(x,y))||chunks?.civicAt(x,y);
   return !o||o.hp<=0||o===except||n&&o.armyMember&&o.nation===n
@@ -4089,7 +4176,7 @@ function wildArmyValid(s){
  for(const u of s.units)if(u.armyMember&&u.hp>0&&ids.get(u.id)!==u.nation)return false;
  return true
 }
-function wildValidCivic(c,t,int,rate=1){return c?.v===1&&int(c.adults,0,5000)&&int(c.children,0,5000)&&c.adults+c.children<=5000&&int(c.radius,5,8)&&(c.cityRadius===undefined||int(c.cityRadius,5,12))&&int(c.last,0,t)&&int(c.offset,0,5)&&(c.evacuated===undefined||int(c.evacuated,0,512))&&(c.vacant===undefined||int(c.vacant,0,100000000))&&Array.isArray(c.cohorts)&&c.cohorts.length<=24*rate&&c.cohorts.every(a=>Array.isArray(a)&&a.length===2&&int(a[0],0,t+24*rate)&&int(a[1],1,5000))&&c.cohorts.reduce((sum,a)=>sum+a[1],0)===c.children}
+function wildValidCivic(c,t,int,rate=1){return c?.v===1&&int(c.adults,0,5000)&&int(c.children,0,5000)&&c.adults+c.children<=5000&&int(c.radius,5,8)&&(c.cityRadius===undefined||int(c.cityRadius,5,rate===5?42:12))&&int(c.last,0,t)&&int(c.offset,0,5)&&(c.evacuated===undefined||int(c.evacuated,0,512))&&(c.vacant===undefined||int(c.vacant,0,100000000))&&Array.isArray(c.cohorts)&&c.cohorts.length<=24*rate&&c.cohorts.every(a=>Array.isArray(a)&&a.length===2&&int(a[0],0,t+24*rate)&&int(a[1],1,5000))&&c.cohorts.reduce((sum,a)=>sum+a[1],0)===c.children}
 function wildCoopValidate(snapshot){
  const s=snapshot?.state,fail=()=>{throw Error('联机存档结构或数值错误')},int=(v,lo,hi)=>Number.isSafeInteger(v)&&v>=lo&&v<=hi,obj=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
  if(snapshot?.kind!=='wild-v1'||!obj(s)||!wildBalanceValid(s)||Object.hasOwn(s,'godWorld')||!obj(s.coop)||s.coop.v!==1)fail();
@@ -5021,9 +5108,25 @@ function wildGroundChunk(cx,cy){
  }
  return null
 }
+function wildCivilRoads(q,left,top,w,h,dx,dy,z){
+ if(s.lifeSim!==1)return;
+ const road=(x,y)=>x>=0&&y>=0&&x<N&&y<N&&s.map[y]?.[x]===7;
+ const cells=[];for(let y=top;y<top+h;y++)for(let x=left;x<left+w;x++)if(s.seen[key(x,y)]&&road(x,y))cells.push([x,y]);
+ if(!cells.length)return;
+ q.save();q.fillStyle='#ba9a7299';q.beginPath();
+ for(const [x,y] of cells)q.rect(dx+(x-left)*z,dy+(y-top)*z,z,z);
+ q.fill();q.beginPath();q.strokeStyle='#917455aa';q.lineWidth=Math.max(1,z*.035);
+ for(const [x,y] of cells){
+  const xx=dx+(x-left)*z,yy=dy+(y-top)*z;
+  if(!road(x-1,y)){q.moveTo(xx,yy);q.lineTo(xx,yy+z)}
+  if(!road(x+1,y)){q.moveTo(xx+z,yy);q.lineTo(xx+z,yy+z)}
+  if(!road(x,y-1)){q.moveTo(xx,yy);q.lineTo(xx+z,yy)}
+  if(!road(x,y+1)){q.moveTo(xx,yy+z);q.lineTo(xx+z,yy+z)}
+ }q.stroke();q.restore()
+}
 function drawWildGround(q,left,top,w,h,dx,dy,z){
  if(w<=0||h<=0)return;
- if(!G.chunks){q.drawImage(ground,left*24,top*24,w*24,h*24,dx,dy,w*z,h*z);return}
+ if(!G.chunks){q.drawImage(ground,left*24,top*24,w*24,h*24,dx,dy,w*z,h*z);wildCivilRoads(q,left,top,w,h,dx,dy,z);return}
  const C=WILD_CHUNK;
  for(let cy=Math.floor(top/C);cy<=Math.floor((top+h-1)/C);cy++)for(let cx=Math.floor(left/C);cx<=Math.floor((left+w-1)/C);cx++){
   let x=Math.max(left,cx*C),y=Math.max(top,cy*C),x2=Math.min(left+w,(cx+1)*C),y2=Math.min(top+h,(cy+1)*C);
@@ -5033,6 +5136,7 @@ function drawWildGround(q,left,top,w,h,dx,dy,z){
   if(chunk)try{const {a,x1,y1}=chunk;q.drawImage(a,(x-x1)*24,(y-y1)*24,(x2-x)*24,(y2-y)*24,dx+(x-left)*z,dy+(y-top)*z,(x2-x)*z,(y2-y)*z);ok=true}catch{wildDispose(chunk.a);wildGroundCache.delete(cx+','+cy)}
   if(!ok)for(let j=y;j<y2;j++)for(let i=x;i<x2;i++)if(s.seen[key(i,j)])wildGroundTile(q,i,j,dx+(i-left)*z,dy+(j-top)*z,z)
  }
+ wildCivilRoads(q,left,top,w,h,dx,dy,z)
 }
 const wildMapColors=['#c9dfac','#91b88c','#c2a88a','#e8cf98','#e5f1f6','#a7deda','#72afcd','#dfcbb0','#a49b98','#8b8990'];
 function wildWorldAtlas(){
