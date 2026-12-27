@@ -122,7 +122,7 @@ with sync_playwright() as pw:
  page.route('**/*',serve);page.goto(base+'wild.html',wait_until='domcontentloaded')
  page.get_by_role('button',name='＋ 新建世界',exact=True).click()
  page.locator('input.worldField').nth(0).fill('冲击停帧测试');page.locator('input.worldField').nth(1).fill('115414')
- page.get_by_role('button',name='创建并进入').click();page.wait_for_function('()=>window.hitstopQA?.ready()')
+ page.locator('select.worldSize').select_option('45');page.get_by_role('button',name='创建并进入').click();page.wait_for_function('()=>window.hitstopQA?.ready()')
  frames=page.evaluate('hitstopQA.clip()')
  print('actual art mask',frames,flush=True)
  assert all(x['lo']>=y['lo'] and x['hi']==y['hi'] and x['px']<=y['px'] for x,y in zip(frames,frames[1:])),frames

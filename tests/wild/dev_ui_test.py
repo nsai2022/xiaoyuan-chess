@@ -20,7 +20,7 @@ with sync_playwright() as pw:
  def create(name):
   btn('＋ 新建世界').click()
   page.locator('input.worldField').nth(0).fill(name);page.locator('input.worldField').nth(1).fill('115414')
-  btn('创建并进入').click();page.wait_for_function("()=>!document.getElementById('panel').open")
+  page.locator('select.worldSize').select_option('45');btn('创建并进入').click();page.wait_for_function("()=>!document.getElementById('panel').open")
  def open_dev():
   btn('设置').click();page.get_by_role('button',name='开发者模式',exact=False).click()
  def close():btn('返回').click()

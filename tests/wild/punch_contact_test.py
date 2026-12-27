@@ -91,7 +91,7 @@ with sync_playwright() as pw:
  page.route('**/*',serve);page.goto(base+'wild.html',wait_until='domcontentloaded')
  page.get_by_role('button',name='＋ 新建世界',exact=True).click()
  page.locator('input.worldField').nth(0).fill('体术测试');page.locator('input.worldField').nth(1).fill('115414')
- page.get_by_role('button',name='创建并进入').click()
+ page.locator('select.worldSize').select_option('45');page.get_by_role('button',name='创建并进入').click()
  page.wait_for_function('()=>window.wildQA?.ready()')
  print('knockback',page.evaluate('wildQA.knock()'),flush=True)
  print('position',page.evaluate('wildQA.init()'),flush=True)

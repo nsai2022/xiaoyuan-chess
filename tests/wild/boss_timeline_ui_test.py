@@ -26,7 +26,7 @@ with sync_playwright() as pw:
     def active():return next(o for o in snap()['units'] if o.get('bossTimeline'))
     def wait_idle():page.wait_for_function("()=>!document.querySelector('#nav').inert")
     page.goto(base+'wild.html',wait_until='domcontentloaded')
-    btn('＋ 新建世界').click();page.locator('input.worldField').nth(0).fill('时间轴测试');page.locator('input.worldField').nth(1).fill('115414');btn('创建并进入').click()
+    btn('＋ 新建世界').click();page.locator('input.worldField').nth(0).fill('时间轴测试');page.locator('input.worldField').nth(1).fill('115414');page.locator('select.worldSize').select_option('45');btn('创建并进入').click()
     page.wait_for_function("()=>!document.getElementById('panel').open")
     btn('设置').click();page.get_by_role('button',name='开发者模式',exact=False).click();btn('开启开发者模式').click()
     page.get_by_label('Boss',exact=True).select_option('1');page.get_by_label('Boss生命',exact=True).fill('100');page.get_by_label('Boss伤害',exact=True).fill('8')
