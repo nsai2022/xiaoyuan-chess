@@ -212,7 +212,7 @@ if (t) return t;
 throw c;
 }
 }
-const release='2.4.106';
+const release='2.4.113';
 self.addEventListener('message',ev=>{
  if(ev.data==='xy-version')ev.source?.postMessage({kind:'xy-version',version:release});
 });
