@@ -73,4 +73,19 @@ async function setup(mode='normal',seat=0,adapter={}){
  const g=await setup();g.ws().readyState=3;g.ws().onclose({code:4001,wasClean:true});g.events.visibilitychange();g.events.online();await tick();assert.equal(g.sockets.length,1);assert.equal(JSON.parse(g.storage.get('xyOnlineSessionV1')).terminal,4001);
  const k=await setup();await k.receive(full(k.room({turn:0,phase:'playing',players:players.map(p=>p.seat===0?{...p,online:false}:p)})));assert.equal(k.env.XYOnline.canAct(),false);
  console.log('PASS malformed journal, recovery gate, terminal replacement and offline host');
+ // Atomic host only, pure execute, server confirmation is sole state change.
+ async function atomicFixture(cap=true,mode='wild',seat=0){let n=0;const f=await setup(mode,seat,{atomicHostSafe:true,execute(cmd,actor,r,meta){n++;return {turn:1-actor,finished:false,delta:{turn:1-actor,seed:meta.seed},checkpoint:{turn:1-actor,finished:false}}}});await f.receive(full(f.room({turn:seat,...(cap?{hostAtomicWild:1}:{})})));return {f,count:()=>n}}
+ let a=await atomicFixture();let action=a.f.env.XYOnline.action({kind:'move'});action.catch(()=>{});await tick();const atom=a.f.sent.at(-1);
+ assert.equal(atom.type,'action_commit');assert.equal(a.f.actual().turn,0);assert.equal(a.count(),1);assert.equal(a.f.env.XYOnline.canAct(),false);
+ await a.f.receive({type:'error',code:'CHECKPOINT_REQUIRED',id:atom.id});const fallback=a.f.sent.at(-1);assert.equal(fallback.type,'action_commit');assert.equal(fallback.id,atom.id);assert.deepEqual(fallback.delta,atom.delta);assert.equal(fallback.seed,atom.seed);assert(a.count()===1&&fallback.snapshot);
+ await a.f.receive({type:'commit',id:atom.id,revision:1,actor:0,turn:1,delta:atom.delta,finished:false,hostComputeMs:5});await action;
+ assert.equal(a.f.applies(),1);assert.equal(a.f.actual().turn,1);assert.equal(a.f.env.XYOnline.networkInfo().action.hostComputeMs,5);assert.equal(a.f.env.XYOnline.networkInfo().action.atomic,true);
+ a=await atomicFixture();action=a.f.env.XYOnline.action({kind:'move'});action.catch(()=>{});await tick();let packet=a.f.sent.at(-1);
+ await a.f.receive({type:'error',id:packet.id,code:'BAD_DELTA',message:'bad'});await assert.rejects(action);assert.equal(a.f.actual().turn,0);assert.equal(a.f.env.XYOnline.canAct(),true);
+ a=await atomicFixture();action=a.f.env.XYOnline.action({kind:'move'});action.catch(()=>{});await tick();packet=a.f.sent.at(-1);
+ await a.f.reconnect();await a.f.receive(full(a.f.room({turn:1,revision:1,hostAtomicWild:1}),{turn:1,finished:false},[],1,1,false,[{id:packet.id,seat:0,revision:1,rejected:false}]));await action;assert.equal(a.count(),1);assert.equal(a.f.applies(),0);assert.equal(a.f.actual().turn,1);assert(a.f.env.XYOnline.networkInfo().action.recovered);
+ a=await atomicFixture();action=a.f.env.XYOnline.action({kind:'move'});action.catch(()=>{});await tick();await a.f.reconnect();await a.f.receive(full(a.f.room({hostAtomicWild:1})));await assert.rejects(action);assert.equal(a.count(),1);assert.equal(a.f.env.XYOnline.canAct(),true);
+ for(const [cap,mode,seat] of [[false,'wild',0],[true,'normal',0],[true,'wild',1]]){a=await atomicFixture(cap,mode,seat);action=a.f.env.XYOnline.action({kind:'move'});action.catch(()=>{});await tick();assert.equal(a.f.sent.at(-1).type,'action');assert.equal(a.count(),0)}
+ console.log('PASS atomic pure and checkpoint/reject/reconnect/legacy/diagnostic controls');
+
 })().catch(e=>{console.error(e);process.exitCode=1});
