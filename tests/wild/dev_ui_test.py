@@ -31,6 +31,9 @@ with sync_playwright() as pw:
  assert 'dev' not in snap()
  open_dev();btn('开启开发者模式').click()
  assert snap()['dev']['enabled']
+ fill('基础生命',1000000000);fill('徒手基础攻击',1000000000);btn('应用基础数值').click()
+ assert snap()['dev']['values']['baseAttack']==1000000000 and snap()['p']['hp']==1000000000
+ print('large-stat viewport',page.evaluate('({document:document.documentElement.scrollWidth,viewport:innerWidth})'))
  fill('基础生命',100);fill('徒手基础攻击',12);fill('基础移动格数',3);fill('每回合行动点',5)
  btn('应用基础数值').click()
  state=snap();assert state['p']['hp']==100 and state['ap']==5 and state['dev']['values']['move']==3,state
