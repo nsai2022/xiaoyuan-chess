@@ -8,7 +8,7 @@ fn=re.search(r'src="(wild-[0-9a-f]+\.js)"',html)[1]
 source=(root/fn).read_text()
 hook=r"""
 window.wildQA={
- ready:()=>!!G&&images.martialPunch?.naturalWidth>0&&images.martialAir?.naturalWidth>0,
+ ready:()=>!!G&&images.martialPunch?.naturalWidth>0,
  profile:wildImpactProfile,
  init:()=>{
   const ok=v=>{if(v)throw Error(v)};
@@ -29,9 +29,11 @@ window.wildQA={
   const pre={ap:s.ap,t:s.t,value:G.stats().atk},x=b.x,y=b.y;
   doIt('attack',x,y);
   const effect=effects.find(e=>e.martial),legacy=effects.find(e=>e.action&&!e.martial);
+  window.lastImpactFrames=effects.map(v=>({...v}));
   return {power,actual:hp-b.hp,ap:s.ap,round:s.t,pre,profile:wildImpactProfile(power),effect:effect?{power:effect.power,ms:effect.ms,delay:effect.delay}:null,legacy:legacy?.fist}
  },
  frame:age=>{
+  effects=window.lastImpactFrames.map(v=>({...v}));
   const m=effects.find(e=>e.martial),l=effects.find(e=>e.action&&!e.martial);
   if(m)m.st=now()-m.delay-age;
   if(l)l.st=now()-l.delay-age;
@@ -65,9 +67,10 @@ with sync_playwright() as pw:
  for p in levels:
   r=page.evaluate('v=>wildQA.strike(v)',p);results.append(r)
   assert r['actual']==p and r['pre']['ap']-r['ap']==2 and r['round']==r['pre']['t'],r
-  if p<10:assert r['effect'] is None and r['legacy']==2
-  else:assert r['effect']['power']==p and r['legacy']==0,r
-  for age in [65,240,430]:
+  assert r['effect']['power']==p,r
+  if p<10:assert r['legacy']==2
+  else:assert r['legacy']==0,r
+  for age in [0,45,85,190]:
    data=page.evaluate('v=>wildQA.frame(v)',age);(out/f'{p}_{age}.png').write_bytes(base64.b64decode(data))
  for x,y in zip(results,results[1:]):
   for k in ['scale','radius','duration']:assert y['profile'][k]>x['profile'][k],(x,y,k)
