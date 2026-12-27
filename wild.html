@@ -139,12 +139,16 @@ button img.cmdArt{display:block;width:26px;height:26px;object-fit:contain;flex:n
  main>section>aside{bottom:calc(var(--wild-bottom) + 14px)}
  #nav button img.cmdArt{width:19px;height:19px;min-width:19px;min-height:19px;margin:0}
 }
+/* Compact overview controls; never intercept touches outside the actual buttons. */
+.wildZoom #wildFull{font-size:clamp(10px,2.6vw,13px);font-weight:800}
+#wildMapScale{position:absolute;right:calc(100% + 5px);bottom:0;white-space:nowrap;background:rgba(38,53,45,.88);padding:4px 7px;border-radius:9px;font-size:11px;color:#fff;pointer-events:none}
+#wildMapScale[hidden]{display:none}
 </style>
 <body><main><header><strong>荒野求生</strong><div class="wildHudRow"><b id="clock" class="flex"></b><button id="settings">设置</button><a href="./">主菜单</a><button id="sound">🔊 音乐</button></div><div class="wildHudRow"><button id="civil">🌎 科研</button><div id="stats"></div></div></header>
 <section><div id="mapWindow"><div style="position:relative"><div role="status" id="news"></div><canvas id="sky" aria-hidden="true" width="792" height="128"></canvas><canvas id="world" width="792" height="792" aria-label="点击格子移动或交互"></canvas></div></div>
-<div class="wildZoom" role="group" aria-label="地图视角"><button id="wildZoomIn" type="button" aria-label="放大地图">+</button><button id="wildZoomOut" type="button" aria-label="缩小地图">−</button><button id="wildCenter" type="button" aria-label="地图回到主角">⌖</button></div>
+<div class="wildZoom" role="group" aria-label="地图视角"><button id="wildZoomIn" type="button" aria-label="放大地图">+</button><button id="wildZoomOut" type="button" aria-label="缩小地图">−</button><button id="wildCenter" type="button" aria-label="地图回到主角">⌖</button><button id="wildFull" type="button" aria-label="全图">全图</button><span id="wildMapScale" hidden></span></div>
 <aside><div id="coords"></div><div id="info">正在准备地图…</div><div class="line" id="actions"></div><nav id="nav"></nav><div class="wildMeta"><details class="wildLog"><summary>日志</summary><div id="log"></div></details><div id="status"></div></div></aside></section>
-<dialog id="panel"><div id="top" class="line"><strong class="flex" id="title"></strong><button id="close">返回</button></div><div id="box"></div></dialog><small>nsai2022 · 荒野求生 0.13.1 · 免费游玩，禁止商用及倒卖</small></main>
+<dialog id="panel"><div id="top" class="line"><strong class="flex" id="title"></strong><button id="close">返回</button></div><div id="box"></div></dialog><small>nsai2022 · 荒野求生 0.13.2 · 免费游玩，禁止商用及倒卖</small></main>
 <script>
 (()=>{
  const vv=window.visualViewport,root=document.documentElement;
@@ -163,4 +167,4 @@ button img.cmdArt{display:block;width:26px;height:26px;object-fit:contain;flex:n
  vv?.addEventListener('resize',schedule,{passive:true});
 })();
 if('serviceWorker' in navigator)navigator.serviceWorker.getRegistration().then(reg=>reg?.update()).catch(()=>{});
-</script><script src="wild-dc0c161c1ecce7d9.js" integrity="sha384-9irP7iNm8c7lHdHHe9qOMpz/0ddcHqRpfzCAf4r2svVBO9lX3voBeMt2BfM2ojLc" onerror="document.getElementById('info').textContent='游戏版本加载失败，请联网刷新重试'"></script></body></html>
+</script><script src="wild-845a735ee4a87477.js" integrity="sha384-E2l7WH95HB0BNowFTbZ3u++4v8NyGhGwvfGIFIPXPImd7B9aYNwakGopzH7S31Jo" onerror="document.getElementById('info').textContent='游戏版本加载失败，请联网刷新重试'"></script></body></html>
