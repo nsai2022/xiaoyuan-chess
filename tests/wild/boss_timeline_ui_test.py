@@ -52,7 +52,7 @@ with sync_playwright() as pw:
             xx,yy=px+dx,py+dy
             here=next((u for u in old['units'] if u['hp']>0 and u['x']<=xx<u['x']+u.get('size',1) and u['y']<=yy<u['y']+u.get('size',1)),None)
             if old['map'][yy][xx]!=6 and (not here or here.get('resource')):
-                canvas.click(position={'x':box['width']*(dx+5.5)/11,'y':box['height']*(dy+5.5)/11});page.wait_for_timeout(180)
+                short=min(box['width'],box['height'])/11;canvas.click(position={'x':box['width']/2+dx*short,'y':box['height']/2+dy*short});page.wait_for_timeout(180)
                 if active()['bossTimeline']['state']=='locked':break
     a=active();assert a['bossTimeline']['state']=='locked',(a,snap()['p'],page.locator('#info').inner_text())
     assert '下一行动后攻击红格' in page.locator('#info').inner_text()
