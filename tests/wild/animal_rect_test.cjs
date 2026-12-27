@@ -3,8 +3,8 @@ const root=require('path').resolve(__dirname,'../..'),active=fs.readFileSync(roo
 const file=process.argv[2]||root+'/'+active,oldFile=root+'/wild-9d5005c694a23f18.js';
 function engine(file,qa=true){
  let src=fs.readFileSync(file,'utf8').split("const $=id=>document.getElementById(id)")[0];
- if(qa){assert(src.includes('return {tile,waterKind:geo?.waterKind,ensure'));src=src.replace('return {tile,waterKind:geo?.waterKind,ensure','return {qaBase:baseAt,qaLoad:load,qaLoaded:()=>[...loaded],tile,waterKind:geo?.waterKind,ensure');assert(src.includes('return {s,p,chunks,sharedRoundAdvance'));src=src.replace('return {s,p,chunks,sharedRoundAdvance','return {qaStep:step,s,p,chunks,sharedRoundAdvance')}
- return new Function(src+'globalThis.__rectE={game:(...a)=>{while(a.length<7)a.push(undefined);a[7]=0;return game(...a)},cells,wildEcoEntity,wildCoopCreate,wildCoopValidate,wildCopySnapshot,wildCopyRead,wildCoopDelta,wildCoopPatch,wildCoopExecute};})();return globalThis.__rectE')()
+ if(qa){assert(src.includes('return {tile,waterKind:geo?.waterKind,ensure'));src=src.replace('return {tile,waterKind:geo?.waterKind,ensure','return {qaBase:baseAt,qaLoad:load,qaLoaded:()=>[...loaded],tile,waterKind:geo?.waterKind,ensure');assert(src.includes('return {s,p,chunks,'));src=src.replace('return {s,p,chunks,','return {qaStep:step,s,p,chunks,')}
+ return new Function(src+'globalThis.__rectE={game:(...a)=>{while(a.length<10)a.push(undefined);a[7]=0;a[8]=false;a[9]=0;return game(...a)},cells,wildEcoEntity,wildCoopCreate,wildCoopValidate,wildCopySnapshot,wildCopyRead,wildCoopDelta,wildCoopPatch,wildCoopExecute};})();return globalThis.__rectE')()
 }
 const E=engine(file),old=engine(oldFile,false),clone=x=>JSON.parse(JSON.stringify(x)),xy=a=>a.map(v=>v.join(',')).sort(),bigNames=['北极熊','骆驼'];
 const nameFlags=name=>{const {hp,...flags}=E.wildEcoEntity(name);return {name,hp,max:hp,...flags}};

@@ -1,14 +1,16 @@
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict'),path=require('path');
 const root=path.resolve(__dirname,'../..');
-function engine(name){
-  const code=fs.readFileSync(path.join(root,name),'utf8').split("const $=id=>document.getElementById(id)")[0]+'globalThis.game=(...a)=>{while(a.length<7)a.push(undefined);a[7]=0;return game(...a)};globalThis.N=N;})();';
+function engine(name,legacyBoar=false){
+  let code=fs.readFileSync(path.join(root,name),'utf8').split("const $=id=>document.getElementById(id)")[0]+'globalThis.game=(...a)=>{while(a.length<10)a.push(undefined);a[7]=0;a[8]=false;a[9]=0;return game(...a)};globalThis.N=N;})();';
+  // Strict historical normal-play control, excluding only the intentional 0.15.7 boar behavior change.
+  if(legacyBoar)code=code.replace("const wildBalanceNeutral=s=>!s?.coop||s.ecoBalance===1||s.ecoBalance===2;","const wildBalanceNeutral=s=>false;");
   const ctx={};vm.createContext(ctx);vm.runInContext(code,ctx);return ctx;
 }
 const old=engine('wild-5378e8e7e9c84581.js');
-const newName=process.argv[2]||fs.readFileSync(path.join(root,'wild.html'),'utf8').match(/src="(wild-[a-f0-9]+\.js)"/)[1],nw=engine(newName);
+const newName=process.argv[2]||fs.readFileSync(path.join(root,'wild.html'),'utf8').match(/src="(wild-[a-f0-9]+\.js)"/)[1],nw=engine(newName),historical=engine(newName,true);
 const snapshot=g=>JSON.stringify(g.s),clone=x=>JSON.parse(JSON.stringify(x));
 for(let i=1;i<=40;i++){
- const a=old.game(i),b=nw.game(i);
+ const a=old.game(i),b=historical.game(i);
  assert.equal(snapshot(a),snapshot(b),'initial seed '+i);
  for(let n=0;n<9;n++){
    const options=[['craft',undefined,undefined,'木矛'],['gather',21,22],['gather',23,22],['end'],['end'],['move',22,21],['end'],['guard'],['end']];
@@ -47,4 +49,4 @@ assert.equal(loaded.devAction('enable',{enabled:true}),'');assert.equal(loaded.d
 let corrupt=clone(s);corrupt.dev={enabled:true,used:true,god:'yes',values:{baseHP:'9999',move:-7,actions:99999,baseAttack:3}};
 const cleaned=nw.game(115414,corrupt);assert.equal(cleaned.devValue('baseHP'),20);assert.equal(cleaned.devValue('actions'),3);assert.equal(cleaned.devValue('move'),1);assert.equal(cleaned.devValue('baseAttack'),3);assert.equal(cleaned.s.dev.god,false);
 const rek=nw.game(115414,undefined,true);assert.equal(rek.devAction('enable',{enabled:true}),'');assert.equal(rek.act('end'),'');assert.ok(rek.devAction('give',{item:'木材',amount:1}));
-console.log('PASS 40 seeds × 9 identical normal actions, developer config/state/inventory/time/teleport/Boss/disable/reload/invalid values/settlement')
+console.log('PASS 40 seeds × 9 historical actions (old boar behavior control), developer config/state/inventory/time/teleport/Boss/disable/reload/invalid values/settlement')

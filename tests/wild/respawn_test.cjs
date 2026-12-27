@@ -1,13 +1,15 @@
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict'),path=require('path');
 const root=path.resolve(__dirname,'../..');
-function engine(name){
- const code=fs.readFileSync(path.join(root,name),'utf8').split("const $=id=>document.getElementById(id)")[0]+'globalThis.test={game:(...a)=>{while(a.length<7)a.push(undefined);a[7]=0;return game(...a)},wildCoopCreate,wildCoopExecute,wildCopyRead};})();';
+function engine(name,legacyBoar=false){
+ let code=fs.readFileSync(path.join(root,name),'utf8').split("const $=id=>document.getElementById(id)")[0]+'globalThis.test={game:(...a)=>{while(a.length<10)a.push(undefined);a[7]=0;a[8]=false;a[9]=0;return game(...a)},wildCoopCreate,wildCoopExecute,wildCopyRead};})();';
+ // Exact nondeath historical control excludes only the intentionally changed boar behavior.
+ if(legacyBoar)code=code.replace("const wildBalanceNeutral=s=>!s?.coop||s.ecoBalance===1||s.ecoBalance===2;","const wildBalanceNeutral=s=>false;");
  const ctx={};vm.createContext(ctx);vm.runInContext(code,ctx);return ctx.test;
 }
-const old=engine('wild-7d0ba8deb405b25b.js'),nw=engine(process.argv[2]||fs.readFileSync(path.join(root,'wild.html'),'utf8').match(/src="(wild-[a-f0-9]+\.js)"/)[1]);
+const old=engine('wild-7d0ba8deb405b25b.js'),activeName=process.argv[2]||fs.readFileSync(path.join(root,'wild.html'),'utf8').match(/src="(wild-[a-f0-9]+\.js)"/)[1],nw=engine(activeName),historical=engine(activeName,true);
 const clone=x=>JSON.parse(JSON.stringify(x));
 for(const size of [45,100,500,1000]){
- const a=old.game(115414,null,false,size),b=nw.game(115414,null,false,size,false,1);
+ const a=old.game(115414,null,false,size),b=historical.game(115414,null,false,size,false,1);
  assert.equal(JSON.stringify(a.s),JSON.stringify(b.s),'initial parity '+size);
  for(const cmd of [['end'],['move',a.p.x+1,a.p.y+1],['end']]){
   assert.equal(a.act(...cmd),b.act(...cmd));

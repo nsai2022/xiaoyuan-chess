@@ -2,7 +2,7 @@ const fs=require('fs'), vm=require('vm'), assert=require('node:assert/strict');
 const path=require('node:path'),root=path.resolve(__dirname,'../..');
 const active=fs.readFileSync(path.join(root,'wild.html'),'utf8').match(/src="(wild-[a-f0-9]+\.js)"/)[1];
 const src=fs.readFileSync(process.argv[2]||path.join(root,active),'utf8');
-const ctx={}; vm.createContext(ctx); vm.runInContext(src.split("const $=id=>document.getElementById(id)")[0]+'Object.assign(globalThis,{game:(...a)=>{while(a.length<7)a.push(undefined);a[7]=0;return game(...a)},wildCoopCreate,wildCoopExecute,wildCoopDelta,wildCoopPatch,wildCoopSelect,wildCoopValidate});})();',ctx);
+const ctx={}; vm.createContext(ctx); vm.runInContext(src.split("const $=id=>document.getElementById(id)")[0]+'Object.assign(globalThis,{game:(...a)=>{while(a.length<10)a.push(undefined);a[7]=0;a[8]=false;a[9]=0;return game(...a)},wildCoopCreate,wildCoopExecute,wildCoopDelta,wildCoopPatch,wildCoopSelect,wildCoopValidate});})();',ctx);
 const {game,wildCoopCreate,wildCoopExecute,wildCoopDelta,wildCoopPatch,wildCoopSelect,wildCoopValidate}=ctx;
 const plain=x=>JSON.parse(JSON.stringify(x)), same=(a,b)=>assert.deepEqual(plain(a),plain(b));
 const act=(type,x,y,item)=>({kind:'act',type,x,y,item});

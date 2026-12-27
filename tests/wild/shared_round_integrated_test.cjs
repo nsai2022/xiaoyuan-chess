@@ -1,5 +1,5 @@
 const fs=require('fs'),assert=require('node:assert/strict')
-function load(f){const raw=fs.readFileSync(f,'utf8').split("const $=id=>document.getElementById(id)")[0].replace(/^(?:\/\*![\s\S]*?\*\/\s*)?/,'');return new Function('return '+raw+'return {game:(...a)=>{while(a.length<7)a.push(undefined);a[7]=0;return game(...a)},wildCoopCreate,wildCoopSelect,wildCoopExecute,wildCoopDelta,wildCoopPatch,wildCoopValidate,wildCoopRoundState,wildCoopTarget,wildCopySnapshot};})();')()}
+function load(f){const raw=fs.readFileSync(f,'utf8').split("const $=id=>document.getElementById(id)")[0].replace(/^(?:\/\*![\s\S]*?\*\/\s*)?/,'');return new Function('return '+raw+'return {game:(...a)=>{while(a.length<10)a.push(undefined);a[7]=0;a[8]=false;a[9]=0;return game(...a)},wildCoopCreate,wildCoopSelect,wildCoopExecute,wildCoopDelta,wildCoopPatch,wildCoopValidate,wildCoopRoundState,wildCoopTarget,wildCopySnapshot};})();')()}
 const root=require('path').resolve(__dirname,'../..'),active=fs.readFileSync(root+'/wild.html','utf8').match(/src="(wild-[0-9a-f]+\.js)"/)[1];
 const n=load(process.argv[2]||root+'/'+active),plain=x=>JSON.parse(JSON.stringify(x)),same=(a,b)=>assert.deepEqual(plain(a),plain(b));let steps=0
 for(const size of [45,100,500,1000])for(const seats of [2,4]){

@@ -1,14 +1,16 @@
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict'),{performance}=require('node:perf_hooks')
-function load(f){const raw=fs.readFileSync(f,'utf8').split("const $=id=>document.getElementById(id)")[0].replace(/^(?:\/\*![\s\S]*?\*\/\s*)?/,'');return new Function('return '+raw+'return {game:(...a)=>{while(a.length<7)a.push(undefined);a[7]=0;return game(...a)},wildCoopCreate,wildCoopSelect,wildCoopExecute,wildCoopDelta,wildCoopPatch,wildCoopValidate,wildCopyRead};})();')()}
+function load(f,legacyBoar=false){let raw=fs.readFileSync(f,'utf8').split("const $=id=>document.getElementById(id)")[0].replace(/^(?:\/\*![\s\S]*?\*\/\s*)?/,'');if(legacyBoar)raw=raw.replace('const wildBalanceNeutral=s=>!s?.coop||s.ecoBalance===1||s.ecoBalance===2;','const wildBalanceNeutral=s=>false;');return new Function('return '+raw+'return {game:(...a)=>{while(a.length<10)a.push(undefined);a[7]=0;a[8]=false;a[9]=0;return game(...a)},wildCoopCreate,wildCoopSelect,wildCoopExecute,wildCoopDelta,wildCoopPatch,wildCoopValidate,wildCopyRead};})();')()}
 const root=require('path').resolve(__dirname,'../..'),active=fs.readFileSync(root+'/wild.html','utf8').match(/src="(wild-[0-9a-f]+\.js)"/)[1];
-const old=load(root+'/wild-3dbc2bed23110c99.js'),n=load(process.argv[2]||root+'/'+active),plain=x=>JSON.parse(JSON.stringify(x)),same=(a,b,m)=>assert.deepEqual(plain(a),plain(b),m),seeds=[0,115414,4294967295],sizes=[45,100,500,1000];
+const old=load(root+'/wild-3dbc2bed23110c99.js'),n=load(process.argv[2]||root+'/'+active),legacy=load(process.argv[2]||root+'/'+active,true),plain=x=>JSON.parse(JSON.stringify(x)),same=(a,b,m)=>assert.deepEqual(plain(a),plain(b),m),seeds=[0,115414,4294967295],sizes=[45,100,500,1000];
 const players=Array.from({length:4},(_,seat)=>({seat,name:'P'+seat})),room={players};
 const pass=(t)=>t!==undefined&&t!==5&&t!==6;
 let times=[],steps=0,worlds=0;
 for(const size of sizes)for(const seed of seeds){
  // Each old save resumes byte-for-byte (legacy 45, legacy large worlds).
  const a=old.game(seed,null,false,size),b=n.game(seed,plain(a.s),false,size);same(a.s,b.s,'old world restore '+size+'/'+seed);
- for(const cmd of [['end'],['end']]){same(a.act(...cmd),b.act(...cmd));same(a.s,b.s,'old world turn '+size+'/'+seed)}
+ // Generation/reload above uses real production neutral boar; this exact historical turn control isolates the intentional new boar mechanic.
+ const legacyB=legacy.game(seed,plain(a.s),false,size);
+ for(const cmd of [['end'],['end']]){same(a.act(...cmd),legacyB.act(...cmd));same(a.s,legacyB.s,'historical old-world turn '+size+'/'+seed)}
  const aa=old.wildCoopCreate({size,seed},room),bb=n.wildCoopCreate({size,seed},room);same(aa,bb,'legacy room creation');same(old.wildCoopExecute(aa,{kind:'act',type:'end'},0),n.wildCoopExecute(bb,{kind:'act',type:'end'},0),'legacy room execution');
  // Fresh solo supports all sizes, stable seed and current new schema.
  let t=performance.now(),g=n.game(seed,null,false,size,false,2,2),ms=performance.now()-t;times.push(ms);let snap=plain(g.s);worlds++;

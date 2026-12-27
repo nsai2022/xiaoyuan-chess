@@ -2,7 +2,7 @@ const fs=require('fs'),assert=require('node:assert/strict');
 const root=require('path').resolve(__dirname,'../..'),active=fs.readFileSync(root+'/wild.html','utf8').match(/src="(wild-[0-9a-f]+\.js)"/)[1];
 
 const src=fs.readFileSync(root+'/'+active,'utf8').split("const $=id=>document.getElementById(id)")[0];
-const E=new Function(src+'globalThis.__civicE={game:(...a)=>{while(a.length<7)a.push(undefined);a[7]=0;return game(...a)},wildCoopCreate,wildCoopValidate,wildCopySnapshot,wildCoopDelta,wildCoopPatch,wildCoopExecute};})();return globalThis.__civicE')();
+const E=new Function(src+'globalThis.__civicE={game:(...a)=>{while(a.length<10)a.push(undefined);a[7]=0;a[8]=false;a[9]=0;return game(...a)},wildCoopCreate,wildCoopValidate,wildCopySnapshot,wildCoopDelta,wildCoopPatch,wildCoopExecute};})();return globalThis.__civicE')();
 const clone=x=>JSON.parse(JSON.stringify(x));
 let g=E.game(115414,null,false,100,false,2,2),s=g.s,n=s.nations[0],initial=n.civic.adults;
 s.dev={enabled:true,god:true,values:{baseAttack:999}};
