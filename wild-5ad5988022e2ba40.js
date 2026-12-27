@@ -1,4 +1,4 @@
-/*! nsai2022 · 荒野求生 0.16.0-rc10 · 免费游玩，禁止商用及倒卖 */
+/*! nsai2022 · 荒野求生 0.16.0-rc11 · 免费游玩，禁止商用及倒卖 */
 (()=>{"use strict";const WILD_GOD_WORKER=typeof WorkerGlobalScope!=="undefined"&&typeof self!=="undefined"&&self instanceof WorkerGlobalScope;if(!WILD_GOD_WORKER&&typeof location!=="undefined" && (location.origin!=="https://nsai2022.github.io"||location.pathname!=="/xiaoyuan-chess/wild.html"||window.top!==window.self)){document.getElementById("info").textContent="请从 nsai2022.github.io/xiaoyuan-chess/ 进入官方游戏";return}
 const Jo=new Map();
 function Yo(t, e = M) {
@@ -148,6 +148,8 @@ for(let k of [...ores,'松树','阔叶树'])icon[k]=k;
 const equipment=['铁镐','木矛','铁矛','石斧','石镐','钢盔','铁甲','靴子','步枪','外骨骼'];
 const armor={铁甲:8,钢盔:5,外骨骼:12},baseKey=k=>k.split('#')[0];
 recipe.军火库=[0,{木材:5,石头:4},2];icon.军火库='c32';
+recipe.居民住宅=[0,{木材:8,石头:4,草:2},2];icon.居民住宅='residence';
+const wildHomeName=k=>k==='居民住宅',wildResidenceName=k=>k==='基地'||k==='帐篷'||wildHomeName(k),wildResidenceCapacity=b=>b.name==='基地'?20:wildHomeName(b.name)?50:10;
 const armoryItem=k=>typeof k==='string'&&equipment.includes(baseKey(k))&&(k===baseKey(k)||Object.hasOwn(armor,baseKey(k))&&/^[^#]+#(?:[1-9]\d*|(?:0|[1-9]\d*)\.\d+)$/.test(k)&&Number(k.split('#')[1])>0&&Number(k.split('#')[1])<=armor[baseKey(k)]);
 const handTools=['锤子','铁铲'];
 const props=new Set([...handTools,'炸药','EMP脉冲弹','制导导弹']);
@@ -1462,7 +1464,7 @@ function recoverDeathGold(x,y){
 }
 function respawnPoint(){
  const home=s.world?.spawn||{x:22+(s.world?.offset||0),y:22+(s.world?.offset||0)};
- const tent=s.units.find(u=>u.id===s.respawnTent&&u.name==='帐篷'&&u.nation==='home'&&u.hp>0);
+ const tent=s.units.find(u=>u.id===s.respawnTent&&(u.name==='帐篷'||s.lifeSim===1&&wildHomeName(u.name))&&u.nation==='home'&&u.hp>0);
  const safe=(x,y)=>{
   if(!open(x,y)||tile(x,y)===5)return false;
   const spot={x,y};return !s.units.some(u=>u.hp>0&&hostile(u)&&reach(u,spot)<=Math.max(2,rangeOf(u))||u.hp>0&&u.warn?.includes(key(x,y)))&&!s.strikes.some(m=>blastDistance(m,x,y)<=(m.radius||4))
@@ -1623,7 +1625,7 @@ function rollCall(n){
  let children=pop.filter(o=>o.name==='孩子');
  return {jobs,free,children,pop,open:Math.max(0,free.length-children.length)}
 }
-const buildingHP=k=>wallHP[k]||({工厂:48,蒸汽工坊:36,量子中枢:30,导弹井:20,军火库:28})[k]||15;
+const buildingHP=k=>wallHP[k]||({工厂:48,蒸汽工坊:36,量子中枢:30,导弹井:20,军火库:28,居民住宅:40})[k]||15;
 const book=c=>Object.entries(c).map(([k,v])=>k+'×'+v).join(' ');
 function policy(n,pop,threat,plan){
  const g=n.goods,units=s.units.filter(u=>u.nation===n.id&&u.hp>0),works=units.filter(o=>o.build&&running(o));
@@ -2338,8 +2340,21 @@ function districtLife(n,people,spawn){
  for(const u of grown)parents.push([u.id,u.bio.born,u.bio.full,0,u.parents?.[0]||0,u.parents?.[1]||0]);
  const now=people.length+living.length;
  n.homes=living;n.labor=labor;n.districtFit=parents.length-grown.length;n.bornTotal??=0;
- // Families may have children even when the treasury is empty. Only the national population ceiling stops births.
- n.fertility=now>=PEOPLE_MAX?0:(n.fertility||0)+(parents.length>=2?parents.length*.057/yearTurns:0);
+ // Births remain real family decisions. Estimate effective food arrivals from
+ // actual pantry stock and recorded consumption, not theoretical farm capacity.
+ const foodNeed=Math.max(.1,now*.1),stock=Math.max(0,g.面包||0),eaten=Math.max(0,n.eaten||0),prior=n.demography;
+ const lapse=prior?Math.max(1,t-prior.t):1,sample=prior?Math.max(0,(stock-prior.stock+eaten-prior.eaten)/lapse):Math.min(foodNeed,stock/12);
+ const blend=1-Math.pow(11/12,lapse),supply=prior?Math.max(0,prior.supply*(1-blend)+sample*blend):sample;
+ const coverage=(stock+12*supply)/(12*foodNeed),foodFactor=Math.max(0,Math.min(1,(coverage-.65)/.85));
+ // Lack of beds discourages family growth without deleting families or imposing
+ // a hard population/house cap. Emergency shelter still counts as a bed.
+ const capacity=n.housingStats?.capacity??n.housing??now,bedFactor=Math.max(.15,Math.min(1,capacity/Math.max(1,now)));
+ const physicalParents=new Map(grown.map(u=>[u.id,u]));
+ const willing=parents.filter(r=>r[2]>=55&&!physicalParents.get(r[0])?.bio.sick);
+ parents=willing;
+ const pressure=foodFactor*bedFactor;
+ n.demography={t,stock,eaten,supply,coverage,pressure,healthy:parents.length};
+ n.fertility=now>=PEOPLE_MAX?0:(n.fertility||0)+(parents.length>=2?parents.length*.057/yearTurns*pressure:0);
  const births=Math.max(0,Math.min(PEOPLE_MAX-now,Math.floor(n.fertility)));n.fertility-=births;
  let birthsHere=0;
  if(parents.length>=2&&births>0){
@@ -2367,7 +2382,7 @@ function districtLife(n,people,spawn){
  }
  n.bornTotal+=birthsHere;n.births=birthsHere;
  n.pop=people.length+living.length;
- n.birth=n.pop>PEOPLE_MAX?'旧存档超出1000人，暂停新增，等待自然人口变化':n.pop===PEOPLE_MAX?'已达 1000 人，仍会老去和更替':'本轮出生 '+birthsHere+' 人 · 累计出生 '+n.bornTotal;
+ n.birth=n.pop>PEOPLE_MAX?'旧存档超出1000人，暂停新增，等待自然人口变化':n.pop===PEOPLE_MAX?'已达 1000 人，仍会老去和更替':'本轮出生 '+birthsHere+' 人 · 累计出生 '+n.bornTotal+(parents.length<2?' · 等待双方饱食≥55且健康的父母':pressure<.6?' · '+(foodFactor<.6?'口粮不足':'床位不足')+'，家庭推迟育儿':'');
  if(n.civic){
   const c=n.civic;c.last=t;
   for(const u of people)if(u.name==='孩子'){children++;youngest.set(u.adult,(youngest.get(u.adult)||0)+1)}
@@ -2574,7 +2589,7 @@ function shareBread(n,pop,g){
 // Housing is an allocation of actual beds in existing buildings. An ID is never a
 // second resident: the compact census and full citizens remain the population sources.
 const HOUSING_FEE=6,HOUSING_EXTEND_FEE=3,HOUSING_EXTEND_COST={木材:2,草:2};
-function residenceCapacity(b){return b.name==='基地'?20:12+4*(b.residence?.extend||0)}
+function residenceCapacity(b){return wildResidenceCapacity(b)}
 function housingReconcile(n,people,buildings,effects=false){
  const living=new Map(),pair=new Map(),group=new Map(),groups=new Map(),oldAt=new Map(),at=new Map();
  for(const u of people)if(u.hp>0&&u.bio&&u.nation===n.id)living.set(u.id,{id:u.id,age:wildBioAge(s,u.bio.born),parents:u.parents||[],spouse:u.bio.spouse,unit:u});
@@ -2586,14 +2601,14 @@ function housingReconcile(n,people,buildings,effects=false){
  for(const r of living.values())if(!group.has(r.id)){const parent=r.parents.find(id=>group.has(id));group.set(r.id,parent===undefined?r.id:group.get(parent))}
  for(const r of living.values()){const k=group.get(r.id);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(r.id)}
  for(const v of groups.values())v.sort((a,b)=>{const A=living.get(a),B=living.get(b),rank=r=>r.age<3?0:r.age>=24?1:r.age<7?2:3;return rank(A)-rank(B)||a-b});
- const houses=buildings.filter(b=>b.hp>0&&b.nation===n.id&&['帐篷','基地'].includes(b.name)).sort((a,b)=>a.id-b.id);
+ const houses=buildings.filter(b=>b.hp>0&&b.nation===n.id&&wildResidenceName(b.name)).sort((a,b)=>a.id-b.id);
  const byId=new Map(houses.map(b=>[b.id,b])),privateHomes=new Map(),heirs=new Map();
  for(const r of living.values())for(const id of [...r.parents,r.spouse])if(id){const old=heirs.get(id);if(!old||r.age>old.age||r.age===old.age&&r.id<old.id)heirs.set(id,r)}
  for(const b of houses){
   const h=b.residence??={kind:b.name==='基地'?'shelter':'public',owner:0,extend:0,members:[]};
   for(const id of h.members||[])if(!oldAt.has(id))oldAt.set(id,b.id);
   if(b.name==='基地'){h.kind='shelter';h.owner=0;h.extend=0}
-  else{h.extend=Math.max(0,Math.min(2,Math.floor(h.extend||0)));if(h.kind!=='private'){h.kind='public';h.owner=0}
+  else{h.extend=0;if(h.kind!=='private'){h.kind='public';h.owner=0}
    if(h.kind==='private'&&!living.has(h.owner)){
     // No inherited copies: the title is transferred on the same building.
     const heir=living.get(h.partner)||heirs.get(h.owner);
@@ -2607,20 +2622,24 @@ function housingReconcile(n,people,buildings,effects=false){
  const spare=b=>residenceCapacity(b)-b.residence.members.length;
  const put=(b,ids)=>{for(const id of ids){if(at.has(id)||spare(b)<=0)continue;b.residence.members.push(id);at.set(id,b)}};
  // Preserve privacy: a private house is reserved for its owner and family.
- for(const [k,hh] of groups){const parts=privateHomes.get(k)||[];for(const b of parts)put(b,[b.residence.owner,...hh])}
- for(const r of living.values())if(r.age<3&&r.unit?.restHouse&&!at.has(r.id)){const b=byId.get(r.unit.restHouse);if(b&&b.residence.kind!=='private'&&spare(b)>0)put(b,[r.id])}
- const bins=Array.from({length:21},()=>new Set()),shelters=houses.filter(b=>b.residence.kind==='shelter');
- for(const b of houses)if(b.residence.kind==='public')bins[spare(b)].add(b);
- function fill(b,ids){const old=spare(b);bins[old].delete(b);put(b,ids);const now=spare(b);if(now)bins[now].add(b)}
- function pick(len){for(let k=Math.min(len,20);k<=20;k++){if(bins[k].size)return bins[k].values().next().value}for(let k=Math.min(len-1,20);k>0;k--)if(bins[k].size)return bins[k].values().next().value}
- // Reuse a household's former rooms when possible, then prefer a room that fits all.
+ for(const [k,hh] of groups){const parts=privateHomes.get(k)||[];for(const b of parts.filter(b=>wildHomeName(b.name)))put(b,[b.residence.owner,...hh])}
+ for(const r of living.values())if(r.age<3&&r.unit?.restHouse&&!at.has(r.id)){const b=byId.get(r.unit.restHouse);if(b&&b.residence.kind!=='private'&&spare(b)>0&&(wildHomeName(b.name)||!houses.some(h=>wildHomeName(h.name)&&h.residence.kind==='public'&&spare(h)>0)))put(b,[r.id])}
+ const bins=Array.from({length:51},()=>new Set()),tentBins=Array.from({length:11},()=>new Set()),shelters=houses.filter(b=>b.residence.kind==='shelter');
+ const binsFor=b=>wildHomeName(b.name)?bins:tentBins;
+ for(const b of houses)if(b.residence.kind==='public'&&spare(b)>0)binsFor(b)[spare(b)].add(b);
+ function fill(b,ids){const bin=binsFor(b),old=spare(b);bin[old].delete(b);put(b,ids);const now=spare(b);if(now)bin[now].add(b)}
+ function pick(len,bin){const max=bin.length-1;for(let k=Math.min(len,max);k<=max;k++){if(bin[k].size)return bin[k].values().next().value}for(let k=Math.min(len-1,max);k>0;k--)if(bin[k].size)return bin[k].values().next().value}
  const infants=v=>v.reduce((n,id)=>n+Number(living.get(id).age<3),0),ordered=[...groups.values()].map(v=>({v,infants:infants(v)})).sort((a,b)=>b.infants-a.infants||b.v.length-a.v.length||a.v[0]-b.v[0]).map(a=>a.v);
  for(const hh of ordered){
-  let rest=hh.filter(id=>!at.has(id));
-  if(!rest.length)continue;
+  let rest=hh.filter(id=>!at.has(id));if(!rest.length)continue;
   const former=byId.get(oldAt.get(rest[0]));
-  if(former?.residence.kind==='public'&&spare(former)>=rest.length){fill(former,rest);continue}
-  while(rest.length){const b=pick(rest.length);if(!b)break;fill(b,rest);rest=rest.filter(id=>!at.has(id))}
+  if(former?.residence.kind==='public'&&wildHomeName(former.name)&&spare(former)>=rest.length){fill(former,rest);continue}
+  while(rest.length){const b=pick(rest.length,bins);if(!b)break;fill(b,rest);rest=rest.filter(id=>!at.has(id))}
+  if(!rest.length)continue;
+  for(const b of privateHomes.get(group.get(hh[0]))||[])if(b.name==='帐篷')put(b,[b.residence.owner,...rest]);
+  rest=rest.filter(id=>!at.has(id));if(!rest.length)continue;
+  if(former?.residence.kind==='public'&&former.name==='帐篷'&&spare(former)>=rest.length){fill(former,rest);continue}
+  while(rest.length){const b=pick(rest.length,tentBins);if(!b)break;fill(b,rest);rest=rest.filter(id=>!at.has(id))}
  }
  // Base beds are emergency shelter, never private or permanent housing.
  let cursor=0;for(const hh of ordered){for(const id of hh){if(at.has(id))continue;while(cursor<shelters.length&&!spare(shelters[cursor]))cursor++;if(cursor<shelters.length)put(shelters[cursor],[id])}}
@@ -2628,22 +2647,21 @@ function housingReconcile(n,people,buildings,effects=false){
  for(const b of houses)if(b.residence.kind==='private')stats.private++;else if(b.residence.kind==='public')stats.public++;
  let request=null;
  for(const hh of ordered){
-  const wait=hh.filter(id=>!at.has(id)||at.get(id).residence.kind==='shelter');
+  const wait=hh.filter(id=>!at.has(id)||!wildHomeName(at.get(id).name));
   if(hh.length>1)stats.families++;
   for(const id of hh){const a=at.get(id),r=living.get(id),u=r.unit;
-   if(!a)stats.homeless++;else if(a.residence.kind==='shelter')stats.temporary++;else stats.permanent++;
-   if(u&&effects){const b=u.bio;if(a&&a.residence.kind!=='shelter'&&oldAt.get(id)!==a.id){b.mood=Math.min(100,b.mood+2);remember(u,'入住住宅 #'+a.id)}
+   if(!a)stats.homeless++;else if(!wildHomeName(a.name))stats.temporary++;else stats.permanent++;
+   if(u&&effects){const b=u.bio;if(a&&wildHomeName(a.name)&&oldAt.get(id)!==a.id){b.mood=Math.min(100,b.mood+2);remember(u,'入住住宅 #'+a.id)}
     else if(!a&&s.t%6===0)b.mood=Math.max(0,b.mood-1)}
   }
   if(!wait.length)continue;stats.waiting++;
   if(!request){
    const adults=hh.map(id=>living.get(id)).filter(r=>r.unit&&r.age>=24);
    const owner=adults.filter(r=>r.unit.bio.coin>=HOUSING_FEE).sort((a,b)=>b.unit.bio.coin-a.unit.bio.coin||a.id-b.id)[0];
-   const ext=hh.map(id=>at.get(id)).find(b=>b&&b.name==='帐篷'&&b.residence.extend<2&&b.residence.members.length>=residenceCapacity(b)&&
-    (b.residence.kind==='public'||living.get(b.residence.owner)?.unit?.bio.coin>=HOUSING_EXTEND_FEE));
    const canPrivate=n.regime==='资本主义'||n.regime==='封建主义'||n.regime==='社会主义'&&owner?.unit.bio.coin>=HOUSING_FEE*2;
-   if(ext){const h=ext.residence;request={applicant:adults[0]?.id||hh[0],count:wait.length,kind:h.kind,owner:h.owner,fee:h.kind==='private'?HOUSING_EXTEND_FEE:0,extend:ext.id}}
-   else request={applicant:adults[0]?.id||hh[0],count:wait.length,kind:canPrivate&&owner?'private':'public',owner:canPrivate&&owner?owner.id:0,fee:canPrivate&&owner?HOUSING_FEE:0}
+   const privateRequest=!!(canPrivate&&owner&&living.size<=stats.capacity+10);
+   request={applicant:adults[0]?.id||hh[0],count:wait.length,kind:privateRequest?'private':'public',owner:privateRequest?owner.id:0,fee:privateRequest?HOUSING_FEE:0}
+
   }
  }
  n.housing=stats.capacity;n.housingStats=stats;n.housingRequest=request;
@@ -2656,7 +2674,7 @@ function housingAfterRound(){
  for(const {n,people,buildings} of towns.values()){
   // Casualties, migration, and loss of real buildings after the work phase need
   // reconciliation before the round's checkpoint; no extra mood or wage changes.
-  const houses=buildings.filter(b=>['帐篷','基地'].includes(b.name)),stats=n.housingStats;
+  const houses=buildings.filter(b=>wildResidenceName(b.name)),stats=n.housingStats;
   const pop=people.length+(n.homes?.length||0),beds=houses.reduce((a,b)=>a+residenceCapacity(b),0);
   if(!stats||stats.population!==pop||stats.capacity!==beds||houses.some(b=>!b.residence)){housingReconcile(n,people,buildings);continue}
   const living=new Set(people.map(u=>u.id));for(const line of n.homes||[])living.add(Number(line.slice(0,line.indexOf(','))));
@@ -2689,6 +2707,12 @@ function shelterAfterRound(){
   if(!h||h.nation!==u.nation||!h.residence){
    if(shelterExit(u,occupancy(),null,true))u.bio.job='住所损毁 · 撤离';else u.bio.job='住所损毁 · 等待安全撤离'
   }
+ }
+ const occupants=new Map();
+ for(const u of active)if(u.restHouse){const h=byId.get(u.restHouse);if(h?.residence){let list=occupants.get(h);if(!list)occupants.set(h,list=[]);list.push(u)}}
+ for(const [h,list] of occupants)if(list.length>residenceCapacity(h)){
+  list.sort((a,b)=>Number(b.bio.age<3)-Number(a.bio.age<3)||Number(h.residence.members.includes(b.id))-Number(h.residence.members.includes(a.id))||a.id-b.id);
+  for(const u of list.slice(residenceCapacity(h)))if(shelterExit(u,occupancy(),h,true))u.bio.job='住所容量调整 · 等待安置'
  }
  for(const u of active)if(u.carryChild&&byId.get(u.carryChild)?.carriedBy!==u.id)delete u.carryChild
 }
@@ -2819,6 +2843,7 @@ function runSettlement(n,occ,units){let socialIndex=null;
  const bin=base||n;
  const moved=new Set(),residentById=new Map(people.map(u=>[u.id,u])),houseById=new Map(housing.houses.map(h=>[h.id,h]));
  const getHouse=u=>housing.at.get(u.id);
+ const indoorCounts=new Map();for(const u of people)if(u.restHouse)indoorCounts.set(u.restHouse,(indoorCounts.get(u.restHouse)||0)+1);
  for(const u of people)if(u.birthPending===t){const h=getHouse(u);if(h)insideRest(u,h,t+4,'出生 · 屋内家庭照顾');delete u.birthPending}
  const foodShort=g.面包<Math.max(4,people.length*.8);
  const patients=people.reduce((v,u)=>v+Number(!!u.bio.sick||u.hp<12),0);
@@ -2908,6 +2933,7 @@ function runSettlement(n,occ,units){let socialIndex=null;
  }
  function insideRest(u,h,until,label='屋内休息'){
   if(!h||h.hp<=0||h.nation!==u.nation||getHouse(u)?.id!==h.id)return false;
+  if(u.restHouse!==h.id){if((indoorCounts.get(h.id)||0)>=residenceCapacity(h))return false;indoorCounts.set(h.id,(indoorCounts.get(h.id)||0)+1);if(u.restHouse)indoorCounts.set(u.restHouse,Math.max(0,(indoorCounts.get(u.restHouse)||0)-1))}
   if(occ.get(key(u.x,u.y))===u)occ.delete(key(u.x,u.y));
   delete u.carriedBy;delete u.route;delete u.dest;delete u.wait;delete u.playAt;
   u.restHouse=h.id;u.restUntil=until;u.x=h.x;u.y=h.y;putFriend(u);u.bio.job=label;moved.add(u.id);return true
@@ -3085,9 +3111,8 @@ function runSettlement(n,occ,units){let socialIndex=null;
   const i=projects.indexOf(a);if(i>=0)projects.splice(i,1)
  }
  function propose(k,why,kind='industry'){
-  const cfg=recipe[k],request=k==='帐篷'?housing.request:null,cost=request?.extend?HOUSING_EXTEND_COST:cfg?.[1];
+  const cfg=recipe[k],request=wildHomeName(k)?housing.request:null,cost=cfg?.[1];
   if(!cfg||n.age<cfg[0]||!has(cost)||projects.some(a=>a.k===k)||startup.includes(k)&&n.power<3)return false;
-  if(request?.extend){const b=housing.houses.find(b=>b.id===request.extend);if(!b||b.residence.extend>=2)return false;projects.push({k,x:b.x,y:b.y,size:1,t,homeRequest:{...request}});mark('扩建住宅',why);return true}
   const wall=!!wallHP[k],size=cfg[2],extract=miners.includes(k);
   const fits=(x,y)=>{
    if(x<1||y<1||x>=N-1||y>=N-1||[5,6,7,9].includes(terrainAt(x,y))||reserved(x,y)||!owned(x,y))return false;
@@ -3097,10 +3122,10 @@ function runSettlement(n,occ,units){let socialIndex=null;
   };
   const place=(x,y)=>{let a={k,x,y,size,t,...(request?{homeRequest:{...request}}:{})};if((n.clearanceAvoid||[]).some(v=>v.x===x&&v.y===y&&v.k===k&&v.until>t)||!cells(a).every(([i,j])=>fits(i,j)))return false;projects.push(a);mark('建造'+k,why);return true};
   if(k==='基地'&&place(n.x,n.y))return true;
-  const range=k==='帐篷'?Math.min(42,Math.floor(N/2),Math.max(radius,(n.buildRadius||radius))):radius;
-  const frontage=(x,y)=>D.some(([dx,dy])=>street(x+dx,y+dy));
-  const paved=(x,y)=>D.some(([dx,dy])=>terrainAt(x+dx,y+dy)===7);
-  if(k==='帐篷'){
+  const range=wildHomeName(k)?Math.min(42,Math.floor(N/2),Math.max(radius,(n.buildRadius||radius))):radius;
+  const frontage=(x,y)=>cells({x,y,size}).some(([i,j])=>D.some(([dx,dy])=>street(i+dx,j+dy)));
+  const paved=(x,y)=>cells({x,y,size}).some(([i,j])=>D.some(([dx,dy])=>terrainAt(i+dx,j+dy)===7));
+  if(wildHomeName(k)){
    for(const real of [true,false])for(const z of ['home','any'])for(let r=3;r<range;r++)for(const [x,y] of ring(r)){
     if(z!=='any'&&zone(x,y)!==z||!frontage(x,y)||real&&!paved(x,y))continue;
     if(place(x,y))return true
@@ -3109,7 +3134,7 @@ function runSettlement(n,occ,units){let socialIndex=null;
    if(z!=='any'&&zone(x,y)!==z||!wall&&r===range)continue;
    if(place(x,y))return true
   }
-  if(k==='帐篷'&&range<Math.min(42,Math.floor(N/2)))n.buildRadius=range+1;return false
+  if(wildHomeName(k)&&range<Math.min(42,Math.floor(N/2)))n.buildRadius=range+1;return false
  }
  const workers=people.filter(u=>!u.armyMember&&!u.bio.support&&u.bio.age>=24);
  for(const u of people)if(u.bio.age<24&&!wildSheltered(u)){u.bio.job=u.name==='国王'?'幼主 · 学习政务':'学习';if(t%8===0)u.bio.mood=Math.min(100,u.bio.mood+1)}
@@ -3139,12 +3164,12 @@ function runSettlement(n,occ,units){let socialIndex=null;
  }
  if(base&&(beat||!projects.length)){
   const needs=[['农田','开垦耕地','farm',!count('农田')],['火炉','烘焙面包','industry',!count('火炉')],['工作台','制作装备','industry',!count('工作台')],
-   ['帐篷',housing.request?.kind==='private'?'家庭出资申请住宅':'家庭住房申请','home',!!housing.request],['农田','粮仓储备','farm',count('农田')<Math.ceil(people.length/13)],
+   ['居民住宅',housing.request?.kind==='private'?'家庭出资申请住宅':'家庭住房申请','home',!!housing.request],['农田','粮仓储备','farm',count('农田')<Math.ceil(people.length/13)],
    ['军火库','集中保管装备','industry',!home&&count('工作台')>0&&!count('军火库')&&n.pop>=12],
    ...['蒸汽工坊','自动采矿机','精炼采矿站','机枪塔','工厂','雷达','铀矿开采站','油矿开采站','量子中枢','防护罩','碉堡','导弹井'].map(k=>[k,'发展生产与防务','industry',!home&&!count(k)]),
    [n.age>=3?'合金墙':n.age?'石墙':'木墙','外围防线，保留街口','home',!home&&buildings.filter(a=>wallHP[a.name]).length<radius*4]];
-  const priority=({housing:['帐篷'],guard:['机枪塔','碉堡','木墙','石墙','合金墙'],war:['工作台','火炉','工厂'],food:['农田','火炉'],industry:['工作台','蒸汽工坊','精炼采矿站','工厂','雷达']})[cabinet.key]||[];
-  if(count('农田')&&count('火炉')){const housingUrgent=!!housing.request&&g.面包>=people.length;const rank=a=>housingUrgent&&a[0]==='帐篷'?2:Number(priority.includes(a[0]));needs.sort((a,b)=>rank(b)-rank(a))}
+  const priority=({housing:['居民住宅'],guard:['机枪塔','碉堡','木墙','石墙','合金墙'],war:['工作台','火炉','工厂'],food:['农田','火炉'],industry:['工作台','蒸汽工坊','精炼采矿站','工厂','雷达']})[cabinet.key]||[];
+  if(count('农田')&&count('火炉')){const housingUrgent=!!housing.request&&g.面包>=people.length;const rank=a=>housingUrgent&&wildHomeName(a[0])?2:Number(priority.includes(a[0]));needs.sort((a,b)=>rank(b)-rank(a))}
   if(beat&&constructionOpen(n,beat,t)||!count('农田')||!count('火炉'))for(const [k,w,z,yes] of needs)if(yes&&projects.length<2&&propose(k,w,z))break;
  }
  const remove=(x,y)=>{
@@ -3257,12 +3282,6 @@ function runSettlement(n,occ,units){let socialIndex=null;
    buyer=people.find(v=>v.id===req.owner&&v.hp>0&&v.nation===n.id&&v.bio);
    if(!buyer||buyer.bio.coin<req.fee){projects.shift();return}
   }
-  if(req?.extend){
-   const house=housing.houses.find(v=>v.id===req.extend&&v.hp>0&&v.nation===n.id);
-   if(!house||house.residence.extend>=2||house.residence.kind!==req.kind||house.residence.owner!==req.owner||!has(HOUSING_EXTEND_COST)){projects.shift();return}
-   pay(HOUSING_EXTEND_COST);if(buyer){buyer.bio.coin-=req.fee;n.budget+=req.fee}
-   house.residence.extend++;projects.shift();paid(u,'扩建住宅 #'+house.id);log('住宅扩建，新增4个床位');housing=housingReconcile(n,people,buildings);return
-  }
   const cfg=recipe[a.k],site=cells(a),mine=miners.includes(a.k),o=occAt(a.x,a.y);
   if(!has(cfg[1])||startup.includes(a.k)&&n.power<3||site.some(([x,y])=>{const r=occAt(x,y);return terrainAt(x,y)===7||r&&!(mine&&x===a.x&&y===a.y&&r.resource&&!r.plantedBy&&r.name===extractorOre(a.k))})||mine&&(!o?.resource||o.name!==extractorOre(a.k)||o.plantedBy)){projects.shift();return}
   const extra=mine?{deposit:{name:o.name,hp:o.hp,max:o.max}}:{};
@@ -3271,9 +3290,9 @@ function runSettlement(n,occ,units){let socialIndex=null;
   if(mine&&!remove(a.x,a.y)){projects.shift();return}
   pay(cfg[1]);if(startup.includes(a.k))n.power-=3;if(a.k==='蒸汽工坊')n.power=(n.power||0)+6;
   const b=add(a.k,a.x,a.y,a.k==='基地'?30+n.age*15:buildingHP(a.k),{nation:n.id,build:true,civicWorks:true,size:a.size,...extra});
-  if(a.k==='帐篷'){if(buyer){buyer.bio.coin-=req.fee;n.budget+=req.fee;remember(buyer,'出资 '+req.fee+' 金置办住宅 #'+b.id)}b.residence={kind:buyer?'private':'public',owner:buyer?.id||0,extend:0,members:[]}}
+  if(wildHomeName(a.k)){if(buyer){buyer.bio.coin-=req.fee;n.budget+=req.fee;remember(buyer,'出资 '+req.fee+' 金置办住宅 #'+b.id)}b.residence={kind:buyer?'private':'public',owner:buyer?.id||0,extend:0,members:[]}}
   for(const [x,y] of site)occ.set(key(x,y),b);buildings.push(b);if(a.k==='军火库'){localArms.push(b);armoryCollect(n,b)}projects.shift();log(a.k+' −'+book(cfg[1]));paid(u,'建成'+a.k);
-  if(a.k==='帐篷'||a.k==='基地')housing=housingReconcile(n,people,buildings);
+  if(wildResidenceName(a.k))housing=housingReconcile(n,people,buildings);
   if(a.k==='基地'){n.x=a.x;n.y=a.y;ownerMemo.clear();delete n.ruins;news(n,'工程师重建首都')}
  }
  const roadClaims=new Set(),baseCells=new Set(base?cells(base).map(([x,y])=>key(x,y)):[]);let roadCandidates=null,engineerBusy=false;
@@ -3289,7 +3308,7 @@ function runSettlement(n,occ,units){let socialIndex=null;
      if(!legalRoad(x,y))continue;
      const connect=D.some(([dx,dy])=>terrainAt(x+dx,y+dy)===7||baseCells.has(key(x+dx,y+dy)));
      if(!connect&&r>3)continue;
-     const frontage=D.some(([dx,dy])=>{const b=occ.get(key(x+dx,y+dy));return b?.build&&b.nation===n.id&&b.name==='帐篷'});
+     const frontage=D.some(([dx,dy])=>{const b=occ.get(key(x+dx,y+dy));return b?.build&&b.nation===n.id&&wildHomeName(b.name)});
      roadCandidates.push({x,y,score:(frontage?-9:0)+(connect?0:7)+r*.5})
     }
    }
@@ -4230,6 +4249,7 @@ function route(x,y,path=false){
  const steps=tile(x,y)!=null&&paths.get(key(x,y));return steps&&s.ap>0?(path?steps:1):Infinity
 }
 function validateBuild(name,x,y){
+if(wildHomeName(name)&&(s.coop||s.lifeSim!==1||own()?.id!=='home'))return '仅深度文明单人国家可建造居民住宅';
 if(name==='军火库'&&(s.coop||s.lifeSim!==1||own()?.id!=='home'||ownArmory(own(),true)))return '仅新文明单人世界可建造一座军火库';
 let [min,cost,size,need]=recipe[name];if(age()<min)return '需要'+ages[min];
 if(p.vehicle)return '请先下车';if(need&&(!station||station.name!==need||!running(station)||!s.units.includes(station)))return '请点击己方'+need;
@@ -4354,7 +4374,7 @@ if(!['浆果','生肉','烤肉','面包'].includes(item)||!count(item))return '�
 if(!o||o.nation!=='home'||d>1&&!(type==='cook'&&o===station&&o.name==='火炉'))return '请靠近建筑';
 if(type==='fuel'){if(!count('木材')||o.name!=='篝火')return '需要木材';give('木材',-1);o.fuel+=16}
 if(type==='cook'){ap=0;if(!count('生肉')||!(o.fuel||o.name==='火炉'))return '需要生肉和火源';if(count('生肉')>1&&!room(s.bag,'烤肉'))return '背包已满';give('生肉',-1);give('烤肉')}
-if(type==='sleep'){if(o.name!=='帐篷'||p.food<10)return '需要帐篷和10饱食';p.food-=10;p.hp=Math.min(healMax(),p.hp+8);p.mind=Math.min(100,p.mind+25);if(!s.coop){s.respawnTent=o.id;say('帐篷已设为复活点')}ap=s.ap}
+if(type==='sleep'){if((o.name!=='帐篷'&&!(s.lifeSim===1&&wildHomeName(o.name)))||p.food<10)return '需要住所和10饱食';p.food-=10;p.hp=Math.min(healMax(),p.hp+8);p.mind=Math.min(100,p.mind+25);if(!s.coop){s.respawnTent=o.id;say(o.name+'已设为复活点')}ap=s.ap}
 }else if(type==='research'){
 if(!me||me.age>=4)return '请先建国或已满级';
 let cost=research();if(!can(cost))return '科研材料不足';pay(cost);me.age++;news(me,'进入'+ages[me.age]);say('国家进入'+ages[me.age])
@@ -4444,6 +4464,14 @@ function research(a=age()){return {木材:2+a,铁矿石:2+a,...(a?{紫水晶:a}:
 chunks?.sync(radius());resolve();
 if(!s.coop&&(s.dead||p.hp<=0))recordSoloDeath(true);
 if(!s.coop&&wildDeathMode(s)==='hardcore'&&s.dev?.enabled){s.dev.enabled=false;s.dev.god=false}
+if(!viewOnly&&!s.coop&&s.lifeSim===1&&s.housingV!==2){
+ s.housingV=2;
+ for(const n of s.nations)if(n.society){n.projects=(n.projects||[]).filter(a=>a.k!=='帐篷'&&!a.homeRequest?.extend);delete n.housingStats;delete n.housingRequest}
+ housingAfterRound();
+ const livingNations=new Set(s.nations.filter(n=>n.society&&!n.fallen).map(n=>n.id));
+ for(const u of s.units)if(u.residence&&(!livingNations.has(u.nation)||u.hp<=0)){u.residence.extend=0;u.residence.members=u.residence.members.slice(0,residenceCapacity(u))}
+ shelterAfterRound()
+}
 if(!s.coop&&!s.godWorld)bossRefresh();reveal();return {s,p,chunks,godTick,changeFaults,godConsumeVisual,godWireExport,godWirePrepare,godWireApply,godWireBoot,godWireRestore,godWireMirror,godPlace,godCatalog,godFocus,godObserve,godActivity,sharedRoundAdvance,armyOverview,civicConnected:n=>civicConnected(s.world,s.seed,n,!s.coop&&s.armyRules===1?s.nations:null),respawn,deathGoldAt,recoverDeathGold,bossStatus,activeBoss,rollCall,covers,resolve,bush,ripe,rangeOf,hostile,friendly,obstacle,useStation,harvest,worn,inventory:changed(inventory),armoryMove:changed(armoryMove),act:changed(act),advance:changed(advance),events,goal,speed,at,viewAt,viewWalkable:(x,y)=>{const t=tile(x,y);if(!p.vehicle){const o=viewAt(x,y);return t!=null&&t!==6&&(!o||interior(o))}for(let j=y;j<y+2;j++)for(let i=x;i<x+2;i++){let a=tile(i,j),o=viewAt(i,j);if(a==null||a===5||a===6||o&&o!==p&&!crushable(o))return false}return true},open,walkable,interior,inside,own,age,stats,lit,radius,night,route,near,count,validateBuild,research,devAction,devValue,healMax}
 }
 const wildCoopClone=o=>JSON.parse(JSON.stringify(o));
@@ -4712,11 +4740,11 @@ function wildCopySafeTree(value,wire=false){
 function wildHousingValid(s){
  const seen=new Set();
  for(const u of s.units){if(!u.residence)continue;const h=u.residence;
-  if(!u.build||!['帐篷','基地'].includes(u.name)||!['shelter','private','public'].includes(h.kind)||
-   (u.name==='基地')!==(h.kind==='shelter')||!Number.isInteger(h.extend)||h.extend<0||h.extend>2||
+  if(!u.build||!wildResidenceName(u.name)||!['shelter','private','public'].includes(h.kind)||
+   (u.name==='基地')!==(h.kind==='shelter')||!Number.isInteger(h.extend)||h.extend<0||h.extend>2||s.housingV===2&&h.extend!==0||
    !Number.isSafeInteger(h.owner)||h.owner<0||h.owner>s.id||(h.kind==='private')!==(h.owner>0)||
    h.partner!==undefined&&(!Number.isSafeInteger(h.partner)||h.partner<0||h.partner>s.id)||
-   !Array.isArray(h.members)||h.members.length>(h.kind==='shelter'?20:12+4*h.extend))return false;
+   !Array.isArray(h.members)||h.members.length>(u.name==='帐篷'&&s.housingV!==2?12+4*h.extend:wildResidenceCapacity(u)))return false;
   if(u.hp<=0)continue;
   for(const id of h.members){if(!Number.isSafeInteger(id)||id<=0||id>s.id||seen.has(id))return false;seen.add(id)}
  }return true
@@ -4744,6 +4772,7 @@ function wildGodValidate(s){
   for(const u of s.units)if(u.restHouse!==undefined||u.carriedBy!==undefined||u.carryChild!==undefined){
    if(s.lifeSim!==1||!u.bio||!u.npc||u.restHouse!==undefined&&(!int(u.restHouse,1,s.id)||!int(u.restUntil,0,s.t+20)||u.carriedBy!==undefined||u.armyMember)||u.carriedBy!==undefined&&(!int(u.carriedBy,1,s.id)||u.carriedBy===u.id||u.name!=='孩子'||u.armyMember)||u.carryChild!==undefined&&(!int(u.carryChild,1,s.id)||u.carryChild===u.id||wildSheltered(u)))return false
   }
+  for(const u of s.units)if(wildHomeName(u.name)&&!(s.lifeSim===1&&s.housingV===2&&u.build&&u.size===2&&u.x+1<N&&u.y+1<N&&nations.has(u.nation)))return false;
   for(const u of s.units)if(u.name==='军火库'){
    if(s.lifeSim!==1||!u.build||u.size!==2||!nations.has(u.nation)||!obj(u.stock||{}))return false;
    for(const [k,v] of Object.entries(u.stock||{}))if(!armoryItem(k)||!(int(v,0,Number.MAX_SAFE_INTEGER)||typeof v==='string'&&/^\d+$/.test(v)&&v.length<=4096))return false;
@@ -5872,6 +5901,7 @@ function fieldPlot(q,o,x,y){
  if(o.crop==='成熟')sprite(q,'c34',-1,-2,74);q.restore()
 }
 function sprite(q,name,x,y,w){
+ if(name==='residence'){wildHomeArt(q,0,x,y,w);return}
  if(wildBiomeArt[name]&&images.biome){const tall=wildNewTrees.has(name);q.drawImage(images.biome,...wildBiomeArt[name],x+(tall?w*.25:0),y,tall?w*.5:w,w);return}
  
  if(name==='child'){
@@ -6403,8 +6433,21 @@ function roof(o,t){
  if(!r||r.to!==goal){r={from:r?.last||0,to:goal,st:t,last:r?.last||0};roofs.set(o.id,r)}
  r.last=r.from+(goal-r.from)*ease((t-r.st)/180);if(r.last!==goal)again=true;return r.last
 }
+function wildHomeArt(q,style,x,y,w){
+ const im=images.residence;if(!im?.naturalWidth)return;
+ const i=((style%6)+6)%6;q.drawImage(im,i%3*512,Math.floor(i/3)*512,512,512,x,y,w,w)
+}
 function buildingFloor(o,X,Y,t){
  const x=(o.x-X)*72,y=(o.y-Y)*72,a=roof(o,t),im=images[icon[o.name]];
+ if(wildHomeName(o.name)){
+  const style=wildHash(s.seed,o.id,0,546)%6,op=wildGodActive()?0:a;
+  c.save();
+  if(images.core?.naturalWidth>=1024&&op>0){c.globalAlpha=Math.min(1,2*op);c.drawImage(images.core,512,0,512,512,x,y,144,144)}
+  c.globalAlpha=1-op;wildHomeArt(c,style,x,y,144);
+  const snowy=cells(o).filter(([i,j])=>s.map[j]?.[i]===4);
+  if(snowy.length){const snow=wildSnowMask('residence:'+style,(q,W,H)=>wildHomeArt(q,style,0,0,W),120,.25,'roof');if(snow){c.save();c.beginPath();for(const [i,j] of snowy)c.rect(x+(i-o.x)*72,y+(j-o.y)*72,72,72);c.clip();c.drawImage(snow,x,y,144,144);c.restore()}}
+  c.restore();return
+ }
  // 2×2 stockpile uses the existing chest art rather than a two-frame roof image.
  // When its roof is opened, the existing core interior floor shows the occupancy.
  if(o.name==='军火库'){
@@ -7175,7 +7218,7 @@ if(['工厂','工作台','火炉','导弹井','精炼采矿站'].includes(o.name
 if(o.name==='基地')btn(a,'科研',science,'go');
 if(['篝火','火炉'].includes(o.name))btn(a,'烤肉',()=>kitchen(o));
 if(o.name==='篝火')btn(a,'添柴',()=>doIt('fuel',x,y));
-if(o.name==='帐篷')btn(a,'休息',()=>doIt('sleep',x,y))
+if(o.name==='帐篷'||s.lifeSim===1&&wildHomeName(o.name))btn(a,'休息',()=>doIt('sleep',x,y))
 }else if(o!==p){
 let n=s.nations.find(t=>t.id===o.nation);
 if(n){msg+=' · '+n.name;btn(a,'外交',diplomacy)}
@@ -7214,7 +7257,7 @@ function inspect(x,y){
  if(o.nation){let n=s.nations.find(n=>n.id===o.nation);row((n?.name||'己方')+' · '+ages[n?.age||0])}
  if(G.bush(o))row(G.ripe(o)?'已结果，采摘后 20 回合再生':'还有 '+(o.fruitAt-s.t)+' 回合结果，再采会破坏');
  if(o.resource)row('采集伤害 '+G.harvest(o)+' · 选中主角，点相邻资源即可采集');
- roomActions(o);if(o.build&&o.hp<o.max)row(s.lifeSim===1&&!s.coop&&o.nation?'建筑受损 · 等待工程师修缮':'自修复 · '+(s.t-o.hurtAt>=5?'每回合恢复 10%':'再过 '+(5-s.t+o.hurtAt)+' 回合开始'));if(o.residence)row(residenceLabel(o));else if(o.civicBuild&&o.name==='帐篷')row('国家住宅区 · 可容纳32位居民');if(o.build)row(G.interior(o)?'2×2 · 选中小圆后点蓝格进入':'占地 1 格'+(o.fuel?' · 燃料 '+o.fuel:''));
+ roomActions(o);if(o.build&&o.hp<o.max)row(s.lifeSim===1&&!s.coop&&o.nation?'建筑受损 · 等待工程师修缮':'自修复 · '+(s.t-o.hurtAt>=5?'每回合恢复 10%':'再过 '+(5-s.t+o.hurtAt)+' 回合开始'));if(o.residence)row(residenceLabel(o));else if(s.lifeSim===1&&o.name==='帐篷')row('帐篷 · 10个床位');else if(o.civicBuild&&o.name==='帐篷')row('国家住宅区 · 可容纳32位居民');else if(s.lifeSim===1&&wildHomeName(o.name))row('居民住宅 · 50个床位');if(o.build)row(G.interior(o)?'2×2 · 选中小圆后点蓝格进入':'占地 1 格'+(o.fuel?' · 燃料 '+o.fuel:''));
  if(o!==p)btn(box,'选择此格',()=>{panel.close();target={x,y};render()},'go')
 }
 function bag(store=false,selected=null,notice=""){
@@ -7267,7 +7310,7 @@ else G.useStation(null);
 let tabs=row('');for(let k of station?[]:['随身','建筑'])btn(tabs,k,()=>craft(k),filter===k?'go':'');
  let note=row(filter==='工厂'?'主角制作免费 · 坦克部署消耗 1 行动点':filter==='建筑'?'可连续点地图建造 · 点取消结束 · 不耗行动点':'主角制作不消耗行动点 · 长按加速');let updates=[];
  for(let [k,[min,cost,size,need]] of Object.entries(recipe).sort(([a],[b])=>Number(handTools.includes(b))-Number(handTools.includes(a)))){
- if(k==='军火库'&&(s.coop||s.lifeSim!==1))continue;
+ if((k==='军火库'||wildHomeName(k))&&(s.coop||s.lifeSim!==1))continue;
  if((need||(size?'建筑':'随身'))!==filter)continue;
  let err=G.validateBuild(k),r=row('');r.className='recipe';tileIcon(r,k);
  let label=document.createElement('div');label.textContent=k+(size?' · '+(size===2?'2×2':k==='碉堡'?'1×2':'1×1'):'');let desc=document.createElement('small');desc.textContent=costText(cost);label.append(document.createElement('br'),desc);r.append(label);
@@ -7283,7 +7326,7 @@ let tabs=row('');for(let k of station?[]:['随身','建筑'])btn(tabs,k,()=>craf
 function science(){
  popup('🌎 文明与科研');let n=G.own();
  if(!n)btn(row('建造基地后开启科研'),'建造',()=>craft('建筑'),'go');
- ages.forEach((name,i)=>{let r=row((n&&i<=n.age?'✓ ':'')+name+' · '+Object.entries(recipe).filter(([k,a])=>a[0]===i&&(k!=='军火库'||!s.coop&&s.lifeSim===1)).map(([k])=>k).join('、'));
+ ages.forEach((name,i)=>{let r=row((n&&i<=n.age?'✓ ':'')+name+' · '+Object.entries(recipe).filter(([k,a])=>a[0]===i&&(k!=='军火库'&&!wildHomeName(k)||!s.coop&&s.lifeSim===1)).map(([k])=>k).join('、'));
  if(n&&i===n.age+1)btn(r,'研究 · '+costText(G.research()),()=>{panel.close();doIt('research')},'go')});
  btn(box,'各国发展与外交',diplomacy)
 }
@@ -7408,7 +7451,7 @@ function locate(n){
  q.fillStyle='#67d5ff';q.beginPath();q.arc((p.x+.5)*z,(p.y+.5)*z,7,0,7);q.fill();box.append(m);row(wildGodActive()?'蓝点是观察点，旗帜是目的地。':'蓝点是你，旗帜是目的地。金线只表示方向。');if(wildGodActive())btn(box,'前往国家',()=>{panel.close();wildGodFollowCancel(false);wildCamera.cx=n.x+.5;wildCamera.cy=n.y+.5;wildCamera.zoom=1;wildCamera.follow=false;wildGodObserveCamera();wildGodRender(true)},'go');btn(box,'国家详情',()=>details(n))
 }
 function fieldText(o){return o.crop==='生长'?'小麦 · 还需 '+Math.max(0,o.ready-s.t)+' 回合':o.crop==='成熟'?'小麦已成熟，等待收割':o.crop==='荒地'?'等待开垦':'已开垦，等待播种'}
-function residenceLabel(o){const h=o.residence;if(!h)return '';return (h.kind==='shelter'?'临时安置':h.kind==='private'?'私人住宅':'公共住宅')+' · '+h.members.length+'/'+(h.kind==='shelter'?20:12+4*h.extend)+' 床位'+(s.lifeSim===1?' · 屋内 '+s.units.filter(u=>u.hp>0&&u.restHouse===o.id).length+' 人':'')+(h.owner?' · 房主 '+(s.units.find(u=>u.id===h.owner&&u.hp>0)?.nick||'#'+h.owner):'')}
+function residenceLabel(o){const h=o.residence;if(!h)return '';return (h.kind==='shelter'?'临时安置':h.kind==='private'?'私人住宅':'公共住宅')+' · '+o.name+' · '+h.members.length+'/'+wildResidenceCapacity(o)+' 床位'+(s.lifeSim===1?' · 屋内 '+s.units.filter(u=>u.hp>0&&u.restHouse===o.id).length+' 人':'')+(h.owner?' · 房主 '+(s.units.find(u=>u.id===h.owner&&u.hp>0)?.nick||'#'+h.owner):'')}
 function residenceOf(id,nation){return s.units.find(b=>b.hp>0&&b.nation===nation&&b.residence?.members.includes(id))}
 function citizenSheet(o){
  const b=o.bio;
@@ -7484,10 +7527,10 @@ function details(n){
   row('累计收麦 '+n.harvest+'　烘焙 '+n.baked+'　装备 '+n.forged+'　自然死亡 '+n.deaths);
   row('民心 '+(n.support??'—')+'　执政官 '+(n.minister||'待任命')+'　国库 '+n.budget+'　税收 '+n.tax);
   if(n.housingStats){const h=n.housingStats,req=n.housingRequest;
-   row('住宅 '+h.public+' 公共 / '+h.private+' 私人 · 永久入住 '+h.permanent+' · 首都暂住 '+h.temporary+' · 无床位 '+h.homeless);
+   row('住宅 '+h.public+' 公共 / '+h.private+' 私人 · 永久入住 '+h.permanent+' · 临时住所（首都/帐篷） '+h.temporary+' · 无床位 '+h.homeless);
    btn(box,'住房申请 · '+h.waiting+' 户',()=>{council(n.name+' · 居民住房');back();
     row(h.families+' 个家庭 · 实际床位 '+h.capacity+' · 居住需求为家庭提出，工程师按建材与国策施工');
-    if(req){row('当前申请 #'+req.applicant+' · '+req.count+' 人 · '+(req.extend?'扩建':'新建')+' · '+(req.kind==='private'?'个人出资 '+req.fee+' 金':'公共安置'));const cost=req.extend?{木材:2,草:2}:recipe.帐篷[1];if(Object.entries(cost).some(([k,v])=>(n.goods[k]||0)<v))row('暂缺建材 · '+Object.entries(cost).map(([k,v])=>k+' '+(n.goods[k]||0)+'/'+v).join('、'))}
+    if(req){row('当前申请 #'+req.applicant+' · '+req.count+' 人 · '+(req.extend?'扩建':'新建')+' · '+(req.kind==='private'?'个人出资 '+req.fee+' 金':'公共安置'));const cost=recipe.居民住宅[1];if(Object.entries(cost).some(([k,v])=>(n.goods[k]||0)<v))row('暂缺建材 · '+Object.entries(cost).map(([k,v])=>k+' '+(n.goods[k]||0)+'/'+v).join('、'))}
     const list=s.units.filter(b=>b.hp>0&&b.nation===n.id&&b.residence);
     function page(i){council(n.name+' · 居住建筑');back();row('实有 '+list.length+' 处住所');
      for(const b of list.slice(i*25,i*25+25)){row('('+b.x+', '+b.y+') · '+residenceLabel(b));row('居民 '+b.residence.members.map(id=>'#'+id).join('、'))}
@@ -7757,7 +7800,7 @@ async function boot(){
 for(const [name,url] of [['martialPunch','duel/punch_blue.webp']]){
  const im=new Image();im.decoding='async';im.src=url;images[name]=im;im.decode().catch(()=>{})
 }
-await Promise.all(Object.entries({terrain:'wild-ground.webp',art:'wild.webp',battleArmor:'icons/iron-armor.webp',biome:'wild-biome-15497034d6712bf6.webp',ind:'icons/industry.webp',...Object.fromEntries(['tank','core','steam','factory'].map(n=>[n,'icons/large/'+n+'.webp']))}).map(async([k,url])=>{let im=new Image();im.src=url;await im.decode();images[k]=im}));wildSnowWarm();
+await Promise.all(Object.entries({terrain:'wild-ground.webp',art:'wild.webp',residence:'wild-residences.png',battleArmor:'icons/iron-armor.webp',biome:'wild-biome-15497034d6712bf6.webp',ind:'icons/industry.webp',...Object.fromEntries(['tank','core','steam','factory'].map(n=>[n,'icons/large/'+n+'.webp']))}).map(async([k,url])=>{let im=new Image();im.src=url;await im.decode();images[k]=im}));wildSnowWarm();
 images.quantum=document.createElement('canvas');images.quantum.width=1024;images.quantum.height=512;
  let cq=images.quantum.getContext('2d');sprite(cq,'ind2',0,0,512);cq.drawImage(images.factory,512,0,512,512,512,0,512,512);
  sound.init();loadGame();wildRoomRegister();$('civil').onclick=science;
