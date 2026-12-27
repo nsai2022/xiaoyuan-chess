@@ -1,4 +1,4 @@
-/*! nsai2022 · 荒野求生 0.16.0-rc4 · 免费游玩，禁止商用及倒卖 */
+/*! nsai2022 · 荒野求生 0.16.0-rc5 · 免费游玩，禁止商用及倒卖 */
 (()=>{"use strict";const WILD_GOD_WORKER=typeof WorkerGlobalScope!=="undefined"&&typeof self!=="undefined"&&self instanceof WorkerGlobalScope;if(!WILD_GOD_WORKER&&typeof location!=="undefined" && (location.origin!=="https://nsai2022.github.io"||location.pathname!=="/xiaoyuan-chess/wild.html"||window.top!==window.self)){document.getElementById("info").textContent="请从 nsai2022.github.io/xiaoyuan-chess/ 进入官方游戏";return}
 const Jo=new Map();
 function Yo(t, e = M) {
@@ -2277,14 +2277,14 @@ function mobilize(n,a,people,physical,threats){
  plan.fit=Math.min(district,n.districtFit||0);
  formCompanies(n,a,physical)
 }
-const PEOPLE_MAX=5000;
+const PEOPLE_MAX=1000;
 function censusSize(n){return n.civic?n.civic.adults+n.civic.children:(n.pop||0)}
 // Each citizen in a residential district has a persistent number, date of birth, parents,
 // health debt, satiety and work/food account. No population multiplier or random death roll.
 function districtLife(n,people,spawn){
  const t=s.t,rows=n.homes??=[],g=n.goods;
  let living=[],parents=[],children=0,labor=0,youngest=new Map(),active=people.length;
- const pooled=[],hungry=[],petitioners=new Set(n.petition?.stage==='strike'||n.petition?.stage==='occupied'?n.petition.signers:[]);
+ let promotions=0;const pooled=[],hungry=[],petitioners=new Set(n.petition?.stage==='strike'||n.petition?.stage==='occupied'?n.petition.signers:[]);
  for(const line of rows){
   const r=line.split(',').map(Number),age=wildBioAge(s,r[1]),h=wildHash(s.seed,r[0],r[1],19);
   r[2]=Math.max(0,r[2]-3);
@@ -2302,7 +2302,7 @@ function districtLife(n,people,spawn){
  }
  for(const r of pooled){
   const age=wildBioAge(s,r[1]);
-  if(people.length<36&&age>=24&&spawn(r))continue;
+  if(people.length<PEOPLE_MAX&&promotions<16&&spawn(r)){promotions++;continue;}
   if(age<24){children++;youngest.set(wildBioMature(s,r[1]),(youngest.get(wildBioMature(s,r[1]))||0)+1)}
   else{
    if(age<74){parents.push(r);if(r[2]>0&&living.length>=(n.defence?.district||0)&&!petitioners.has(r[0])){labor++;r[6]++}}
@@ -2315,7 +2315,7 @@ function districtLife(n,people,spawn){
  n.homes=living;n.labor=labor;n.districtFit=parents.length-grown.length;n.bornTotal??=0;
  // Families may have children even when the treasury is empty. Only the national population ceiling stops births.
  n.fertility=now>=PEOPLE_MAX?0:(n.fertility||0)+(parents.length>=2?parents.length*.057/yearTurns:0);
- const births=Math.min(PEOPLE_MAX-now,Math.floor(n.fertility));n.fertility-=births;
+ const births=Math.max(0,Math.min(PEOPLE_MAX-now,Math.floor(n.fertility)));n.fertility-=births;
  let birthsHere=0;
  if(parents.length>=2&&births>0){
   const physical=new Map(people.map(u=>[u.id,u])),used=new Set();
@@ -2328,11 +2328,10 @@ function districtLife(n,people,spawn){
       (a[4]&&(a[4]===b[4]||a[4]===b[5]))||(a[5]&&(a[5]===b[4]||a[5]===b[5])))continue;
     const A=physical.get(a[0]),B=physical.get(b[0]);
     if(A?.bio.spouse&&A.bio.spouse!==b[0]||B?.bio.spouse&&B.bio.spouse!==a[0])continue;
-    const baby=A&&B&&(people.length<42||A.name==='国王'||B.name==='国王')&&spawn(null,[A,B]);
-    if(!baby){
-     living.push([++s.id,t,75,0,a[0],b[0],0,0].join(','));children++;
-     youngest.set(t+24*yearTurns,(youngest.get(t+24*yearTurns)||0)+1)
-    }
+    // New children are actual residents, not a second abstract population.
+    // When a legal tile is unavailable, defer this birth without creating phantom people.
+    const baby=A&&B&&spawn(null,[A,B]);
+    if(!baby)continue;
     if(A&&B){for(const [parent,v] of [[A,B],[B,A]]){
      parent.bio.spouse=v.id;parent.bio.partner=v.nick;parent.bio.mood=Math.min(100,parent.bio.mood+3);
      remember(parent,'与'+v.nick+'迎来'+(baby?.nick||'孩子 #'+s.id))
@@ -2343,7 +2342,7 @@ function districtLife(n,people,spawn){
  }
  n.bornTotal+=birthsHere;n.births=birthsHere;
  n.pop=people.length+living.length;
- n.birth=n.pop===PEOPLE_MAX?'已达 5000 人，仍会老去和更替':'本轮出生 '+birthsHere+' 人 · 累计出生 '+n.bornTotal;
+ n.birth=n.pop>PEOPLE_MAX?'旧存档超出1000人，暂停新增，等待自然人口变化':n.pop===PEOPLE_MAX?'已达 1000 人，仍会老去和更替':'本轮出生 '+birthsHere+' 人 · 累计出生 '+n.bornTotal;
  if(n.civic){
   const c=n.civic;c.last=t;
   for(const u of people)if(u.name==='孩子'){children++;youngest.set(u.adult,(youngest.get(u.adult)||0)+1)}
@@ -2649,9 +2648,21 @@ function settlement(n,occ,units){
  const addGoods=(k,v)=>g[k]=(g[k]||0)+v;
  const has=cost=>Object.entries(cost).every(([k,v])=>(g[k]||0)>=v),pay=cost=>{for(const [k,v] of Object.entries(cost))addGoods(k,-v)};
  const occAt=(x,y)=>occ.get(key(x,y))||naturalAt(x,y);
- const free=(x,y)=>x>0&&y>0&&x<N-1&&y<N-1&&![5,6,9].includes(tile(x,y))&&!occAt(x,y);
+ const walkable=new Map();
+ const landAt=(x,y)=>{if(x<=0||y<=0||x>=N-1||y>=N-1)return false;const k=key(x,y);if(!walkable.has(k))walkable.set(k,![5,6,9].includes(tile(x,y)));return walkable.get(k)};
+ const free=(x,y)=>landAt(x,y)&&!occAt(x,y);
  const ring=function*(r){for(let y=n.y-r;y<=n.y+r;y++)for(let x=n.x-r;x<=n.x+r;x++)if(Math.max(Math.abs(x-n.x),Math.abs(y-n.y))===r)yield [x,y]};
- const spot=()=>{for(let a=0;a<2;a++)for(let r=2;r<=7;r++)for(const [x,y] of ring(r))if((a||((x+y)%2===0&&x!==n.x&&y!==n.y))&&free(x,y)&&!n.projects.some(p=>cells(p).some(([i,j])=>i===x&&j===y)))return [x,y]};
+ // Select a real free tile, expanding beyond the old 7-cell spawn ring.
+ // Reuse the cursor for multiple births/conversions in one simulation step.
+ const spawnLimit=Math.min(N-1,Math.max(7,Math.ceil(Math.sqrt(Math.min(PEOPLE_MAX,people.length+(n.homes?.length||0)+16))*2)+4));
+ const spawnSites=(function*(){for(let r=2;r<=spawnLimit;r++)for(const [x,y] of ring(r))yield [x,y]})();
+ const spot=()=>{for(let item=spawnSites.next();!item.done;item=spawnSites.next()){const [x,y]=item.value;
+  if(x<=0||y<=0||x>=N-1||y>=N-1||!free(x,y))continue;
+  const owner=s.claims?.[key(x,y)];if(owner&&owner!==n.id)continue;
+  if(!owner&&s.nations.some(m=>m!==n&&!m.fallen&&Math.max(Math.abs(x-m.x),Math.abs(y-m.y))<Math.max(Math.abs(x-n.x),Math.abs(y-n.y))))continue;
+  if(n.projects.some(p=>cells(p).some(([i,j])=>i===x&&j===y)))continue;
+  return [x,y]
+ }};
  const born=(job,parents=[])=>{
   const pos=spot();if(!pos)return;
   const u=recruit(n,job,...pos);if(c)u.civicResident=true;
@@ -2678,7 +2689,7 @@ function settlement(n,occ,units){
   if(u.armyMember){const m=army?.members.find(m=>m.id===u.id);if(m)m.bio=b}
  }
  const vacancies=()=>jobs.filter((k,i)=>people.filter(u=>!u.armyMember&&u.name===k).length<jobs.slice(0,i+1).filter(v=>v===k).length);
- for(let i=0;i<5&&people.length<512;i++){
+ for(let i=0;i<5&&people.length<PEOPLE_MAX;i++){
   const q=n.residentsLeft?'residentsLeft':n.youngLeft?'youngLeft':n.settlers?'settlers':'';
   if(!q||!born(q==='youngLeft'?'孩子':vacancies()[0]||'工人'))break;n[q]--
  }
@@ -2701,9 +2712,10 @@ function settlement(n,occ,units){
  districtLife(n,people,(r,pair)=>{
   if(!r)return born('孩子',pair);
   const pos=spot();if(!pos)return false;
-  const u={id:r[0],x:pos[0],y:pos[1],npc:true,name:vacancies()[0]||jobs[r[0]%jobs.length],origin:pos,nation:n.id,hp:20,max:20,parents:r.slice(4,6),family:r.slice(4,6).map(id=>people.find(o=>o.id===id)?.nick||'#'+id)};
+  const child=wildBioAge(s,r[1])<24;
+  const u={id:r[0],x:pos[0],y:pos[1],npc:true,name:child?'孩子':vacancies()[0]||jobs[r[0]%jobs.length],origin:pos,nation:n.id,hp:20,max:20,parents:r.slice(4,6),family:r.slice(4,6).map(id=>people.find(o=>o.id===id)?.nick||'#'+id)};
   if(c)u.civicResident=true;
-  const b=citizen(u,n);b.born=r[1];b.full=r[2];b.wear=r[3]/10;b.work=r[6];b.share=r[7];b.grievance=r[8]||0;b.life=80+wildHash(s.seed,r[0],r[1],19)%31;b.sex=wildHash(s.seed,r[0],r[1],2)%2?'女':'男';attributes(b);
+  const b=citizen(u,n);b.born=r[1];b.full=r[2];b.wear=r[3]/10;b.work=r[6];b.share=r[7];b.grievance=r[8]||0;if(child){u.born=r[1];u.adult=wildBioMature(s,r[1])}b.life=80+wildHash(s.seed,r[0],r[1],19)%31;b.sex=wildHash(s.seed,r[0],r[1],2)%2?'女':'男';attributes(b);
   people.push(u);s.units.push(u);occ.set(key(...pos),u);return true
  });
  if(c)c.cityRadius=Math.min(12,Math.max(c.radius,5+Math.floor(n.pop/9)+n.age));
@@ -2715,7 +2727,7 @@ function settlement(n,occ,units){
  const bin=base||n;
  const moved=new Set();
  const yielding=(x,y)=>{const o=occAt(x,y);return !!(o?.bio&&o.nation===n.id&&!o.armyMember&&!moved.has(o.id))};
- const pathClear=(x,y)=>free(x,y)||yielding(x,y);
+ const pathClear=(x,y)=>{const o=occAt(x,y);return o?!!(o.bio&&o.nation===n.id&&!o.armyMember&&!moved.has(o.id)):landAt(x,y)};
  
  function paid(u,what){const b=u.bio;b.work++;b.paid++;
   b.mood=Math.min(100,b.mood+1);
@@ -2894,17 +2906,25 @@ function settlement(n,occ,units){
    u.load={面包:u.flour*3};paid(u,'烘焙 '+u.load.面包+' 个面包');n.baked+=u.load.面包;u.flour=0
   }
  }
+ let gatherCandidates=null;
+ function gatherList(){if(gatherCandidates)return gatherCandidates;gatherCandidates=[];
+  for(let r=2;r<=radius+4;r++)for(const [x,y] of ring(r)){
+   if(x<1||y<1||x>=N-1||y>=N-1)continue;
+   const a=occAt(x,y),res=drops[a?.name]?.[0];
+   if(a?.resource&&!a.plantedBy&&res&&owned(x,y))gatherCandidates.push({x,y,id:a.id,res})
+  }return gatherCandidates
+ }
  function gather(u,wood){
   let k=wood?g.草<6?'草':'木材':g.石头<6?'石头':g.铁矿石<9?'铁矿石':(g.紫水晶||0)<4?'紫水晶':'铁矿石';
   if((g[k]||0)>48){u.bio.job='库存充足';return}
   if(!u.tree&&(u.search||0)<=t){
    let fallback;
-   search:for(let r=2;r<=radius+4;r++)for(const [x,y] of ring(r)){
-    if(x<1||y<1||x>=N-1||y>=N-1)continue;
-    const a=occAt(x,y),res=drops[a?.name]?.[0];
-    if(!a?.resource||a.plantedBy||!owned(x,y)||!res||reserved(x,y)||tile(x,y)===7||a.id===u.avoid)continue;
-    if(res===k){u.tree={x,y,id:a.id};break search}
-    if(!fallback&&(wood?['木材','草']:['铁矿石','紫水晶','石头']).includes(res)&&(g[res]||0)<32)fallback={x,y,id:a.id}
+   for(const {x,y,id,res} of gatherList()){
+    if(id===u.avoid||res!==k&&(fallback||!(wood?['木材','草']:['铁矿石','紫水晶','石头']).includes(res)||(g[res]||0)>=32))continue;
+    const a=occAt(x,y);
+    if(!a?.resource||a.hp<=0||a.id!==id||a.plantedBy||reserved(x,y)||tile(x,y)===7)continue;
+    if(res===k){u.tree={x,y,id};break}
+    if(!fallback)fallback={x,y,id}
    }
    u.tree??=fallback;u.search=t+9
   }
@@ -3393,7 +3413,7 @@ function godPlace(name,x,y){
  const item=godCatalog().find(k=>k.name===name);if(!item)return '不支持放置该对象';
  if((item.category==='动物'||item.category==='Boss'||item.category==='人口')&&s.units.filter(o=>o.godPlaced&&o.hp>0&&(o.enemy||o.npc)).length>=64)return '主动放置活动生物已达64个，保留世界推演预算';
  if(!Number.isSafeInteger(x)||!Number.isSafeInteger(y)||x<1||y<1||x+item.width>=N||y+item.height>=N)return '目标超出世界边界';
- if(s.units.filter(o=>o.id>=0&&o.hp>0).length>=11000)return '世界对象过多，暂不支持更多放置';
+ if(s.units.filter(o=>o.id>=0&&o.hp>0).length>=(s.lifeSim===1?63000:11000))return '世界对象过多，暂不支持更多放置';
  if(s.units.filter(o=>o.godPlaced&&o.hp>0).length>=512)return '本世界主动放置对象已达512个，请等待生态演变';
  for(let j=y;j<y+item.height;j++)for(let i=x;i<x+item.width;i++)if(!godVacant(i,j))return '需要合法空陆地，不能覆盖已有对象';
  if((item.category==='动物'||item.category==='植物')&&tile(x,y)===7)return '道路上不能生成动植物';
@@ -3406,9 +3426,9 @@ function godPlace(name,x,y){
  }else if(name==='居民'){
   const n=s.nations.filter(n=>!n.fallen&&dist(n,{x,y})<=12).sort((a,b)=>dist(a,{x,y})-dist(b,{x,y}))[0];if(!n)return '居民需要邻近一个国家';
   let job='农民';
-  if(n.civic){if(n.civic.adults+n.civic.children>=5000)return '该国已达5000人';
+  if(n.civic){if(n.civic.adults+n.civic.children>=(s.lifeSim===1?PEOPLE_MAX:5000))return '该国已达'+(s.lifeSim===1?PEOPLE_MAX:5000)+'人';
    n.civic.adults++;add(job,x,y,6,{nation:n.id,npc:true,origin:[x,y],civicResident:true,godPlaced:true})
-  }else{if(rollCall(n).open<=0)return '该国岗位已满';job=rollCall(n).free[0]||job;const u=recruit(n,job,x,y);u.godPlaced=true}
+  }else{if(s.lifeSim===1){if((n.pop||0)>=PEOPLE_MAX)return '该国已达1000人';const u=recruit(n,job,x,y);u.godPlaced=true;n.pop=(n.pop||0)+1}else{if(rollCall(n).open<=0)return '该国岗位已满';job=rollCall(n).free[0]||job;const u=recruit(n,job,x,y);u.godPlaced=true}}
  }else if(name==='新国家'){
   if(s.nations.length>=48)return '国家数量已达48个';
   if(s.nations.some(n=>!n.fallen&&dist(n,{x,y})<10))return '与现有首都距离过近';
@@ -4149,11 +4169,11 @@ function wildGodValidate(s){
  try{
   const int=(v,l,h)=>Number.isSafeInteger(v)&&v>=l&&v<=h,obj=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
   const N=s?.world?.size||45,coord=(x,y)=>int(x,0,N-1)&&int(y,0,N-1),grid=a=>Array.isArray(a)&&a.length===45&&a.every(r=>Array.isArray(r)&&r.length===45&&r.every(v=>int(v,0,8)));
-  if(!obj(s)||s.godWorld?.v!==1||!coord(s.godWorld.x,s.godWorld.y)||Object.hasOwn(s,'coop')||Object.hasOwn(s,'p')||s.dev||s.dead||s.ap!==0||s.phase||s.armyRules!==1||s.ecoBalance!==undefined&&![1,2].includes(s.ecoBalance)||!int(s.seed,0,4294967295)||!int(s.rng,0,4294967295)||!int(s.t,0,100000000)||!int(s.id,1,Number.MAX_SAFE_INTEGER)||!Array.isArray(s.units)||s.units.length>12000||!Array.isArray(s.nations)||s.nations.length>48||!Array.isArray(s.log)||!Array.isArray(s.strikes)||!Array.isArray(s.history)||s.history.length>100)return false;
+  if(!obj(s)||s.godWorld?.v!==1||!coord(s.godWorld.x,s.godWorld.y)||Object.hasOwn(s,'coop')||Object.hasOwn(s,'p')||s.dev||s.dead||s.ap!==0||s.phase||s.armyRules!==1||s.ecoBalance!==undefined&&![1,2].includes(s.ecoBalance)||!int(s.seed,0,4294967295)||!int(s.rng,0,4294967295)||!int(s.t,0,100000000)||!int(s.id,1,Number.MAX_SAFE_INTEGER)||!Array.isArray(s.units)||s.units.length>(s.lifeSim===1?64000:12000)||!Array.isArray(s.nations)||s.nations.length>48||!Array.isArray(s.log)||!Array.isArray(s.strikes)||!Array.isArray(s.history)||s.history.length>100)return false;
   if(s.lifeYearTurns!==undefined&&(s.lifeSim!==1||s.lifeYearTurns!==5)||s.lifeAgeEpoch!==undefined&&(s.lifeYearTurns!==5||!int(s.lifeAgeEpoch,0,s.t)))return false;
   // Local sandbox saves are not subject to the 1 MiB multiplayer copy budget.
   // Bound parser work but allow several MiB of genuine sparse-world changes.
-  let nodes=0;function safe(v,d=0){if(++nodes>1500000||d>24)throw Error('存档过复杂');if(typeof v==='number'&&!Number.isFinite(v)||typeof v==='string'&&v.length>8192)throw Error('无效存档数据');if(Array.isArray(v)&&(v.length>12000||Object.keys(v).length!==v.length))throw Error('无效数组');if(v&&typeof v==='object')for(const k of Object.keys(v)){if(k.length>120||['__proto__','constructor','prototype'].includes(k))throw Error('无效键');safe(v[k],d+1)}}safe(s);
+  let nodes=0;function safe(v,d=0){if(++nodes>(s.lifeSim===1?10000000:1500000)||d>24)throw Error('存档过复杂');if(typeof v==='number'&&!Number.isFinite(v)||typeof v==='string'&&v.length>8192)throw Error('无效存档数据');if(Array.isArray(v)&&(v.length>(v===s.units&&s.lifeSim===1?64000:12000)||Object.keys(v).length!==v.length))throw Error('无效数组');if(v&&typeof v==='object')for(const k of Object.keys(v)){if(k.length>120||['__proto__','constructor','prototype'].includes(k))throw Error('无效键');safe(v[k],d+1)}}safe(s);
   if(s.world){
    if(!wildValidWorld(s.world,grid,coord)||!obj(s.world.delta)||!obj(s.world.terrain)||!obj(s.world.explored))return false;
    for(const [k,v] of Object.entries(s.world.terrain))if(!/^\d+$/.test(k)||!int(+k,0,N*N-1)||!int(v,0,s.world.geo===2?9:8))return false;
@@ -5463,6 +5483,14 @@ function wildPaintOverview(t,mx,my){
  c.save();c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;
  const px=(x)=>((x+.5-b.left)*72)*scaleX,py=(y)=>((y+.5-b.top)*72)*scaleY,unit=Math.max(1,c.canvas.width/Math.max(1,wildView.cw));
  const reserved=wildStrategicHudReservations(c);function mark(x,y,color,r){const a=px(x),f=py(y);if(a<0||f<0||a>c.canvas.width||f>c.canvas.height)return;reserved.push({x:a,y:f,r:r*unit});c.beginPath();c.arc(a,f,r*unit,0,Math.PI*2);c.fillStyle=color;c.fill();c.strokeStyle='#26323a';c.lineWidth=1.1*unit;c.stroke()}
+ if(s.lifeSim===1){
+  const colors=new Map(s.nations.map(n=>[n.id,n.color||'#f5f2e5'])),groups=new Map(),all=!!G.chunks?.allSeen();
+  const diameter=Math.max(1,Math.min(unit*2,72*scaleX,72*scaleY));
+  for(const o of s.units)if(o.hp>0&&o.npc&&o.bio&&o.x>=b.left&&o.x<b.right&&o.y>=b.top&&o.y<b.bottom&&(all||s.seen[key(o.x,o.y)])){
+   const color=colors.get(o.nation)||'#f5f2e5';if(!groups.has(color))groups.set(color,[]);groups.get(color).push(o)
+  }
+  for(const [color,list] of groups){c.fillStyle=color;c.beginPath();for(const o of list)c.rect(px(o.x)-diameter/2,py(o.y)-diameter/2,diameter,diameter);c.fill()}
+ }
  const politicalDots=wildPoliticalDots(c,political,px,py,unit,reserved);
  for(const o of s.units)if(o!==p&&o.hp>0&&(o.boss||o.name==='基地'&&!political?.nations.has(o.nation))&&s.seen[key(o.x,o.y)])mark(o.x,o.y,o.boss?'#ff7958':'#f6cc57',3);
  if(typeof G.armyOverview==='function'){
