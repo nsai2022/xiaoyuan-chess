@@ -1,0 +1,18 @@
+name: Verify isolated civilization candidate
+on:
+  push:
+    branches: ['candidate/civ-foundation-rc23-01']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 civ24/build.py && node --check candidate/game.js
+      - run: npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+      - run: CHROME_PATH="$(command -v google-chrome)" node civ24/browser.cjs
+      - run: node civ24/legacy.cjs && node civ24/check.cjs
