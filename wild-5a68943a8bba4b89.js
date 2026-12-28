@@ -1,4 +1,4 @@
-/*! nsai2022 · 荒野求生 0.16.0-rc16 · 免费游玩，禁止商用及倒卖 */
+/*! nsai2022 · 荒野求生 0.16.0-rc17 · 免费游玩，禁止商用及倒卖 */
 (()=>{"use strict";const WILD_GOD_WORKER=typeof WorkerGlobalScope!=="undefined"&&typeof self!=="undefined"&&self instanceof WorkerGlobalScope;if(!WILD_GOD_WORKER&&typeof location!=="undefined" && (location.origin!=="https://nsai2022.github.io"||location.pathname!=="/xiaoyuan-chess/wild.html"||window.top!==window.self)){document.getElementById("info").textContent="请从 nsai2022.github.io/xiaoyuan-chess/ 进入官方游戏";return}
 const Jo=new Map();
 function Yo(t, e = M) {
@@ -2020,7 +2020,7 @@ const shortPathLarge=(()=>{
     if(prior>=stamp&&prior<=stamp+g+1)continue;
     const dx=x-offsetX,dy=y-offsetY;
     const step=(((dx|dy)>>>0)<128&&travel[(dy<<7)+dx])||travelCost(x,y,k);
-    if(step===3||projectCells.size&&projectCells.has(k))continue;
+    if(step===3||projectCells.size&&projectCells.has(k)){searchCosts[k]=stamp;continue}
     const d=g+step;if(prior>=stamp&&prior<=stamp+d)continue;
     searchCosts[k]=stamp+d;
     const q=++count,dist=h(x,y);
