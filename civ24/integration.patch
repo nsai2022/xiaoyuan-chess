@@ -1,0 +1,555 @@
+--- rc23
++++ foundation
+@@ -1498,5 +1498,5 @@
+  return {weapon,base:baseDamage(),atk:weapon?devValue(({坦克:'tank',步枪:'rifle',铁矛:'ironSpear',木矛:'woodSpear'})[weapon]):baseDamage(),range:p.vehicle?5:weapon==='步枪'?4+Number(!!building('雷达')):weapon==='铁矛'?2:1,max:devValue('baseHP')+worn('钢盔')*5+worn('铁甲')*8+worn('外骨骼')*12+p.power*2}
+ }
+-function hit(o,d,attacker=source,internal=false){
++function hit(o,d,attacker=source,internal=false,effect=null){
+ if(o.hp<=0)return;
+ if(!s.coop&&attacker?.bio&&attacker!==o&&d>0){attacker.bio.xp++;attributes(attacker.bio);d=attacker.bio.attack}
+@@ -1526,5 +1526,10 @@
+  const loss=Math.min(o.hp,d);if(loss>0)godCapture.hits.push({from:source&&source!==o?{...source}:null,to:{...o},loss,dead:o.hp<=d});
+ }
+-if(o.build&&d>0)o.hurtAt=s.t;o.hp-=d;if(d>0&&livingWorld){if(attacker?.enemy&&!o.build)contact(attacker,o,d);const cause=impact(o,attacker,d)||0;experienceHit(o,attacker,d,internal,cause)}if(o.armyMember&&o.hp>0){const m=s.nations.find(n=>n.id===o.nation)?.army?.members.find(m=>m.id===o.id);if(m)m.hp=o.hp}if(o.hp>0)return;if(source?.npc&&(source.nation!=='home'||source.armyMember))o.nonPlayerKill=true;
++if(o.build&&d>0)o.hurtAt=s.t;o.hp-=d;if(d>0&&livingWorld){
++ if(effect&&attacker){
++  const country=s.nations.find(k=>k.id===o.nation);
++  o.damageCause=record(country,effect,attacker,o,Math.min(d,Math.max(0,o.hp+d)),o.damageCause,attacker.name+'烧伤'+o.name)
++ }
++ if(attacker?.enemy&&!o.build)contact(attacker,o,d);const cause=impact(o,attacker,d)||0;experienceHit(o,attacker,d,internal,cause)}if(o.armyMember&&o.hp>0){const m=s.nations.find(n=>n.id===o.nation)?.army?.members.find(m=>m.id===o.id);if(m)m.hp=o.hp}if(o.hp>0)return;if(source?.npc&&(source.nation!=='home'||source.armyMember))o.nonPlayerKill=true;
+ if(o.deposit)add(o.deposit.name,o.x,o.y,o.deposit.hp,{resource:true,max:o.deposit.max});
+ if(o.queue&&o.nation==='home')for(let t of o.queue)give(t.k,t.n);
+@@ -2299,5 +2304,5 @@
+  n.truce=s.t+24;
+  // No newly spawned capital: existing engineers must build one via the existing project scheduler.
+- realm.quota=splitInt(n.quota||0);n.quota-=realm.quota;transferProvinces(n,realm,c=>chosen.has(key(c.x,c.y)));s.nations.push(realm);record(realm,'独立',leader,n,moved);reformPopulation(n);reformPopulation(realm);
++ transferParcels(n,realm,q=>chosen.has(key(q.x,q.y)));realm.quota=splitInt(n.quota||0);n.quota-=realm.quota;transferProvinces(n,realm,c=>chosen.has(key(c.x,c.y)));s.nations.push(realm);record(realm,'独立',leader,n,moved);reformPopulation(n);reformPopulation(realm);
+  seatRuler(realm,moving);systemLaw(realm,moving);
+  civicPetitionLog(n,p,'部分居民建立'+realm.name+'，人口与土地完成移交');news(realm,'自治成立，工程师筹备首都',{kind:'found',other:n.id,petition:p.serial,cause:n.name+' 的居民提出自治并完成真实人口、领土移交',result:moved+' 名居民、'+chosen.size+' 格领土组成新国家；首领 '+leader.nick});
+@@ -2508,6 +2513,6 @@
+  const short=days<eta,starve=pop.filter(u=>u.bio.full<20).length/Math.max(1,pop.length);
+  const crowded=Np>Math.max(1,n.land)*.55,homes=n.housingStats&&n.housingStats.population===Np?n.housingStats.temporary+n.housingStats.homeless:Math.max(0,Np-(n.housing||20));
+- const sellers=s.nations.filter(m=>m.society&&merchantOpen(n,m)&&m!==n&&!m.fallen&&m.goods.面包>Math.max(12,m.pop*.75)&&!armyGroupEnemy(n,m)&&m.id!==n.war?.enemy).sort((a,b)=>(bad('多疑')?-1:1)*(Number(b.id===n.ally)-Number(a.id===n.ally))||dist(n,a)-dist(n,b));
+- const payment=sellers.length&&n.budget>=foreignQuote(sellers[0],'面包')?'金币':['木材','草','铁矿石','石头'].find(k=>(g[k]||0)>8);
++ const sellers=s.nations.filter(m=>marketKnown(n,m)&&quoteFrom(n,m,'面包')?.available!==false).sort((a,b)=>(bad('多疑')?-1:1)*(Number(b.id===n.ally)-Number(a.id===n.ally))||dist(n,a)-dist(n,b));
++ const payment=sellers.length&&n.budget>=(quoteFrom(n,sellers[0],'面包')?.price||3)?'金币':['木材','草','铁矿石','石头'].find(k=>(g[k]||0)>8);
+  const canTrade=!!(sellers.length&&payment&&workers('商人').length);
+  const losses=Math.max(0,(n.militaryDead||0)-(old?.deaths||0)),tired=Math.min(35,Math.max(0,(old?.fatigue||0)+(n.war?3:-4)+losses*30/Np));
+@@ -2594,8 +2599,9 @@
+  }
+  if(n.civilReliefUntil>s.t&&!emergency&&!enemy){percent=Math.min(percent,12);why='恢复民生'}
+- const target=size?Math.max(size>4?1:0,Math.round(size*percent/100)):0;
++ if(!enemy&&!pressure&&(scarce||!(n.budget>0)||size<=4)){percent=0;why='暂无威胁，优先保障民生'}
++ const target=Math.round(size*percent/100);
+  let last=n.defence?.count||0;
+  const count=Math.min(size,target>=last?Math.min(target,last+Math.max(1,Math.ceil(size*(emergency?1:.18)))):Math.max(target,last-Math.max(1,Math.ceil(size*.09))));
+- return {count,target,percent,why}
++ return {count,target,percent,why,emergency:!!emergency}
+ }
+ function mobilize(n,a,people,physical,threats){
+@@ -2604,7 +2610,24 @@
+  const plan=defencePlan(n,nearby),old=n.defence;n.defence=plan;
+  if(old?.why!==plan.why&&plan.percent>=30)news(n,plan.why+' · 目标 '+plan.percent+'%');
+- const existing=pop.filter(o=>o.armyMember&&o.name!=='国王'&&o.name!=='孩子'&&o.bio.age>=24);
++ const essentials=new Map();
++ for(const u of pop)if(!u.armyMember&&u.bio.age>=24&&['农民','厨师','医生','工程师'].includes(u.name)){
++  if(!essentials.has(u.name)||u.id<essentials.get(u.name))essentials.set(u.name,u.id)
++ }
++ const recruitable=u=>u.name!=='国王'&&u.name!=='孩子'&&u.bio.age>=24&&!u.bio.petition&&!wildSheltered(u)&&!u.carryChild;
++ const protectedDuty=u=>essentials.get(u.name)===u.id||committed(u)||u.freight;
++ if(plan.emergency&&plan.count>pop.filter(u=>recruitable(u)&&!carrying(u)).length){
++  const neighbors=new Map();
++  for(const u of pop)if(recruitable(u)&&!u.armyMember&&!carrying(u)&&!u.intent&&!u.freight)neighbors.set(key(u.x,u.y),u);
++  for(const u of pop)if(recruitable(u)&&u.load&&!u.armyMember){
++   for(const [dx,dy] of eight){
++    const r=neighbors.get(key(u.x+dx,u.y+dy));
++    if(r&&handover(n,u,r))break
++   }
++  }
++ }
++ const existing=pop.filter(o=>o.armyMember&&!carrying(o)&&o.name!=='国王'&&o.name!=='孩子'&&o.bio.age>=24);
+  for(const u of existing)u.enlistedAt??=s.t;
+- const troops=pop.filter(o=>o.name!=='国王'&&o.bio.age>=24&&o.name!=='孩子'&&(o.armyMember||!o.bio.petition&&!wildSheltered(o)&&!o.carryChild));
++ const existingSet=new Set(existing);
++ const troops=pop.filter(o=>!carrying(o)&&(existingSet.has(o)||recruitable(o)&&(plan.emergency||!protectedDuty(o))));
+  const score=u=>((u.civilJob||u.name)==='卫兵'?600:0)+(u.armyMember?350:0)+u.bio.intellect+u.bio.attack*10+(u.bio.gear.钢盔?40:0)+Math.min(30,u.bio.xp)-
+   (['厨师','医生','农民','工程师'].includes(u.civilJob||u.name)?230:0)+wildLearnedRisk(u.bio);
+@@ -2618,9 +2641,9 @@
+  const fighting=a.combat?.opponent===n.war?.enemy&&a.combat?.t===s.t-1;
+  const campaign=nearby||!!n.war&&!(a.state==='撤退'&&scarcity&&!fighting);
+- const demobPolicy=a.order==='auto'&&(n.truce>s.t||n.cabinet?.key==='peace'||n.cabinet?.key==='food'||scarcity||n.civilReliefUntil>s.t);
++ const demobPolicy=a.order==='auto'&&(!plan.target||n.truce>s.t||n.cabinet?.key==='peace'||n.cabinet?.key==='food'||scarcity||n.civilReliefUntil>s.t);
+  const duty=Math.min(troops.length,plan.count,Math.ceil(plan.count*pop.length/Math.max(1,n.pop)));
+  if(!campaign&&demobPolicy&&retain.size>duty){
+   const atHome=u=>s.claims?.[key(u.x,u.y)]===n.id||!s.claims&&dist(u,n)<=6;
+-  const eligible=existing.filter(u=>atHome(u)&&(u.civilJob!=='卫兵'||scarcity)).sort((u,v)=>Number(!!u.bio.leading)-Number(!!v.bio.leading)||value.get(u)-value.get(v)||u.id-v.id);
++  const eligible=existing.filter(u=>atHome(u)&&(u.civilJob!=='卫兵'||scarcity||!plan.target)).sort((u,v)=>Number(!!u.bio.leading)-Number(!!v.bio.leading)||value.get(u)-value.get(v)||u.id-v.id);
+   const release=retain.size-duty;
+   for(let i=0;i<release&&i<eligible.length;i++)retain.delete(eligible[i]);
+@@ -2629,5 +2652,5 @@
+  const released=new Set(existing.filter(u=>!retain.has(u)));
+  for(const u of troops)if(chosen.size<duty&&!released.has(u))chosen.add(u);
+- const district=Math.min(n.homes.length,Math.max(0,plan.count-chosen.size));
++ const district=Math.min(n.homes.length,n.districtFit||0,Math.max(0,plan.count-chosen.size));
+  let missing=Math.max(0,plan.count-district-chosen.size);
+  for(const u of troops)if(missing&&!chosen.has(u)&&!released.has(u)){chosen.add(u);missing--}
+@@ -2636,4 +2659,6 @@
+   if(chosen.has(u)){
+    if(!u.armyMember){
++    if(u.intent)remember(u,'入伍中断 · '+u.intent.goal);
++    delete u.intent;delete u.freight;delete u.deliveryTo;
+     u.civilJob=u.name;u.enlistedAt=s.t;delete u.civicResident;u.armyMember=true;u.name='卫兵';u.damage=b.attack;
+     delete u.route;physical.set(u.id,u);remember(u,'应征入伍 · '+plan.why)
+@@ -2645,13 +2670,14 @@
+   }
+  }
+- // A complete call-up includes command and noncombatant support, never puts children in frontline combat.
+- for(const u of pop)if(!chosen.has(u)&&missing>0){u.bio.support=true;u.bio.job=u.name==='国王'?'战时统筹':'避难与后勤';missing--}
++ // Unsupported demand remains vacant. Do not count a child or immobilise a courier.
+  const former=new Map(a.members.map((m,i)=>[m.id,i]));
+  a.members=Array.from(chosen,u=>({id:u.id,hp:u.hp,bio:u.bio}));
+- plan.front=chosen.size;plan.district=district;plan.count=Math.max(plan.count,plan.front+district);plan.support=Math.max(0,plan.count-plan.front-district);
++ plan.front=chosen.size;plan.district=district;plan.count=plan.front+district;plan.support=0;
+  plan.fit=Math.min(district,n.districtFit||0);
+  formCompanies(n,a,physical,former)
+ }
+ const PEOPLE_MAX=1000;
++// include ledger
++
+ // Authoritative deep worlds only. Stable IDs, bounded witnesses, no object pointers in saves.
+ const livingWorld=s.lifeSim===1&&!s.coop;
+@@ -2694,4 +2720,5 @@
+  if(l.petition)petitionRelease(l,l.petition);
+  delete l.petition;
++ transferParcels(l,w,()=>true);
+  for(const u of s.units)if(u.nation===l.id){
+   if(u.armyMember){u.name=u.civilJob||'卫兵';delete u.civilJob;delete u.enlistedAt;delete u.damage;if(u.bio){delete u.bio.leading;delete u.bio.captain;delete u.bio.rank}}u.nation=w.id;delete u.armyMember;delete u.route;delete u.street;delete u.plot;delete u.tree;
+@@ -2735,7 +2762,5 @@
+  const target=godNear(u,index,def.radius,b=>b.build&&def.targets.includes(b.name));
+  if(!target)return;
+- const n=s.nations.find(k=>k.id===target.nation);
+- target.damageCause=record(n,'灼烧',u,target,def.damage,target.damageCause,u.name+'烧伤'+target.name);
+- hit(target,def.damage,u)
++ hit(target,def.damage,u,false,'灼烧')
+ }
+ function contact(u,v,loss){
+@@ -2841,5 +2866,11 @@
+   const age=wildBioAge(s,r[1]),h=wildHash(s.seed,r[0],r[1],19);
+   if(r[2]===0){r[3]+=55;wildCompactExperience(r,12,t)}else if(r[2]<18)r[3]+=4/yearTurns;
+-  if(10*age+r[3]>=10*(80+h%31)){n.deaths++;continue}
++  if(10*age+r[3]>=10*(80+h%31)){
++   n.deaths++;
++   archiveResident(n,{id:r[0],nick:'#'+r[0],age,job:'街区居民',t,
++    why:age>=80+h%31?'衰老':'长期健康损耗',parents:r.slice(4,6),heir:'无独立财产记录',
++    full:r[2],wear:r[3]/10,life:80+h%31});
++   continue
++  }
+   if(r[2]<=70&&!food.fed.has(r[0]))hungry.push(r);
+   pooled.push(r)
+@@ -3084,8 +3115,5 @@
+  if(!u.bio||u.bio.closed)return;
+  const b=u.bio;b.closed=true;
+- if(u.expeditionRations){const qty=u.expeditionRations;if(s.claims?.[key(u.x,u.y)]===n.id){n.goods.面包=(n.goods.面包||0)+qty;record(n,'遗粮归仓',u,n,qty,0,'阵亡居民遗粮')}else record(n,'军粮损失',u,u,qty,0,'远征人员死亡遗失');delete u.expeditionRations;delete u.expeditionPeer}
+- if(u.freight?.qty){adjust(n.goods,u.freight.k,u.freight.qty);
+-  const buyer=n.towns?.find(c=>c.id===u.freight.to);
+-  if(buyer)buyer.till+=u.freight.fee;else n.budget+=u.freight.fee;record(n,'遗货归仓',u,n,u.freight.qty,u.freight.origin,u.freight.k);delete u.freight}
++ depositLoss(n,u);
+  const list=kin?(kin.children.get(u.id)||[]):pop,knownParents=[];
+  const eligible=a=>a.hp>0&&a.id!==u.id&&a.bio;
+@@ -3099,7 +3127,5 @@
+  for(const a of heirs){a.bio.mood=Math.max(0,a.bio.mood-12);if(a.bio.spouse===u.id)delete a.bio.spouse;remember(a,u.nick+'离世');experience(a,'bereavement',8,u.id,2)}for(const a of knownParents)if(!heirs.includes(a))experience(a,'bereavement',8,u.id,2);
+  for(const [k,v] of Object.entries(b.gear)){if(armoryItem(k)&&v>0){const id=armor[k]&&v<armor[k]?k+'#'+v:k;armoryDeposit(n,id,1)}else if(v===(armor[k]||1))n.goods[k]=(n.goods[k]||0)+1;}
+- if(u.flour)n.goods.小麦=(n.goods.小麦||0)+u.flour;
+- if(u.load)for(const [k,v] of Object.entries(u.load))armoryDeposit(n,k,v);
+- if(u.armyMember)n.militaryDead=(n.militaryDead||0)+1;n.archive??=[];n.archive.unshift({id:u.id,nick:u.nick,age:b.age,job:u.name,t:s.t,why:reason,parents:u.parents||[],heir:inheritor?.nick||'国库'});if(n.archive.length>80)n.archive.pop()
++ if(u.armyMember)n.militaryDead=(n.militaryDead||0)+1;archiveResident(n,{id:u.id,nick:u.nick,age:b.age,job:u.name,t:s.t,why:reason,parents:u.parents||[],heir:inheritor?.nick||'国库',full:b.full,wear:b.wear,life:b.life})
+ }
+ function citizen(u,n,child=false,parents=[],compact=false){
+@@ -3388,4 +3414,5 @@
+ }
+ function accrueWage(n,u,shift=false){
++ if(u.bio.lastWork===s.t)return;
+  const wageMode=civicValue(n,'wage');if(wageMode===0)return;
+  const b=u.bio,skill=!shift&&['医生','工匠','铁匠','工程师','厨师'].includes(u.name)&&b.work>=12&&b.intellect>=90;
+@@ -3414,5 +3441,6 @@
+   const b=u.bio;if(!b.wageDue||available<=0)continue;
+   const pay=Math.min(b.wageDue,available,pass===0?1:2);
+-  b.wageDue-=pay;n.budget-=pay;available-=pay;b.coin+=pay;b.lastPay=s.t;moneyFlow(n,'wages',pay);
++  if(!settle([[n,'budget',b,'coin',pay]]))continue;
++  b.wageDue-=pay;available-=pay;b.lastPay=s.t;moneyFlow(n,'wages',pay);
+   const divisor=[0,8,5,4][civicValue(n,'tax')];
+   if(divisor&&!(n.taxReliefUntil>s.t)){
+@@ -3451,14 +3479,4 @@
+  const base=k==='紫水晶'?4:k==='铁矿石'||k==='皮革'?2:1,stock=n.goods?.[k]||0;
+  return base+(stock<12?1:0)
+-}
+-function coinTrade(buyer,seller,k,want){
+- const price=foreignQuote(seller,k),reserve=k==='面包'?Math.max(4,Math.ceil(seller.pop*.5)):6;
+- const qty=Math.max(0,Math.min(want,Math.floor((seller.goods?.[k]||0)-reserve),Math.floor(buyer.budget/price)));
+- if(!qty||buyer===seller||buyer.fallen||seller.fallen)return null;
+- const cost=qty*price;
+- buyer.budget-=cost;seller.budget=(seller.budget||0)+cost;
+- seller.goods[k]-=qty;buyer.goods[k]=(buyer.goods[k]||0)+qty;
+- moneyFlow(buyer,'imports',cost);moneyFlow(seller,'exports',cost);record(buyer,'进口',seller,buyer,qty,0,k+' · '+cost+' 金');
+- return {qty,cost,price}
+ }
+ function eatBread(n,u,g,region=null){
+@@ -3498,4 +3516,17 @@
+  for(const r of rows)r[2]=Math.max(0,r[2]-3);
+  emergencyFood(n,pop,g,rows,fed);
++ // The same ration policy applies to physically held domestic food.
++ // Do not break a foreign mandate, freight seal or a pending recovery.
++ if(!(g.面包>0))for(const u of pop){
++  if(!u.load?.面包||u.contract||u.freight||u.recovered||u.hp<=0||u.bio.full>0||u.bio.last===s.t)continue;
++  if(!eatBread(n,u,u.load))continue;
++  const parent=u.cause||0;
++  if(!u.load.面包){
++   delete u.load.面包;
++   if(!Object.keys(u.load).length){delete u.load;delete u.deliveryTo;delete u.intent;delete u.cause}
++  }
++  const receipt=record(n,'途中进食',u,u,1,parent,'面包 · 应急口粮');
++  if(u.load)u.cause=receipt
++ }
+  return {rows,fed}
+ }
+@@ -3701,5 +3732,5 @@
+ }
+ const townCells=new Array(16384),townGround=new Uint8Array(16384);
+-function runSettlement(n,occ,units){let socialIndex=null;
++function runSettlement(n,occ,units){let socialIndex=null,working=null;
+  townGround.fill(0);townCells.fill(undefined);
+  const ox=n.x-64,oy=n.y-64;
+@@ -3728,5 +3759,5 @@
+  const mark=(a,b)=>{n.plan={goal:a,why:b,t};n.records??=[];n.records.unshift(n.plan);n.records.length=Math.min(n.records.length,8)};
+  const log=v=>{n.ledger??=[];n.ledger.unshift(t+' · '+v);n.ledger.length=Math.min(n.ledger.length,14)};
+- const addGoods=(k,v)=>g[k]=(g[k]||0)+v;
++ const addGoods=(k,v)=>adjust(g,k,v);
+  const has=cost=>Object.entries(cost).every(([k,v])=>(g[k]||0)>=v),pay=cost=>{for(const [k,v] of Object.entries(cost))addGoods(k,-v)};
+  const occAt=(x,y)=>occ.get(key(x,y))||naturalAt(x,y);
+@@ -3884,5 +3915,8 @@
+  const owned=(x,y)=>{const k=key(x,y);if(ownerMemo.has(k))return ownerMemo.get(k);const claim=s.claims?.[k],d=near(x,y),ok=claim?claim===n.id:s.nations.every(m=>{if(m===n||m.fallen)return true;const v=Math.max(Math.abs(x-m.x),Math.abs(y-m.y));return v>d||v===d&&m.id>n.id});ownerMemo.set(k,ok);return ok};
+  const zone=(x,y)=>y<n.y?'industry':x<n.x?'farm':'home';
+- const bin=base||n;
++ // If the building falls, survivors retain custody of stock at the old site.
++ // No access to the former national store from a distant worksite.
++ const remnants={x:n.x,y:n.y,id:n.id,nation:n.id,hp:1,name:'原址物资'};
++ const bin=base||atSite('仓库')||remnants;
+  const sharedTails=new Map(),moved=new Set(),residentById=new Map(people.map(u=>[u.id,u])),houseById=new Map(housing.houses.map(h=>[h.id,h]));
+  const getHouse=u=>housing.at.get(u.id);
+@@ -3961,6 +3995,8 @@
+   if(f.qty&&t>f.until+24&&u.blocked>=3){
+    if(goto(u,bin,'道路阻断 · 运回国库')){
+-    adjust(g,k,f.qty);if(b)b.till+=f.fee;else n.budget+=f.fee;
+-    record(n,'退运',u,bin,f.qty,f.origin,k);delete u.freight
++    const {qty,fee}=f,legs=[[f,'qty',g,k,qty]];
++    if(fee)legs.push([f,'fee',b||n,b?'till':'budget',fee]);
++    if(!settle(legs))return true;
++    delete u.freight;delete u.intent;record(n,'退运',u,bin,qty,f.origin,k)
+    }
+    return true
+@@ -3972,13 +4008,13 @@
+    if(q<=0||price<=cost){delete u.freight;return false}
+    // Buyer escrows the invoice. Pay source now; fee follows the goods.
+-   if(b)b.till-=price*q;else n.budget-=price*q;
+-   if(a)a.till+=cost*q;else n.budget+=cost*q;
+-   adjust(pantry(a),k,-q);f.qty=q;f.fee=(price-cost)*q;
++   const buyer=b||n,account=b?'till':'budget';
++   if(!settle([[buyer,account,a||n,a?'till':'budget',cost*q],[buyer,account,f,'fee',(price-cost)*q],[pantry(a),k,f,'qty',q]])){delete u.freight;return false}
+    f.origin=record(n,'装运',u,stopFor(a),q,(a||n).lastLot?.[k]||0,k);return true
+   }
+   const dest=b&&stopFor(b)?b:null;
+   if(goto(u,stopFor(dest),'运送'+k+'至'+(dest?.name||'首都'))){
+-   adjust(pantry(dest),k,f.qty);u.bio.coin+=f.fee;
+-   ((dest||n).lastLot??={})[k]=record(n,'交货',u,stopFor(dest),f.qty,f.origin,k+' · 运费 '+f.fee+' 金');
++   const {qty,fee}=f;
++   if(!settle([[f,'qty',pantry(dest),k,qty],[f,'fee',u.bio,'coin',fee]]))return true;
++   ((dest||n).lastLot??={})[k]=record(n,'交货',u,stopFor(dest),qty,f.origin,k+' · 运费 '+fee+' 金');
+    delete u.freight;paid(u,'完成跨城交货')
+   }
+@@ -4001,5 +4037,5 @@
+  const restContext={night:t%60>=45,market:n.law==='市场购买',paidByWork:n.law==='按劳分配',jobs:urgency,foodShort,war:!!n.war};
+  function wantRest(u,staying=false){
+-  if(!getHouse(u)||u.armyMember||u.carryChild||u.bio.petition||u.load||u.flour)return false;
++  if(!getHouse(u)||u.armyMember||u.carryChild||u.bio.petition||carrying(u))return false;
+   if(u.bio.full===0&&g.浆果>0&&!g.面包)return false;
+   // Age, fatiguing work, poverty and mood remain causal; night preference alone is small.
+@@ -4063,5 +4099,5 @@
+   permissionMemo.set(u.id,allow);return allow
+  }
+- const availableParent=a=>a&&!a.armyMember&&!a.bio.support&&!a.carryChild&&a.hp>0;
++ const availableParent=a=>a&&!carrying(a)&&!a.armyMember&&!a.bio.support&&!a.carryChild&&a.hp>0;
+  for(const child of people)if(child.name==='孩子'&&child.bio.age<3&&!child.carriedBy){
+   const h=getHouse(child),transfer=!!(child.restHouse&&h&&child.restHouse!==h.id&&houseById.has(child.restHouse)),outing=!!child.restHouse&&!transfer;
+@@ -4139,5 +4175,5 @@
+  const pathClear=(x,y)=>{const o=occAt(x,y);return o?!!(o.bio&&o.nation===n.id&&!o.armyMember&&!moved.has(o.id)):landAt(x,y)};
+  
+- function paid(u,what){const b=u.bio;b.work++;b.paid++;b.fatigue=Math.min(100,(b.fatigue||0)+(b.trait==='强健'?2:4));
++ function paid(u,what){delete u.intent;const b=u.bio;b.work++;b.paid++;b.fatigue=Math.min(100,(b.fatigue||0)+(b.trait==='强健'?2:4));
+   b.mood=Math.min(100,b.mood+1);
+   accrueWage(n,u);
+@@ -4156,6 +4192,7 @@
+   const b=u.bio;b.job=label;
+   if(!a||wildSheltered(u))return false;
+-  const range=(x,y)=>(a===bin?-1:0)+Math.max(a.x-x,a.y-y,x-a.x-(a.size===2?1:0),y-a.y-(a.size===2?1:0));
+-  if(range(u.x,u.y)<=1){delete u.route;u.blocked=0;return true}
++  const range=(x,y)=>Math.max(a.x-x,a.y-y,x-a.x-wildWidth(a)+1,y-a.y-wildHeight(a)+1);
++  if(working===u)commitGoal(u,a,label);
++  if(range(u.x,u.y)<=1){delete u.route;u.blocked=0;if(u.intent)delete u.intent.failed;return true}
+   if(moved.has(u.id))return false;
+   if((b.parts[4]<2||b.parts[5]<2)&&t%2)return false;
+@@ -4170,5 +4207,6 @@
+     if(tail&&tail.length<=100+b.intellect&&tail.every(([x,y])=>travelCost(x,y,key(x,y))===1&&!projectCells.has(key(x,y))))u.route=tail.slice()
+    }
+-   if(!u.route.length)portalRoute(u,a,range);if(!u.route.length)portalCount("originalSearches");if(!u.route.length&&!(N<=1000&&b.intellect>=0&&b.intellect<=400&&Number.isInteger(a.x)&&Number.isInteger(a.y)&&a.x>=0&&a.y>=0&&a.x<N&&a.y<N&&(N>=500&&people.length>=256?shortPathLarge(u,a,bin,100+b.intellect,travelCost,projectCells,travel,offsetX,offsetY):shortPath(u,a,bin,100+b.intellect,travelCost,projectCells)))){
++   const detour=(u.contract||u.freight?.qty)&&u.blocked>=1;
++   if(!detour&&!u.route.length)portalRoute(u,a,range);if(!u.route.length)portalCount("originalSearches");if(!u.route.length&&(detour||!(N<=1000&&b.intellect>=0&&b.intellect<=400&&Number.isInteger(a.x)&&Number.isInteger(a.y)&&a.x>=0&&a.y>=0&&a.x<N&&a.y<N&&(N>=500&&people.length>=256?shortPathLarge(u,a,null,100+b.intellect,travelCost,projectCells,travel,offsetX,offsetY):shortPath(u,a,null,100+b.intellect,travelCost,projectCells))))){
+    const h=(x,y)=>Math.max(0,range(x,y)-1),start=searchNode(u.x,u.y,0,h(u.x,u.y),null,0),queue=searchHeap;
+    queue.length=0;queue.push(start);
+@@ -4189,5 +4227,5 @@
+    function push(v){let j=queue.length;queue.push(v);while(j){const p=(j-1)>>1;if(!less(v,queue[p]))break;queue[j]=queue[p];j=p}queue[j]=v}
+    function pop(){const v=queue[0],last=queue.pop();if(queue.length){let j=0;while(j*2+1<queue.length){let c=j*2+1;if(c+1<queue.length&&less(queue[c+1],queue[c]))c++;if(!less(queue[c],last))break;queue[j]=queue[c];j=c}queue[j]=last}return v}
+-   let best=start,limit=100+b.intellect;
++   let best=start,limit=detour?Math.min(N*N,8192,Math.max(512,dist(u,a)*64)):100+b.intellect;
+    for(let i=0;queue.length&&i<limit;i++){
+     const here=pop();if(here.g!==visited(key(here.x,here.y)))continue;
+@@ -4209,9 +4247,9 @@
+    }
+   }
+-  if(!u.route.length){u.blocked=(u.blocked||0)+1;u.wait=t+3;b.job='等待通路 · '+label;return false}
++  if(!u.route.length){u.blocked=(u.blocked||0)+1;u.wait=t+3;if(u.intent&&u.blocked>=3)u.intent.failed=t;b.job='等待通路 · '+label;return false}
+   const [x,y]=u.route.shift();if(Math.max(Math.abs(x-u.x),Math.abs(y-u.y))!==1){delete u.route;return false}
+   u.blocked=0;const other=occAt(x,y);
+   if(other){if(!yielding(x,y))return false;other.x=u.x;other.y=u.y;putFriend(other);delete other.route;moved.add(other.id);occupy(key(u.x,u.y),other)}else vacate(key(u.x,u.y));
+-  const advanced=range(x,y)<range(u.x,u.y);moved.add(u.id);u.x=x;u.y=y;workShift(n,u,label,advanced);putFriend(u);u.bio.fatigue=Math.min(100,(u.bio.fatigue||0)+(u.bio.trait==='强健'?1:2));occupy(key(x,y),u);
++  const advanced=range(x,y)<range(u.x,u.y);moved.add(u.id);u.x=x;u.y=y;if(working===u&&u.intent){u.intent.steps++;u.intent.last=t;delete u.intent.failed}workShift(n,u,label,advanced);putFriend(u);u.bio.fatigue=Math.min(100,(u.bio.fatigue||0)+(u.bio.trait==='强健'?1:2));occupy(key(x,y),u);
+   return range(x,y)<=1
+  }
+@@ -4316,5 +4354,5 @@
+  if(!base&&!projects.some(a=>a.k==='基地')){
+   projects.length=0;propose('基地','首都重建');
+-  if(!workers.some(u=>u.name==='工程师')){const u=workers.find(u=>u.name!=='国王')||workers[0];if(u&&u.name!=='国王')u.name='工程师'}
++
+  }
+  if(beat&&base&&!home){
+@@ -4510,5 +4548,6 @@
+  const farmers=workers.filter(u=>u.name==='农民');
+  function farm(u){
+-  let a=plotById.get(u.plot);if(a&&claimed.has(a.id))a=null;if(!a){let ripe=-1,dd=Infinity;for(const b of plots)if(!claimed.has(b.id)){const r=Number(b.crop==='成熟'),d=dist(b,u)+(local(u)&&closestTown(n,b)!==local(u)?6:0);if(r>ripe||r===ripe&&d<dd){a=b;ripe=r;dd=d}}}
++  const available=p=>!claimed.has(p.id)&&(!claims.has(p.id)||claims.get(p.id)===u)&&!(u.intent?.failed&&u.intent.target===p.id&&t-u.intent.failed<12);
++  let a=plotById.get(u.plot);if(a&&!available(a))a=null;if(!a){let ripe=-1,dd=Infinity;for(const b of plots)if(available(b)){const r=Number(b.crop==='成熟'),d=dist(b,u)+(local(u)&&closestTown(n,b)!==local(u)?6:0);if(r>ripe||r===ripe&&d<dd){a=b;ripe=r;dd=d}}}
+   if(!a)return;u.plot=a.id;claimed.add(a.id);
+   if(!goto(u,a,a.crop==='荒地'?'开垦':a.crop==='成熟'?'收割':a.crop==='耕地'?'播种':'照料麦田'))return;
+@@ -4517,9 +4556,12 @@
+    const crew=Math.floor(n.labor/Math.max(1,plots.length)),area=Math.floor((n.land||1)/Math.max(1,plots.length*3));
+    a.sown=Math.min(g.小麦种子,1+Math.min(Math.floor(crew/6),area));g.小麦种子-=a.sown;a.crop='生长';a.sowCause=record(n,'播种',u,a,a.sown,0,'小麦种子');a.ready=t+5;paid(u,'播种 · 5 回合成熟')}
+-  else if(a.crop==='成熟'){u.load={小麦:8*(a.sown||1),小麦种子:2*(a.sown||1)};u.cause=record(n,'收麦',u,a,u.load.小麦,a.sowCause||0,'小麦');delete a.sown;a.crop='耕地';delete a.ready;paid(u,'收麦，准备运回')}
++  else if(a.crop==='成熟'){u.load={小麦:8*(a.sown||1),小麦种子:2*(a.sown||1)};delete a.sown;a.crop='耕地';delete a.ready;u.cause=record(n,'收麦',u,a,u.load.小麦,a.sowCause||0,'小麦');paid(u,'收麦，准备运回')}
+  }
+  function cook(u){
+   const c=local(u),depot=c&&stopFor(c)&&c.stock.小麦>0?c:null;
+-  const oven=(c&&buildings.find(b=>b.name==='火炉'&&running(b)&&closestTown(n,b)===c))||atSite('火炉');if(!oven){u.bio.job='等候火炉';return}
++  const oven=(c&&buildings.find(b=>b.name==='火炉'&&running(b)&&closestTown(n,b)===c))||atSite('火炉');if(!oven||u.flour&&u.intent?.failed){
++   if(u.flour){u.load={小麦:u.flour};delete u.flour;u.returnLot=true;delete u.intent}
++   u.bio.job='等候火炉';return
++  }
+   if(!u.flour){
+    const stock=pantry(depot);
+@@ -4527,8 +4569,10 @@
+    if(!goto(u,stopFor(depot),'仓库领取小麦'))return;
+    u.cause=(depot||n).lastLot?.小麦||0;
+-   u.took=t;u.flour=Math.min(16+3*n.labor,stock.小麦);stock.小麦-=u.flour
+-  }
+-  if(Math.max(Math.abs(u.x-oven.x),Math.abs(u.y-oven.y))<=1||u.took!==t&&goto(u,oven,'前往火炉')){
+-   u.load={面包:u.flour*3};u.cause=record(n,'烘焙',u,oven,u.load.面包,u.cause,'面包');paid(u,'烘焙 '+u.load.面包+' 个面包');n.baked+=u.load.面包;u.flour=0
++   const qty=Math.min(16+3*n.labor,stock.小麦);
++   if(!settle([[stock,'小麦',u,'flour',qty]]))return;
++   u.cause=record(n,'领麦',u,stopFor(depot),qty,u.cause,'小麦');delete u.intent;u.took=t
++  }
++  if((atWorksite(u,oven)||u.took!==t)&&useStation(u,oven,'前往火炉')){
++   u.load={面包:u.flour*3};u.flour=0;u.cause=record(n,'烘焙',u,oven,u.load.面包,u.cause,'面包');paid(u,'烘焙 '+u.load.面包+' 个面包');n.baked+=u.load.面包
+   }
+  }
+@@ -4549,5 +4593,5 @@
+   const p=gatherPass??={old:new Map(),it:gatherScan(n.x,n.y),byDrop:Object.create(null),count:0,done:false};
+   function valid(v){
+-   const {x,y,id}=v;if(id===u.avoid)return false;
++   const {x,y,id}=v;if(id===u.avoid||resourceWorkers.has(id)&&resourceWorkers.get(id)!==u.id)return false;
+    const a=occAt(x,y);return a?.resource&&a.hp>0&&a.id===id&&!a.plantedBy&&!reserved(x,y)&&terrainAt(x,y)!==7
+   }
+@@ -4598,7 +4642,8 @@
+   if(doClearance(u,wood))return;
+   let k=wood?g.草<6?'草':'木材':g.石头<6?'石头':g.铁矿石<9?'铁矿石':mintNeeded(n,people.length)&&(g.金||0)<2&&atSite('火炉')?'金':(g.紫水晶||0)<4?'紫水晶':'铁矿石';
+-  if((g[k]||0)>48){u.bio.job='库存充足';return}
++  if((g[k]||0)>48&&!u.tree){u.bio.job='库存充足';return}
++  if(u.tree&&resourceWorkers.get(u.tree.id)!==u.id)delete u.tree;
+   if(!u.tree&&(u.search||0)<=t){
+-   const v=gatherTarget(u,k,wood);if(v)u.tree={x:v.x,y:v.y,id:v.id};else u.tree??=undefined;u.search=t+9
++   const v=gatherTarget(u,k,wood);if(v){u.tree={x:v.x,y:v.y,id:v.id};resourceWorkers.set(v.id,u.id)}u.search=t+9
+   }
+   if(!u.tree){u.bio.job='寻找'+k;return}
+@@ -4616,34 +4661,12 @@
+   const k=['钢盔','铁甲','铁矛','石斧','石镐','锤子','铁铲'].find(k=>gearNeed.has(k)&&has(recipe[k][1])&&!Object.entries(armoryItem(k)?pile:g).some(([id,v])=>baseKey(id)===k&&BigInt(v||0)>0n));
+   if(oven&&g.金>=1&&mintNeeded(n,people.length)&&(econ(n).lastMint??-999)+6<=t&&(!k||n.budget<=2)){
+-   if(goto(u,oven,'铸造金币')){const coins=mintCoins(n,g);if(coins){paid(u,'铸币 '+coins+' 金');log('消耗真金铸币 '+coins+' 金')}}
++   if(useStation(u,oven,'铸造金币')){const coins=mintCoins(n,g);if(coins){paid(u,'铸币 '+coins+' 金');log('消耗真金铸币 '+coins+' 金')}}
+   }else if(bench&&k&&has(recipe[k][1])){
+-   if(goto(u,bench,'工作台制作'+k)){pay(recipe[k][1]);u.load={[k]:1};n.forged++;paid(u,'锻造'+k)}
++   if(useStation(u,bench,'工作台制作'+k)){pay(recipe[k][1]);u.load={[k]:1};n.forged++;paid(u,'锻造'+k)}
+   }else if(oven&&has(recipe.铁[1])&&g.铁矿石>=(n.age<4?research(n.age).铁矿石:0)+2&&(g.铁||0)<25){
+-   if(goto(u,oven,'火炉冶炼')){let qty=Math.min(3,Math.floor((g.铁矿石-(n.age<4?research(n.age).铁矿石:0))/2));g.铁矿石-=qty*2;u.load={铁:qty};paid(u,'冶炼完成')}
++   if(useStation(u,oven,'火炉冶炼')){let qty=Math.min(3,Math.floor((g.铁矿石-(n.age<4?research(n.age).铁矿石:0))/2));g.铁矿石-=qty*2;u.load={铁:qty};paid(u,'冶炼完成')}
+   }else u.bio.job='等待原料'
+  }
+- function trade(u){
+-  if(hubs.length&&courier(u))return;
+-  const desire=g.面包<people.length?'面包':(g.铁矿石||0)<5?'铁矿石':(g.皮革||0)<3?'皮革':(g.紫水晶||0)<3?'紫水晶':'木材';
+-  if(cabinet.key==='import'){
+-   const seller=s.nations.find(m=>m.id===cabinet.seller&&!m.fallen&&merchantOpen(n,m)&&!armyGroupEnemy(n,m));
+-   if(seller&&seller.goods.面包>Math.max(4,seller.pop*.6)&&goto(u,bin,'进口救济粮')){
+-    const limit=Math.max(2,Math.ceil(n.pop*.3)),purchase=coinTrade(n,seller,'面包',limit);
+-    if(purchase){paid(u,'运回救济粮');log('从'+seller.name+'购买面包 ×'+purchase.qty+' · '+purchase.cost+' 金');return}
+-    const k=['木材','草','铁矿石','石头'].find(k=>(g[k]||0)>=2);
+-    if(k){const qty=Math.min(limit,Math.floor(seller.goods.面包-Math.max(4,seller.pop*.5)),Math.max(0,g[k]-1)*2);
+-     if(qty>0){const cost=Math.ceil(qty/2);seller.goods.面包-=qty;g.面包+=qty;g[k]-=cost;seller.goods[k]=(seller.goods[k]||0)+cost;paid(u,'运回救济粮');log('从'+seller.name+'易货进口面包 ×'+qty)}}
+-   }return
+-  }
+-  if(!beat)return;
+-  const sell=s.nations.find(m=>m!==n&&m.society&&!m.fallen&&merchantOpen(n,m)&&m.goods?.[desire]>(desire==='面包'?36:7)&&!armyGroupEnemy(n,m));
+-  const pay=['木材','草','铁矿石','石头','面包'].find(k=>k!==desire&&g[k]>(k==='面包'?40:12));
+-  if(!sell||(!pay&&n.budget<foreignQuote(sell,desire))||!goto(u,bin,'仓库交割'))return;
+-  const purchase=coinTrade(n,sell,desire,2);
+-  if(purchase){paid(u,'与'+sell.name+'交易');log('购买'+desire+' ×'+purchase.qty+' · '+purchase.cost+' 金');return}
+-  if(!pay||sell.goods[desire]-2<(desire==='面包'?Math.max(4,Math.ceil(sell.pop*.5)):6))return;
+-  sell.goods[desire]-=2;addGoods(desire,2);g[pay]-=2;sell.goods[pay]=(sell.goods[pay]||0)+2;
+-  paid(u,'与'+sell.name+'易货');log(pay+'换得'+desire+' ×2')
+- }
++// include trade
+  let triage=null,priorityPatient=null;
+  const injured=v=>v.bio.sick||v.hp<v.max||v.bio.parts.some((p,i)=>p<(i<2?4:3));
+@@ -4657,55 +4680,39 @@
+    patient.hp=Math.min(patient.max,patient.hp+1);let heal=1;patient.bio.parts=patient.bio.parts.map((v,i)=>{const h=Math.min(heal,(i<2?4:3)-v);heal-=h;return v+h});
+    patient.bio.mood=Math.min(100,patient.bio.mood+2);experience(patient,'rescue',serious?7:3,u.id,patient===u?0:2);if(patient!==u)experience(u,'help',serious?5:2,patient.id,2);paid(u,'包扎完成')
+-  }else if(home&&dist(u,p)<=3)p.hp=Math.min(p.hp+1,healMax())
++  }else if(!patient&&home&&g.药品&&p.hp<healMax()&&atWorksite(u,p)){g.药品--;p.hp++;paid(u,'救治玩家')}
+  }
+  // One movement per person per turn. Recipes, sowing and construction finish on arrival.
+  const operations={耕种:farm,建设:build,烹饪:cook,伐木:u=>gather(u,true),采矿:u=>gather(u,false),加工:forge,修路:pave,贸易:trade,治疗:treat};
+- for(const job of ['农民','工程师','厨师','矿工','伐木工','工匠','工人','医生','商人']){
+-  if(!workers.some(u=>u.name===job)){const u=workers.find(u=>['工人','卫兵','商人'].includes(u.name)&&!u.load&&!u.flour&&jobs.indexOf(u.name)>jobs.indexOf(job));
+-   if(u){u.name=job;u.reassigned=true}
+-   else if(['农民','工程师','厨师'].includes(job)){const v=workers.find(u=>!u.load&&!u.flour&&!['农民','厨师','工程师','国王'].includes(u.name));if(v)v.name=job}}
+- }
++// include decide
+  const jobBins=Array.from({length:44},()=>[]),priorityDest=key(projects[0]?.x??-1,projects[0]?.y??-1);
+- for(const u of workers)jobBins[(u.load?0:22)+(u.name==='工程师'&&u.dest===priorityDest?0:11)+(u.id+t)%11].push(u);
++ for(const u of workers)jobBins[(carrying(u)?0:22)+(u.name==='工程师'&&u.dest===priorityDest?0:11)+(u.id+t)%11].push(u);
+  workers.length=0;for(const bucket of jobBins)for(const u of bucket)workers.push(u);
+  for(const u of workers){
+   const b=u.bio;if(wildSheltered(u))continue;b.job=u.name==='国王'?'决策 · '+cabinet.title:u.name==='卫兵'?'驻防':'待命';
+-  if(u.carryChild&&care(u))continue;
+-  if(restContext.night&&careBy.has(u.id)&&!outingBy.has(careBy.get(u.id).id)&&!u.bio.sick&&!u.bio.petition&&care(u))continue;
+-  if(u.name!=='医生'&&(b.sick||u.hp<10)){const doc=workers.find(a=>a.name==='医生');if(doc){goto(u,doc,'求医');continue}}
+-  if(b.age>=76&&wantRest(u)&&workers.some(v=>v.name===u.name&&v.bio.age<76)){if(rest(u,t+3,'回家养老 · 指导后辈'))continue}
+-  if(b.full===0&&g.面包===0&&g.浆果>0&&goto(u,bin,'寻找食物')){g.浆果--;ingest(u,'浆果',1,n);continue}
+-  if(b.mood<20&&wantRest(u)&&rest(u,t+3,'回家休养'))continue
+-  if(b.petition&&(n.petition?.stage==='strike'||n.petition?.stage==='occupied')){b.job='暂停工作 · 联合请愿';continue}
++  working=u;duty=temporary.get(u.id)||u.name;
++  if(dispatch(u))continue;
+   if(u.load){
+-   const depot=local(u),k0=Object.keys(u.load)[0],destination=depot&&stopFor(depot)&&trading.includes(k0)&&!u.clearanceCargo&&(k0!=='小麦'||depot.ovens&&depot.bakers)&&((depot.stock[k0]||0)<Math.max(4,depot.pop*2))?depot:null;
+-   if(goto(u,stopFor(destination),'送入仓库 · '+Object.keys(u.load).join('、'))){
+-    for(const [k,v] of Object.entries(u.load)){if(destination&&trading.includes(k))adjust(destination.stock,k,v);else armoryItem(k)?armoryDeposit(n,k,v):addGoods(k,v);if(k==='小麦')n.harvest+=v;
+-     if(trading.includes(k))((destination||n).lastLot??={})[k]=record(n,'入库',u,stopFor(destination),v,u.cause||0,k)}
+-    log(u.name+'入库 '+book(u.load));delete u.load;delete u.cause;
++   const depot=local(u),k0=Object.keys(u.load)[0];
++   if(u.deliveryTo==null)u.deliveryTo=depot&&stopFor(depot)&&Object.keys(u.load).every(k=>trading.includes(k))&&!u.clearanceCargo&&(k0!=='小麦'||depot.ovens&&depot.bakers)&&((depot.stock[k0]||0)<Math.max(4,depot.pop*2))?depot.id:0;
++   if(u.intent?.failed)u.deliveryTo=0;
++   const dest=townMap.get(u.deliveryTo),destination=dest&&stopFor(dest)?dest:null,site=stopFor(destination);
++   if(goto(u,site,'送入仓库 · '+Object.keys(u.load).join('、'))){
++    const details=book(u.load);if(!unload(n,u,site,destination))continue;
++    log(u.name+'入库 '+details);
+     if(u.clearanceCargo){for(const a of projects)for(const q of a.clearance||[])if(q.state==='运输'&&q.worker===u.id&&clearanceMatches(u,a,q)){a.clearanceProgress=t;log(a.k+' · 清障物资已入库')}delete u.clearanceCargo}
+    }continue
+   }
+-  if(u.freight&&courier(u))continue;
+-  if(!u.flour&&careBy.has(u.id)){if(care(u))continue}
+-  const residence=getHouse(u),district=local(u)||n;
+-  if(!u.flour&&district.risk>=9-wildMemClamp((wildMemoryFacet(b,0)-wildMemoryFacet(b,4))/20,-2,2)&&u.name!=='卫兵'&&u.name!=='工程师'&&u.name!=='医生'){
+-   const refuge=[n,...hubs].filter(c=>c!==district&&(c.risk||0)+5<district.risk&&(c===n?base:stopFor(c))&&(c===n?g:c.stock).面包>0)
+-    .sort((a,b)=>dist(a,u)-dist(b,u))[0];
+-   if(refuge){
+-    if(goto(u,refuge===n?bin:stopFor(refuge),'前往安全地区避难')){
+-     if(refuge===n)delete u.town;else u.town=refuge.id;
+-     u.asylum=t+10;const shelterCause=record(n,'避难',u,refuge,1,district.hazard,refuge.name);experience(u,'evacuation',5,Number.isSafeInteger(refuge.id)?refuge.id:0,0,shelterCause)
+-    }continue
+-   }
+-  }
+-  if(!u.flour&&!u.carryChild&&residence&&distance(residence,n)>=6&&distance(u,residence)>2&&!u.town&&!(u.asylum>t)&&u.name!=='国王'&&!foodShort&&((t+u.id)%10<5)&&(u.blocked||0)<4){goto(u,residence,'迁往新居');continue}
+-  if(wantRest(u)&&rest(u,t+2+(wildHash(s.seed,u.id,31)%3),restContext.night?'夜间回家休息':'回家补充体力'))continue
++
++  if(!u.flour&&!committed(u)&&careBy.has(u.id)){if(care(u))continue}
++  const residence=getHouse(u);
++  if(!committed(u)&&!u.flour&&!u.carryChild&&residence&&distance(residence,n)>=6&&distance(u,residence)>2&&!u.town&&!(u.asylum>t)&&u.name!=='国王'&&!foodShort&&((t+u.id)%10<5)&&(u.blocked||0)<4){goto(u,residence,'迁往新居');continue}
++  if(!foodAssist.has(u.id)&&wantRest(u)&&rest(u,t+2+(wildHash(s.seed,u.id,31)%3),restContext.night?'夜间回家休息':'回家补充体力'))continue
+   if(reserved(u.x,u.y)&&relocate(u,'让出施工用地'))continue;
+-  const job=operations[worldRules.roles[u.name]];if(u.name==='工程师'){
++  const job=operations[worldRules.roles[duty]];if(duty==='工程师'){
+    if(!engineerBusy&&(projects.length||buildings.some(o=>o.hp<o.max&&o.hp>0))){engineerBusy=true;build(u)}
+    else if(!engineerBusy&&buildings.some(o=>o.civicWorks&&wallHP[o.name]&&near(o.x,o.y)<radius)){engineerBusy=true;build(u)}
+    else pave(u)
+   }else if(job)job(u);
++  if(duty!==u.name||carrying(u)||u.freight)continue;
+   if(u.name==='卫兵'&&!u.armyMember&&guardClearance(u))continue;
+   if(u.name==='卫兵'&&!u.armyMember&&t%3===u.id%3){
+@@ -5045,5 +5052,5 @@
+    const m=a.members[i];let goalSlot=slot(a,i),u=physical.get(m.id);
+    if(m.bio&&!m.bio.leading){const cap=physical.get(m.bio.captain);if(cap)goalSlot={x:cap.x+(m.bio.rank%3-1),y:cap.y+1+Math.floor(m.bio.rank/3)}}
+-   if(s.lifeSim===1&&u?.clearanceActAt===s.t)continue;
++   if(s.lifeSim===1&&(u?.clearanceActAt===s.t||u?.enlistedAt===s.t))continue;
+    if(u?.bio)u.bio.job=u.bio.leading?'指挥官 · '+state:'跟随 #'+u.bio.captain;
+    if(!u&&n.civic){
+@@ -5509,5 +5516,11 @@
+ const civicNations=s.nations.some(n=>n.civic),civicOccupied=civicPhaseOccupancy(),byNation=new Map();
+ if(civicNations||!s.coop)for(const o of s.units)if(o.hp>0){markOccupied(civicOccupied,o);if(o.nation){if(!byNation.has(o.nation))byNation.set(o.nation,[]);byNation.get(o.nation).push(o)}}
+-if(livingWorld){recount(byNation);runEffects()}
++if(livingWorld){
++ alreadyActed.clear();recount(byNation);runEffects();foreignDepots.clear();
++ for(const [id,units] of byNation){
++  const depot=units.find(o=>o.build&&o.name==='基地'&&running(o));
++  if(depot)foreignDepots.set(id,depot)
++ }
++}
+ for(let n of s.nations)if(!n.fallen){
+ if(!s.coop&&s.armyRules===1&&s.lifeSim===1)settlement(n,civicOccupied,byNation.get(n.id)||[]);else if(n.civic)civicVillage(n,civicOccupied,byNation);else village(n);
+@@ -5568,9 +5581,9 @@
+ if(d<=1)hit(p,o.damage);else if(prey&&o.name!=='野猪')hit(prey,o.damage);else if(d<=4&&(o.name!=='野猪'||o.hp<o.max||d<3))step(o,p);else wander()
+ }
+-if(o.npc&&o.bio&&(!hostile||d>6))continue;
++if(o.npc&&o.bio&&(!hostile||d>6||livingWorld&&alreadyActed.has(o.id)))continue;
+ if(o.npc&&n&&!n.fallen){
+ if(o.civicResident&&!chunks.active(o.x,o.y))continue;
+ let armed=['卫兵','国王','坦克'].includes(o.name);
+-if(o.name==='医生'){
++if(o.name==='医生'&&!o.bio){
+  let patient=residents(n).find(a=>a.hp<a.max&&dist(o,a)<=3);
+  if(patient)patient.hp++
+@@ -6148,4 +6161,6 @@
+  }return true
+ }
++// include validate
++
+ function wildGodValidate(s){
+  try{
+@@ -6178,4 +6193,5 @@
+    if(u.occupiedBy===undefined&&u.stockOwner!==undefined)return false;
+   }
++  if(s.lifeSim===1&&!validCommitments(s,ids,int,coord,obj))return false;
+   return wildCivicRoster(s.units,s.nations,s.world?.geo,s.lifeSim===1?64000:5000)&&wildArmyValid(s)&&wildHousingValid(s)
+  }catch{return false}
+@@ -9429,4 +9445,6 @@
+  const b=o.bio;
+  row(b.job+'　·　'+b.sex+'　·　'+b.age+' 岁　·　'+b.trait);if(s.lifeSim===1)row('年龄计时：每 '+wildLifeRate(s)+' 回合 = 1 年');
++ if(s.lifeSim===1&&o.intent){const a=o.intent;row('任务　'+a.goal+' · 目标 ('+a.x+','+a.y+') · 已走 '+a.steps+' 步'+(a.failed?' · 受阻':''))}
++ if(s.lifeSim===1&&o.contract)row('采购　'+o.contract.k+' · '+(o.contract.phase==='out'?'去程':'返程')+' · 余款 '+o.contract.cash);
+  if(b.flaws?.length)row('负面特性　'+b.flaws.join(' · '));
+  row('智力 '+b.intellect+'　攻击 '+b.attack+'　参战 '+b.xp+' 次　领导上限 '+b.limit);

@@ -38,11 +38,12 @@ function depositLoss(n,u){
  delete u.load;delete u.flour;delete u.clearanceCargo;delete u.freight;delete u.contract;
  if(!parcel.cash&&!Object.keys(parcel.stock).length)return;
  (n.parcels??=[]).push(parcel);
- parcel.cause=record(n,'遗货待回收',u,parcel,1,u.cause||freightCause||parcel.contract?.receipt||0,'在途物资留在原地')
+ parcel.cause=record(n,'遗货待回收',u,parcel,1,u.cause||freightCause||parcel.contract?.receipt||parcel.contract?.cause||0,'在途物资留在原地')
 }
 function handover(n,u,receiver){
  if(!u.load||!receiver||receiver===u||u.hp<=0||receiver.hp<=0||u.nation!==n.id||receiver.nation!==n.id||receiver.armyMember||carrying(receiver)||receiver.carryChild||receiver.bio?.age<24||!receiver.bio||receiver.bio.support||receiver.bio.petition||wildSheltered(u)||!atWorksite(receiver,u)||u.clearanceCargo||u.contract)return false;
- receiver.load=u.load;delete u.load;
+ receiver.load=u.load;delete u.load;delete u.deliveryTo;
+ for(const k of ['recovered','returnLot'])if(u[k]){receiver[k]=true;delete u[k]}
  delete receiver.route;delete receiver.intent;
  receiver.cause=record(n,'交接',u,receiver,1,u.cause||0,Object.keys(receiver.load).join('、'));delete u.cause;delete u.intent;
  remember(u,'将货物交给'+receiver.nick);return true
@@ -66,7 +67,7 @@ const foreignDepots=new Map();
 // A mandate locks only the buyer's spending limit. The supplier accepts or
 // refuses on arrival. A report is private to the traveller until their return.
 function openOrder(n,u,origin,peer,k,want){
- if(!marketKnown(n,peer)||!origin||origin.nation!==n.id||!running(origin)||!atWorksite(u,origin)||carrying(u)||u.nation!==n.id||!Number.isSafeInteger(want)||want<=0)return false;
+ if(u.hp<=0||!marketKnown(n,peer)||!origin||origin.nation!==n.id||!running(origin)||!atWorksite(u,origin)||carrying(u)||u.nation!==n.id||!Number.isSafeInteger(want)||want<=0)return false;
  const report=quoteFrom(n,peer,k),limit=report?.price||({紫水晶:5,铁矿石:3,皮革:3,面包:3,木材:2})[k]||1;
  const cash=Math.min(n.budget||0,limit*want);
  const a={buyer:n.id,peer:peer.id,k,want,limit,phase:'out',started:s.t,cash:0};
@@ -90,7 +91,7 @@ function turnBack(n,u,reason){
 }
 function exchangeAt(n,u,m,o){
  const a=u.contract;
- if(!a||a.phase!=='out'||a.buyer!==n.id||u.nation!==n.id||a.peer!==m.id||!o||o.nation!==m.id||!running(o)||!atWorksite(u,o))return false;
+ if(u.hp<=0||!a||a.phase!=='out'||a.buyer!==n.id||u.nation!==n.id||a.peer!==m.id||!o||o.nation!==m.id||!running(o)||!atWorksite(u,o))return false;
  if(!marketKnown(n,m)){turnBack(n,u,'交易中止');return false}
  const k=a.k,price=foreignQuote(m,k),reserve=k==='面包'?Math.max(4,Math.ceil(m.pop*.5)):6;
  const unit=a.pay?foreignQuote(m,a.pay):1,available=a.pay?u.load?.[a.pay]:a.cash;
@@ -106,7 +107,7 @@ function exchangeAt(n,u,m,o){
  a.receipt=record(m,'出口交割',u,o,qty,a.cause,k+' · '+cost+(a.pay||' 金'));return true
 }
 function unload(n,u,site,town=null){
- if(!site||site.nation!==n.id||!running(site)||u.nation!==n.id||!atWorksite(u,site)||u.contract?.phase==='out')return false;
+ if(!site||site.nation!==n.id||!running(site)||u.hp<=0||u.nation!==n.id||!atWorksite(u,site)||u.contract?.phase==='out')return false;
  const entries=Object.entries(u.load||{}),a=u.contract;
  const legs=entries.map(([k,v])=>{
   const arsenal=armoryItem(k)&&ownArmory(n);
@@ -129,12 +130,17 @@ function unload(n,u,site,town=null){
  return true
 }
 function recover(n,u,q){
- if(!q||q.owner!==n.id||u.nation!==n.id||carrying(u)||!atWorksite(u,q)||u.hp<=0)return false;
+ if(!q||q.owner!==n.id||u.nation!==n.id||u.armyMember||!u.bio||carrying(u)||!atWorksite(u,q)||u.hp<=0)return false;
  const i=n.parcels?.indexOf(q);if(!(i>=0))return false;
  n.parcels.splice(i,1);
  if(Object.keys(q.stock).length)u.load=q.stock;
  if(q.contract)u.contract={...q.contract,cash:q.cash,phase:'back'};
  u.recovered=true;delete u.intent;u.cause=record(n,'回收',u,q,1,q.cause,'取回遗货');return true
+}
+// The compact roster and on-map residents publish the same bounded obituary.
+function archiveResident(n,entry){
+ const archive=n.archive??=[];
+ archive.unshift(entry);if(archive.length>80)archive.length=80
 }
 const alreadyActed=new Set();
 function committed(u){

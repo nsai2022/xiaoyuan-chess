@@ -4,10 +4,11 @@
  let duty='';const resourceWorkers=new Map();
  function commitGoal(u,o,goal){
   const a=u.intent,target=o.id??0;
+  if(!goal||/^(等待|等候|待命|库存充足|回家休息|驻防|城区巡逻|道路建设完成)/.test(goal)){delete u.intent;return}
   if(a&&a.goal===goal&&a.target===target&&(target||a.x===o.x&&a.y===o.y)){
    a.x=o.x;a.y=o.y;return
   }
-  if(a?.failed&&t-a.failed<12&&a.target)u.avoid=a.target;
+  if(a?.failed&&a.target&&u.tree?.id===a.target)u.avoid=a.target;
   u.intent={goal,role:duty,target,x:o.x,y:o.y,start:t,last:t,steps:0};
   if(a&&(a.x!==o.x||a.y!==o.y)){delete u.route;delete u.wait;u.blocked=0}
  }
@@ -31,6 +32,23 @@
   if(!need||roles.has(role)||!assistants.length)continue;
   const u=assistants.pop();temporary.set(u.id,role);roles.add(role)
  }
+ // If ordinary staffing leaves the food chain broken, the last available adult
+ // may fill one missing link even during a reign. Keep custody and kin first.
+ const foodAssist=new Set();
+ if(!g.面包&&foodShort&&!workers.some(v=>v.name!=='国王'&&fit(v))){
+  const oven=atSite('火炉'),grain=g.小麦>0,project=projects[0];
+  const need=grain&&oven?'厨师':project&&['火炉','基地','农田'].includes(project.k)?'工程师':
+   grain&&!oven&&!has(recipe.火炉[1])?'矿工':!grain&&plots.length?'农民':null;
+  if(need&&!roles.has(need)){
+   let best=null;
+   for(const v of workers){
+    if(!fit(v)||carrying(v)||v.freight||committed(v)||temporary.has(v.id)||careBy.has(v.id))continue;
+    if(!best||v.bio.work>best.bio.work||v.bio.work===best.bio.work&&v.id<best.id)best=v
+   }
+   if(best){temporary.set(best.id,need);roles.add(need);foodAssist.add(best.id)}
+  }
+  if(need)for(const [id,role] of temporary)if(role===need)foodAssist.add(id)
+ }
  const doctors=workers.filter(v=>v.name==='医生'&&fit(v)),younger=new Set(workers.filter(u=>u.bio.age<76).map(u=>u.name));
  function decision(u){
   const b=u.bio,task=u.intent;
@@ -44,7 +62,7 @@
     if(refuge)return refuge
    }
   }
-  if(b.full===0&&g.面包===0&&g.浆果>0&&bin!==n)return '求食';
+  if(b.full===0&&g.面包===0&&g.浆果>0)return '求食';
   if((b.sick||u.hp<10)&&u.name!=='医生'&&doctors.length)return '求医';
   if(b.petition&&['strike','occupied'].includes(n.petition?.stage))return '请愿';
   if(u.contract)return '委托';
@@ -52,7 +70,7 @@
   if(u.freight)return '货运';
   if(u.flour)return '加工';
   if(restContext.night&&careBy.has(u.id)&&!outingBy.has(careBy.get(u.id).id)&&!b.sick&&!b.petition)return '监护';
-  if((b.mood<20||b.age>=76&&younger.has(u.name))&&wantRest(u))return '休息';
+  if(!foodAssist.has(u.id)&&(b.mood<20||b.age>=76&&younger.has(u.name))&&wantRest(u))return '休息';
   if(n.parcels?.length&&(!task||task.goal==='回收遗货'||task.failed)&&fit(u)&&u.name!=='国王')return '回收';
   return '工作'
  }

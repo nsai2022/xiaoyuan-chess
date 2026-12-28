@@ -8,8 +8,7 @@
     else if(goto(u,o,'赴'+m.name+'采购'+a.k))exchangeAt(n,u,m,o);
     return
    }
-   const homeSite=base||atSite('仓库');
-   if(!homeSite){u.bio.job='保管在途委托，等待仓库重建';return}
+   const homeSite=bin;
    if(goto(u,homeSite,'返程交回'+a.k)&&unload(n,u,homeSite)){
     if(a.receipt)paid(u,'完成采购交付');else u.bio.job='采购折返 · '+(a.reason||'退回委托')
    }

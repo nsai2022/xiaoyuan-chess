@@ -1,8 +1,12 @@
 const fs=require('node:fs'),assert=require('node:assert/strict');
 const js=fs.readFileSync(process.argv[2]||'candidate/game.js','utf8');
-const {game,wildGodValidate}=Function('return '+js.slice(js.indexOf('(()=>'),js.indexOf('const $=id=>document.getElementById(id)'))+'return {game,wildGodValidate}})()')();
-const make=raw=>game(1500346154,raw,false,100,false,2,3,1,true,1,false,1);
-let g=make(null),actor,checkpoint;
+const load=js=>Function('return '+js.slice(js.indexOf('(()=>'),js.indexOf('const $=id=>document.getElementById(id)'))+'return {game,wildGodValidate}})()')();
+const {game,wildGodValidate}=load(js);
+// Reproduce the original pre-relief shortage fixture. Only setup uses the old
+// policy. Both branches below load and run the actual candidate unchanged.
+const fixture=load(js.replace("if(!g.面包&&foodShort&&!workers.some(v=>v.name!=='国王'&&fit(v))){","if(false){").replace("if(!(g.面包>0))for(const u of pop){","if(false)for(const u of pop){"));
+const make=(raw,run=game)=>run(1500346154,raw,false,100,false,2,3,1,true,1,false,1);
+let g=make(null,fixture.game),actor,checkpoint;
 while(g.s.t<160){
  const s=g.s,before=JSON.stringify(s),serial=s.fabric?.serial||0;
  assert.equal(g.godTick(),'');
