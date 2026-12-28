@@ -1,4 +1,4 @@
-/*! nsai2022 · 荒野求生 0.16.0-rc15 · 免费游玩，禁止商用及倒卖 */
+/*! nsai2022 · 荒野求生 0.16.0-rc16 · 免费游玩，禁止商用及倒卖 */
 (()=>{"use strict";const WILD_GOD_WORKER=typeof WorkerGlobalScope!=="undefined"&&typeof self!=="undefined"&&self instanceof WorkerGlobalScope;if(!WILD_GOD_WORKER&&typeof location!=="undefined" && (location.origin!=="https://nsai2022.github.io"||location.pathname!=="/xiaoyuan-chess/wild.html"||window.top!==window.self)){document.getElementById("info").textContent="请从 nsai2022.github.io/xiaoyuan-chess/ 进入官方游戏";return}
 const Jo=new Map();
 function Yo(t, e = M) {
@@ -1038,14 +1038,14 @@ function wildChunkWorld(s,viewOnly=false,wireCapture=false){
  function wireRawWorld(){return {...world,delta:packedDelta}}
  function wireRuntime(){return {loaded:[...loaded],desired:[...desired],simulation,entities:[...entities.keys()],index:[...deltaIndex].map(([k,v])=>[k,[...v]]),revision}}
  function wireRestore(w,a){
-  if(!wireDelta||!w||w.size!==N||!a)throw Error('后台运行态无效');
+  if(!w||w.size!==N||!a)throw Error('后台运行态无效');
   for(const k of Object.keys(delta))delete delta[k];for(const k of Object.keys(packedDelta))delete packedDelta[k];
   Object.assign(delta,w.delta);Object.assign(packedDelta,w.delta);
   for(const k of Object.keys(terrain))delete terrain[k];Object.assign(terrain,w.terrain);groundAll=true;groundChanges.clear();
   loaded.clear();for(const k of a.loaded)loaded.add(k);desired=new Set(a.desired);simulation=a.simulation;
   const live=new Map(s.units.filter(o=>o.id<0).map(o=>[o.id,o]));entities.clear();for(const id of a.entities)entities.set(id,live.get(id)||{id,hp:0});
   deltaIndex.clear();for(const [k,v] of a.index)deltaIndex.set(k,new Set(v));
-  revision=a.revision;previewCache.clear();civicDeltaCache.clear();civicOccupantCache.clear();wireDelta.length=0;wireTerrain.length=0
+  revision=a.revision;previewCache.clear();civicDeltaCache.clear();civicOccupantCache.clear();if(wireDelta){wireDelta.length=0;wireTerrain.length=0}
  }
  let wireLists={};
  function wireExport(){
@@ -1091,7 +1091,12 @@ function wildChunkWorld(s,viewOnly=false,wireCapture=false){
   return {...s,world:{...world,...(allSeen?{allSeen:true}:{}),delta:savedDelta,explored:bits},units:s.units.filter(o=>o.id>=0)}
  }
  Object.defineProperty(s,'toJSON',{value:snapshot,enumerable:false,configurable:true});
- return {tile,groundDirty,waterKind:geo?.waterKind,ensure,godFind,wireExport,wireApply,wireCheck,wireRawWorld,wireRuntime,wireRestore,wireMirror:v=>{wireMirror=v},civicAt,civicClear,sync,reveal,knownAt,knownEach,allSeen:()=>allSeen,previewRect,overviewSample,overviewDense:()=>allSeen||seen.size>128,overviewDirty:()=>{trackingOverview=true;let a=dirtyAll?null:[...dirtySeen];dirtySeen.clear();dirtyAll=false;return a},active:isActive,revision:()=>revision,metrics:()=>({loaded:loaded.size,active:desired.size,transient:entities.size,deltas:Object.keys(delta).length,explored:allSeen?cc*cc:seen.size,allSeen,previewCache:previewCache.size,terrain:Object.keys(terrain).length,rowCache:rows.size,biomeCache:centers.size,baseCache:baseCache.size})}
+ return {tile,groundDirty,waterKind:geo?.waterKind,ensure,godFind,viewTerrain:(packet,rev)=>{
+  const changed=k=>{k=+k;noteGround(k);const x=k%N,y=Math.floor(k/N);if(knownAt(x,y))dirty(x,y)};
+  if(packet?.full){const v=packet.full;for(const k of Object.keys(terrain))if(!Object.hasOwn(v,k)){delete terrain[k];changed(k)}for(const [k,x] of Object.entries(v))if(terrain[k]!==x){terrain[k]=x;changed(k)}}
+  else if(packet){for(const k of packet.drop||[]){delete terrain[k];changed(k)}for(const [k,x] of packet.set||[])if(terrain[k]!==x){terrain[k]=x;changed(k)}}
+  revision=rev??revision
+ },viewTerrainExport:full=>{if(full)return {full:terrain};const set=[],drop=[];for(const k of new Set((wireTerrain||[]).map(a=>String(a[0])))){if(Object.hasOwn(terrain,k))set.push([k,terrain[k]]);else drop.push(k)}return {set,drop}},wireDiscard:()=>{if(wireDelta){wireDelta.length=0;wireTerrain.length=0}},wireExport,wireApply,wireCheck,wireRawWorld,wireRuntime,wireRestore,wireMirror:v=>{wireMirror=v},civicAt,civicClear,sync,reveal,knownAt,knownEach,allSeen:()=>allSeen,previewRect,overviewSample,overviewDense:()=>allSeen||seen.size>128,overviewDirty:()=>{trackingOverview=true;let a=dirtyAll?null:[...dirtySeen];dirtySeen.clear();dirtyAll=false;return a},active:isActive,revision:()=>revision,metrics:()=>({loaded:loaded.size,active:desired.size,transient:entities.size,deltas:Object.keys(delta).length,explored:allSeen?cc*cc:seen.size,allSeen,previewCache:previewCache.size,terrain:Object.keys(terrain).length,rowCache:rows.size,biomeCache:centers.size,baseCache:baseCache.size})}
 }
 
 const armyOrderText={auto:'自动指挥',guard:'驻守首都',rally:'集结到目标'};
@@ -1266,6 +1271,7 @@ function herald(n,i){
 }
 s.nations.forEach((n,i)=>{herald(n,i);if(n.civic&&!n.civic.founded){n.civic.founded=true;news(n,'沿水岸建立聚落，首领为'+n.leader)}if(n.id!=='home'&&!n.civic&&!s.units.some(u=>u.nation===n.id&&u.name==='国王'&&u.hp>0))n.leaderDead=true});
 function changeFlag(n,v){
+ if(viewShell)return '观察投影必须完整恢复';
  if(s.coop||s.phase||!s.nations.includes(n)||n.fallen||!s.godWorld&&(n.id!=='home'||own()!==n||s.dead))return '没有修改该国国旗的权限';
  if(!wildFlagAvailable(s.nations,n,v))return '该旗帜已被存活国家使用或设计无效';
  n.flag=v;n.color=wildFlagPalette[wildFlagDecode(v).bg];news(n,'启用新的国家旗帜');return ''
@@ -2292,6 +2298,7 @@ function seatRuler(n,pop){
  return u
 }
 function changeFaults(n,id,values){
+ if(viewShell)return false;
  if(!s.godWorld||s.coop||s.phase||!s.nations.includes(n)||!reignOf(n)||n.ruler!==id)return false;
  const u=residents(n).find(o=>o.id===id&&o.name==='国王'&&o.bio);
  if(!u)return false;
@@ -4448,6 +4455,7 @@ function armySyncHP(){
  for(const n of s.nations)for(const m of n.army?.members||[]){const o=u.get(m.id);if(o)m.hp=Math.min(n.society?20:12,o.hp)}
 }
 function armyOverview(){
+ if(viewShell)return viewArmies;
  if(s.armyRules!==1)return [];
  const visible=(x,y)=>Math.hypot(x-p.x,y-p.y)<=radius()+.5&&!!s.seen[key(x,y)];
  return s.nations.filter(n=>!n.fallen&&n.army?.members.length&&(n.id==='home'||visible(n.army.x,n.army.y))).map(n=>{
@@ -4570,6 +4578,7 @@ function godCatalog(){
 }
 function godVacant(x,y){return tile(x,y)!=null&&![5,6].includes(tile(x,y))&&!viewAt(x,y)}
 function godPlace(name,x,y){
+ if(viewShell)return '观察投影必须完整恢复';
  if(!s.godWorld||s.coop||s.phase)return '当前不能放置';
  const item=godCatalog().find(k=>k.name===name);if(!item)return '不支持放置该对象';
  if((item.category==='动物'||item.category==='Boss'||item.category==='人口')&&s.units.filter(o=>o.godPlaced&&o.hp>0&&(o.enemy||o.npc)).length>=64)return '主动放置活动生物已达64个，保留世界推演预算';
@@ -4608,7 +4617,7 @@ function godObserve(x,y){
 }
 function godFocus(id){
  if(!s.godWorld||id===null||!Number.isSafeInteger(id)||id===0)return null;
- const o=s.units.find(u=>u.id===id)||chunks?.godFind(id);if(!o||o.hp<=0)return null;
+ const o=viewShell&&viewSelected?.id===id?viewSelected:s.units.find(u=>u.id===id)||chunks?.godFind(id);if(!o||o.hp<=0)return null;
  godObserve(o.x,o.y);return o
 }
 function godActivity(x,y){if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||y<0||x>=N||y>=N)return null;return wildGodRegionStatus(s,N,Math.floor(x),Math.floor(y))}
@@ -4654,7 +4663,33 @@ function godVisualAfter(c,phase){
   if(full){saved.keys=names;prev.length=saved.nested.length=names.length}
   return full
  }
+ // View-only state never advances or saves; authoritative simulation is elsewhere.
+ let viewTopoSeq=0;
+ function godViewExport(viewBox=null,overview=false,advance=false,knownVersion=null,selectedId=null,camera=null){
+  const box=godVisualBox(viewBox),entities=[],markers=[],nations=s.nations.map(n=>({id:n.id,name:n.name,x:n.x,y:n.y,fallen:!!n.fallen,age:n.age,flag:n.flag,color:n.color,mark:n.mark,form:n.form,pop:n.pop,civic:n.civic?{adults:n.civic.adults,children:n.civic.children,radius:n.civic.radius,cityRadius:n.civic.cityRadius}:null}));
+  const indices=new Map(nations.map((n,i)=>[n.id,i+1])),physicalByNation=new Map();let observed=0,living=0,selectedEntity=null;
+  const dots=overview?new Float64Array(s.units.length*4):null;
+  for(const o of s.units){
+   if(o.hp<=0)continue;
+   if(o.id===selectedId)selectedEntity=o;
+   if(overview&&(o.boss||o.name==='基地'))markers.push(o);
+   if(o.npc&&o.name!=='坦克')physicalByNation.set(o.nation,(physicalByNation.get(o.nation)||0)+1);
+   if(o.npc&&o.bio){living++;if(dots&&!wildSheltered(o)){const j=observed++*4;dots[j]=o.id;dots[j+1]=o.x;dots[j+2]=o.y;dots[j+3]=indices.get(o.nation)||0}}
+   if(box&&(o.id===box.follow||o.id===selectedId||o.x+wildWidth(o)>=box.left-8&&o.x<=box.right+8&&o.y+wildHeight(o)>=box.top-8&&o.y<=box.bottom+8))entities.push(o)
+  }
+  let rect=null,preview=[];
+  if(box){const l=Math.max(0,Math.floor(box.left)-8),r=Math.min(N,Math.ceil(box.right)+9),t=Math.max(0,Math.floor(box.top)-8),b=Math.min(N,Math.ceil(box.bottom)+9);rect={l,r,t,b};preview=chunks?.previewRect(l,t,r,b)||[]}
+  const base=viewTopoSeq;if(advance)viewTopoSeq++;let topology={version:viewTopoSeq,base};
+  if(knownVersion!==base){topology.full=true;topology.claims=s.claims||{};topology.terrain=chunks?.viewTerrainExport(true)}
+  else if(advance){const set=[],drop=[];for(const k of dirtyClaims){if(Object.hasOwn(s.claims||{},k))set.push([k,s.claims[k]]);else drop.push(k)}topology.claims={set,drop};topology.terrain=chunks?.viewTerrainExport(false)}
+  if(selectedId!==null&&!selectedEntity){const o=chunks?.godFind(selectedId);if(o?.hp>0)selectedEntity=o}
+  if(box&&selectedEntity&&!entities.some(o=>o.id===selectedId)&&!preview.some(o=>o.id===selectedId))entities.push(selectedEntity)
+  const population=nations.reduce((sum,n)=>sum+(n.fallen?0:n.civic?n.civic.adults+n.civic.children:physicalByNation.get(n.id)||0),0);
+  const activity=box&&camera?godActivity(camera.x,camera.y):null;
+  return {turn:s.t,entities,nations,living,population,rect,preview,markers,selectedEntity,armies:armyOverview(),activity,topology,revision:chunks?.revision(),strikes:s.strikes,log:s.log,...(dots?{dots:dots.subarray(0,observed*4)}:{})}
+ }
  function godWireExport(){
+  if(viewShell)throw Error('观察投影必须完整恢复');
   if(!s.godWorld||!chunks&&s.lifeSim!==1)throw Error('无效后台世界');
   const old=godWireUnits,next=new Map(),upsert=[],order=s.units.map(o=>o.id),diffs=[];
   for(const o of s.units){
@@ -4703,6 +4738,7 @@ function godVisualAfter(c,phase){
   return a
  }
  function godWirePrepare(a){
+  if(viewShell)throw Error('观察投影必须完整恢复');
   const safe=k=>typeof k==='string'&&!['world','units','meta','godWorld','map','seen','p','__proto__','constructor','prototype'].includes(k);
   if(!s.godWorld||!chunks&&s.lifeSim!==1||!a||a.fields?.t!==s.t+1||!Array.isArray(a.drop)||!Array.isArray(a.upsert)||!Array.isArray(a.removed)||a.keys!==undefined&&!Array.isArray(a.keys))throw Error('后台回合格式错误');
   if(Object.keys(a.fields).some(k=>!safe(k))||a.drop.some(k=>!safe(k))||a.keys?.some(k=>typeof k!=='string'||['p','__proto__','constructor','prototype'].includes(k)||chunks&&['map','seen'].includes(k)))throw Error('后台状态字段无效');
@@ -4752,12 +4788,33 @@ function godVisualAfter(c,phase){
   }
  }
  function godWireApply(a){return godWirePrepare(a)()}
- function godWireBoot(){
+ let viewShell=false,viewSerializer=null,viewPreview=null,viewArmies=null,viewSelected=null,viewChunkMethods=null,viewTopoApplied=0;
+ function godViewInstall(v){
+  if(!s.godWorld||!chunks||!v||!Number.isSafeInteger(v.turn)||!Array.isArray(v.entities)||!Array.isArray(v.nations))throw Error('无效观察投影');
+  const topo=v.topology;if(!topo||!Number.isSafeInteger(topo.version)||!Number.isSafeInteger(topo.base)||!topo.full&&topo.base!==viewTopoApplied)throw Error('观察国界版本不一致');
+  if(!viewShell){viewShell=true;viewSerializer=Object.getOwnPropertyDescriptor(s,'toJSON');Object.defineProperty(s,'toJSON',{configurable:true,enumerable:false,value:()=>{throw Error('观察投影不能作为存档')}});viewPreview=chunks.previewRect;chunks.previewRect=(l,t,r,b)=>s.viewPreview.filter(o=>o.x+wildWidth(o)>l&&o.x<r&&o.y+wildHeight(o)>t&&o.y<b);viewChunkMethods={};for(const k of ['ensure','sync','reveal','civicClear','wireApply']){viewChunkMethods[k]=chunks[k];chunks[k]=()=>false}}
+  if(topo.full)s.claims=topo.claims||{};
+  else if(topo.claims){s.claims??={};for(const k of topo.claims.drop||[])delete s.claims[k];for(const [k,id] of topo.claims.set||[])s.claims[k]=id}
+  chunks.viewTerrain(topo.terrain,v.revision);viewTopoApplied=topo.version;
+  s.t=v.turn;viewArmies=v.armies||[];viewSelected=v.selectedEntity;
+  s.units=v.entities;s.nations=v.nations;s.log=v.log;s.strikes=v.strikes;s.viewPreview=v.preview;
+  // Projection-only dot buffer must never appear in a full checkpoint.
+  // Overview pick/inspect is disabled until a detail projection arrives.
+  // Keep true marker entities but do not fabricate a JS object per resident.
+  if(v.dots){Object.defineProperty(s,'viewDots',{value:v.dots,writable:true,configurable:true,enumerable:false});s.units=v.markers||[]}
+  else delete s.viewDots;
+  paths=null;source=null;events.length=0
+ }
+ function godViewUninstall(){if(!viewShell)return;viewShell=false;Object.defineProperty(s,'toJSON',viewSerializer);chunks.previewRect=viewPreview;for(const [k,fn] of Object.entries(viewChunkMethods||{}))chunks[k]=fn;viewChunkMethods=null;delete s.viewPreview;delete s.viewDots;viewSerializer=viewPreview=viewArmies=viewSelected=null;viewTopoApplied=0}
+ function godWireBoot(compact=false){
+  if(viewShell)throw Error('观察投影必须完整恢复');
   if(!s.godWorld||!chunks&&s.lifeSim!==1)throw Error('无后台运行态');
   if(!chunks)return {raw:JSON.stringify(s),runtime:{units:s.units}};
+  if(compact){try{return {raw:JSON.stringify({...s,world:chunks.wireRawWorld(),units:[]}),runtime:{packedUnits:wildGodPackUnits(s.units),chunk:chunks.wireRuntime()}}}catch{}}
   return {raw:JSON.stringify({...s,world:chunks.wireRawWorld(),units:s.units.filter(o=>o.id>=0)}),runtime:{units:s.units,chunk:chunks.wireRuntime()}}
  }
  function godWireRestore(raw,r){
+  if(viewShell)throw Error('观察投影必须完整恢复');
   if(!s.godWorld||!r?.units||(chunks?!r.chunk:s.lifeSim!==1))throw Error('无效后台运行态');
   const world=s.world;for(const k of Object.keys(s))delete s[k];
   for(const k of Object.keys(raw))s[k]=k==='world'?world:k==='units'?r.units:raw[k];
@@ -4766,15 +4823,16 @@ function godVisualAfter(c,phase){
  function godWireMirror(v){chunks?.wireMirror(v)}
  function godConsumeVisual(){const result=godLastVisual;godLastVisual=null;return result}
 function godTick(visualBox=null){
+ if(viewShell)return '观察投影必须完整恢复';
  godLastVisual=null;
  if(!s.godWorld||s.coop||godStepping||s.phase)return '当前不能推进上帝世界';
  if(s.t>=100000000)return '世界回合已达存档上限';
  const before=new Map();for(const o of s.units)if(o.hp>0)before.set(o.id,o.hp);
  godStepping=true;
- const box=godVisualBox(visualBox),trace=box?{turn:s.t+1,phases:[]}:null;
- try{s.phase=1;while(s.phase){const ph=s.phase;if(trace)godCapture={box,before:new Map(),hits:[]};if(godCapture&&ph===2)godCapture.before=godVisualBefore(box);advance();if(godCapture){trace.phases.push(godVisualAfter(godCapture,ph));godCapture=null}}
+ const box=godVisualBox(visualBox),trace=box?{turn:s.t+1,phases:[]}:null,previousDefer=defer;
+ try{defer=false;s.phase=1;while(s.phase){const ph=s.phase;if(trace)godCapture={box,before:new Map(),hits:[]};if(godCapture&&ph===2)godCapture.before=godVisualBefore(box);advance();if(godCapture){trace.phases.push(godVisualAfter(godCapture,ph));godCapture=null}}
  resolve();s.units=s.units.filter(o=>o.hp>0);armySyncHP();for(const o of s.units)if(before.has(o.id)&&before.get(o.id)!==o.hp)o.barTurn=s.t;godLastVisual=trace;return ''}
- finally{godCapture=null;godStepping=false;s.ap=0;s.phase=0}
+ finally{defer=previousDefer;godCapture=null;godStepping=false;s.ap=0;s.phase=0}
 }
 
 function advance(){
@@ -4959,6 +5017,7 @@ if(size&&x!==undefined){
 }
 function changed(fn){
  return function(...args){
+  if(viewShell)return '观察投影必须完整恢复';
  let old=new Map(s.units.map(o=>[o,o.hp])),result=fn(...args);armySyncHP();
  if(fn===act&&result)chunks?.sync(radius());
  for(let o of s.units)if(old.has(o)&&old.get(o)!==o.hp)o.barTurn=s.t;
@@ -5156,7 +5215,8 @@ if(!viewOnly&&!s.coop&&s.lifeSim===1&&s.housingV!==2){
  for(const u of s.units)if(u.residence&&(!livingNations.has(u.nation)||u.hp<=0)){u.residence.extend=0;u.residence.members=u.residence.members.slice(0,residenceCapacity(u))}
  shelterAfterRound()
 }
-if(!s.coop&&!s.godWorld)bossRefresh();reveal();return {s,p,chunks,godTick,changeFaults,changeFlag,godConsumeVisual,godWireExport,godWirePrepare,godWireApply,godWireBoot,godWireRestore,godWireMirror,godPlace,godCatalog,godFocus,godObserve,godActivity,sharedRoundAdvance,armyOverview,civicConnected:n=>civicConnected(s.world,s.seed,n,!s.coop&&s.armyRules===1?s.nations:null),respawn,deathGoldAt,recoverDeathGold,bossStatus,activeBoss,rollCall,covers,resolve,bush,ripe,rangeOf,hostile,friendly,obstacle,useStation,harvest,worn,inventory:changed(inventory),armoryMove:changed(armoryMove),act:changed(act),advance:changed(advance),events,goal,speed,at,viewAt,viewWalkable:(x,y)=>{const t=tile(x,y);if(!p.vehicle){const o=viewAt(x,y);return t!=null&&t!==6&&(!o||interior(o))}for(let j=y;j<y+2;j++)for(let i=x;i<x+2;i++){let a=tile(i,j),o=viewAt(i,j);if(a==null||a===5||a===6||o&&o!==p&&!crushable(o))return false}return true},open,walkable,interior,inside,own,age,stats,lit,radius,night,route,near,count,validateBuild,research,devAction,devValue,healMax}
+if(!s.coop&&!s.godWorld)bossRefresh();reveal();const viewGuard=fn=>(...args)=>viewShell?'观察投影必须完整恢复':fn(...args);
+return {s,p,chunks,godTick,godViewExport,godViewInstall,godViewUninstall,godViewSelected:()=>viewSelected,godViewDiscard:()=>{dirtyClaims.clear();chunks?.wireDiscard()},changeFaults,changeFlag,godConsumeVisual,godWireExport,godWirePrepare,godWireApply,godWireBoot,godWireRestore,godWireMirror,godPlace,godCatalog,godFocus,godObserve,godActivity,sharedRoundAdvance:viewGuard(sharedRoundAdvance),armyOverview,civicConnected:n=>civicConnected(s.world,s.seed,n,!s.coop&&s.armyRules===1?s.nations:null),respawn:viewGuard(respawn),deathGoldAt,recoverDeathGold:viewGuard(recoverDeathGold),bossStatus,activeBoss,rollCall,covers,resolve:viewGuard(resolve),bush,ripe,rangeOf,hostile,friendly,obstacle,useStation:viewGuard(useStation),harvest,worn,inventory:changed(inventory),armoryMove:changed(armoryMove),act:changed(act),advance:changed(advance),events,goal,speed,at,viewAt,viewWalkable:(x,y)=>{const t=tile(x,y);if(!p.vehicle){const o=viewAt(x,y);return t!=null&&t!==6&&(!o||interior(o))}for(let j=y;j<y+2;j++)for(let i=x;i<x+2;i++){let a=tile(i,j),o=viewAt(i,j);if(a==null||a===5||a===6||o&&o!==p&&!crushable(o))return false}return true},open,walkable,interior,inside,own,age,stats,lit,radius,night,route,near,count,validateBuild,research,devAction:viewGuard(devAction),devValue,healMax}
 }
 const wildCoopClone=o=>JSON.parse(JSON.stringify(o));
 const wildCoopSeats=s=>s.coop.players.map(a=>a.seat);
@@ -5506,15 +5566,74 @@ function wildCopySnapshot(raw,settings,room){
  return wildCoopValidate(snapshot)
 }
 
+// Compact runtime unit graph. JSON text holds each object once, with a side
+// table for repeated object references, undefined, sparse array slots and -0.
+// Metadata/raw world stays separate; ordinary saved games are unchanged.
+function wildGodPackUnits(units){
+ const seen=new WeakMap(),records=[];let ordinal=0;
+ const text=JSON.stringify(units,function(k,v){
+  const i=ordinal++,original=this[k];
+  // Custom toJSON/prototype semantics cannot be represented by this codec.
+  if(original&&typeof original==='object'&&original!==v)throw Error('运行态自定义序列化');
+  if(v&&typeof v==='object'){
+   const proto=Object.getPrototypeOf(v);
+   if(!Array.isArray(v)&&proto!==Object.prototype&&proto!==null)throw Error('运行态非普通对象');
+   if(seen.has(v)){records.push([i,'r',seen.get(v)]);return null}
+   seen.set(v,i);return v
+  }
+  if(v===undefined){records.push([i,Array.isArray(this)&&!Object.hasOwn(this,k)?'h':'u']);return null}
+  if(typeof v==='number'){
+   if(Object.is(v,-0)){records.push([i,'z']);return 0}
+   if(!Number.isFinite(v)){records.push([i,Number.isNaN(v)?'n':v>0?'p':'m']);return null}
+  }
+  if(typeof v==='function'||typeof v==='symbol'||typeof v==='bigint')throw Error('运行态不支持的数据');
+  return v
+ });
+ return {text,records}
+}
+function wildGodUnpackUnits(packed){
+ if(!packed||typeof packed.text!=='string'||!Array.isArray(packed.records))throw Error('运行态实体编码无效');
+ const rows=packed.records;if(!rows.length){const units=JSON.parse(packed.text);if(!Array.isArray(units))throw Error('运行态实体解码无效');return units}
+ const targets=new Set(),objects=new Map();
+ let previous=-1;for(const r of rows){if(!Array.isArray(r)||!Number.isSafeInteger(r[0])||r[0]<=previous||!['r','u','h','z','n','p','m'].includes(r[1]))throw Error('运行态引用编码无效');previous=r[0];if(r[1]==='r'){if(!Number.isSafeInteger(r[2])||r[2]<0||r[2]>=r[0])throw Error('运行态引用方向无效');targets.add(r[2])}}
+ let ordinal=0,j=0;const holder={'':JSON.parse(packed.text)};
+ function walk(parent,k){
+  const i=ordinal++,r=rows[j];let v=parent[k];
+  if(r?.[0]===i){j++;switch(r[1]){
+   case 'r':if(!objects.has(r[2]))throw Error('运行态引用缺失');parent[k]=objects.get(r[2]);return;
+   case 'u':parent[k]=undefined;return;
+   case 'h':if(!Array.isArray(parent))throw Error('运行态数组空位无效');delete parent[k];return;
+   case 'z':parent[k]=-0;return;
+   case 'n':parent[k]=NaN;return;
+   case 'p':parent[k]=Infinity;return;
+   case 'm':parent[k]=-Infinity;return
+  }}
+  if(v&&typeof v==='object'){
+   if(targets.has(i))objects.set(i,v);
+   for(const key of Object.keys(v))walk(v,key)
+  }
+ }
+ walk(holder,'');if(j!==rows.length||!Array.isArray(holder['']))throw Error('运行态实体解码长度错误');return holder['']
+}
+function wildGodUnpackBoot(boot){
+ if(!boot||typeof boot.raw!=='string'||!boot.runtime)throw Error('完整运行态无效');
+ const raw=JSON.parse(boot.raw),runtime=boot.runtime;
+ if(runtime.packedUnits){
+  const units=wildGodUnpackUnits(runtime.packedUnits);raw.units=units.filter(o=>o.id>=0);
+  return {raw,runtime:{units,chunk:runtime.chunk}}
+ }
+ return {raw,runtime}
+}
+
 if(WILD_GOD_WORKER){
- let engine=null,serial=0;
+ let engine=null,serial=0,protocol=null;
  self.onmessage=({data:m})=>{
   try{
    if(m.kind==='init'){
     if(engine)throw Error('后台引擎已初始化');
-    const saved=JSON.parse(m.raw);if(!saved?.godWorld||!saved.world&&saved.lifeSim!==1)throw Error('无效上帝存档');
+    const saved=wildGodUnpackBoot(m).raw;if(!saved?.godWorld||!saved.world&&saved.lifeSim!==1)throw Error('无效上帝存档');
     engine=game(saved.seed,saved,false,saved.world?.size??45,false,wildGeoVersion(saved.world),wildEcoVersion(saved.world),1,true,saved.ecoBalance??2,true);
-    engine.godWireRestore(JSON.parse(m.raw),m.runtime);
+    const restore=wildGodUnpackBoot(m);engine.godWireRestore(restore.raw,restore.runtime);
     self.postMessage({kind:'ready',turn:engine.s.t});return
    }
    if(m.kind==='checkpoint'){
@@ -5531,10 +5650,24 @@ if(WILD_GOD_WORKER){
     }catch{port?.close();self.postMessage({kind:'checkpoint',turn:m.turn,serial})}
     return
    }
-   if(!engine||m.kind!=='step'||m.serial!==serial+1||m.turn!==engine.s.t)throw Error('后台回合不同步');
+   if(m.kind==='runtime-checkpoint'){
+    let port=m.port;try{if(!engine||protocol!=='view-step'||m.serial!==serial||m.turn!==engine.s.t||!port)throw Error('运行态备份回合无效');port.postMessage({kind:'runtime',version:m.version,turn:m.turn,serial,boot:engine.godWireBoot(true)})}
+    catch(e){port?.postMessage({kind:'error',version:m.version,error:String(e?.message||e)})}finally{port?.close()}return
+   }
+   if(m.kind==='view-peek'||m.kind==='hydrate'){
+    if(!engine||m.serial!==serial||m.turn!==engine.s.t)throw Error('后台回读回合不同步');
+    if(m.kind==='hydrate'){self.postMessage({kind:'hydrate',turn:engine.s.t,serial,boot:engine.godWireBoot(true)});return}
+    const view=engine.godViewExport(m.box,!!m.overview,false,m.topologyVersion,m.selected,m.camera);self.postMessage({kind:'view',turn:engine.s.t,serial,view},view.dots?[view.dots.buffer]:[]);return
+   }
+   if(!engine||!['step','view-step'].includes(m.kind)||m.serial!==serial+1||m.turn!==engine.s.t)throw Error('后台回合不同步');
+   if(protocol&&protocol!==m.kind)throw Error('后台协议变更需完整恢复');protocol=m.kind;
    serial=m.serial;engine.godObserve(m.x,m.y);
    const start=performance.now(),err=engine.godTick(m.box);if(err)throw Error(err);
-   const trace=engine.godConsumeVisual(),wire=engine.godWireExport();
+   const trace=engine.godConsumeVisual();
+   if(m.kind==='view-step'){
+    const view=engine.godViewExport(m.box,!!m.overview,true,m.topologyVersion,m.selected,m.camera);engine.godViewDiscard();self.postMessage({kind:'view-step',turn:engine.s.t,serial,view,trace,ms:performance.now()-start},view.dots?[view.dots.buffer]:[]);return
+   }
+   const wire=engine.godWireExport();
    self.postMessage({kind:'step',serial,turn:engine.s.t,wire,trace,ms:performance.now()-start})
   }catch(e){self.postMessage({kind:'error',message:String(e?.message||e)})}
  };
@@ -5555,6 +5688,11 @@ function wildDotSnapshot(){
  if(!wildIsOverview()||s.lifeSim!==1)return null;
  const from=new Map(),all=!!G.chunks?.allSeen(),a=wildGodUI.overviewMotion;
  const k=a&&a.start!=null?ease((now()-a.start)/a.span):1;
+ if(s.viewDots){
+  // The received typed buffer is immutable. Keep it until transition and
+  // retain prior interpolation only for actual movers; no per-dot allocation.
+  return {typed:s.viewDots,prior:k<1?a.points:null,k}
+ }
  for(const o of s.units){
   if(o.hp<=0||!o.npc||!o.bio||wildSheltered(o)||!all&&!s.seen[key(o.x,o.y)])continue;
   const old=k<1?a.points.get(o.id):null;
@@ -5562,9 +5700,49 @@ function wildDotSnapshot(){
  }
  return from
 }
+// Fast exact ID pairing for two immutable [id,x,y,nationIndex] buffers.
+// An equal prefix is paired directly. Arbitrary reorder/death/birth after
+// that prefix uses either a bounded dense index or an exact Map fallback.
+function wildMatchOverviewDots(prior,dots,each){
+ let prefix=0;
+ while(prefix<prior.length&&prefix<dots.length&&prior[prefix]===dots[prefix]){
+  each(dots[prefix],prefix,prefix);prefix+=4
+ }
+ if(prefix>=dots.length||prefix>=prior.length)return;
+ let max=0,dense=true;
+ for(let j=prefix;j<prior.length;j+=4){
+  const id=prior[j];
+  if(!Number.isInteger(id)||id<0||id>Math.min(2000000,prior.length*3)){dense=false;break}
+  if(id>max)max=id
+ }
+ if(dense){
+  const index=new Int32Array(max+1);
+  for(let j=prefix;j<prior.length;j+=4)index[prior[j]]=j+1;
+  for(let i=prefix;i<dots.length;i+=4){const id=dots[i],j=index[id];if(j)each(id,i,j-1)}
+ }else{
+  const index=new Map();
+  for(let j=prefix;j<prior.length;j+=4)index.set(prior[j],j);
+  for(let i=prefix;i<dots.length;i+=4){const id=dots[i],j=index.get(id);if(j!==undefined)each(id,i,j)}
+ }
+}
+
 function wildDotTransition(from,manual,elapsed){
  if(!from||!wildIsOverview())return;
  const points=new Map(),all=!!G.chunks?.allSeen();
+ if(s.viewDots){
+  const dots=s.viewDots,prior=from.typed,prev=from.prior,k=from.k;
+  if(prior){
+   wildMatchOverviewDots(prior,dots,(id,i,j)=>{
+    const x=prior[j+1],y=prior[j+2];if(Math.max(Math.abs(dots[i+1]-x),Math.abs(dots[i+2]-y))!==1)return;
+    const old=prev?.get(id);points.set(id,{x,y,px:old?old.px+(x-old.px)*k:x,py:old?old.py+(y-old.py)*k:y})
+   });
+  }else if(from instanceof Map){
+   for(let i=0;i<dots.length;i+=4){const v=from.get(dots[i]);if(v&&Math.max(Math.abs(dots[i+1]-v.x),Math.abs(dots[i+2]-v.y))===1)points.set(dots[i],v)}
+  }
+  if(points.size)wildGodUI.overviewMotion={points,start:null,span:wildGodMotionSpan(manual,elapsed)};
+  return
+ }
+ if(from.typed)return; // overview->detail: no strategic dots to interpolate
  for(const o of s.units){
   const v=from.get(o.id);
   if(!v||o.hp<=0||!o.bio||!o.npc||wildSheltered(o)||!all&&!s.seen[key(o.x,o.y)])continue;
@@ -5668,7 +5846,227 @@ function wildGodWorkerFail(a,e,broken=false){
  else wildGodUI.message='后台推演异常，已保留已完成回合；重新继续将使用兼容模式';
  wildGodPause(false);try{wildGodRender(true)}catch{}console.warn('上帝后台推演失败',e)
 }
+// Experimental authority/view split for large God worlds only.
+let wildProjection=null,wildProjectionRejected=false;
+const WILD_PROJECTION_RUNTIME_INTERVAL=300;
+function wildProjectionEligible(){return !wildProjectionRejected&&wildGodCanWorker()&&s.lifeSim===1&&!!G.chunks&&wildGodDbKey(slot)&&s.units.length>=10000}
+function wildProjectionInput(){return {x:p.x,y:p.y,box:wildGodTraceBounds(),overview:wildIsOverview(),selected:wildGodUI.chosen,camera:{x:wildCamera.cx,y:wildCamera.cy}}}
+function wildProjectionCanPaint(){
+ const a=wildProjection;if(!a||a.recovering||a.overview===undefined)return !a?.recovering;
+ const overview=wildIsOverview();if(overview)return a.overview;
+ if(a.overview||!a.rect)return false;
+ const b=wildGodTraceBounds(),r=a.rect;return !!b&&b.left>=r.l&&b.top>=r.t&&b.right<=r.r&&b.bottom<=r.b
+}
+function wildProjectionView(a,m,animateRound){
+ if(a!==wildProjection||G!==a.owner||slot!==a.slot)return false;
+ const before=animateRound?wildDotSnapshot():null,topo=m.view.topology;
+ if(topo.full||topo.claims?.set?.length||topo.claims?.drop?.length)wildPoliticalCache=null;
+ G.godViewInstall(m.view);a.turn=m.turn;a.topologyVersion=topo.version;a.rect=m.view.rect;a.overview=!!m.view.dots;a.population=m.view.population;a.activity=m.view.activity;
+ if(a.overview&&wildIsOverview()){wildGodUI.follow=null;wildGodUI.focused=null}
+ if(animateRound){wildGodBuildVisual(m.trace,false,now()-a.sent);wildDotTransition(before,false,now()-a.sent)}
+ else wildGodMotionClear(false);
+ wildGodUpdateSelection();wildGodRender(true);if(!wildProjectionCanPaint())a.peekDue=true;return true
+}
+function wildProjectionHydrate(a,boot){
+ const meta=s.meta,camera={x:p.x,y:p.y},complete=wildGodUnpackBoot(boot),raw=complete.raw;
+ if(raw.t!==a.turn||raw.seed!==a.seed||!wildGodValidate(raw)||!complete.runtime?.units)throw Error('完整观察回读无效');
+ // Preserve already rendered ground only for a normal pause at precisely the
+ // same authority revision, turn, seed, generator and effective terrain.
+ // Recovery and inconsistent projections must always discard the cache.
+ const world=raw.world,chunks=G.chunks,rev=complete.runtime.chunk?.revision;
+ let keepGround=a.stopRequested===true&&a.busy==='hydrate'&&!a.recovering&&
+   chunks?.allSeen()===true&&world?.allSeen===true&&s.world?.size===world.size&&
+   s.t===raw.t&&s.seed===raw.seed&&wildGeoVersion(s.world)===wildGeoVersion(world)&&
+   wildEcoVersion(s.world)===wildEcoVersion(world)&&chunks.revision()===rev&&wildGroundRevision===rev;
+ if(keepGround){
+   const before=chunks.viewTerrainExport(true).full,after=world.terrain||{},keys=Object.keys(before);
+   keepGround=keys.length===Object.keys(after).length&&keys.every(k=>Object.hasOwn(after,k)&&before[k]===after[k])
+ }
+ G.godViewUninstall();G.godWireRestore(raw,complete.runtime);G.godWireMirror(false);
+ if(meta)s.meta=meta;G.godObserve(camera.x,camera.y);wildGodRenderInvalidate();wildPoliticalCache=null;wildDispose(wildOverviewAtlas);wildOverviewAtlas=wildOverviewWorld=null;wildOverviewReset();
+ if(keepGround&&G.chunks===chunks&&chunks.revision()===rev&&chunks.allSeen()===true){
+   // wireRestore marks all ground dirty even when the effective terrain is
+   // identical. Consume this synthetic invalidation only in the proven case.
+   chunks.groundDirty();lastDay=Math.floor(s.t/60)
+ }else makeMap()
+}
+// A backup worker receives complete runtime directly from the authority via a
+// MessageChannel. Main gets only tags until an actual fault needs hydration.
+// Pending data never replaces the last trusted backup until explicitly promoted.
+function wildProjectionBackupWorker(){
+ let trusted=null,previous=null,pending=null;const receiving=new Map();
+ self.onmessage=({data:m})=>{
+  try{
+   if(m.kind==='store'){
+    const port=m.port;receiving.set(m.version,port);port.onmessage=({data:v})=>{
+     receiving.delete(m.version);port.close();
+     try{
+      if(v.kind!=='runtime'||v.version!==m.version||v.turn!==m.turn||v.serial!==m.serial||typeof v.boot?.raw!=='string'||!Array.isArray(v.boot?.runtime?.units)&&typeof v.boot?.runtime?.packedUnits?.text!=='string')throw Error('无效运行态备份');
+      if(!pending||pending.version<v.version){if(!trusted||trusted.version<v.version)pending=v}
+      if(pending?.version===v.version)self.postMessage({kind:'stored',version:v.version,turn:v.turn,serial:v.serial})
+     }catch(e){self.postMessage({kind:'backup-error',version:m.version,message:String(e?.message||e)})}
+    };port.onmessageerror=()=>{receiving.delete(m.version);port.close();self.postMessage({kind:'backup-error',version:m.version,message:'运行态备份传输失败'})};return
+   }
+   if(m.kind==='promote'){
+    if(!pending||pending.version!==m.version||pending.turn!==m.turn||pending.serial!==m.serial)throw Error('运行态备份确认失效');
+    previous=trusted;trusted=pending;pending=null;self.postMessage({kind:'promoted',version:trusted.version,turn:trusted.turn,serial:trusted.serial});return
+   }
+   if(m.kind==='discard'){receiving.get(m.version)?.close();receiving.delete(m.version);if(pending?.version===m.version)pending=null;return}
+   if(m.kind==='forget-previous'){if(trusted?.version===m.version)previous=null;return}
+   if(m.kind==='fetch'){
+    const v=[trusted,previous].filter(x=>x&&x.turn<=m.maxTurn&&x.serial<=m.maxSerial).sort((a,b)=>b.version-a.version)[0];
+    self.postMessage(v?{kind:'runtime-fetch',request:m.request,version:v.version,turn:v.turn,serial:v.serial,boot:v.boot}:{kind:'runtime-fetch',request:m.request});return
+   }
+   throw Error('未知运行态备份请求')
+  }catch(e){self.postMessage({kind:'backup-error',version:m.version,message:String(e?.message||e)})}
+ }
+}
+function wildProjectionBackupDispose(a){
+ clearTimeout(a.backupTimeout);clearTimeout(a.fetchTimeout);a.backupFetch?.(null);a.backupFetch=null;
+ a.backupWorker?.terminate();a.backupWorker=null;if(a.backupURL)URL.revokeObjectURL(a.backupURL);a.backupURL=null;a.backupPending=null
+}
+function wildProjectionArchive(a,input){
+ const b=input.box;a.archive.push(input.x,input.y,b?.left??NaN,b?.top??NaN,b?.right??NaN,b?.bottom??NaN,b?.follow??NaN)
+}
+function wildProjectionInputAt(a,index){
+ const count=a.archive.length/7;if(index>=count)return a.replay[index-count];
+ const i=index*7,h=a.archive;return {x:h[i],y:h[i+1],box:Number.isNaN(h[i+2])?null:{left:h[i+2],top:h[i+3],right:h[i+4],bottom:h[i+5],follow:Number.isNaN(h[i+6])?null:h[i+6]}}
+}
+function wildProjectionBackupInit(a){
+ if(a.backupWorker||a.backupFailed)return;
+ try{
+  a.backupURL=URL.createObjectURL(new Blob(['('+wildProjectionBackupWorker.toString()+')()'],{type:'text/javascript'}));
+  const w=a.backupWorker=new Worker(a.backupURL);
+  const failed=()=>{a.backupFailed=true;wildProjectionBackupDispose(a)};
+  w.onerror=e=>{e.preventDefault();failed()};w.onmessageerror=failed;
+  w.onmessage=({data:m})=>{
+   if(wildProjection!==a)return;
+   if(m.kind==='runtime-fetch'){if(a.backupFetch&&m.request===a.fetchRequest){clearTimeout(a.fetchTimeout);const f=a.backupFetch;a.backupFetch=null;f(m.boot&&m.turn===a.start+m.serial&&m.serial<=a.committedCount?m:null)}return}
+   const b=a.backupPending;if(!b||m.version!==b.version)return;
+   if(m.kind==='backup-error'){clearTimeout(a.backupTimeout);a.backupPending=null;return}
+   if(m.turn!==b.turn||m.serial!==b.serial)return;
+   if(m.kind==='stored'){w.postMessage({kind:'promote',...b});return}
+   if(m.kind==='promoted'){
+    // Only after promotion ACK may we archive and drop the corresponding active replay prefix.
+    const n=b.serial-a.archive.length/7;
+    if(n<0||n>a.replay.length)return;
+    for(const input of a.replay.splice(0,n))wildProjectionArchive(a,input);
+    a.backupConfirmed=b.serial;a.backupPending=null;clearTimeout(a.backupTimeout);w.postMessage({kind:'forget-previous',version:b.version})
+   }
+  }
+ }catch(e){a.backupFailed=true;wildProjectionBackupDispose(a)}
+}
+function wildProjectionBackup(a){
+ if(a!==wildProjection||a.stopRequested||a.recovering||a.backupPending||a.backupFailed||a.committedCount-(a.backupConfirmed||0)<WILD_PROJECTION_RUNTIME_INTERVAL)return;
+ wildProjectionBackupInit(a);if(!a.backupWorker)return;
+ try{
+  const channel=new MessageChannel(),b={version:++a.backupVersion,turn:a.turn,serial:a.serial};a.backupPending=b;
+  a.backupTimeout=setTimeout(()=>{if(a.backupPending===b){a.backupPending=null;try{a.backupWorker?.postMessage({kind:'discard',version:b.version})}catch{}}},60000);
+  a.backupWorker.postMessage({kind:'store',...b,port:channel.port2},[channel.port2]);
+  a.worker.postMessage({kind:'runtime-checkpoint',...b,port:channel.port1},[channel.port1])
+ }catch(e){clearTimeout(a.backupTimeout);try{if(a.backupPending)a.backupWorker?.postMessage({kind:'discard',version:a.backupPending.version})}catch{}a.backupPending=null}
+}
+function wildProjectionBackupRead(a){
+ if(!a.backupWorker)return Promise.resolve(null);
+ return new Promise(resolve=>{
+  a.backupFetch=resolve;a.fetchRequest=(a.fetchRequest||0)+1;
+  a.fetchTimeout=setTimeout(()=>{if(a.backupFetch===resolve){a.backupFetch=null;resolve(null)}},60000);
+  try{a.backupWorker.postMessage({kind:'fetch',request:a.fetchRequest,maxTurn:a.start+a.committedCount,maxSerial:a.committedCount})}
+  catch{clearTimeout(a.fetchTimeout);a.backupFetch=null;resolve(null)}
+ })
+}
+async function wildProjectionRecover(a,reason){
+ if(wildProjection!==a||a.recovering)return false;a.recovering=true;
+ wildGodClearTimer();wildGodUI.running=false;wildProjectionRejected=true;
+ clearTimeout(a.timeout);a.worker.terminate();a.inflight?.(false);a.inflight=null;
+ const camera={x:p.x,y:p.y};
+ try{
+  wildGodUI.message='后台连接异常 · 正在恢复完整世界';wildGodRefresh();
+  const backup=await wildProjectionBackupRead(a);let begin=0;
+  if(backup){try{a.turn=backup.turn;wildProjectionHydrate(a,backup.boot);begin=backup.serial}catch{begin=0}}
+  if(!begin){a.turn=a.start;wildProjectionHydrate(a,a.boot)}
+  for(let i=begin;i<a.committedCount;i++){const input=wildProjectionInputAt(a,i);if(!input)throw Error('恢复日志不完整');G.godObserve(input.x,input.y);const e=G.godTick(input.box);if(e)throw Error(e);await new Promise(r=>setTimeout(r,0))}
+  if(s.t!==a.start+a.committedCount)throw Error('恢复回合不一致');
+  G.godObserve(camera.x,camera.y);wildProjectionBackupDispose(a);wildProjection=null;wildGodUI.message='完整世界已恢复 · 兼容模式';wildGodMotionClear();wildGodRender(true);a.stopped?.(true);return true
+ }catch(e){wildProjectionBackupDispose(a);wildProjection=null;wildGodMirrorBroken=true;protectedSave=true;wildGodUI.message='后台回读失败 · 原存档未覆盖，请重新打开世界';$('status').textContent=wildGodUI.message;a.stopped?.(false);return false}
+}
+function wildProjectionSend(a,kind,input={}){
+ if(a!==wildProjection)return;
+ clearTimeout(a.timeout);a.timeout=setTimeout(()=>wildProjectionRecover(a,'后台观察超时'),60000);
+ try{a.worker.postMessage({kind,serial:a.serial,turn:a.turn,topologyVersion:a.topologyVersion,...input})}catch(e){wildProjectionRecover(a,e)}
+}
+function wildProjectionDispatch(a){
+ if(a!==wildProjection||!a.ready||!a.inflight||a.stopRequested||a.recovering)return;
+ a.input=wildProjectionInput();a.sent=now();a.serial++;a.busy='step';wildProjectionSend(a,'view-step',a.input)
+}
+function wildProjectionPeek(){
+ const a=wildProjection;if(!a||a.stopRequested||a.recovering)return;
+ if(a.busy||a.inflight||!a.ready){a.peekDue=true;return}
+ a.peekDue=false;a.busy='peek';wildProjectionSend(a,'view-peek',wildProjectionInput())
+}
+function wildProjectionStop(){
+ const a=wildProjection;if(!a)return Promise.resolve(true);
+ if(a.stopping)return a.stopping;
+ wildGodClearTimer();wildGodUI.running=false;a.stopRequested=true;wildGodUI.message='正在读取完整世界 · 请稍候';wildGodRefresh();
+ a.stopping=new Promise(resolve=>{a.stopped=resolve});
+ if(a.ready&&!a.busy&&!a.recovering){a.busy='hydrate';wildProjectionSend(a,'hydrate')}
+ return a.stopping
+}
+function wildProjectionStep(){
+ let a=wildProjection;
+ if(!a){
+  try{
+   wildGodWorkerAbort();const boot=structuredClone(G.godWireBoot(true)),worker=new Worker(wildGodWorkerURL);
+   a={worker,owner:G,slot,boot,seed:s.seed,start:s.t,turn:s.t,serial:0,topologyVersion:0,ready:false,busy:'init',replay:[],archive:[],committedCount:0,backupVersion:0};wildProjection=a;
+   worker.onerror=e=>{e.preventDefault();wildProjectionRecover(a,e.message)};worker.onmessageerror=()=>wildProjectionRecover(a,'观察数据传输失败');
+   worker.onmessage=({data:m})=>{
+    if(a!==wildProjection||a.slot!==slot||a.owner!==G||a.recovering)return;
+    if(m.kind==='checkpoint'){
+     if(a.checkpoint&&m.serial===a.saveSerial&&m.turn===a.saveTurn)a.checkpoint(m.port);else m.port?.close();return
+    }
+    clearTimeout(a.timeout);
+    try{
+     if(m.kind==='error')throw Error(m.message);
+     if(m.kind==='ready'&&!a.ready&&m.turn===a.turn){a.ready=true;a.busy=null;if(a.stopRequested){a.busy='hydrate';wildProjectionSend(a,'hydrate')}else wildProjectionDispatch(a);return}
+     if(m.serial!==a.serial)throw Error('观察请求编号错误');
+     if(m.kind==='view-step'&&a.busy==='step'&&m.turn===a.turn+1){
+      if(!wildProjectionView(a,m,true))throw Error('观察世界已变化');
+      a.replay.push(a.input);a.committedCount++;a.busy=null;const done=a.inflight;a.inflight=null;done?.(true);
+      if(a.stopRequested){a.busy='hydrate';wildProjectionSend(a,'hydrate')}
+      else{wildProjectionBackup(a);if(a.saveDue){a.saveDue=false;wildDbSave(true)}else if(a.peekDue)wildProjectionPeek()}
+      return
+     }
+     if(m.kind==='view'&&a.busy==='peek'&&m.turn===a.turn){wildProjectionView(a,m,false);a.busy=null;if(a.stopRequested){a.busy='hydrate';wildProjectionSend(a,'hydrate')}else if(a.inflight)wildProjectionDispatch(a);else if(a.peekDue)wildProjectionPeek();return}
+     if(m.kind==='hydrate'&&a.busy==='hydrate'&&m.turn===a.turn){
+      wildProjectionHydrate(a,m.boot);a.worker.terminate();wildProjectionBackupDispose(a);wildProjection=null;a.inflight?.(false);a.inflight=null;wildGodUI.message='已暂停 · 完整世界已读取';wildGodMotionClear();wildGodRender(true);a.stopped?.(true);save();return
+     }
+     throw Error('观察回合不同步')
+    }catch(e){wildProjectionRecover(a,e)}
+   };
+   a.timeout=setTimeout(()=>wildProjectionRecover(a,'观察启动超时'),60000);
+   worker.postMessage({kind:'init',...boot})
+  }catch(e){a?.worker?.terminate();if(a)wildProjectionBackupDispose(a);wildProjectionRejected=true;wildProjection=null;return null}
+ }
+ if(a.inflight||a.stopRequested||a.recovering)return Promise.resolve(false);
+ return new Promise(resolve=>{a.inflight=resolve;if(a.ready&&!a.busy)wildProjectionDispatch(a)})
+}
+document.addEventListener('click',e=>{
+ const a=wildProjection;if(!a)return;const b=e.target.closest?.('button,a');
+ if(!b)return;
+ if(['wildZoomIn','wildZoomOut','wildCenter','wildFull','godMap','godFollow','godUnfollow','godClear'].includes(b.id)&&!a.stopRequested&&!a.recovering)return;
+ e.preventDefault();e.stopImmediatePropagation();
+ if(a.actionQueued||a.stopRequested&&!a.recovering)return;
+ a.actionQueued=true;
+ wildProjectionStop().then(async ok=>{
+  if(!ok||b.id==='godPlay'||!b.isConnected)return;
+  // Explicit navigation must not discard a still-pending IDB commit.
+  if(b.matches('a[href]')&&wildGodDbKey(slot)&&!await wildDbFlush()){wildDbMessage('最后存档未确认 · 保持当前世界');return}
+  if(b.isConnected)b.click()
+ })
+},true);
+
 function wildGodWorkerStep(manual){
+ if(!manual&&(wildProjection||wildProjectionEligible())){const p=wildProjectionStep();if(p!==null)return p}
  if(!wildGodCanWorker())return null;
  if(wildGodWorker?.resolve)return Promise.resolve(false);
  let a=wildGodWorker;
@@ -5713,7 +6111,7 @@ function wildGodWorkerDispatch(a){
  try{a.sent=now();a.worker.postMessage({kind:'step',serial:++a.serial,turn:a.turn,x:p.x,y:p.y,box:wildGodTraceBounds()})}catch(e){wildGodWorkerFail(a,e)}
 }
 function wildGodClearTimer(){wildGodUI.motionStamp=wildGodUI.motionPeriod=undefined;wildGodUI.epoch++;clearTimeout(wildGodUI.timer);wildGodUI.timer=0}
-function wildGodPause(update=true){wildGodClearTimer();wildGodWorkerAbort();wildGodUI.running=false;wildGodUI.rateSamples=[];wildGodUI.actualRate=null;if(wildGodActive()){wildGodMotionClear();if(update)wildGodRender(true)}}
+function wildGodPause(update=true){if(wildProjection){wildProjectionStop();return}wildGodClearTimer();wildGodWorkerAbort();wildGodUI.running=false;wildGodUI.rateSamples=[];wildGodUI.actualRate=null;if(wildGodActive()){wildGodMotionClear();if(update)wildGodRender(true)}}
 function wildGodShutdown(){wildGodPause(false);clearTimeout(wildGodUI.pendingObserve);if(wildGodUI.follow!==null)G?.godFocus?.(null);
  document.body.classList.remove('wildGodMode');$('godTools')?.remove();$('godTime')?.remove();$('godRateDialog')?.remove();
  if(wildGodUI.chrome&&$('civil'))$('civil').onclick=science;
@@ -5723,12 +6121,14 @@ function wildGodFollowCancel(redraw=true){if(!wildGodActive()||wildGodUI.follow=
  wildGodUI.follow=null;G.godFocus(null);wildGodUI.message='已取消跟随，可自由观察';if(redraw)wildGodRender(true)
 }
 function wildGodObserveCamera(delay=false){
- if(!wildGodActive()||wildGodUI.follow!==null||wildIsOverview())return;
+ if(!wildGodActive()||wildGodUI.follow!==null)return;
+ if(wildIsOverview()){wildProjectionPeek();return}
  clearTimeout(wildGodUI.pendingObserve);
- const run=()=>{wildGodUI.pendingObserve=0;if(!wildGodActive()||wildGodUI.follow!==null||wildIsOverview()||browsing)return;G.godObserve(Math.max(0,Math.min(N-1,Math.floor(wildCamera.cx))),Math.max(0,Math.min(N-1,Math.floor(wildCamera.cy))));wildGodRefresh()};
+ const run=()=>{wildGodUI.pendingObserve=0;if(!wildGodActive()||wildGodUI.follow!==null||wildIsOverview()||browsing)return;G.godObserve(Math.max(0,Math.min(N-1,Math.floor(wildCamera.cx))),Math.max(0,Math.min(N-1,Math.floor(wildCamera.cy))));wildGodRefresh();wildProjectionPeek()};
  if(delay)wildGodUI.pendingObserve=setTimeout(run,120);else run()
 }
 function wildGodCurrent(){
+ if(wildProjection?.overview){const o=G.godViewSelected();return o?.id===wildGodUI.chosen&&o.hp>0?o:null}
  const id=wildGodUI.chosen;if(id===null)return null;
  if(wildGodUI.follow===id)return wildGodUI.focused||null;
  const actual=s.units.find(o=>o.id===id&&o.hp>0);if(actual)return actual;
@@ -5738,7 +6138,7 @@ function wildGodFollow(id){
  const o=G.godFocus(id);if(!o){wildGodUI.message='生物已不在场上';wildGodFollowCancel(false);wildGodRender(true);return}
  wildGodUI.chosen=id;wildGodUI.follow=id;wildGodUI.focused=o;wildGodUI.place='';target={x:o.x,y:o.y};
  wildCamera.follow=false;wildCamera.cx=o.x+wildWidth(o)/2;wildCamera.cy=o.y+wildHeight(o)/2;
- if(wildIsOverview())wildCamera.zoom=1;wildGodUI.message='跟随 '+o.name+' · 拖动取消';wildGodRefreshTools();wildGodRender(true)
+ if(wildIsOverview())wildCamera.zoom=1;wildGodUI.message='跟随 '+o.name+' · 拖动取消';wildGodRefreshTools();wildGodRender(true);wildProjectionPeek()
 }
 function wildGodUpdateSelection(){
  if(wildGodUI.follow!==null){
@@ -5750,7 +6150,7 @@ function wildGodUpdateSelection(){
  }
 }
 async function wildGodStep(manual=false){
- if(!wildGodActive()||browsing||panel.open||document.hidden||wildGestureActive||protectedSave)return false;
+ if(!wildGodActive()||browsing||panel.open||document.hidden||wildGestureActive&&!wildProjection||protectedSave)return false;
  try{
   const pending=wildGodWorkerStep(manual);if(pending!==null)return await pending;
   wildGodWorkerLocal();const oldDots=wildDotSnapshot(),localStart=now(),e=G.godTick(wildGodTraceBounds());if(typeof e==='string'&&e){wildGodUI.message=e;wildGodPause(false);wildGodRender(true);return false}
@@ -5763,7 +6163,7 @@ function wildGodSchedule(){
  const epoch=wildGodUI.epoch,period=1000/wildGodUI.speed;
  wildGodUI.timer=setTimeout(async function tickGod(){
   wildGodUI.timer=0;if(epoch!==wildGodUI.epoch||!wildGodUI.running||!wildGodActive()||document.hidden||browsing||panel.open)return;
-  const started=performance.now();if(!wildGestureActive&&await wildGodStep()){
+  const started=performance.now();if((!wildGestureActive||wildProjection)&&await wildGodStep()){
    const stamp=performance.now(),list=wildGodUI.rateSamples??(wildGodUI.rateSamples=[]);list.push(stamp);if(list.length>7)list.shift();
    wildGodUI.actualRate=list.length>1?(list.length-1)*1000/Math.max(1,stamp-list[0]):null
   }
@@ -5824,12 +6224,12 @@ function wildGodRefreshTools(){
 }
 function wildGodRefresh(){
  if(!wildGodActive()||!wildGodUI.chrome)return;
- const a=wildGodUI;const play=$('godPlay');play.textContent=a.running?'Ⅱ 暂停':'▶ 继续';play.className=a.running?'':'go';play.setAttribute('aria-pressed',String(a.running));$('godSpeed').textContent=a.speed+'× ▾';$('godStep').disabled=a.running||!!wildGodWorker?.resolve;
+ const a=wildGodUI;const play=$('godPlay');play.textContent=a.running?'Ⅱ 暂停':'▶ 继续';play.className=a.running?'':'go';play.setAttribute('aria-pressed',String(a.running));$('godSpeed').textContent=a.speed+'× ▾';$('godStep').disabled=a.running||!!wildGodWorker?.resolve||!!wildProjection;
  $('clock').dataset.phase=G.night()?'night':s.t%60>=35?'dusk':'day';
  $('clock').textContent='上帝 · '+(Math.floor(s.t/60)+1)+'天 · '+(G.night()?'夜晚':s.t%60>=35?'黄昏':'白昼')+' '+(s.t%60+1)+'/60';
- const countries=s.nations.filter(n=>!n.fallen),count=countries.reduce((v,n)=>v+(n.civic?n.civic.adults+n.civic.children:s.units.filter(o=>o.hp>0&&o.npc&&o.name!=='坦克'&&o.nation===n.id).length),0);
+ const countries=s.nations.filter(n=>!n.fallen),count=wildProjection?.population??countries.reduce((v,n)=>v+(n.civic?n.civic.adults+n.civic.children:s.units.filter(o=>o.hp>0&&o.npc&&o.name!=='坦克'&&o.nation===n.id).length),0);
  $('coords').textContent='世界 · '+countries.length+' 国 · 各国居民 '+count+' · '+(a.running?a.speed+'×'+(a.actualRate===null||a.actualRate===undefined?' 推演中':' · '+Math.min(a.speed,a.actualRate).toFixed(1)+'轮/秒'):'已暂停');
- const activity=!wildIsOverview()?G.godActivity?.(wildCamera.cx,wildCamera.cy):null;
+ const activity=!wildIsOverview()?(wildProjection?wildProjection.activity:G.godActivity?.(wildCamera.cx,wildCamera.cy)):null;
  $('info').textContent=(a.message||(a.place?'放置 '+a.place+' · 点地图':'点生物查看，拖动取消跟随'))+(a.running&&a.follow===null&&!a.place&&activity&&!activity.active?' · 本区轮候约'+activity.eta+'轮':'');
  const o=wildGodCurrent(),card=$('godInfoCard');card.hidden=!o;card.replaceChildren();
  if(o){const title=document.createElement('b');title.textContent=(o.nick&&o.nick!==o.name?o.nick+' · ':'')+o.name+'　♥ '+Math.ceil(o.hp)+'/'+o.max;card.append(title);
@@ -5885,6 +6285,8 @@ function wildGodRender(scene=true,reuse=false){if(scene&&!reuse)wildGodRenderInv
  }
 }
 function wildGodPick(x,y){
+ if(wildProjection?.stopRequested||wildProjection?.overview||wildProjection&&!wildProjectionCanPaint())return;
+ if(wildProjection&&wildGodUI.place){wildProjectionStop().then(ok=>{if(ok)wildGodPick(x,y)});return}
  if(x<0||y<0||x>=N||y>=N||!Number.isInteger(x)||!Number.isInteger(y))return;
  const a=wildGodUI;if(a.place){
   if(protectedSave){a.message='原存档已变化，请退出并重新选择世界';wildGodPause();return}
@@ -5972,6 +6374,39 @@ function wildGodChunkStore(){
  const conflict=()=>Object.assign(Error('此世界已被其他页面修改，暂停写入'),{code:'CONFLICT'});
  function cas(c,revision){if((c?.revision??null)!==revision)throw conflict()}
  function newRevision(){return Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-')}
+ // Oversized JSON heads are split into ordered string segments in the SAME atomic
+ // heads/catalog/parts transaction. Small/legacy heads remain byte-for-byte format compatible.
+ const BASE_LIMIT=32000000,BASE_SEGMENT=4000000,BASE_PREFIX='@base:';
+ function splitBase(base,parts){
+  if(base.length<=BASE_LIMIT)return {base};
+  const baseParts=[];
+  for(let i=0;i<base.length;){
+   let end=Math.min(base.length,i+BASE_SEGMENT);
+   // Avoid cutting a surrogate pair; IndexedDB stores exact UTF16 strings,
+   // and this also keeps UTF8 accounting of individual fragments exact.
+   if(end<base.length&&base.charCodeAt(end-1)>=0xd800&&base.charCodeAt(end-1)<=0xdbff&&base.charCodeAt(end)>=0xdc00&&base.charCodeAt(end)<=0xdfff)end--;
+   const k=BASE_PREFIX+baseParts.length;
+   if(parts.has(k))throw Error('存档头区块重复');
+   baseParts.push(k);parts.set(k,base.slice(i,end));i=end
+  }
+  return {base:'',baseParts}
+ }
+ function checkedParts(h,records){
+  if(!h||!Array.isArray(h.keys)||h.keys.some(k=>typeof k!=='string')||new Set(h.keys).size!==h.keys.length)throw Error('分块索引不完整，原数据已保留');
+  const parts=new Map(records.map(r=>[r.key,r.raw]));
+  if(parts.size!==records.length||parts.size!==h.keys.length||h.keys.some(k=>!parts.has(k)))throw Error('分块缺失，原数据已保留');
+  return parts
+ }
+ function baseText(h,parts){
+  const keys=h.baseParts;
+  if(keys===undefined){
+   if(typeof h.base!=='string'||[...parts.keys()].some(k=>k.startsWith(BASE_PREFIX)))throw Error('存档头异常，原数据已保留');
+   return h.base
+  }
+  if(h.base!==''||!Array.isArray(keys)||!keys.length||keys.length>1024||keys.some((k,i)=>k!==BASE_PREFIX+i)||[...parts.keys()].filter(k=>k.startsWith(BASE_PREFIX)).length!==keys.length)throw Error('存档头索引异常，原数据已保留');
+  const pieces=keys.map(k=>parts.get(k));if(pieces.some(v=>typeof v!=='string'||!v.length||v.length>BASE_SEGMENT))throw Error('存档头区块缺失，原数据已保留');
+  return pieces.join('')
+ }
  function partition(s){
   if(!s||s.godWorld?.v!==1||s.coop||!Array.isArray(s.units))throw Error('只能保存单人上帝世界');
   const w=s.world,delta=w?.delta;
@@ -5988,14 +6423,13 @@ function wildGodChunkStore(){
   for(const [k,v] of buckets){const raw=JSON.stringify(v);bytes+=encoder.encode(raw).byteLength;parts.set(k,raw)}
   const base=JSON.stringify(w?{...s,world:{...w,delta:{}}}:s);
   bytes+=encoder.encode(base).byteLength;
-  return {base,parts,order,bytes}
+  return {...splitBase(base,parts),parts,order,bytes}
  }
  function extract(c,h,records){
   if(!c||!h||h.revision!==c.revision||!Array.isArray(h.order)||!Array.isArray(h.keys))throw Error('分块存档不完整，原数据已保留');
-  const parts=new Map(records.map(r=>[r.key,r.raw]));
-  if(parts.size!==h.keys.length||h.keys.some(k=>!parts.has(k)))throw Error('分块缺失，原数据已保留');
-  const s=JSON.parse(h.base),values=new Map();
-  for(const raw of parts.values())for(const [id,v] of Object.entries(JSON.parse(raw))){if(values.has(id))throw Error('分块实体重复');values.set(id,v)}
+  const parts=checkedParts(h,records),s=JSON.parse(baseText(h,parts)),values=new Map();
+  const baseKeys=new Set(h.baseParts||[]);
+  for(const [k,raw] of parts)if(!baseKeys.has(k))for(const [id,v] of Object.entries(JSON.parse(raw))){if(values.has(id))throw Error('分块实体重复');values.set(id,v)}
   if(values.size!==h.order.length||new Set(h.order).size!==h.order.length||h.order.some(id=>!values.has(id)))throw Error('分块索引不完整');
   if(s.world){s.world.delta={};for(const id of h.order)s.world.delta[id]=values.get(id)}else if(values.size)throw Error('旧地图存在非法区块');
   if(s.godWorld?.v!==1||s.coop)throw Error('世界类型无效');
@@ -6021,18 +6455,30 @@ function wildGodChunkStore(){
    if(!prior){const records=await req(p.index('world').getAll(id));prior=new Map(records.map(r=>[r.key,r.raw]));if(!old&&records.length)throw Error('发现孤立区块，存档保持不变')}
    for(const [k,v] of data.parts)if(prior.get(k)!==v){p.put({id,key:k,raw:v});changed++;writeBytes+=encoder.encode(v).byteLength}
    for(const k of prior.keys())if(!data.parts.has(k)){p.delete([id,k]);removed++}
-   h.put({id,revision,base:data.base,order:data.order,keys:[...data.parts.keys()]});t.put(entry)
+   h.put({id,revision,base:data.base,...(data.baseParts?{baseParts:data.baseParts}:{}),order:data.order,keys:[...data.parts.keys()]});t.put(entry)
   });
   cache={id,revision,parts:data.parts};return {entry,changed,removed,total:data.parts.size,writeBytes}
  }
  async function rename(id,expected,name){
   checkId(id);if(typeof name!=='string'||!name.trim()||name.length>24)throw Error('名称无效');
-  const result=await transaction(['catalog','heads'],'readwrite',async tx=>{
-   const c=tx.objectStore('catalog'),h=tx.objectStore('heads'),[old,head]=await Promise.all([req(c.get(id)),req(h.get(id))]);
+  let split=false;
+  const result=await transaction(['catalog','heads','parts'],'readwrite',async tx=>{
+   const c=tx.objectStore('catalog'),h=tx.objectStore('heads'),p=tx.objectStore('parts'),[old,head]=await Promise.all([req(c.get(id)),req(h.get(id))]);
    cas(old,expected);if(!old||!head||head.revision!==expected)throw Error('存档不完整');
-   const revision=newRevision(),s=JSON.parse(head.base);s.meta={...s.meta,name};head.base=JSON.stringify(s);head.revision=revision;old.revision=revision;old.meta=s.meta;h.put(head);c.put(old);return old
+   const revision=newRevision();
+   split=head.baseParts!==undefined;
+   if(split){
+    const prior=checkedParts(head,await req(p.index('world').getAll(id))),text=baseText(head,prior),s=JSON.parse(text);s.meta={...s.meta,name};
+    const base=JSON.stringify(s),next=new Map(prior);for(const k of head.baseParts)next.delete(k);
+    const data=splitBase(base,next);for(const [k,v] of next)if(prior.get(k)!==v)p.put({id,key:k,raw:v});for(const k of prior.keys())if(!next.has(k))p.delete([id,k]);
+    head.base=data.base;if(data.baseParts)head.baseParts=data.baseParts;else delete head.baseParts;
+    head.keys=[...next.keys()];const encoder=new TextEncoder();old.bytes+=encoder.encode(base).byteLength-encoder.encode(text).byteLength;old.meta=s.meta
+   }else{
+    const s=JSON.parse(head.base);s.meta={...s.meta,name};head.base=JSON.stringify(s);old.meta=s.meta
+   }
+   head.revision=revision;old.revision=revision;h.put(head);c.put(old);return old
   });
-  if(cache?.id===id&&cache.revision===expected)cache.revision=result.revision;else cache=null;return result
+  if(!split&&cache?.id===id&&cache.revision===expected)cache.revision=result.revision;else cache=null;return result
  }
  async function remove(id,expected){
   checkId(id);await transaction(['catalog','heads','parts'],'readwrite',async tx=>{
@@ -6085,13 +6531,14 @@ function wildAutoCommit(a,d){
    try{
     if(wildDbState!==d||slot!==d.id||state!==s||wildDbMirrorBroken()||s.t!==turn){port?.close();throw Error('自动存档回合已失效')}
     if(port)ok(wildGodDb.call('commitPort',d.id,d.revision,turn,seed,port));
-    else ok(wildGodDb.call('commit',d.id,d.revision,state.toJSON()))
+    else if(wildProjection===a)throw Error('后台观察完整存档未确认');else ok(wildGodDb.call('commit',d.id,d.revision,state.toJSON()))
    }catch(e){no(e)}
   };
   try{a.worker.postMessage({kind:'checkpoint',turn,serial,meta:state.meta,camera:state.godWorld})}catch{a.checkpoint(null)}
  })
 }
 function wildPeriodicSave(){
+ if(wildProjection){const a=wildProjection;if(a.ready&&!a.busy&&!a.inflight&&!a.stopRequested)wildDbSave(true);else a.saveDue=true;return}
  const a=wildGodWorker;
  if(a?.ready&&a.owner===G&&a.slot===slot&&G.chunks&&s.lifeSim===1&&s.units.length>=1500&&typeof MessageChannel!=='undefined'){
   if(a.resolve){a.saveDue=true;return}
@@ -6100,6 +6547,7 @@ function wildPeriodicSave(){
  save()
 }
 function wildDbSave(automatic=false){
+ if(wildProjection&&(!automatic||wildProjection.busy||wildProjection.inflight||wildProjection.stopRequested))return false;
  const d=wildDbState;if(!d||slot!==d.id||wildDbMirrorBroken())return false;
  if(d.conflict)return false;
  if(d.pending){d.again=true;return true}
@@ -6107,7 +6555,7 @@ function wildDbSave(automatic=false){
  d.fault=null;protectedSave=false;tick();s.meta.updated=Date.now();
  let request;
  try{
-  const a=wildGodWorker;
+  const a=wildProjection||wildGodWorker;
   if(automatic&&a?.ready&&!a.resolve&&a.turn===s.t&&a.owner===G&&a.slot===slot&&G.chunks&&s.lifeSim===1)request=wildAutoCommit(a,d);
   else request=wildGodDb.call('commit',d.id,d.revision,typeof s.toJSON==='function'?s.toJSON():s)
  }catch(e){d.fault=e;protectedSave=true;wildGodPause(false);wildDbMessage('未保存 · '+e.message);return false}
@@ -6212,6 +6660,7 @@ function tick(){
  startedAt=slot&&!browsing&&!document.hidden&&!s.dead?performance.now():null
 }
 function save(){
+ if(wildProjection)return false;
  if(wildRoomActive)return true;
  if(!slot)return;
  if(typeof wildGodMirrorBroken!=='undefined'&&wildGodMirrorBroken)return false;
@@ -6698,7 +7147,7 @@ const wildCamera={cx:22.5,cy:22.5,zoom:1,follow:true};
 const WILD_DETAIL_ZOOM=.68,WILD_REGION_ZOOM=.24;
 let wildRegionCache=null,wildOverviewVersion=0,wildMapReadout='',wildWasOverview=false;
 const wildMinZoom=()=>Math.min(WILD_DETAIL_ZOOM,11/(N+2)),wildIsOverview=()=>wildCamera.zoom<WILD_DETAIL_ZOOM-.00001;
-function wildFullRange(){if(wildGodActive()){wildGodFollowCancel(false);wildGodRefresh()}wildCamera.zoom=wildMinZoom();wildCamera.cx=wildCamera.cy=N/2;wildCamera.follow=false;wildClearPan();animate()}
+function wildFullRange(){if(wildGodActive()){wildGodFollowCancel(false);wildGodRefresh()}wildCamera.zoom=wildMinZoom();wildCamera.cx=wildCamera.cy=N/2;wildCamera.follow=false;wildClearPan();animate();wildProjectionPeek()}
 function wildOverviewReset(){wildOverviewVersion++;wildDispose(wildRegionCache?.a);wildRegionCache=null}
 function wildOverviewHud(){
  const el=$('wildMapScale');if(!el)return;const text=!wildIsOverview()?'':wildCamera.zoom<=wildMinZoom()+.00001?'全图 · 点选定位':'区域图 · 点选定位';
@@ -6890,6 +7339,12 @@ function wildStrategicHudReservations(q){
   wildStrategicHudCache={stamp,items}
  }return wildStrategicHudCache.items.slice()
 }
+function wildOverviewResidents(each){
+ const dots=s.viewDots;
+ if(dots){for(let i=0;i<dots.length;i+=4)each(dots[i],dots[i+1],dots[i+2],s.nations[dots[i+3]-1]?.id);return}
+ const all=!!G.chunks?.allSeen();
+ for(const o of s.units)if(o.hp>0&&o.npc&&o.bio&&!wildSheltered(o)&&(all||s.seen[key(o.x,o.y)]))each(o.id,o.x,o.y,o.nation)
+}
 function wildPaintOverview(t,mx,my){
  wildHidePan();if(!wildWasOverview){wildClearPan();wildWasOverview=true}wildOverviewHud();
  const b=wildPanBounds(),vw=wildView.w,vh=wildView.h,scaleX=wildView.sx,scaleY=wildView.sy,political=wildPoliticalPrepared(),politicalUnit=Math.max(1,c.canvas.width/Math.max(1,wildView.cw));
@@ -6915,10 +7370,11 @@ function wildPaintOverview(t,mx,my){
   let cache=wildGodRegionDots;
   if(!cache||cache.world!==s||cache.units!==s.units||cache.turn!==s.t||cache.length!==s.units.length||cache.signature!==signature){
    const colors=new Map(s.nations.map(n=>[n.id,n.color||'#f5f2e5'])),groups=new Map();
-   for(const o of s.units)if(o.hp>0&&o.npc&&o.bio&&!wildSheltered(o)&&o.x>=b.left&&o.x<b.right&&o.y>=b.top&&o.y<b.bottom&&(all||s.seen[key(o.x,o.y)])){
-    const color=colors.get(o.nation)||'#f5f2e5';let path=groups.get(color);if(!path)groups.set(color,path=new Path2D());
-    path.rect(px(o.x)-diameter/2,py(o.y)-diameter/2,diameter,diameter)
-   }
+   wildOverviewResidents((id,x,y,nation)=>{
+    if(x<b.left||x>=b.right||y<b.top||y>=b.bottom)return;
+    const color=colors.get(nation)||'#f5f2e5';let path=groups.get(color);if(!path)groups.set(color,path=new Path2D());
+    path.rect(px(x)-diameter/2,py(y)-diameter/2,diameter,diameter)
+   });
    cache=wildGodRegionDots={world:s,units:s.units,turn:s.t,length:s.units.length,signature,groups}
   }
   for(const [color,path] of cache.groups){c.fillStyle=color;c.fill(path)}
@@ -6933,10 +7389,11 @@ function wildPaintOverview(t,mx,my){
   let dots=prev?.groups;
   if(!prev||prev.units!==s.units||prev.left!==b.left||prev.top!==b.top||prev.right!==b.right||prev.bottom!==b.bottom||prev.all!==all){
    dots=groups;
-   for(const o of s.units)if(o.hp>0&&o.npc&&o.bio&&!wildSheltered(o)&&o.x>=b.left&&o.x<b.right&&o.y>=b.top&&o.y<b.bottom&&(all||s.seen[key(o.x,o.y)])){
-    const color=colors.get(o.nation)||'#f5f2e5';if(!dots.has(color))dots.set(color,[]);
-    const a=motion&&motion.points.get(o.id);dots.get(color).push(o.x,o.y,a?a.px:o.x,a?a.py:o.y)
-   }
+   wildOverviewResidents((id,x,y,nation)=>{
+    if(x<b.left||x>=b.right||y<b.top||y>=b.bottom)return;
+    const color=colors.get(nation)||'#f5f2e5';if(!dots.has(color))dots.set(color,[]);
+    const a=motion&&motion.points.get(id);dots.get(color).push(x,y,a?a.px:x,a?a.py:y)
+   });
    if(motion)motion.drawing={groups:dots,units:s.units,left:b.left,top:b.top,right:b.right,bottom:b.bottom,all}
   }
   for(const [color,list] of dots){c.fillStyle=color;c.beginPath();
@@ -7579,6 +8036,7 @@ function suit(q,x,y){
 }
 function paint(raf=false,capture=false){
  if(!s||!p||!G)return;
+ if(wildProjection&&!wildProjectionCanPaint()){$('info').textContent='正在读取当前区域 · 世界仍在推演';return}
  const t=wildHitstopPaintTime(now(),raf);if(t===null)return;again=false;if(!capture)wildCameraSize();
  const z=72,dayNo=Math.floor(s.t/60);
  if(!ground||ground.getContext('2d').isContextLost?.())makeMap();else if(G.chunks&&wildGroundRevision!==G.chunks.revision()){if(wildGodActive()&&s.lifeSim===1)wildGroundDirtyApply();else makeMap()}
