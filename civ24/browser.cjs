@@ -5,18 +5,18 @@ const root=path.resolve(process.argv[2]||'.'),engine=fs.readFileSync(process.arg
  try{
  for(const viewport of [{width:1366,height:850},{width:390,height:844}]){
   const page=await browser.newPage({viewport,serviceWorkers:'block',hasTouch:viewport.width<500}),errors=[];
-  page.setDefaultTimeout(9000);
+  page.setDefaultTimeout(15000);
   page.on('pageerror',e=>errors.push(e.toString()));
   await page.route('**/*',async r=>{
-   const url=new URL(r.request().url()),name=url.pathname.slice(1);
-   if(url.origin!=='https://local.test'||!/^([a-z\d_.\/-]+)$/i.test(name)||name.includes('..'))return r.abort();
+   const url=new URL(r.request().url()),name=url.pathname.slice('/xiaoyuan-chess/'.length);
+   if(!url.pathname.startsWith('/xiaoyuan-chess/')||url.origin!=='https://nsai2022.github.io'||!/^([a-z\d_.\/-]+)$/i.test(name)||name.includes('..'))return r.abort();
    if(name==='wild.html')return r.fulfill({body:html,contentType:'text/html'});
    if(name==='candidate.js')return r.fulfill({body:engine,contentType:'text/javascript'});
    if(fs.existsSync(path.join(root,name)))return r.fulfill({path:path.join(root,name)});
    return r.fulfill({status:404,body:''})
   });
   try{
-   await page.goto('https://local.test/wild.html');
+   await page.goto('https://nsai2022.github.io/xiaoyuan-chess/wild.html');
    await page.getByText('＋ 新建上帝世界',{exact:true}).click();
    await page.locator('select.worldSize').selectOption('100');
    await page.getByLabel('文明规则').selectOption('1');

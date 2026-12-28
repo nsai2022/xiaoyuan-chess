@@ -15,4 +15,4 @@ jobs:
       - run: python3 civ24/build.py && node --check candidate/game.js
       - run: npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
       - run: CHROME_PATH="$(command -v google-chrome)" node civ24/browser.cjs
-      - run: node civ24/legacy.cjs && node civ24/check.cjs
+      - run: node civ24/legacy.cjs && node civ24/transport.cjs && node civ24/check.cjs
