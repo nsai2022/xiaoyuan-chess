@@ -1,4 +1,4 @@
-/*! nsai2022 · 荒野求生 0.16.0-rc30 · 免费游玩，禁止商用及倒卖 */
+/*! nsai2022 · 荒野求生 0.16.0-rc31 · 免费游玩，禁止商用及倒卖 */
 (()=>{"use strict";const WILD_GOD_WORKER=typeof WorkerGlobalScope!=="undefined"&&typeof self!=="undefined"&&self instanceof WorkerGlobalScope;if(!WILD_GOD_WORKER&&typeof location!=="undefined" && (location.origin!=="https://nsai2022.github.io"||location.pathname!=="/xiaoyuan-chess/wild.html"||window.top!==window.self)){document.getElementById("info").textContent="请从 nsai2022.github.io/xiaoyuan-chess/ 进入官方游戏";return}
 const Jo=new Map();
 function Yo(t, e = M) {
@@ -1921,7 +1921,7 @@ function wildExperience(u,kind,severity,ctx){const k=wildMemoryKind(kind),b=u?.b
 function wildCompactExperience(r,k,t){if(k!==8&&k!==12)return;while(r.length<13)r.push(0);const i=k===12?9:10,j=k===12?11:12;r[i]=Math.min(255,(r[i]||0)+1);r[j]=t}
 function wildCompactMemory(u,r,ctx){if(!u?.bio||u.bio.mem)return;const count=v=>Number.isFinite(v)?Math.min(255,Math.max(0,Math.trunc(v))):0,hunger=count(r[9]),relief=count(r[10]);if(!hunger&&!relief)return;const m=u.bio.mem=[1,0,0,0,0,0,0,[],[]];wildCheckedMemory.add(m);for(const [k,n,last] of [[12,hunger,r[11]],[8,relief,r[12]]])if(n){const t=Number.isInteger(last)&&last>=0&&last<=ctx.t?last:ctx.t,energy=Math.max(7,Math.min(40,n*2+3));m[8].push(k,0,t,energy,n,0);for(let i=0;i<Math.min(4,Math.ceil(n/3));i++)wildMemApply(u,k,Math.min(12,energy),n,0,ctx.seed)}}
 const wildNewsLabels={kingDeath:'国王死亡',kingNew:'新国王即位',found:'新国家成立',extinct:'国家灭亡',capital:'基地被毁',protest:'人民抗议',relation:'国家关系变化'};
-function wildNewsKind(a){
+function wildLegacyNewsKind(a){
  if(a.kind)return Object.hasOwn(wildNewsLabels,a.kind)?a.kind:'';
  const t=(a.text?.slice(a.text.indexOf(' · ')+3)||'').replace(/^新政[0-9]+ · /,'');
  if(/^(国王.+阵亡|.+寿终，享年)/.test(t))return 'kingDeath';
@@ -1933,8 +1933,8 @@ function wildNewsKind(a){
  if(/^(向你宣战|与你签订和平协议|与.+(?:结盟|进入冲突|停战|达成赔偿协议))/.test(t)||/并入.+，居民、产业和人口份额随之转移/.test(t))return 'relation';
  return ''
 }
-// Stable work-action identity. Old save labels are fallback only for those
-// three migrated operations. The id remains the single persistent target.
+function wildNewsKind(a,legacy=false){return a?.kind&&Object.hasOwn(wildNewsLabels,a.kind)?a.kind:legacy?wildLegacyNewsKind(a):''}
+// Stable work-action identity. The id remains the single persistent target.
 const siteActions=Object.freeze({withdrawWheat:'stock.withdraw.wheat',bake:'food.bake',deliver:'stock.deliver',withdrawBuild:'stock.withdraw.build',install:'build.install',clear:'resource.clear'});
 const siteActionKeys=new Set(Object.values(siteActions));
 function siteTarget(id,actionKey=null,ref=null){
@@ -1943,20 +1943,20 @@ function siteTarget(id,actionKey=null,ref=null){
  return Number.isSafeInteger(id)&&id!==0?{kind:'building',id}:typeof id==='string'&&id?{kind:'nationRemnants',id}:null
 }
 function siteSame(a,b){return a?.kind===b?.kind&&(a?.kind==='homePart'?a.planId===b.planId&&a.index===b.index:a?.id===b?.id)}
-function taskActionKey(intent){
- if(!intent)return null;
- if(intent.actionKey!==undefined)return siteActionKeys.has(intent.actionKey)?intent.actionKey:null;
+function legacyTaskActionKey(intent){
+ if(!intent||intent.actionKey!==undefined)return null;
  if(typeof intent.goal==='string'&&intent.goal.startsWith('仓库领取小麦'))return siteActions.withdrawWheat;
  if(typeof intent.goal==='string'&&intent.goal.startsWith('前往火炉'))return siteActions.bake;
  if(typeof intent.goal==='string'&&intent.goal.startsWith('送入仓库 · '))return siteActions.deliver;
  return null
 }
+function taskActionKey(intent){return siteActionKeys.has(intent?.actionKey)?intent.actionKey:null}
 function siteIntentIs(task,actionKey){return !!task&&taskActionKey(task)===actionKey}
-function game(seed,loaded,defer=false,worldSize=45,viewOnly=false,generator=2,ecology=3,armyMode=1,godMode=false,balanceMode=1,wireCapture=false,lifeMode=0){
+function game(seed,loaded,defer=false,worldSize=45,viewOnly=false,generator=2,ecology=3,armyMode=1,godMode=false,balanceMode=1,wireCapture=false,lifeMode=0,coopInit=false){
 const fresh=!loaded,observerMode=godMode===true||loaded?.godWorld?.v===1;
 if(!fresh&&godMode&&!loaded?.godWorld)throw Error('普通世界不可转换为上帝世界');
 if(!fresh&&Object.hasOwn(loaded,'godWorld')&&!wildGodValidate(loaded))throw Error('上帝世界存档结构损坏');
-if(!loaded&&wildChunkSize(worldSize)){const base=game(seed,null,false,WILD_OLD_SIZE,false,generator,ecology,armyMode,false,balanceMode,false,lifeMode).s;loaded=generator===2?wildGeoNew(base,seed,worldSize,ecology):wildExpandWorld(base,seed,worldSize)}
+if(!loaded&&wildChunkSize(worldSize)){const base=game(seed,null,false,WILD_OLD_SIZE,false,generator,ecology,armyMode,false,balanceMode,false,lifeMode,coopInit).s;loaded=generator===2?wildGeoNew(base,seed,worldSize,ecology):wildExpandWorld(base,seed,worldSize)}
 const N=wildChunkSize(loaded?.world?.size)?loaded.world.size:WILD_OLD_SIZE,key=(x,y)=>y*N+x;
 let source=null,events=[],paths=null;
 if(loaded&&!loaded.godWorld)loaded.p=loaded.units.find(o=>o.id===loaded.p.id);const s=loaded||{seed,rng:seed,id:0,t:0,ap:3,units:[],map:[],seen:{},nations:[],log:[],strikes:[],bag:{浆果:3,木材:2,草:1},kills:0};
@@ -1969,6 +1969,20 @@ if(fresh&&!viewOnly&&armyMode===1&&lifeMode===1){s.lifeSim=1;s.lifeYearTurns=5}
 // Deep observer worlds use modular construction on future orders only. Existing prefab entities stay readable and occupied.
 if(observerMode&&!viewOnly&&!s.coop&&s.lifeSim===1)s.modularHousingV=1;
 if(!viewOnly&&!s.coop&&s.lifeSim===1&&(fresh||s.housingSiteV===undefined)){for(const b of s.units)registerHousingSite(b);s.housingSiteV=1}
+if(loaded&&!viewOnly&&!s.coop&&s.modularHousingV===1&&s.typedSiteV===undefined){
+ const obsolete=new Map();
+ for(const n of s.nations){const old=(n.projects||[]).filter(a=>!a.housePart&&wildHomeName(a.k));if(old.length){const keys=new Set(old.map(a=>key(a.x,a.y)));obsolete.set(n.id,keys);n.projects=n.projects.filter(a=>a.housePart||!wildHomeName(a.k))}}
+ if(obsolete.size)for(const u of s.units){const a=u.intent;if(!a||a.target!==0||a.goal!=='施工 · 居民住宅'||!obsolete.get(u.nation)?.has(key(a.x,a.y))||u.load||u.flour||u.contract||u.freight||u.clearanceCargo||u.homeCargo||u.homeReturn)continue;delete u.intent;if(u.dest===key(a.x,a.y)){delete u.route;delete u.dest;delete u.wait;u.blocked=0}}
+}
+if(loaded&&!viewOnly&&!s.coop&&s.lifeSim===1&&s.typedSiteV===undefined){
+ const units=new Map(s.units.map(u=>[u.id,u])),nations=new Map(s.nations.map(n=>[n.id,n]));
+ for(const u of s.units){const a=u.intent,k=legacyTaskActionKey(a);if(!k||!u.bio||u.hp<=0)continue;const v=units.get(a.target),n=nations.get(a.target);
+  const legitimate=!!(v?.build&&v.hp>0&&v.nation===u.nation&&v.x===a.x&&v.y===a.y&&(k!==siteActions.bake||v.name==='火炉'))||!!(k!==siteActions.bake&&n?.id===u.nation&&n.x===a.x&&n.y===a.y);
+  if(legitimate&&siteTarget(a.target,k))a.actionKey=k
+ }
+ s.typedSiteV=1
+}
+if(fresh&&!viewOnly&&!s.coop&&s.lifeSim===1)s.typedSiteV=1;
 if(s.lifeSim===1&&s.lifeYearTurns===undefined&&!s.coop&&!viewOnly){
  if(!fresh){s.lifeAgeEpoch=s.t}
  s.lifeYearTurns=5;
@@ -2043,6 +2057,7 @@ const count=k=>s.bag[k]||0,give=(k,n=1)=>{
 const own=()=>s.nations.find(n=>n.id===s.p.nation),age=()=>own()?.age||0,building=name=>s.units.find(o=>o.hp>0&&o.name===name&&o.nation==='home'),near=o=>Math.max(...wildRectGaps(s.p,o)),night=()=>s.t%60>=45;
 function recruit(n,name,x,y){return add(name,x,y,name==='卫兵'?12:6,{npc:true,nation:n.id,origin:[x,y]})}
 s.history??=[];s.serial??=0;
+if(!viewOnly&&!s.coop&&!coopInit&&s.newsKindV===undefined){for(const a of s.history){if(a.kind===undefined){const k=wildLegacyNewsKind(a);if(k)a.kind=k}}s.newsKindV=1}
 function newsEvidence(id){
  const e=s.fabric?.events?.find(v=>v.id===id);if(!e)return '';
  return '第 '+e.t+' 回合 · '+e.kind+' · '+e.detail+'（记录 #'+e.id+'）'
@@ -2053,7 +2068,7 @@ function newsDeathEvidence(o){
 }
 function news(n,text,detail=null){
  const a={id:++s.serial,t:s.t,text:n.name+' · '+text,color:n.color};
- const kind=detail?.kind||wildNewsKind(a);
+ const kind=detail?.kind||(coopInit?wildLegacyNewsKind(a):'');
  if(!s.coop&&(kind||detail)){a.kind=kind;a.nation=n.id;a.detail={country:n.name,...(detail||{})};delete a.detail.kind}
  s.history.unshift(a);
  if(s.history.length>100)s.history.pop()
@@ -5869,11 +5884,6 @@ function runSettlement(n,occ,units){let socialIndex=null,working=null;
  }
  function build(u,a=nextProject(u)){
   if(a?.housePart){buildHome(u,a);return}
-  // A legacy proposal from an rc27 modular save has not consumed its final
-  // prefab construction materials; cancel the order, never erase a real
-  // house. Any actual clearance cargo remains with its existing carrier
-  // and follows the normal deposit path.
-  if(s.modularHousingV===1&&a&&wildHomeName(a.k)){removeProject(a);return}
 
   const shelter=buildings.find(b=>b.hp>0&&b.hp<b.max&&b.residence?.members.length>0);
   if(a?.k!=='基地'&&shelter&&g.木材){
@@ -6196,8 +6206,7 @@ function runSettlement(n,occ,units){let socialIndex=null,working=null;
  function runSiteAction(u,site,actionKey,label,context){
   const op=siteOperations[actionKey],target=siteTarget(site?.id,actionKey,op?.ref?.(site,context));
   if(!op)return false;
-  // Preserve legacy invalid-site display/path handling; no typed task is created.
-  if(!target){goto(u,site,label);return false}
+  if(!target){if(u.bio)u.bio.job=label;return false}
   if(!op.accept(u,site,context))return false;
   const arrived=op.approach?op.approach(u,site,label,actionKey,context):op.station?useStation(u,site,label,actionKey):goto(u,site,label,actionKey);
   if(!arrived)return false;
@@ -7561,8 +7570,8 @@ function wildCoopCreate(settings,room,source=null){
  const roster=(room?.players||[]).slice().sort((a,b)=>a.seat-b.seat);
  if(roster.length<2||roster.length>4||roster[0].seat!==0||roster.some((a,i)=>a.seat!==i))throw Error('联机需要 2–4 位玩家');
  if(settings.wildBalance!==undefined&&settings.wildBalance!==1&&!(source&&settings.wildBalance===2)||source&&(!wildBalanceValid(source)||source.ecoBalance===undefined&&settings.wildBalance!==undefined&&settings.wildBalance!==2||source.ecoBalance!==undefined&&source.ecoBalance!==settings.wildBalance))throw Error('房间生态密度与原存档不一致');
- const g=game(seed,source?wildCoopClone(source):null,false,size,false,settings?.wildGeo===2?2:1,wildRoomEco(settings),settings.wildArmy===1?1:0,false,settings.wildBalance??0),s=g.s,origin=g.p;
- delete s.lifeSim;delete s.lifeYearTurns;delete s.lifeAgeEpoch;for(const n of s.nations)if(!source||!wildFlagValid(n.flag))delete n.flag;if(settings.wildBalance!==undefined)s.ecoBalance=settings.wildBalance;
+ const g=game(seed,source?wildCoopClone(source):null,false,size,false,settings?.wildGeo===2?2:1,wildRoomEco(settings),settings.wildArmy===1?1:0,false,settings.wildBalance??0,false,0,true),s=g.s,origin=g.p;
+ delete s.lifeSim;delete s.lifeYearTurns;delete s.lifeAgeEpoch;delete s.newsKindV;delete s.typedSiteV;for(const n of s.nations)if(!source||!wildFlagValid(n.flag))delete n.flag;if(settings.wildBalance!==undefined)s.ecoBalance=settings.wildBalance;
  if(wildGeoVersion(s.world)!==(settings?.wildGeo===2?2:1)||wildEcoVersion(s.world)!==wildRoomEco(settings)||settings?.wildEco===3&&settings?.wildGeo!==2)throw Error('房间地图或生态生成版本不匹配');
  if(source){if(s.dead||origin.hp<=0||s.phase||s.fatal?.length||s.ap<1||s.ap>3)throw Error('原存档没有可行动的角色');if(Object.values(s.deathGold||{}).some(n=>Number(n)>0))throw Error('请在原单人世界取回死亡掉落后再复制');for(const k of ['dev','meta','difficulty','death','deaths','deathGold','respawnTent'])delete s[k]}
  if(settings.wildArmy===1)s.armyRules=1;
@@ -7897,6 +7906,7 @@ function wildGodValidate(s){
   const N=s?.world?.size||45,coord=(x,y)=>int(x,0,N-1)&&int(y,0,N-1),grid=a=>Array.isArray(a)&&a.length===45&&a.every(r=>Array.isArray(r)&&r.length===45&&r.every(v=>int(v,0,8)));
   if(!obj(s)||s.godWorld?.v!==1||!coord(s.godWorld.x,s.godWorld.y)||Object.hasOwn(s,'coop')||Object.hasOwn(s,'p')||s.dev||s.dead||s.ap!==0||s.phase||s.armyRules!==1||s.ecoBalance!==undefined&&![1,2].includes(s.ecoBalance)||!int(s.seed,0,4294967295)||!int(s.rng,0,4294967295)||!int(s.t,0,100000000)||!int(s.id,1,Number.MAX_SAFE_INTEGER)||!Array.isArray(s.units)||s.units.length>(s.lifeSim===1?64000:12000)||!Array.isArray(s.nations)||s.nations.length>48||!Array.isArray(s.log)||!Array.isArray(s.strikes)||!Array.isArray(s.history)||s.history.length>100)return false;
   if(s.lifeYearTurns!==undefined&&(s.lifeSim!==1||s.lifeYearTurns!==5)||s.lifeAgeEpoch!==undefined&&(s.lifeYearTurns!==5||!int(s.lifeAgeEpoch,0,s.t)))return false;
+  if(s.typedSiteV!==undefined&&(s.typedSiteV!==1||s.lifeSim!==1)||s.newsKindV!==undefined&&s.newsKindV!==1)return false;
   // Local sandbox saves are not subject to the 1 MiB multiplayer copy budget.
   // Bound parser work but allow several MiB of genuine sparse-world changes.
   let nodes=0;function safe(v,d=0){if(++nodes>(s.lifeSim===1?10000000:1500000)||d>24)throw Error('存档过复杂');if(typeof v==='number'&&!Number.isFinite(v)||typeof v==='string'&&v.length>8192)throw Error('无效存档数据');if(Array.isArray(v)&&(v.length>(s.lifeSim===1&&v===s.units?64000:s.lifeSim===1&&v.length>12000&&s.nations.some(n=>v===n.homes||v===n.edge||v===n.army?.members)?240000:12000)||Object.keys(v).length!==v.length))throw Error('无效数组');if(v&&typeof v==='object')for(const k of Object.keys(v)){if(k.length>120||['__proto__','constructor','prototype'].includes(k))throw Error('无效键');safe(v[k],d+1)}}safe(s);
@@ -11261,7 +11271,7 @@ function nextNews(){
  newsTimer=setTimeout(()=>{el.textContent='';el.onclick=null;el.onkeydown=null;el.tabIndex=-1;newsTimer=null;nextNews()},3300)
 }
 function report(){
- for(let a of (s.history||[]).filter(a=>a.id>seenEvent&&wildNewsKind(a)).reverse())queueNews.push(a);
+ for(let a of (s.history||[]).filter(a=>a.id>seenEvent&&wildNewsKind(a,!!s.coop)).reverse())queueNews.push(a);
  seenEvent=Math.max(seenEvent,s.serial||0);
  nextNews()
 }
@@ -11295,7 +11305,7 @@ function led(parent,n){
 }
 function wildNewsDetail(a){
  if(wildProjection){wildProjectionStop().then(ok=>{if(ok)wildNewsDetail(a)});return}
- council(wildNewsLabels[wildNewsKind(a)]||'历史事件');
+ council(wildNewsLabels[wildNewsKind(a,!!s.coop)]||'历史事件');
  row('第 '+a.t+' 回合 · 第 '+(1+Math.floor(a.t/60))+' 天');row(a.text);
  const d=a.detail||{};if(d.country)row('当时国家：'+d.country);if(d.position)row('发生地点：'+d.position.join(', '));if(d.support)row('请愿支持者：'+d.support+' 人');
  row('原因：'+(d.cause||'此事件没有保存独立的因果记录'));row('结果：'+(d.result||a.text));
