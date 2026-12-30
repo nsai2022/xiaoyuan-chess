@@ -1,4 +1,4 @@
-/*! nsai2022 · 荒野求生 0.16.0-rc31 · 免费游玩，禁止商用及倒卖 */
+/*! nsai2022 · 荒野求生 0.16.0-rc32 · 免费游玩，禁止商用及倒卖 */
 (()=>{"use strict";const WILD_GOD_WORKER=typeof WorkerGlobalScope!=="undefined"&&typeof self!=="undefined"&&self instanceof WorkerGlobalScope;if(!WILD_GOD_WORKER&&typeof location!=="undefined" && (location.origin!=="https://nsai2022.github.io"||location.pathname!=="/xiaoyuan-chess/wild.html"||window.top!==window.self)){document.getElementById("info").textContent="请从 nsai2022.github.io/xiaoyuan-chess/ 进入官方游戏";return}
 const Jo=new Map();
 function Yo(t, e = M) {
@@ -10787,6 +10787,9 @@ function paint(raf=false,capture=false){
 }
 function restoreScene(){
  if(!s)return;wildLayoutRect=null;wildHitstopCancel();wildClearPan();wildClearGround();wildOverviewReset();
+ // A resumed canvas can be restored with cleared pixels and no longer report context loss.
+ // Force the overview atlas to reconstruct from authoritative map cells, not dirty deltas.
+ wildDispose(wildOverviewAtlas);wildOverviewAtlas=wildOverviewWorld=null;
  actors=layer(1,1);shade=layer(1,1);lastDay=-1;paint()
 }
 canvas.addEventListener?.('contextrestored',restoreScene);
