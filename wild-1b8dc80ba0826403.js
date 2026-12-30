@@ -2934,10 +2934,7 @@ function petitionEligible(n,pop,collectDistrict=true){
   if(unhappy||b.grievance>=Math.max(8,18-(p?.failures||0)*2))detailed.push(u);
   else if(!active)delete b.petition;
  }
- const district=[];
- if(collectDistrict)for(const r of districtRows(n.homes)){
-  if(wildBioAge(s,r[1])>=24&&(r[2]<35||r[3]>=25||r[8]>=Math.max(8,18-(p?.failures||0)*2)))district.push(r[0]);
- }
+ const district=collectDistrict?lodCensus(n,p?.failures).district.slice():[];
  return {represented,detailed,district};
 }
 function petitionSupport(n,p,pop,list){
@@ -3091,7 +3088,7 @@ function petitionTick(n,people){
  let p=existing;
  if(!p||p.stage==='cooldown'){
   if(p?.until>s.t)return;
-  const available=list.detailed.length+list.district.length,threshold=Math.max(3,Math.ceil((list.represented.length+districtRows(n.homes).reduce((sum,row)=>sum+Number(wildBioAge(s,row[1])>=24),0))*.18)-(p?.failures||0));
+  const available=list.detailed.length+list.district.length,threshold=Math.max(3,Math.ceil((list.represented.length+lodCensus(n,p?.failures).adults)*.18)-(p?.failures||0));
   if(available<threshold||!list.detailed.length)return;
   const serial=(p?.serial||0)+1;
   p=n.petition={serial,stage:'petition',since:s.t,failures:p?.failures||0,demands:petitionDemands(n,list),signers:[],support:0};
@@ -3827,17 +3824,262 @@ function districtRows(rows){
  if(!a||a.length!==rows.length){a=rows.map(v=>v.split(',').map(Number));districtCache.set(rows,a)}
  return a
 }
+/* 人口分层（上帝世界·深度文明）。经济和战事只按一套规则结算，跟镜头在哪里无关：
+   每个国家地图上只留各岗位的骨干干活、打仗，其余居民记在街区记录里（照常吃饭、老去、生育、出力），
+   曾经上过地图的人，本人档案原样存在 s.dormant。
+   镜头里另外摆出一批“群众”（lodActors）：对应真实的街区居民，只走动和聊天，
+   不进 s.units、不写存档、不参与结算，所以看与不看结果完全一样。 */
+const LOD_CREW=3,LOD_GUARDS=6,LOD_FLOOR=24,LOD_YEAR=10,LOD_SHOW=260;
+const LOD_JOBS=['农民','工程师','厨师','伐木工','矿工','工匠','工人','医生','商人','卫兵'];
+const lodAdd=new Set(),lodDrop=new Set();
+let lodActors=[],lodSent=false,lodGround=null,lodGroundAt=0,lodViewKey='',lodScanAt=0;
+const lodById=new WeakMap();
+function lodIndex(n){let m=lodById.get(n.homes);if(!m||m.size!==n.homes.length)lodById.set(n.homes,m=new Map(districtRows(n.homes).map(r=>[r[0],r])));return m}
+const lodOn=()=>!!s.godWorld&&s.lifeSim===1&&!s.coop;
+const lodCap=n=>lodOn()?LOD_FLOOR:PEOPLE_MAX;
+const lodLife=(id,born)=>80+wildHash(s.seed,id,born,19)%31;
+function lodPut(u){(s.dormant??={})[u.id]=u;if(wireCapture){lodDrop.delete(u.id);lodAdd.add(u.id)}}
+function lodTake(id){delete s.dormant[id];if(wireCapture){lodAdd.delete(id);lodDrop.add(id)}}
+function lodRow(u,a,b){
+ const q=u.bio,L=lodLife(u.id,q.born);
+ return [u.id,q.born,Math.round(q.full),Math.round(10*(q.wear+L-(q.life??L))*100)/100,a||0,b||0,q.work||0,q.share||0,q.grievance||0]
+}
+// 离开地图：手上的货物入库，解除抱娃和屋内状态，其余档案不动。
+function lodRest(u,n,byId){
+ const g=n.goods;
+ if(u.load){for(const [k,v] of Object.entries(u.load))armoryItem(k)?armoryDeposit(n,k,v):g[k]=(g[k]||0)+v;delete u.load}
+ if(u.flour){g.小麦=(g.小麦||0)+u.flour;delete u.flour}
+ if(u.carriedBy){const a=byId.get(u.carriedBy);if(a)delete a.carryChild;delete u.carriedBy}
+ if(u.carryChild){const a=byId.get(u.carryChild);if(a){delete a.carriedBy;a.x=u.x;a.y=u.y}delete u.carryChild}
+ for(const k of ['intent','deliveryTo','restHouse','restUntil','route','dest','wait','blocked','tree','search','playAt','avoid','clearanceActAt','clearanceCargo'])delete u[k];
+ const row=lodRow(u,u.parents?.[0],u.parents?.[1]),parsed=districtRows(n.homes??=[]);
+ n.homes.push(row.join(','));parsed.push(row);districtCache.set(n.homes,parsed);
+ lodPut(u)
+}
+// 回到地图：按街区记录恢复饱食、损耗和劳动，原地被占就找最近的空格。
+function lodRaise(u,n,row,occ){
+ const free=(x,y)=>x>0&&y>0&&x<N-1&&y<N-1&&!occ.has(key(x,y))&&![5,6,9].includes(tile(x,y))&&!chunks?.civicAt(x,y);
+ let pos=free(u.x,u.y)?[u.x,u.y]:null;
+ for(let r=1;!pos&&r<=12;r++)for(let y=u.y-r;!pos&&y<=u.y+r;y++)for(let x=u.x-r;x<=u.x+r;x++)
+  if(Math.max(Math.abs(x-u.x),Math.abs(y-u.y))===r&&free(x,y)){pos=[x,y];break}
+ if(!pos)return false;
+ const q=u.bio,L=lodLife(u.id,q.born);
+ u.x=pos[0];u.y=pos[1];u.nation=n.id;
+ q.full=row[2];q.wear=row[3]/10-(L-(q.life??L));q.work=row[6];q.share=row[7];q.grievance=row[8]||0;attributes(q);
+ lodTake(u.id);s.units.push(u);occ.add(key(u.x,u.y));return true
+}
+function lodBaby(n,A,B){
+ const u={name:'孩子',x:A.x,y:A.y,id:++s.id,hp:6,max:6,npc:true,nation:n.id,origin:[A.x,A.y],parents:[A.id,B.id]};
+ const q=citizen(u,n,true,[A,B]);attributes(q);lodPut(u);return u
+}
+function lodSync(){
+ if(!lodOn())return;
+ const byNation=new Map(),byId=new Map();
+ for(const u of s.units){
+  byId.set(u.id,u);
+  if(u.hp>0&&u.nation){let a=byNation.get(u.nation);if(!a)byNation.set(u.nation,a=[]);a.push(u)}
+ }
+ const gone=new Set(),raise=[];let rest=null;
+ for(const n of s.nations){
+  if(n.fallen||!n.society)continue;
+  const keep=new Set([n.ruler]);
+  if(n.petition&&['strike','occupied'].includes(n.petition.stage))for(const id of n.petition.signers||[])keep.add(id);
+  for(const a of n.projects||[])for(const q of a.clearance||[])if(q.worker)keep.add(q.worker);
+  const people=(byNation.get(n.id)||[]).filter(u=>u.npc&&u.bio&&u.name!=='坦克').sort((a,b)=>a.id-b.id),counts=new Map();
+  let crew=0;
+  for(const u of people){
+   // 士兵、手上有贸易或远征任务的人留在地图上，任务不能半路丢掉。
+   if(u.armyMember||u.name==='国王'||keep.has(u.id)||u.contract||u.freight||u.recovered||u.expeditionPeer||u.expeditionRations>0)continue;
+   const quota=u.name==='孩子'?0:u.name==='卫兵'?LOD_GUARDS:LOD_CREW,k=(counts.get(u.name)||0)+1;
+   if(k<=quota&&u.bio.age>=24){counts.set(u.name,k);crew++;continue}
+   lodRest(u,n,byId);gone.add(u)
+  }
+  // 骨干老去以后，从档案里补人。
+  if(crew<24&&s.dormant&&n.homes?.length){
+   if(!rest){rest=new Map();for(const u of Object.values(s.dormant)){let a=rest.get(u.nation);if(!a)rest.set(u.nation,a=[]);a.push(u)}}
+   for(const u of rest.get(n.id)||[]){
+    if(crew>=30)break;
+    if(gone.has(u))continue;
+    const age=wildBioAge(s,u.bio.born),quota=u.name==='卫兵'?LOD_GUARDS:u.name==='孩子'?0:LOD_CREW,k=(counts.get(u.name)||0)+1;
+    if(age>=24&&age<70&&k<=quota){counts.set(u.name,k);raise.push([u.id,n]);crew++}
+   }
+  }
+ }
+ if(gone.size)s.units=s.units.filter(u=>!gone.has(u));
+ if(!s.dormant)return;
+ if(raise.length){
+  const occ=new Set(),touched=new Map();
+  for(const o of s.units)if(o.hp>0&&!wildSheltered(o))for(const [x,y] of cells(o))occ.add(key(x,y));
+  s.units=s.units.slice();
+  for(const [id,n] of raise){
+   const r=districtRows(n.homes).find(r=>r[0]===id);
+   if(r&&lodRaise(s.dormant[id],n,r,occ)){let set=touched.get(n);if(!set)touched.set(n,set=new Set());set.add(id)}
+  }
+  for(const [n,set] of touched){
+   const rows=districtRows(n.homes),kept=[],parsed=[];
+   for(let i=0;i<rows.length;i++)if(!set.has(rows[i][0])){kept.push(n.homes[i]);parsed.push(rows[i])}
+   districtCache.set(kept,parsed);n.homes=kept
+  }
+ }
+ // 在街区记录里去世的人：清掉档案，随身钱币归国库。
+ if(s.t%50===0){
+  const alive=new Set();for(const n of s.nations)for(const r of districtRows(n.homes))alive.add(r[0]);
+  for(const u of Object.values(s.dormant))if(!alive.has(u.id)){
+   const n=s.nations.find(n=>n.id===u.nation);
+   if(n&&!n.fallen&&u.bio.coin>0){n.budget=(n.budget||0)+u.bio.coin;u.bio.coin=0}
+   lodTake(u.id)
+  }
+ }
+}
+// 街区记录每年（LOD_YEAR 回合）结算一次，各国错开。返回本回合要结算的回合数，0 表示这回合不动。
+function lodTurns(n){
+ if(!lodOn()){delete n.lodAt;return 1}
+ const last=n.lodAt??s.t-1,due=s.t-last;
+ if((s.t+s.nations.indexOf(n))%LOD_YEAR!==0&&due<LOD_YEAR*2)return 0;
+ n.lodAt=s.t;return Math.max(1,Math.min(LOD_YEAR*2,due))
+}
+// 不结算记录的回合沿用已分配的床位。
+function lodHousing(n,people,buildings,k){
+ if(k||!n.housingStats)return housingReconcile(n,people,buildings,true);
+ const houses=buildings.filter(b=>b.hp>0&&b.nation===n.id&&wildResidenceName(b.name)&&b.residence).sort((a,b)=>a.id-b.id),at=new Map();
+ for(const b of houses)for(const id of b.residence.members)at.set(id,b);
+ let full=null;
+ return {at,houses,request:n.housingRequest,householdOf:id=>(full??=housingReconcile(n,people,buildings,true)).householdOf(id)}
+}
+// 不结算记录的回合只更新人数。
+function lodCount(n,people){
+ const now=people.length+(n.homes?.length||0);countNow(n,now+(n.residentsLeft||0)+(n.youngLeft||0)+(n.settlers||0));
+ n.pop=now;n.births=0;const c=n.civic;if(c){c.last=s.t;c.adults=Math.max(0,now-c.children)}
+}
+// 街区居民是按人数给农田、火炉加成的。地图上超出固定班组的壮年人同样计入，
+// 这样镜头看不看某个国家，它的产出都一样。
+function lodSurplus(people){
+ if(!lodOn())return 0;
+ let able=0;for(const u of people){const b=u.bio;if(b.age>=24&&b.age<74&&b.full>0&&!u.armyMember)able++}
+ return Math.max(0,able-LOD_FLOOR)
+}
+// 后台线程传给画面线程时，名单没变的国家只说一声“没变”，不整份重发。
+const godWireHomes=new Map();
+function lodPackNation(n){
+ const h=n.homes;if(!Array.isArray(h)||h.length<128){godWireHomes.delete(n.id);return n}
+ const prev=godWireHomes.get(n.id);
+ if(prev&&prev.length===h.length&&prev.every((v,i)=>v===h[i]))return {...n,homes:{count:h.length,same:true}};
+ godWireHomes.set(n.id,h.slice());return {...n,homes:{count:h.length,text:h.join('\n')}}
+}
+// 请愿用的街区人口统计：名单只在结算时变化，没变就沿用。年龄按上次结算时刻算，读档后算出来也一样。
+const lodCensusMemo=new WeakMap();
+function lodCensus(n,failures){
+ const homes=n.homes||[],at=lodOn()?n.lodAt??s.t:s.t,f=failures||0;
+ let m=lodOn()?lodCensusMemo.get(homes):null;
+ if(m&&m.len===homes.length&&m.at===at&&m.f===f)return m;
+ const district=[];let adults=0;
+ for(const r of districtRows(homes))if(wildBioAge(s,r[1],at)>=24){adults++;if(r[2]<35||r[3]>=25||r[8]>=Math.max(8,18-f*2))district.push(r[0])}
+ m={len:homes.length,at,f,adults,district};if(lodOn())lodCensusMemo.set(homes,m);
+ return m
+}
+// —— 群众：只用于画面 ——
+function lodSpot(n,id,houses){
+ const h=houses.get(id);
+ if(h)return [h.x+wildHash(s.seed,id,71)%5-2,h.y+wildHash(s.seed,id,73)%5-2];
+ const R=Math.max(8,Math.min(40,n.civic?.cityRadius||10)),a=wildHash(s.seed,id,71)%6283/1000,r=2+Math.sqrt(wildHash(s.seed,id,73)%1000/1000)*(R-2);
+ return [Math.round(n.x+Math.cos(a)*r),Math.round(n.y+Math.sin(a)*r)]
+}
+function lodActor(n,r){
+ const d=s.dormant?.[r[0]];
+ if(d)return {...d,bio:{...d.bio},nation:n.id,actor:1,hp:d.max,warn:undefined,barTurn:undefined};
+ const u={id:r[0],x:0,y:0,npc:true,actor:1,name:wildBioAge(s,r[1])<24?'孩子':LOD_JOBS[r[0]%LOD_JOBS.length],nation:n.id,hp:20,max:20,parents:r.slice(4,6).filter(Boolean)};
+ if(u.name==='孩子')u.born=r[1];
+ const b=citizen(u,n,false,[],true);b.born=r[1];b.life=80+wildHash(s.seed,r[0],r[1],19)%31;b.sex=wildHash(s.seed,r[0],r[1],2)%2?'女':'男';
+ return u
+}
+// box：镜头范围。walk：这次是否让群众走一步（回合推进时走，只挪镜头时不走）。返回走动记录供动画使用。
+function lodStage(box,walk){
+ const view=lodOn()&&box&&[box.left,box.top,box.right,box.bottom].every(Number.isFinite)&&box.right-box.left<=130&&box.bottom-box.top<=180?box:null,moves=[];
+ if(!view){lodActors=[];return moves}
+ const follow=box.follow??null,inView=(x,y,m)=>x>=view.left-m&&x<=view.right+m&&y>=view.top-m&&y<=view.bottom+m;
+ const taken=new Set(),houses=new Map(),bosses=[],real=new Set();
+ for(const o of s.units)if(o.hp>0){
+  real.add(o.id);if(o.boss)bosses.push(o);
+  if(o.residence)for(const id of o.residence.members)houses.set(id,o);
+  if(!wildSheltered(o))for(const [x,y] of cells(o))taken.add(key(x,y))
+ }
+ if(!lodGround||s.t-lodGroundAt>=25||s.t<lodGroundAt){lodGround=new Map();lodGroundAt=s.t}
+ const open=(x,y,k)=>{let v=lodGround.get(k);if(v===undefined){const g=tile(x,y);lodGround.set(k,v=g!==5&&g!==6&&g!==9&&!chunks?.civicAt(x,y))}return v};
+ const free=(x,y)=>{if(!(x>0&&y>0&&x<N-1&&y<N-1))return false;const k=key(x,y);return !taken.has(k)&&open(x,y,k)};
+ const old=new Map(lodActors.map(a=>[a.id,a])),kept=[],fresh=[],nations=new Map(s.nations.map(n=>[n.id,n]));
+ for(const a of lodActors){
+  const n=nations.get(a.nation),r=n&&!n.fallen&&n.homes?.length?lodIndex(n).get(a.id):null;
+  if(r&&!real.has(a.id)&&(a.id===follow||inView(a.x,a.y,3)))kept.push([a,r,n])
+ }
+ // 整份记录只在镜头明显挪动后、或每 5 回合扫一次
+ const viewKey=[view.left,view.top,view.right,view.bottom].map(v=>Math.round(v/4)).join(',');
+ if(viewKey!==lodViewKey||s.t-lodScanAt>=5||s.t<lodScanAt){
+  lodViewKey=viewKey;lodScanAt=s.t;
+  for(const n of s.nations){
+   if(n.fallen||!n.homes?.length)continue;
+   const R=Math.min(40,Math.max(10,n.civic?.cityRadius||10))+6;
+   if(n.x+R<view.left||n.x-R>view.right||n.y+R<view.top||n.y-R>view.bottom)continue;
+   for(const r of districtRows(n.homes)){
+    if(real.has(r[0])||old.has(r[0]))continue;
+    const d=s.dormant?.[r[0]],pos=d?[d.x,d.y]:lodSpot(n,r[0],houses);
+    if(inView(pos[0],pos[1],1))fresh.push([wildHash(s.seed,r[0],79),r,n,pos])
+   }
+  }
+ }
+ const next=[];
+ for(const [a,r,n] of kept){
+  const k=key(a.x,a.y);if(next.length>=LOD_SHOW&&a.id!==follow||taken.has(k))continue;
+  taken.add(k);next.push([a,r,n])
+ }
+ fresh.sort((a,b)=>a[0]-b[0]);
+ for(const [,r,n,pos] of fresh){
+  if(next.length>=LOD_SHOW)break;
+  let at=null;
+  for(let d=0;!at&&d<=3;d++)for(let y=pos[1]-d;!at&&y<=pos[1]+d;y++)for(let x=pos[0]-d;x<=pos[0]+d;x++)
+   if(Math.max(Math.abs(x-pos[0]),Math.abs(y-pos[1]))===d&&free(x,y)){at=[x,y];break}
+  if(!at)continue;
+  const a=lodActor(n,r);a.x=at[0];a.y=at[1];a.origin=at;a.bio.job='街上走动';
+  taken.add(key(a.x,a.y));next.push([a,r,n])
+ }
+ const at=new Map();for(const [a] of next)at.set(key(a.x,a.y),a);
+ lodActors=next.map(([a,r,n])=>{
+  a.bio.full=r[2];a.bio.share=r[7];attributes(a.bio);
+  if(!walk)return a;
+  const home=a.origin||[a.x,a.y],boss=bosses.find(o=>Math.abs(o.x-a.x)<=8&&Math.abs(o.y-a.y)<=8),beat=Math.floor((s.t+a.id)/10);
+  let goal,steps=1;
+  if(boss){goal=[2*a.x-boss.x,2*a.y-boss.y];steps=2;a.bio.job='逃离危险'}
+  else if((s.t+a.id)%10<3){goal=home;a.bio.job=a.x===home[0]&&a.y===home[1]?'回家休息':'回家路上'}
+  else{goal=[home[0]+wildHash(s.seed,a.id,beat,83)%13-6,home[1]+wildHash(s.seed,a.id,beat,89)%13-6];a.bio.job='街上走动'}
+  const from={x:a.x,y:a.y};
+  for(let i=0;i<steps;i++){
+   const dx=Math.sign(goal[0]-a.x),dy=Math.sign(goal[1]-a.y);
+   const step=[[dx,dy],[dx,0],[0,dy]].find(([i,j])=>(i||j)&&free(a.x+i,a.y+j));
+   if(!step)break;
+   taken.delete(key(a.x,a.y));at.delete(key(a.x,a.y));a.x+=step[0];a.y+=step[1];taken.add(key(a.x,a.y));at.set(key(a.x,a.y),a)
+  }
+  if(a.x!==from.x||a.y!==from.y)moves.push({id:a.id,from,to:{x:a.x,y:a.y}});
+  else if(!boss&&(s.t+a.id)%3===0){
+   const friend=at.get(key(a.x+1,a.y))||at.get(key(a.x-1,a.y))||at.get(key(a.x,a.y+1))||at.get(key(a.x,a.y-1));
+   if(friend)a.bio.job='与'+friend.nick+'交谈'
+  }
+  return a
+ });
+ return moves
+}
+function godView(box){if(s.godWorld&&!viewShell&&!godStepping&&!s.phase)lodStage(box,false)}
+const godActors=()=>lodActors,godActorAt=(x,y)=>lodActors.find(o=>o.x===x&&o.y===y);
 function districtLife(n,people,food,spawn){
- const t=s.t,rows=food.rows,g=n.goods;
+ const t=s.t,rows=food.rows,g=n.goods,k=food.k??1;
+ if(!k){lodCount(n,people);return}
  let living=[],parents=[],children=0,labor=0,youngest=new Map(),active=people.length;
  let promotions=0,minimumFull=Infinity;const pooled=[],hungry=[],petitioners=new Set(n.petition?.stage==='strike'||n.petition?.stage==='occupied'?n.petition.signers:[]);
  const packed=[];
  for(const r of rows){
   const age=wildBioAge(s,r[1]),h=wildHash(s.seed,r[0],r[1],19);
-  if(r[2]===0){r[3]+=55;wildCompactExperience(r,12,t)}else if(r[2]<18)r[3]+=4/yearTurns;
+  if(r[2]===0){r[3]+=55*(r.zero||1);wildCompactExperience(r,12,t)}else if(r[2]<18)r[3]+=4/yearTurns*(r.low||1);
   if(10*age+r[3]>=10*(80+h%31)){
    n.deaths++;
-   archiveResident(n,{id:r[0],nick:'#'+r[0],age,job:'街区居民',t,
+   archiveResident(n,{id:r[0],nick:s.dormant?.[r[0]]?.nick||'#'+r[0],age,job:'街区居民',t,
     why:age>=80+h%31?'衰老':'长期健康损耗',parents:r.slice(4,6),heir:'无独立财产记录',
     full:r[2],wear:r[3]/10,life:80+h%31});
    continue
@@ -3855,17 +4097,17 @@ function districtLife(n,people,food,spawn){
  const canBirth=s.fabric.capacity-s.fabric.population+(census.get(n.id)||0)>people.length+pooled.length;let compactFit=0,compactHealthy=0;
  for(const r of pooled){
   const age=wildBioAge(s,r[1]);
-  if(people.length<PEOPLE_MAX&&promotions<16&&spawn(r)){promotions++;continue;}
+  if(people.length<lodCap(n)&&promotions<16&&!s.dormant?.[r[0]]&&spawn(r)){promotions++;continue;}
   if(age<24){children++;youngest.set(wildBioMature(s,r[1]),(youngest.get(wildBioMature(s,r[1]))||0)+1)}
   else{
-   if(age<74){compactFit++;if(r[2]>=55)compactHealthy++;if(canBirth)parents.push(r);if(r[2]>0&&living.length>=(n.defence?.district||0)&&!petitioners.has(r[0])){labor++;r[6]++}}
+   if(age<74){compactFit++;if(r[2]>=55)compactHealthy++;if(canBirth)parents.push(r);if(r[2]>0&&living.length>=(n.defence?.district||0)&&!petitioners.has(r[0])){labor++;r[6]+=k}}
   }
   minimumFull=Math.min(minimumFull,r[2]);packed.push(r);living.push(r.join(','))
  }
  const grown=people.filter(u=>u.bio.age>=24&&u.bio.age<74);
  if(canBirth)for(const u of grown)parents.push([u.id,u.bio.born,u.bio.full,0,u.parents?.[0]||0,u.parents?.[1]||0]);
  const now=people.length+living.length;countNow(n,now+(n.residentsLeft||0)+(n.youngLeft||0)+(n.settlers||0));const freeSlots=birthSpace(n);
- districtCache.set(living,packed);districtMinFull.set(living,minimumFull);n.homes=living;n.labor=labor;n.districtFit=compactFit;n.bornTotal??=0;
+ districtCache.set(living,packed);districtMinFull.set(living,minimumFull);n.homes=living;n.labor=labor+lodSurplus(people);n.districtFit=compactFit;n.bornTotal??=0;
  // Births remain real family decisions. Estimate effective food arrivals from
  // actual pantry stock and recorded consumption, not theoretical farm capacity.
  const foodNeed=Math.max(.1,now*.1),stock=Math.max(0,g.面包||0),eaten=Math.max(0,n.eaten||0),prior=n.demography;
@@ -3880,24 +4122,26 @@ function districtLife(n,people,food,spawn){
  else{healthy=compactHealthy;for(const u of grown)if(u.bio.full>=55&&!u.bio.sick)healthy++}
  const pressure=foodFactor*bedFactor;
  n.demography={t,stock,eaten,supply,coverage,pressure,healthy};
- n.fertility=!freeSlots?0:(n.fertility||0)+(healthy>=2?healthy*.057/yearTurns*pressure:0);
+ n.fertility=!freeSlots?0:(n.fertility||0)+(healthy>=2?healthy*.057/yearTurns*pressure*k:0);
  const births=Math.max(0,Math.min(freeSlots,Math.floor(n.fertility)));n.fertility-=births;
  let birthsHere=0;
  if(parents.length>=2&&births>0){
   const physical=new Map(people.map(u=>[u.id,u])),used=new Set();
-  const sex=r=>physical.get(r[0])?.bio.sex??(wildHash(s.seed,r[0],r[1],2)%2?'女':'男');
+  const sex=r=>(physical.get(r[0])||s.dormant?.[r[0]])?.bio.sex??(wildHash(s.seed,r[0],r[1],2)%2?'女':'男');
   for(let i=0;i<parents.length&&birthsHere<births;i++){
    const a=parents[(t+i)%parents.length];if(used.has(a[0]))continue;
    for(let j=1;j<Math.min(24,parents.length);j++){
     const b=parents[(t+i+j)%parents.length];
     if(used.has(b[0])||sex(a)===sex(b)||a[4]===b[0]||a[5]===b[0]||b[4]===a[0]||b[5]===a[0]||
       (a[4]&&(a[4]===b[4]||a[4]===b[5]))||(a[5]&&(a[5]===b[4]||a[5]===b[5])))continue;
-    const A=physical.get(a[0]),B=physical.get(b[0]);
+    const A=physical.get(a[0])||s.dormant?.[a[0]],B=physical.get(b[0])||s.dormant?.[b[0]];
     if(A?.bio.spouse&&A.bio.spouse!==b[0]||B?.bio.spouse&&B.bio.spouse!==a[0])continue;
     // New children are actual residents, not a second abstract population.
     // When a legal tile is unavailable, defer this birth without creating phantom people.
-    const baby=A&&B&&spawn(null,[A,B]);
+    // 父母都在地图上，孩子出生在地图上；有一方记在街区里，孩子先记入街区。
+    const live=physical.has(a[0])&&physical.has(b[0]),baby=A&&B&&(live?spawn(null,[A,B]):lodOn()&&lodBaby(n,A,B));
     if(!baby)continue;
+    if(!live){const row=lodRow(baby,A.id,B.id);packed.push(row);living.push(row.join(','));if(wireCapture)for(const u of [A,B])if(s.dormant?.[u.id])lodAdd.add(u.id)}
     if(A&&B){for(const [parent,v] of [[A,B],[B,A]]){
      parent.bio.spouse=v.id;parent.bio.partner=v.nick;parent.bio.mood=Math.min(100,parent.bio.mood+3);
      remember(parent,'与'+v.nick+'迎来'+(baby?.nick||'孩子 #'+s.id))
@@ -4484,7 +4728,7 @@ function emergencyFood(n,pop,g,rows,fed){
  }
 }
 function prepareFood(n,pop,g){
- const rows=districtRows(n.homes??=[]).map(r=>r.slice()),fed=new Set();
+ const k=lodTurns(n),rows=k?districtRows(n.homes??=[]).map(r=>r.slice()):(n.homes??=[],[]),fed=new Set();
  for(const u of pop){u.bio.full=Math.max(0,u.bio.full-3);rationTick(n,u)}
  if(n.towns?.length){
   const lookup=new Map(n.towns.map(c=>[c.id,c]));
@@ -4493,7 +4737,7 @@ function prepareFood(n,pop,g){
   need.sort((a,b)=>Number(b.bio.full<=12)-Number(a.bio.full<=12)||(a.bio.full<=12?a.bio.full-b.bio.full:rank(a.bio)-rank(b.bio))||a.id-b.id);
   for(const u of need){const c=lookup.get(u.town);if(Math.max(Math.abs(u.x-c.x),Math.abs(u.y-c.y))<=5)eatBread(n,u,c.stock,c)}
  }
- for(const r of rows)r[2]=Math.max(0,r[2]-3);
+ for(const r of rows){const f=r[2];r[2]=Math.max(0,f-3*k);if(k>1&&r[2]<18){r.zero=Math.max(0,k-Math.max(1,Math.ceil(f/3))+1);r.low=0;for(let j=1;j<=k;j++){const v=f-3*j;if(v>0&&v<18)r.low++}}}
  emergencyFood(n,pop,g,rows,fed);
  // The same ration policy applies to physically held domestic food.
  // Do not break a foreign mandate, freight seal or a pending recovery.
@@ -4508,7 +4752,7 @@ function prepareFood(n,pop,g){
   const receipt=record(n,'途中进食',u,u,1,parent,'面包 · 应急口粮');
   if(u.load)u.cause=receipt
  }
- return {rows,fed}
+ return {rows,fed,k}
 }
 function shareBread(n,pop,g){
  if(!g.面包)return;
@@ -4657,6 +4901,7 @@ function housingAfterRound(){
  const towns=new Map();for(const n of s.nations)if(n.society&&!n.fallen){towns.set(n.id,{n,people:[],buildings:[]})}
  for(const u of s.units){const a=towns.get(u.nation);if(!a||u.hp<=0)continue;if(u.npc&&u.bio)a.people.push(u);if(u.build)a.buildings.push(u)}
  for(const {n,people,buildings} of towns.values()){
+  if(lodOn()&&n.lodAt!==s.t)continue;
   // Casualties, migration, and loss of real buildings after the work phase need
   // reconciliation before the round's checkpoint; no extra mood or wage changes.
   const houses=buildings.filter(b=>isHousingSite(b)),stats=n.housingStats;
@@ -4918,7 +5163,7 @@ function runSettlement(n,occ,units){let socialIndex=null,working=null;
  const cityLimit=N<100?Math.floor(N/2):N-1;
  if(c)c.cityRadius=Math.min(cityLimit,Math.max(c.radius,c.cityRadius||0,6+Math.ceil(Math.sqrt(people.length)*1.15),n.buildRadius||0));
  extendDomain(n);
- let housing=housingReconcile(n,people,buildings,true);
+ let housing=lodHousing(n,people,buildings,food.k);
  if(s.modularHousingV===1&&(n.homePlans?.length||people.some(u=>u.bio?.homeMood))){
   const ui=new Map(buildings.map(u=>[u.id,u])),pi=new Map((n.homePlans||[]).map(v=>[v.id,v])),facts=new Map();
   for(const u of people){const h=housing.at.get(u.id),plan=pi.get(h?.housePart?.planId);if(!plan&&!u.bio.homeMood)continue;let info=facts.get(plan);
@@ -5603,7 +5848,7 @@ function runSettlement(n,occ,units){let socialIndex=null,working=null;
    // In a modular world a failed quote or temporarily unavailable engineer
    // must leave the family's request pending, not spawn a prefab house.
    if(planningSlots<=0)return false;
-   const result=tryModular(request,center);if(result!==true)return false;
+   if(lodOn()&&n.homeWait>s.t)return false;const result=tryModular(request,center);if(result!==true){if(result===false&&lodOn())n.homeWait=s.t+10;return false}
    planningSlots--;return true
   }
   if(!has(cost))return false;
@@ -6940,7 +7185,7 @@ function godObserve(x,y){
 }
 function godFocus(id){
  if(!s.godWorld||id===null||!Number.isSafeInteger(id)||id===0)return null;
- const o=viewShell&&viewSelected?.id===id?viewSelected:s.units.find(u=>u.id===id)||chunks?.godFind(id);if(!o||o.hp<=0)return null;
+ const o=viewShell&&viewSelected?.id===id?viewSelected:s.units.find(u=>u.id===id)||lodActors.find(u=>u.id===id)||chunks?.godFind(id);if(!o||o.hp<=0)return null;
  godObserve(o.x,o.y);return o
 }
 function godActivity(x,y){if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||y<0||x>=N||y>=N)return null;return wildGodRegionStatus(s,N,Math.floor(x),Math.floor(y))}
@@ -6991,7 +7236,7 @@ function godVisualAfter(c,phase){
  function godViewExport(viewBox=null,overview=false,advance=false,knownVersion=null,selectedId=null,camera=null){
   const box=godVisualBox(viewBox),entities=[],markers=[],nations=s.nations.map(n=>({id:n.id,name:n.name,x:n.x,y:n.y,fallen:!!n.fallen,age:n.age,flag:n.flag,color:n.color,mark:n.mark,form:n.form,pop:n.pop,civic:n.civic?{adults:n.civic.adults,children:n.civic.children,radius:n.civic.radius,cityRadius:n.civic.cityRadius}:null}));
   const indices=new Map(nations.map((n,i)=>[n.id,i+1])),physicalByNation=new Map();let observed=0,living=0,selectedEntity=null;
-  const dots=overview?new Float64Array(s.units.length*4):null;
+  const resting=Object.values(s.dormant||{}),dots=overview?new Float64Array((s.units.length+resting.length)*4):null;
   for(const o of s.units){
    if(o.hp<=0)continue;
    if(o.id===selectedId)selectedEntity=o;
@@ -7000,6 +7245,7 @@ function godVisualAfter(c,phase){
    if(o.npc&&o.bio){living++;if(dots&&!wildSheltered(o)){const j=observed++*4;dots[j]=o.id;dots[j+1]=o.x;dots[j+2]=o.y;dots[j+3]=indices.get(o.nation)||0}}
    if(box&&(o.id===box.follow||o.id===selectedId||o.x+wildWidth(o)>=box.left-8&&o.x<=box.right+8&&o.y+wildHeight(o)>=box.top-8&&o.y<=box.bottom+8))entities.push(o)
   }
+  living+=resting.length;if(dots)for(const o of resting){const j=observed++*4;dots[j]=o.id;dots[j+1]=o.x;dots[j+2]=o.y;dots[j+3]=indices.get(o.nation)||0}
   let rect=null,preview=[];
   if(box){const l=Math.max(0,Math.floor(box.left)-8),r=Math.min(N,Math.ceil(box.right)+9),t=Math.max(0,Math.floor(box.top)-8),b=Math.min(N,Math.ceil(box.bottom)+9);rect={l,r,t,b};preview=chunks?.previewRect(l,t,r,b)||[]}
   const base=viewTopoSeq;if(advance)viewTopoSeq++;let topology={version:viewTopoSeq,base};
@@ -7033,7 +7279,7 @@ function godVisualAfter(c,phase){
   const removed=[...old.keys()].filter(id=>!next.has(id));godWireUnits=next;
   const fields={},drop=[],keys=Object.keys(s),newTop=new Map();let claimPatch=null;
   for(const k of keys){
-   if(['world','units','meta','godWorld','map','seen'].includes(k))continue;
+   if(['world','units','meta','godWorld','map','seen','dormant'].includes(k))continue;
    if(k==='claims'&&s.claims&&typeof s.claims==='object'){
     newTop.set(k,'claims');
     if(!godWireClaims){fields.claims=s.claims;godWireClaims={...s.claims}}
@@ -7048,14 +7294,14 @@ function godVisualAfter(c,phase){
     }continue
    }
    if(k==='nations'&&s.lifeSim===1){
-    fields[k]=s[k].map(n=>Array.isArray(n.homes)&&n.homes.length>=128?{...n,homes:{count:n.homes.length,text:n.homes.join('\n')}}:n);
+    fields[k]=s[k].map(lodPackNation);
     newTop.set(k,true);continue
    }
    const sig=JSON.stringify(s[k]);newTop.set(k,sig);if(!godWireTop.has(k)||godWireTop.get(k)!==sig)fields[k]=s[k]
   }
   for(const k of godWireTop.keys())if(!newTop.has(k))drop.push(k);godWireTop=newTop;dirtyClaims.clear();
   if(!s.claims)godWireClaims=null;
-  const a={fields,drop,upsert,removed,chunk:chunks?.wireExport()},os=order.join(','),ks=keys.join(',');if(claimPatch)a.claimPatch=claimPatch;if(diffs.length)a.diffs=diffs;
+  const a={fields,drop,upsert,removed,chunk:chunks?.wireExport()},os=order.join(','),ks=keys.join(',');if(lodAdd.size||lodDrop.size){a.dormant={add:[...lodAdd].map(id=>s.dormant[id]).filter(Boolean),drop:[...lodDrop]};lodAdd.clear();lodDrop.clear()}if(lodActors.length||lodSent){a.actors=lodActors;lodSent=lodActors.length>0}if(claimPatch)a.claimPatch=claimPatch;if(diffs.length)a.diffs=diffs;
   if(!chunks)a.map=s.map;
   if(os!==godWireOrder){godWireOrder=os;a.order=order}
   if(ks!==godWireKeys){godWireKeys=ks;a.keys=keys}
@@ -7063,7 +7309,7 @@ function godVisualAfter(c,phase){
  }
  function godWirePrepare(a){
   if(viewShell)throw Error('观察投影必须完整恢复');
-  const safe=k=>typeof k==='string'&&!['world','units','meta','godWorld','map','seen','p','__proto__','constructor','prototype'].includes(k);
+  const safe=k=>typeof k==='string'&&!['world','units','meta','godWorld','map','seen','dormant','p','__proto__','constructor','prototype'].includes(k);
   if(!s.godWorld||!chunks&&s.lifeSim!==1||!a||a.fields?.t!==s.t+1||!Array.isArray(a.drop)||!Array.isArray(a.upsert)||!Array.isArray(a.removed)||a.keys!==undefined&&!Array.isArray(a.keys))throw Error('后台回合格式错误');
   if(Object.keys(a.fields).some(k=>!safe(k))||a.drop.some(k=>!safe(k))||a.keys?.some(k=>typeof k!=='string'||['p','__proto__','constructor','prototype'].includes(k)||chunks&&['map','seen'].includes(k)))throw Error('后台状态字段无效');
   // Compact census rows stay byte-identical; materialize only when inspected,
@@ -7071,9 +7317,10 @@ function godVisualAfter(c,phase){
   for(const n of a.fields.nations||[]){
    const h=n.homes;
    if(h===undefined||Array.isArray(h))continue;
-   if(!h||!Number.isSafeInteger(h.count)||h.count<128||h.count>12000||typeof h.text!=='string')throw Error('后台街区人口格式错误');
-   const unpack=()=>{const rows=h.text.split('\n');if(rows.length!==h.count)throw Error('后台街区人口数量错误');Object.defineProperty(n,'homes',{value:rows,writable:true,enumerable:true,configurable:true});return rows};
-   Object.defineProperty(n,'homes',{get:unpack,set:v=>Object.defineProperty(n,'homes',{value:v,writable:true,enumerable:true,configurable:true}),enumerable:true,configurable:true})
+   if(!h||!Number.isSafeInteger(h.count)||h.count<128||h.count>12000||!h.same&&typeof h.text!=='string')throw Error('后台街区人口格式错误');
+   if(h.same){const old=s.nations.find(o=>o.id===n.id),d=old&&Object.getOwnPropertyDescriptor(old,'homes');if(!d||(d.get?d.get.count:d.value?.length)!==h.count)throw Error('后台街区人口基线不符');Object.defineProperty(n,'homes',d);continue}
+   const unpack=function(){const rows=h.text.split('\n');if(rows.length!==h.count)throw Error('后台街区人口数量错误');Object.defineProperty(this,'homes',{value:rows,writable:true,enumerable:true,configurable:true});return rows};unpack.count=h.count;
+   Object.defineProperty(n,'homes',{get:unpack,set(v){Object.defineProperty(this,'homes',{value:v,writable:true,enumerable:true,configurable:true})},enumerable:true,configurable:true})
   }
   const idOK=id=>Number.isSafeInteger(id)&&id!==0&&id>=-N*N;
   if(a.removed.some(id=>!idOK(id))||new Set(a.removed).size!==a.removed.length)throw Error('后台删除对象ID无效');
@@ -7106,7 +7353,7 @@ function godVisualAfter(c,phase){
     for(;i<mid;i+=2){const k=diffs[i],v=diffs[i+1];if(k==='route'&&v===-1)u.route.shift();else u[k]=v}
     for(;i<end;i+=2)u.bio[diffs[i]]=diffs[i+1]
    }
-   s.units=nextUnits;for(const k of a.drop)delete s[k];Object.assign(s,a.fields);if(claims){for(const k of claims.drop)delete s.claims[k];Object.assign(s.claims,claims.set)}
+   s.units=nextUnits;if(Array.isArray(a.actors))lodActors=a.actors;if(a.dormant){s.dormant??={};for(const id of a.dormant.drop)delete s.dormant[id];for(const o of a.dormant.add)if(Number.isSafeInteger(o?.id)&&o.bio)s.dormant[o.id]=o}for(const k of a.drop)delete s[k];Object.assign(s,a.fields);if(claims){for(const k of claims.drop)delete s.claims[k];Object.assign(s.claims,claims.set)}
    if(a.keys){const now={...s};for(const k of Object.keys(s))delete s[k];for(const k of a.keys)if(Object.hasOwn(now,k))s[k]=now[k];for(const k of Object.keys(now))if(!Object.hasOwn(s,k))s[k]=now[k]}
    if(chunks)chunks.wireApply(a.chunk);else s.map=a.map;paths=null;source=null;events.length=0
   }
@@ -7153,11 +7400,12 @@ function godTick(visualBox=null){
  godLastVisual=null;
  if(!s.godWorld||s.coop||godStepping||s.phase)return '当前不能推进上帝世界';
  if(s.t>=100000000)return '世界回合已达存档上限';
+ lodSync();
  const before=new Map();for(const o of s.units)if(o.hp>0)before.set(o.id,o.hp);
  godStepping=true;
  const box=godVisualBox(visualBox),trace=box?{turn:s.t+1,phases:[]}:null,previousDefer=defer;
  try{defer=false;s.phase=1;while(s.phase){const ph=s.phase;if(trace)godCapture={box,before:new Map(),hits:[]};if(godCapture&&ph===2)godCapture.before=godVisualBefore(box);advance();if(godCapture){trace.phases.push(godVisualAfter(godCapture,ph));godCapture=null}}
- resolve();s.units=s.units.filter(o=>o.hp>0);armySyncHP();for(const o of s.units)if(before.has(o.id)&&before.get(o.id)!==o.hp)o.barTurn=s.t;godLastVisual=trace;return ''}
+ resolve();s.units=s.units.filter(o=>o.hp>0);armySyncHP();for(const o of s.units)if(before.has(o.id)&&before.get(o.id)!==o.hp)o.barTurn=s.t;const walked=lodStage(visualBox,true);if(trace?.phases.length)trace.phases[0].moves.push(...walked);godLastVisual=trace;return ''}
  finally{defer=previousDefer;godCapture=null;godStepping=false;s.ap=0;s.phase=0}
 }
 
@@ -7169,7 +7417,7 @@ if(s.phase===1){
 s.t++;if(livingWorld)for(const n of s.nations)syncWars(n);if(s.godWorld){chunks?.sync(radius());if(godCapture)godCapture.before=godVisualBefore(godCapture.box)}else produce();wildPenguinRefresh();
 for(let b of s.units)if(b.build&&b.hp>0&&b.hp<b.max&&(s.coop||s.lifeSim!==1||!b.nation)&&s.t-b.hurtAt>=5)b.hp=Math.min(b.max,b.hp+Math.ceil(b.max*.1));
 for(let o of s.units)if(bush(o)&&o.hp>0&&ripe(o)){o.name='灌木丛';o.hp=o.max=2;delete o.fruitAt}
-if(s.t%60===0&&(!s.godWorld||s.units.filter(o=>o.id>=0&&o.hp>0).length<10000)){
+if(s.t%60===0&&(!s.godWorld||s.units.filter(o=>o.id>=0&&o.hp>0).length+Object.keys(s.dormant||{}).length<10000)){
 const godRegions=s.godWorld?wildGodRegions(s,N):null;
 for(let i=0;i<38;i++){const a=godRegions?.[i%godRegions.length]||p;let x=chunks?Math.max(1,Math.min(N-2,a.x+rnd(37)-18)):1+rnd(N-2),y=chunks?Math.max(1,Math.min(N-2,a.y+rnd(37)-18)):1+rnd(N-2);
 if(wildGeoVersion(s.world)===2){
@@ -7550,7 +7798,7 @@ if(!viewOnly&&livingWorld&&(!s.fabric||s.housingV!==2)){
  shelterAfterRound()
 }
 if(!viewOnly)foundWorld();if(!s.coop&&!s.godWorld)bossRefresh();reveal();const viewGuard=fn=>(...args)=>viewShell?'观察投影必须完整恢复':fn(...args);
-return {homePlanInfo:id=>homePlanLookup().get(id)||null,s,p,chunks,godTick,godViewExport,godViewInstall,godViewUninstall,godViewSelected:()=>viewSelected,godViewDiscard:()=>{dirtyClaims.clear();chunks?.wireDiscard()},changeFaults,changeFlag,godConsumeVisual,godWireExport,godWirePrepare,godWireApply,godWireBoot,godWireRestore,godWireMirror,godPlace,godCatalog,godFocus,godObserve,godActivity,sharedRoundAdvance:viewGuard(sharedRoundAdvance),armyOverview,civicConnected:n=>civicConnected(s.world,s.seed,n,!s.coop&&s.armyRules===1?s.nations:null),respawn:viewGuard(respawn),deathGoldAt,recoverDeathGold:viewGuard(recoverDeathGold),bossStatus,activeBoss,rollCall,covers,resolve:viewGuard(resolve),bush,ripe,rangeOf,hostile,friendly,obstacle,useStation:viewGuard(useStation),harvest,worn,inventory:changed(inventory),armoryMove:changed(armoryMove),act:changed(act),advance:changed(advance),events,goal,speed,at,viewAt,viewWalkable:(x,y)=>{const t=tile(x,y);if(!p.vehicle){const o=viewAt(x,y);return t!=null&&t!==6&&(!o||interior(o))}for(let j=y;j<y+2;j++)for(let i=x;i<x+2;i++){let a=tile(i,j),o=viewAt(i,j);if(a==null||a===5||a===6||o&&o!==p&&!crushable(o))return false}return true},open,walkable,interior,inside,own,age,stats,lit,radius,night,route,near,count,validateBuild,research,devAction:viewGuard(devAction),devValue,healMax}
+return {homePlanInfo:id=>homePlanLookup().get(id)||null,s,p,chunks,godTick,godViewExport,godViewInstall,godViewUninstall,godViewSelected:()=>viewSelected,godViewDiscard:()=>{dirtyClaims.clear();chunks?.wireDiscard()},changeFaults,changeFlag,godConsumeVisual,godWireExport,godWirePrepare,godWireApply,godWireBoot,godWireRestore,godWireMirror,godPlace,godCatalog,godFocus,godObserve,godActivity,godView,godActors,godActorAt,sharedRoundAdvance:viewGuard(sharedRoundAdvance),armyOverview,civicConnected:n=>civicConnected(s.world,s.seed,n,!s.coop&&s.armyRules===1?s.nations:null),respawn:viewGuard(respawn),deathGoldAt,recoverDeathGold:viewGuard(recoverDeathGold),bossStatus,activeBoss,rollCall,covers,resolve:viewGuard(resolve),bush,ripe,rangeOf,hostile,friendly,obstacle,useStation:viewGuard(useStation),harvest,worn,inventory:changed(inventory),armoryMove:changed(armoryMove),act:changed(act),advance:changed(advance),events,goal,speed,at,viewAt,viewWalkable:(x,y)=>{const t=tile(x,y);if(!p.vehicle){const o=viewAt(x,y);return t!=null&&t!==6&&(!o||interior(o))}for(let j=y;j<y+2;j++)for(let i=x;i<x+2;i++){let a=tile(i,j),o=viewAt(i,j);if(a==null||a===5||a===6||o&&o!==p&&!crushable(o))return false}return true},open,walkable,interior,inside,own,age,stats,lit,radius,night,route,near,count,validateBuild,research,devAction:viewGuard(devAction),devValue,healMax}
 }
 const wildCoopClone=o=>JSON.parse(JSON.stringify(o));
 const wildCoopSeats=s=>s.coop.players.map(a=>a.seat);
@@ -7921,6 +8169,7 @@ function wildGodValidate(s){
   }else if(!grid(s.map)||!obj(s.seen))return false;
   const ids=new Set(),nations=new Set();for(const n of s.nations){if(!obj(n)||typeof n.id!=='string'||n.id==='home'||nations.has(n.id)||!coord(n.x,n.y)||!int(n.age,0,4)||typeof n.name!=='string'||n.civic&&!wildValidCivic(n.civic,s.t,int,wildLifeRate(s),s.lifeSim===1?(N<100?Math.floor(N/2):N-1):12,s.lifeSim===1?240000:5000))return false;nations.add(n.id)}
   for(const u of s.units){if(!obj(u)||u.name==='小圆'||u.coopSeat!==undefined||!int(u.id,1,s.id)||ids.has(u.id)||!coord(u.x,u.y)||!Number.isFinite(u.hp)||!Number.isFinite(u.max)||u.max<=0||typeof u.name!=='string'||u.nation&&!nations.has(u.nation)||!wildRectValid(u,wildEcoVersion(s.world),N))return false;if(u.bio?.mem!==undefined&&!wildMemoryValid(u.bio.mem,s.t))return false;ids.add(u.id)}
+  if(s.dormant!==undefined){if(s.lifeSim!==1||!obj(s.dormant))return false;for(const [k,u] of Object.entries(s.dormant))if(!obj(u)||String(u.id)!==k||!int(u.id,1,s.id)||ids.has(u.id)||!obj(u.bio)||!coord(u.x,u.y)||typeof u.name!=='string'||!nations.has(u.nation))return false}
   for(const u of s.units)if(u.restHouse!==undefined||u.carriedBy!==undefined||u.carryChild!==undefined){
    if(s.lifeSim!==1||!u.bio||!u.npc||u.restHouse!==undefined&&(!int(u.restHouse,1,s.id)||!int(u.restUntil,0,s.t+20)||u.carriedBy!==undefined||u.armyMember)||u.carriedBy!==undefined&&(!int(u.carriedBy,1,s.id)||u.carriedBy===u.id||u.name!=='孩子'||u.armyMember)||u.carryChild!==undefined&&(!int(u.carryChild,1,s.id)||u.carryChild===u.id||wildSheltered(u)))return false
   }
@@ -8625,15 +8874,15 @@ function wildGodObserveCamera(delay=false){
  if(!wildGodActive()||wildGodUI.follow!==null)return;
  if(wildIsOverview()){wildProjectionPeek();return}
  clearTimeout(wildGodUI.pendingObserve);
- const run=()=>{wildGodUI.pendingObserve=0;if(!wildGodActive()||wildGodUI.follow!==null||wildIsOverview()||browsing)return;G.godObserve(Math.max(0,Math.min(N-1,Math.floor(wildCamera.cx))),Math.max(0,Math.min(N-1,Math.floor(wildCamera.cy))));wildGodRefresh();wildProjectionPeek()};
+ const run=()=>{wildGodUI.pendingObserve=0;if(!wildGodActive()||wildGodUI.follow!==null||wildIsOverview()||browsing)return;G.godObserve(Math.max(0,Math.min(N-1,Math.floor(wildCamera.cx))),Math.max(0,Math.min(N-1,Math.floor(wildCamera.cy))));if(!wildGodUI.running&&!wildGodWorker&&!wildProjection){G.godView(wildGodTraceBounds());wildGodRender(true)}wildGodRefresh();wildProjectionPeek()};
  if(delay)wildGodUI.pendingObserve=setTimeout(run,120);else run()
 }
 function wildGodCurrent(){
  if(wildProjection?.overview){const o=G.godViewSelected();return o?.id===wildGodUI.chosen&&o.hp>0?o:null}
  const id=wildGodUI.chosen;if(id===null)return null;
  if(wildGodUI.follow===id)return wildGodUI.focused||null;
- const actual=s.units.find(o=>o.id===id&&o.hp>0);if(actual)return actual;
- if(target){const o=G.viewAt(target.x,target.y);if(o?.id===id&&o.hp>0)return o}return null
+ const actual=s.units.find(o=>o.id===id&&o.hp>0)||G.godActors().find(o=>o.id===id);if(actual)return actual;
+ if(target){const o=G.viewAt(target.x,target.y)||G.godActorAt(target.x,target.y);if(o?.id===id&&o.hp>0)return o}return null
 }
 function wildGodFollow(id){
  const o=G.godFocus(id);if(!o){wildGodUI.message='生物已不在场上';wildGodFollowCancel(false);wildGodRender(true);return}
@@ -8670,7 +8919,7 @@ function wildGodSchedule(){
   }
   if(epoch!==wildGodUI.epoch||!wildGodUI.running)return;
   // No wall-clock catch-up or batched simulation: one real world tick at a time, yielding to input.
-  wildGodUI.timer=setTimeout(tickGod,Math.max(wildGodWorker?0:24,period-(performance.now()-started)));
+  const wait=Math.max(wildGodWorker?0:24,period-(performance.now()-started));if(wait<=0&&wildGodWorker)queueMicrotask(tickGod);else wildGodUI.timer=setTimeout(tickGod,wait);
  },period)
 }
 function wildGodPlay(){
@@ -8681,7 +8930,7 @@ function wildGodPlay(){
 }
 function wildGodSetSpeed(v){if(!Number.isInteger(v)||v<1||v>10)return;const running=wildGodUI.running;wildGodClearTimer();wildGodWorkerAbort();wildGodMotionClear();wildGodUI.speed=v;wildGodUI.rateSamples=[];wildGodUI.actualRate=null;wildGodUI.running=running;wildGodRefresh();if(running)wildGodSchedule()}
 function wildGodMount(){
- if(wildGodUI.chrome)return;wildGodUI.chrome=true;document.body.classList.add('wildGodMode');
+ if(wildGodUI.chrome)return;wildGodUI.chrome=true;document.body.classList.add('wildGodMode');setTimeout(()=>{if(wildGodActive()&&!wildGodUI.running&&!wildProjection){G.godView(wildGodTraceBounds());wildGodRender(true)}},600);
  if(!$('wildGodCSS')){const style=document.createElement('style');style.id='wildGodCSS';style.textContent='body.wildGodMode #nav,.wildGodMode #actions button[hidden]{display:none!important}.wildGodMode #clock{font-size:clamp(10px,3vw,13px);line-height:1.15;min-width:0}.wildGodMode main>header button,.wildGodMode main>header a{white-space:nowrap;padding:4px 6px;font-size:clamp(10px,3vw,13px)}.wildGodMode #stats{min-width:0;flex:1;padding:3px!important}.wildGodMode #godTime{pointer-events:auto;display:flex;align-items:center;gap:4px;width:100%;justify-content:center}.wildGodMode #godTime button,.wildGodMode #godTime select{min-width:0;min-height:32px;padding:3px 7px!important;background:#fffdf3;border:2px solid #253039;border-radius:9px;color:#253039;font-size:12px;font-weight:800;box-shadow:0 2px #253039;white-space:nowrap}.wildGodMode #godTime .go{background:#ffe08a}.wildGodMode #godTime button{pointer-events:auto;touch-action:manipulation}.wildGodMode #godTime button:disabled{opacity:.55}.wildGodMode #godRateDialog{pointer-events:auto;touch-action:manipulation;border:2px solid #253039;border-radius:16px;padding:12px;background:#fffdf3;color:#253039;box-shadow:0 4px #253039;max-width:min(340px,calc(100vw - 24px));width:100%;margin:auto}.wildGodMode #godRateDialog::backdrop{background:#15242a99}.wildGodMode #godRateDialog h3{margin:0 0 4px}.wildGodMode #godRateDialog p{margin:0 0 10px;font-size:12px}.wildGodMode .godRateGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:10px}.wildGodMode #godRateDialog button{touch-action:manipulation;pointer-events:auto;border:2px solid #253039;border-radius:9px;min-height:44px;padding:4px;color:#253039;background:#fffdf3;font-weight:800;box-shadow:0 2px #253039}.wildGodMode #godRateDialog button[aria-pressed=true]{background:#a8dcf7}.wildGodMode #godTools{display:flex;flex-direction:column;gap:4px;pointer-events:none;max-width:100%;min-width:0}.wildGodMode #godTabs,.wildGodMode #godItems{pointer-events:auto;display:flex;gap:5px;overflow-x:auto;overscroll-behavior-x:contain;touch-action:pan-x;scrollbar-width:thin;padding:3px 4px 5px;border-radius:14px;background:rgba(255,253,243,.92);border:2px solid #283137;box-shadow:0 2px #283137;align-items:stretch}.wildGodMode #godItems[hidden]{display:none}.wildGodMode #godTabs button,.wildGodMode #godItems button{flex:0 0 auto;min-width:57px;padding:5px 7px;border:2px solid #283137;border-radius:10px;box-shadow:0 2px #283137;background:#fffdf3;color:#263039;font-size:12px;font-weight:800;min-height:34px;white-space:nowrap}.wildGodMode #godTabs button.on,.wildGodMode #godItems button.on{background:#a8dcf7;border-color:#253039}.wildGodMode #godItems button{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:58px;font-size:11px}.wildGodMode #godItems canvas{width:34px;height:34px;pointer-events:none}.wildGodMode #godInfoCard{font-size:12px;line-height:1.35;padding:5px 7px;border-radius:10px;background:#fffdf3;border:1px solid #283137;color:#263039;pointer-events:auto}.wildGodMode #godInfoCard[hidden]{display:none}.wildGodMode #godInfoCard b{font-size:13px}.wildGodMode #actions button{min-height:32px;padding:5px 10px}.wildGodMode #coords{font-size:12px}@media(max-height:540px) and (orientation:landscape){.wildGodMode #godTime button,.wildGodMode #godTime select{min-height:28px}.wildGodMode #godItems canvas{width:26px;height:26px}.wildGodMode #godTabs button,.wildGodMode #godItems button{min-height:28px}.wildGodMode #godInfoCard{font-size:11px;padding:2px 5px}}';document.head.append(style)}
  const time=document.createElement('div');time.id='godTime';
  const play=btn(time,'▶ 继续',wildGodPlay,'go');play.id='godPlay';play.setAttribute('aria-label','暂停或继续世界');
@@ -8752,11 +9001,13 @@ function wildGodRefresh(){
 let wildGodRenderIndex=null,wildGodRegionDots=null,wildGodStrategicMarkers=null;
 function wildGodRenderInvalidate(){wildGodRenderIndex=null;wildGodRegionDots=null;wildGodStrategicMarkers=null}
 function wildGodRenderIndexOf(){
- if(wildGodRenderIndex?.world===s&&wildGodRenderIndex.units===s.units&&wildGodRenderIndex.turn===s.t&&wildGodRenderIndex.length===s.units.length)return wildGodRenderIndex;
- const a={world:s,units:s.units,turn:s.t,length:s.units.length,buckets:new Map(),order:new Map(),byId:new Map(),interiors:new Map(),opened:new Set(),danger:new Set(),cache:null};
+ const crowd=G.godActors();
+ if(wildGodRenderIndex?.world===s&&wildGodRenderIndex.crowd===crowd&&wildGodRenderIndex.units===s.units&&wildGodRenderIndex.turn===s.t&&wildGodRenderIndex.length===s.units.length)return wildGodRenderIndex;
+ const a={world:s,crowd,units:s.units,turn:s.t,length:s.units.length,buckets:new Map(),order:new Map(),byId:new Map(),interiors:new Map(),opened:new Set(),danger:new Set(),cache:null};
  const row=Math.ceil(N/8)+2;
- for(let i=0;i<s.units.length;i++){
-  const o=s.units[i];a.order.set(o,i);a.byId.set(o.id,o);
+ const drawn=crowd.length?s.units.concat(crowd):s.units;
+ for(let i=0;i<drawn.length;i++){
+  const o=drawn[i];a.order.set(o,i);a.byId.set(o.id,o);
   for(const k of o.warn||[])a.danger.add(k);
   if(G.interior(o))for(const [x,y] of cells(o)){const k=key(x,y);if(!a.interiors.has(k))a.interiors.set(k,o)}
   if(o.hp<=0||wildSheltered(o))continue;
@@ -8796,7 +9047,7 @@ function wildGodPick(x,y){
   try{wildGodWorkerAbort();wildGodWorkerLocal();const e=G.godPlace(a.place,x,y);a.message=e||('已放置 '+a.place+' · 可继续点空地');if(!e)save()}catch(e){a.message=String(e?.message||e)}
   wildGodRender(true);return
  }
- wildGodFollowCancel(false);const o=G.viewAt(x,y);a.chosen=o?.hp>0?o.id:null;target=a.chosen!==null?{x:o.x,y:o.y}:{x,y};a.message=o?.hp>0?'查看 '+o.name:'地块 ('+x+', '+y+')';wildGodRender(true)
+ wildGodFollowCancel(false);const o=G.viewAt(x,y)||G.godActorAt(x,y);a.chosen=o?.hp>0?o.id:null;target=a.chosen!==null?{x:o.x,y:o.y}:{x,y};a.message=o?.hp>0?'查看 '+o.name:'地块 ('+x+', '+y+')';wildGodRender(true)
 }
 
 const btn=(el,label,fn,cls='')=>{let b=document.createElement('button');b.textContent=label;b.className=cls;b.onclick=fn;el.append(b);return b}
@@ -9043,7 +9294,7 @@ function wildAutoCommit(a,d){
 function wildPeriodicSave(){
  if(wildProjection){const a=wildProjection;if(a.ready&&!a.busy&&!a.inflight&&!a.stopRequested)wildDbSave(true);else a.saveDue=true;return}
  const a=wildGodWorker;
- if(a?.ready&&a.owner===G&&a.slot===slot&&G.chunks&&s.lifeSim===1&&s.units.length>=1500&&typeof MessageChannel!=='undefined'){
+ if(a?.ready&&a.owner===G&&a.slot===slot&&G.chunks&&s.lifeSim===1&&(s.units.length>=1500||!!s.dormant)&&typeof MessageChannel!=='undefined'){
   if(a.resolve){a.saveDue=true;return}
   if(a.turn===s.t){wildDbSave(true);return}
  }
@@ -9915,7 +10166,7 @@ function wildOverviewResidents(each){
  const dots=s.viewDots;
  if(dots){for(let i=0;i<dots.length;i+=4)each(dots[i],dots[i+1],dots[i+2],s.nations[dots[i+3]-1]?.id);return}
  const all=!!G.chunks?.allSeen();
- for(const o of s.units)if(o.hp>0&&o.npc&&o.bio&&!wildSheltered(o)&&(all||s.seen[key(o.x,o.y)]))each(o.id,o.x,o.y,o.nation)
+ for(const o of s.dormant?s.units.concat(Object.values(s.dormant)):s.units)if(o.hp>0&&o.npc&&o.bio&&!wildSheltered(o)&&(all||s.seen[key(o.x,o.y)]))each(o.id,o.x,o.y,o.nation)
 }
 function wildPaintOverview(t,mx,my){
  wildHidePan();if(!wildWasOverview){wildClearPan();wildWasOverview=true}wildOverviewHud();
@@ -10781,7 +11032,7 @@ function paint(raf=false,capture=false){
  c.translate(-ox,-oy);if(dark&&!wildGodActive()){c.save();c.globalAlpha=dark;darkness(L.map(l=>({...l,x:l.x+ox,y:l.y+oy})));c.restore()}
  if(flight)missile(t);
  if(!capture&&(again||walking||effects.length||motions.length))animate();
- if(!flight&&(target||selected)){c.lineWidth=5;c.strokeStyle='#1a68d4';const u=target&&G.viewAt(target.x,target.y),v=wildRect(u)?u:target||p,shown=wildGodActive()&&u?wildGodMotionPose(u,motionById.get(u.id),t):v;c.strokeRect((shown.x-X)*z+ox+3-(target?0:mx),(shown.y-Y)*z+oy+3-(target?0:my),wildRect(u)?138:66,66)}
+ if(!flight&&(target||selected)){c.lineWidth=5;c.strokeStyle='#1a68d4';const u=target&&(G.viewAt(target.x,target.y)||wildGodActive()&&G.godActorAt(target.x,target.y)),v=wildRect(u)?u:target||p,shown=wildGodActive()&&u?wildGodMotionPose(u,motionById.get(u.id),t):v;c.strokeRect((shown.x-X)*z+ox+3-(target?0:mx),(shown.y-Y)*z+oy+3-(target?0:my),wildRect(u)?138:66,66)}
  if(!flight)wildFlashFrame(t,X,Y,ox,oy);
  c.restore();if(!capture){wildHidePan();wildHitstopPainted();wildWarmPan()}
 }
