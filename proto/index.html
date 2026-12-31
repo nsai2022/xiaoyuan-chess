@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>十万人样机 0.1</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#e7efd9;color:#22252b;font:14px/1.45 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.box{position:fixed;background:#fffdf6;border:3px solid #22252b;border-radius:16px;box-shadow:0 4px 0 rgba(34,37,43,.35)}
+button,select{font:inherit;font-weight:700;color:inherit;background:#fffdf6;border:3px solid #22252b;border-radius:12px;padding:7px 10px;min-height:40px}
+button.on{background:#ffdf7e}
+#hud{left:8px;right:8px;top:calc(8px + env(safe-area-inset-top));padding:8px 10px}
+#big{font-size:18px;font-weight:800}
+#sub{font-size:12px;opacity:.8}
+#bar{left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));padding:8px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+#zoom{position:fixed;right:8px;top:42%;display:flex;flex-direction:column;gap:6px}
+#zoom button{width:44px}
+#card,#report{left:8px;right:8px;bottom:calc(128px + env(safe-area-inset-bottom));padding:10px 12px;max-height:48vh;overflow:auto;display:none}
+#card h2,#report h2{font-size:16px;margin-bottom:4px}
+.x{float:right;min-height:32px;padding:2px 10px}
+#report pre{white-space:pre-wrap;font:13px/1.6 inherit;margin:6px 0;user-select:text}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="样机地图"></canvas>
+<div id="hud" class="box"><div id="big">正在建立世界…</div><div id="sub"></div></div>
+<div id="zoom"><button id="in">＋</button><button id="out">－</button></div>
+<div id="card" class="box"></div>
+<div id="report" class="box"></div>
+<div id="bar" class="box">
+  <button id="pause">⏸ 暂停</button>
+  <select id="speed"><option value="2">2×</option><option value="10" selected>10×</option><option value="1000">不限速</option></select>
+  <select id="people"><option value="10000">1 万人</option><option value="50000">5 万人</option><option value="100000" selected>10 万人</option></select>
+  <select id="kind"><option value="fast">新写法</option><option value="plain">普通写法</option></select>
+  <button id="bench">跑分</button>
+</div>
+<script src="world.js?v=2"></script>
+<script>
+const $=id=>document.getElementById(id),cv=$('c'),ctx=cv.getContext('2d'),{B,DAY,NIGHT,RECT,WALL,JOBS,ZONES}=W0;
+const COLOR=['#e9a93a','#ef7f6b','#5aa469','#5b8fd9','#c59ae0'];
+let worker,L=null,cam={x:64,y:64,s:14},people=new Int32Array(0),prev=new Map(),curr=new Map(),frameAt=0,gap=100,running=true,lastView='';
+const size=()=>{const d=Math.min(2,devicePixelRatio||1);cv.width=innerWidth*d;cv.height=innerHeight*d;ctx.setTransform(d,0,0,d,0,0);sendView()};
+function sendView(){
+  if(!worker)return;
+  const w=innerWidth/cam.s/2+2,h=innerHeight/cam.s/2+2,view={x0:Math.floor(cam.x-w),x1:Math.ceil(cam.x+w),y0:Math.floor(cam.y-h),y1:Math.ceil(cam.y+h)};
+  const key=JSON.stringify(view);if(key===lastView)return;lastView=key;worker.postMessage({type:'view',view});
+}
+const speedNow=()=>running?+$('speed').value:0;
+function start(bench){
+  worker?.terminate();worker=new Worker('worker.js?v=2');
+  worker.onmessage=onMessage;worker.onerror=e=>{$('big').textContent='出错了';$('sub').textContent=e.message||'后台线程启动失败'};
+  running=true;$('pause').textContent='⏸ 暂停';people=new Int32Array(0);curr=new Map();prev=new Map();lastView='';$('card').style.display='none';
+  $('big').textContent=bench?'正在跑分…':'正在建立世界…';$('sub').textContent='';
+  worker.postMessage({type:'create',people:+$('people').value,kind:$('kind').value,speed:speedNow(),bench:bench||0});
+  sendView();
+}
+const fmt=n=>n>=10000?(n/10000).toFixed(n>=1e6?0:1)+'万':String(n);
+const clock=t=>`第 ${Math.floor(t/DAY)+1} 天 ${String(Math.floor((t%DAY)/DAY*24+6)%24).padStart(2,'0')} 时`;
+function onMessage({data:d}){
+  if(d.type==='created'){L=d.L;return}
+  if(d.type==='benchProgress'){$('big').textContent=`正在跑分 ${Math.round(d.done/d.total*100)}%`;$('sub').textContent='请保持本页在前台，不要锁屏';return}
+  if(d.type==='bench'){running=false;$('pause').textContent='▶ 继续';showReport(d.result);return}
+  L=d.L;prev=curr;curr=new Map();const a=d.people;for(let i=0;i<a.length;i+=7)curr.set(a[i],[a[i+1],a[i+2],a[i+3],a[i+4],a[i+5],a[i+6]]);
+  const t=performance.now();gap=Math.min(500,Math.max(16,t-frameAt));frameAt=t;
+  const target=speedNow(),night=d.t%DAY>=NIGHT;document.body.style.background=night?'#c9d0e0':'#e7efd9';
+  $('big').textContent=!target?`已暂停 · 每回合计算 ${d.avg.toFixed(1)} 毫秒`:`每秒 ${d.rate.toFixed(1)} 回合 · 计算 ${d.avg.toFixed(1)} 毫秒`;
+  $('sub').textContent=`${clock(d.t)} · 人口 ${fmt(d.census.people)} · 超过一天没吃 ${fmt(d.census.hungry)} · 饿死 ${fmt(d.counters.starved)} · 面包 ${fmt(d.stocks.bread)} · 较慢时 ${d.p95.toFixed(1)} 毫秒（10 倍速上限 100）`;
+  if(d.person)showCard(d.person,d.t);else $('card').style.display='none';
+}
+const MEM=['','在食堂吃了面包','只吃到生麦','到了食堂，没饭可吃','认识了','生下了','把面包送到邻村'];
+function el(tag,text){const e=document.createElement(tag);e.textContent=text;return e}
+function showCard(p,t){
+  const c=$('card');c.replaceChildren();c.style.display='block';$('report').style.display='none';
+  const x=el('button','关闭');x.className='x';x.onclick=()=>{worker.postMessage({type:'unpick'});c.style.display='none'};c.append(x);
+  c.append(el('h2',`${p.name} · ${p.age} 岁 · ${JOBS[p.job]}`));
+  const doing=p.st===1?'正在走路，要去'+['睡觉','干活','吃饭','装粮','送粮','回家'][p.act]:p.st===2?['睡觉','干活','吃饭','装粮','送粮','在家'][p.act]+'中':'正在想下一步';
+  c.append(el('div',`第 ${p.vil+1} 村 · ${doing}`));
+  c.append(el('div',`上次吃饭：${(p.since/DAY*24).toFixed(0)} 小时前${p.momName?' · 母亲 '+p.momName:''}${p.friendName?' · 熟人 '+p.friendName:''}`));
+  for(const [mt,k,a] of p.mem.slice().reverse())c.append(el('div',`· ${clock(mt)}　${MEM[k]}${k===4||k===5?' '+a:''}`));
+}
+function showReport(r){
+  const r1=x=>x.toFixed(1),ok=r.p95<100;
+  const text=[`十万人样机 0.1 跑分（1回合=1分钟，${r.kind==='plain'?'普通写法':'新写法'}，${fmt(r.asked)}人，${r.turns} 回合）`,
+    `每回合计算：平均 ${r1(r.avg)} 毫秒，较慢时 ${r1(r.p95)}，最慢 ${r1(r.max)}`,
+    `开头与结尾：${r1(r.first)} → ${r1(r.last)} 毫秒`,
+    `每回合走动 ${Math.round(r.moves)} 次，重新决定 ${Math.round(r.decisions)} 人次`,
+    `结束时人口 ${fmt(r.people)}，饿死 ${r.starved}（共 ${r.turns/DAY} 个游戏日）`,
+    `每次重新决定还能用约 ${((100-r.avg)/Math.max(1,r.decisions)).toFixed(3)} 毫秒`,
+    `10 倍速（每回合 100 毫秒以内）：${ok?'达标':'未达标'}，约用掉预算的 ${Math.round(r.avg)}%`,
+    `设备：${navigator.userAgent.slice(0,120)}`].join('\n');
+  const box=$('report');box.replaceChildren();box.style.display='block';$('card').style.display='none';
+  const x=el('button','关闭');x.className='x';x.onclick=()=>box.style.display='none';
+  const copy=el('button','复制结果');copy.onclick=()=>navigator.clipboard?.writeText(text).then(()=>copy.textContent='已复制',()=>copy.textContent='复制不了，请截图');
+  box.append(x,el('h2','跑分结果'),el('pre',text),copy);
+}
+function draw(){
+  requestAnimationFrame(draw);
+  const W=innerWidth,H=innerHeight,s=cam.s,ox=W/2-cam.x*s,oy=H/2-cam.y*s;
+  ctx.clearRect(0,0,W,H);if(!L)return;
+  const x0=Math.max(0,Math.floor(-ox/s)),x1=Math.min(L.W-1,Math.ceil((W-ox)/s)),y0=Math.max(0,Math.floor(-oy/s)),y1=Math.min(L.H-1,Math.ceil((H-oy)/s));
+  const tint=['#f3e3c6','#f0dc8c','#b9d89a','#f6c9a8','#e6b6b0'],names=ZONES.slice(0,5);
+  for(let by=Math.floor(y0/B);by<=Math.floor(y1/B);by++)for(let bx=Math.floor(x0/B);bx<=Math.floor(x1/B);bx++){
+    const vx=ox+bx*B*s,vy=oy+by*B*s;
+    ctx.fillStyle='rgba(255,250,230,.75)';ctx.fillRect(vx+62*s,vy,4*s,B*s);ctx.fillRect(vx,vy+62*s,B*s,4*s);
+    names.forEach((n,z)=>{const [a,b,c,d]=RECT[z];ctx.fillStyle=tint[z];ctx.fillRect(vx+a*s,vy+b*s,(c-a+1)*s,(d-b+1)*s);
+      ctx.fillStyle='rgba(34,37,43,.55)';ctx.font=`800 ${Math.max(11,s*1.6)}px system-ui`;ctx.fillText(n,vx+a*s+6,vy+b*s+Math.max(14,s*2))});
+  }
+  ctx.fillStyle='#7c8a6a';
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(WALL[(y%B)*B+x%B])ctx.fillRect(ox+x*s+s*.12,oy+y*s+s*.12,s*.76,s*.76);
+  const f=Math.min(1,(performance.now()-frameAt)/gap);
+  ctx.lineWidth=Math.max(1,s*.13);ctx.strokeStyle='#22252b';
+  for(const [uid,[x,y,job,walking,act,hungry]] of curr){
+    const p=prev.get(uid);let dx=x,dy=y;if(p&&Math.abs(p[0]-x)+Math.abs(p[1]-y)<3){dx=p[0]+(x-p[0])*f;dy=p[1]+(y-p[1])*f}
+    const cx=ox+(dx+.5)*s,cy=oy+(dy+.5)*s,r=s*(job===4?.3:.42);
+    ctx.fillStyle=COLOR[job];ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.fill();ctx.stroke();
+    if(s>=9){ctx.fillStyle='#22252b';const e=Math.max(1,s*.08);
+      if(!walking&&act===0){ctx.fillRect(cx-r*.55,cy-e/2,r*.35,e);ctx.fillRect(cx+r*.2,cy-e/2,r*.35,e)}
+      else{ctx.fillRect(cx-r*.42,cy-e,e,e*2);ctx.fillRect(cx+r*.42-e,cy-e,e,e*2)}}
+    if(hungry){ctx.fillStyle='#d8432f';ctx.beginPath();ctx.arc(cx+r*.8,cy-r*.8,Math.max(2,s*.14),0,7);ctx.fill()}
+  }
+}
+const clamp=()=>{if(L){cam.x=Math.max(0,Math.min(L.W,cam.x));cam.y=Math.max(0,Math.min(L.H,cam.y))}};
+const zoom=k=>{cam.s=Math.max(5,Math.min(34,cam.s*k));sendView()};
+const touches=new Map();let moved=0,pinch=0;
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);touches.set(e.pointerId,[e.clientX,e.clientY]);if(touches.size===1)moved=0;pinch=0});
+cv.addEventListener('pointermove',e=>{
+  const o=touches.get(e.pointerId);if(!o)return;const n=[e.clientX,e.clientY];touches.set(e.pointerId,n);
+  if(touches.size===1){cam.x-=(n[0]-o[0])/cam.s;cam.y-=(n[1]-o[1])/cam.s;moved+=Math.abs(n[0]-o[0])+Math.abs(n[1]-o[1]);clamp();sendView()}
+  else{const [a,b]=[...touches.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)zoom(d/pinch);pinch=d;moved=99}
+});
+const up=e=>{
+  if(touches.has(e.pointerId)&&touches.size===1&&moved<8&&e.type==='pointerup'&&worker){
+    const x=Math.floor(cam.x+(e.clientX-innerWidth/2)/cam.s),y=Math.floor(cam.y+(e.clientY-innerHeight/2)/cam.s);worker.postMessage({type:'pick',x,y})}
+  touches.delete(e.pointerId);pinch=0;
+};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY<0?1.15:1/1.15)},{passive:false});
+$('in').onclick=()=>zoom(1.3);$('out').onclick=()=>zoom(1/1.3);
+$('pause').onclick=()=>{running=!running;$('pause').textContent=running?'⏸ 暂停':'▶ 继续';worker.postMessage({type:'speed',speed:speedNow()})};
+$('speed').onchange=()=>{running=true;$('pause').textContent='⏸ 暂停';worker.postMessage({type:'speed',speed:speedNow()})};
+$('people').onchange=$('kind').onchange=()=>{$('report').style.display='none';start()};
+$('bench').onclick=()=>{$('report').style.display='none';start(4*DAY)};   // 4 个游戏日，超过 3 天没饭吃会饿死
+addEventListener('resize',size);
+document.addEventListener('visibilitychange',()=>{if(worker&&running)worker.postMessage({type:'speed',speed:document.hidden?0:speedNow()})});
+start();size();requestAnimationFrame(draw);
+</script>
+</body>
+</html>
