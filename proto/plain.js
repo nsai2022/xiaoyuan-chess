@@ -11,15 +11,16 @@ function create(people){
   const remember=(p,k,a)=>{p.mem.push([t,k,a]);if(p.mem.length>8)p.mem.shift()};
   function spawn(v,x,y,years,m,d,lastMeal){
     const i=free.length?free.pop():list.length,u=next++;
-    const p={i,uid:u,alive:true,x,y,vil:v,dest:v,age:years,job:jobFor(u,years),st:0,act:5,timer:0,since:t-lastMeal,tx:0,ty:0,stuck:0,cargo:0,mom:m,dad:d,friend:0,mem:[]};
+    const p={i,uid:u,alive:true,x,y,vil:v,dest:v,age:years,job:jobFor(u,years),st:0,act:5,timer:0,since:t-lastMeal,tx:0,ty:0,cargo:0,mom:m,dad:d,friend:0,mem:[]};
     list[i]=p;grid.set(key(x,y),p);towns[v].pop++;living++;return p}
-  function die(p){p.alive=false;grid.delete(key(p.x,p.y));towns[p.vil].pop--;living--;free.push(p.i)}
+  function leave(p){if(grid.get(key(p.x,p.y))===p)grid.delete(key(p.x,p.y))}
+  function die(p){leave(p);p.alive=false;towns[p.vil].pop--;living--;free.push(p.i)}
   for(let v=0;v<L.V;v++){const ox=(v%L.cols)*B,oy=Math.floor(v/L.cols)*B;
     for(let k=0,n=0;k<PER;n++){const h=hash(v*100003+n,11),lx=h%B,ly=(h>>>10)%B;
       if(WALL[ly*B+lx]||grid.has(key(ox+lx,oy+ly)))continue;
       spawn(v,ox+lx,oy+ly,hash(v,k+5)%72,0,0,-(hash(v,k+9)%HUNGRY));k++}}
   function setWalk(p,a,v){
-    p.act=a;p.st=1;p.dest=v;p.stuck=0;
+    leave(p);p.act=a;p.st=1;p.dest=v;
     const [x0,y0,x1,y1]=RECT[zoneFor(a,p.job)];
     for(let k=0;;k++){const h=hash(p.uid,t*8+k),x=x0+h%(x1-x0+1),y=y0+(h>>>9)%(y1-y0+1);if(!WALL[y*B+x]){p.tx=x;p.ty=y;break}}
   }
@@ -31,9 +32,19 @@ function create(people){
     else if(p.job===3&&L.V>1)setWalk(p,3,p.vil);
     else setWalk(p,1,p.vil);
   }
+  function settle(p){
+    const x=p.x,y=p.y,bx=Math.floor(x/B),by=Math.floor(y/B);
+    for(let r=0;r<=3;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){
+      if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;const nx=x+dx,ny=y+dy;
+      if(Math.floor(nx/B)===bx&&Math.floor(ny/B)===by&&freeAt(nx,ny)){p.x=nx;p.y=ny;grid.set(key(nx,ny),p);return true}
+    }
+    return false
+  }
   function arrive(p){
+    if(!settle(p)){setWalk(p,p.act,p.dest);return}
     p.st=2;const town=towns[p.dest];
-    if(p.act===0)p.timer=(Math.floor(t/DAY)+1)*DAY+p.uid%120-t;
+    if(p.act===0){const d=Math.floor(t/DAY);
+      p.timer=(t%DAY>=NIGHT?(d+1)*DAY+p.uid%120:Math.max(t+1,d*DAY+p.uid%120))-t}
     else if(p.act===2)p.timer=7;
     else if(p.act===1)p.timer=p.job===1?72:96;
     else if(p.act===3){if(town.bread>1200){town.bread-=20;p.cargo=20;setWalk(p,4,neighbor(L,p.dest))}else{p.act=5;p.timer=240}}
@@ -55,17 +66,7 @@ function create(people){
     }
     p.st=0;
   }
-  function move(p,x,y){grid.delete(key(p.x,p.y));grid.set(key(x,y),p);p.x=x;p.y=y;C.moves++}
-  function willing(q,x,y){
-    if(q.st!==1)return true;
-    const lx=q.x%B,ly=q.y%B,bx=Math.floor(q.x/B),cur=Math.floor(q.y/B)*L.cols+bx;let z;
-    if(Math.floor(x/B)!==bx)return cur!==q.dest&&(q.dest%L.cols>bx?x>q.x:x<q.x);
-    if(cur!==q.dest)z=q.dest%L.cols>bx?5:6;
-    else{z=zoneFor(q.act,q.job);const [x0,y0,x1,y1]=RECT[z];
-      if(lx>=x0&&lx<=x1&&ly>=y0&&ly<=y1)return Math.abs(q.tx-x%B)+Math.abs(q.ty-y%B)<Math.abs(q.tx-lx)+Math.abs(q.ty-ly)}
-    return DIST[z][(y%B)*B+x%B]<DIST[z][ly*B+lx]
-  }
-  function swap(p,x,y){const q=grid.get(key(x,y)),ox=p.x,oy=p.y;if(!willing(q,ox,oy))return false;q.x=ox;q.y=oy;grid.set(key(ox,oy),q);p.x=x;p.y=y;grid.set(key(x,y),p);p.stuck=0;C.moves+=2;return true}
+  function move(p,x,y){p.x=x;p.y=y;C.moves++}
   const wallAt=(x,y)=>x<0||y<0||x>=L.W||y>=L.H||WALL[(y%B)*B+x%B]===1;
   const freeAt=(x,y)=>x>=0&&y>=0&&x<L.W&&y<L.H&&!WALL[(y%B)*B+x%B]&&!grid.has(key(x,y));
   function walk(p){
@@ -73,7 +74,7 @@ function create(people){
     let z;
     if(cur!==p.dest){
       const east=p.dest%L.cols>bx;z=east?5:6;
-      if(east?lx===B-1:lx===0){const nx=east?x+1:x-1;if(freeAt(nx,y)){move(p,nx,y);p.stuck=0}else if(!wallAt(nx,y)){if(p.stuck<200)p.stuck++;if(p.stuck>=2)swap(p,nx,y)}return}
+      if(east?lx===B-1:lx===0){const nx=east?x+1:x-1;if(!wallAt(nx,y))move(p,nx,y);return}
     }else{
       z=zoneFor(p.act,p.job);
       if(lx===p.tx&&ly===p.ty){arrive(p);return}
@@ -81,18 +82,14 @@ function create(people){
       if(lx>=r[0]&&lx<=r[2]&&ly>=r[1]&&ly<=r[3]){
         const dx=Math.sign(p.tx-lx),dy=Math.sign(p.ty-ly);
         const steps=Math.abs(p.tx-lx)>=Math.abs(p.ty-ly)?[[dx,0],[0,dy]]:[[0,dy],[dx,0]];
-        for(const [a,b] of steps)if((a||b)&&freeAt(x+a,y+b)){move(p,x+a,y+b);return}
-        if(++p.stuck>=2)arrive(p);return
+        for(const [a,b] of steps)if((a||b)&&!wallAt(x+a,y+b)){move(p,x+a,y+b);return}
+        arrive(p);return
       }
     }
-    const D=DIST[z],d=D[ly*B+lx];let side=null,block=null;
+    const D=DIST[z],d=D[ly*B+lx];
     for(let k=0;k<4;k++){const [dx,dy]=NB[((p.uid&3)+k)&3],ax=lx+dx,ay=ly+dy;
       if(ax<0||ay<0||ax>=B||ay>=B||wallAt(x+dx,y+dy))continue;
-      const nd=D[ay*B+ax];if(grid.has(key(x+dx,y+dy))){if(nd<d&&!block)block=[dx,dy];continue}if(nd<d){move(p,x+dx,y+dy);p.stuck=0;return}if(nd===d&&!side)side=[dx,dy]}
-    if(block){if(p.stuck<200)p.stuck++;if(p.stuck>=2&&swap(p,x+block[0],y+block[1]))return}
-    if(side&&(hash(p.uid,t)&1)){move(p,x+side[0],y+side[1]);return}
-    if(!block&&p.stuck<200)p.stuck++;
-    if(p.stuck>=4){const h=hash(p.uid,t+77);for(let k=0;k<4;k++){const [dx,dy]=NB[(h+k)&3];if(freeAt(x+dx,y+dy)){move(p,x+dx,y+dy);p.stuck=0;return}}}
+      if(D[ay*B+ax]<d){move(p,x+dx,y+dy);return}}
   }
   function daily(p){
     const day=Math.floor(t/DAY),u=p.uid;
@@ -121,7 +118,11 @@ function create(people){
   return {
     L,step,info,counters:C,get t(){return t},
     slots:()=>list.length,alive:i=>!!list[i]?.alive,
-    at:(x,y)=>x>=0&&y>=0&&x<L.W&&y<L.H?(grid.get(key(x,y))?.i??-1):-1,
+    at(x,y){
+      if(x<0||y<0||x>=L.W||y>=L.H)return -1;const o=grid.get(key(x,y));if(o)return o.i;
+      for(const p of list)if(p.alive&&p.x===x&&p.y===y)return p.i;
+      return -1},
+    within(x0,y0,x1,y1,f){for(const p of list)if(p.alive&&p.x>=x0&&p.x<=x1&&p.y>=y0&&p.y<=y1)f(p.i,p.x,p.y)},
     view(i){const p=list[i];return [p.uid,p.job,p.st===1?1:0,p.act,p.since>=DAY?1:0]},
     stocks(){let b=0,w=0,d=0;for(const v of towns){b+=v.bread;w+=v.wheat;d+=v.wood}return {bread:b,wheat:w,wood:d}},
     stockOf:v=>[towns[v].bread,towns[v].wheat,towns[v].wood],
